@@ -764,6 +764,17 @@ The prelude's tests counted the enemy's reveals, their order and their timing, a
 (22 of 262 reveals in view; the Pocket, which fits whole, 296 of 296). A test of an effect that is meant to be seen
 asks where the camera is: count what is inside the view when it plays, on the map that is wider than the view.
 
+### A rule that reaches across the map needs the map's own reachability
+
+The alert range first called a block of troopers to a mortar shelling them from behind a ridge; they walked to the
+ridge and burned under it. "Within 12 tiles" is a straight-line rule on a battlefield with rock in it: a pull toward a
+place must ask whether the unit could walk there (the ground's patches, `patchesOf`), as targeting already does.
+
+### Count what a measure says before trusting its sum
+
+Reading "gain 1-2" off a tally whose columns were one word off said every unit that advanced moved a row; the right
+column said 111 walked more than 10 tiles into a base. Print one row whole before summing a column.
+
 ### `git checkout <file>` undoes everything uncommitted in it
 
 Undoing a probe edit (a bad line put in to test the validator) with `git checkout` also threw away a whole uncommitted

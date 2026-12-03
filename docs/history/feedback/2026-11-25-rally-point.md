@@ -437,7 +437,12 @@ round his base after the regroup instead of formed up. Checked on the army group
 > After the battle round is over, when the enemy rally point is at my base, instead of retreating, they move forward
 > and surround my base. The idea is that they should retreat and make a formation before the next wave.
 
-**Open.**
+**Built** (2026-12-03, on the army groups pull request). Still happened on that branch: the regroup's line ran from the
+rally point (his Nexus) toward the nearest enemy army, his own army in his base, so "fall back to the rally point" meant
+walking into the base. Asked: an army fighting at the round's end forms up where its 2-second step back leaves it. Now
+every army group that is fighting steps back toward its own Nexus and forms up there, facing its nearest enemy group;
+nothing walks to the rally point between rounds. Measured on 84 round ends: units that were fighting and ended more
+than 10 tiles nearer the enemy Nexus, 111 before, none after.
 
 ### F344 — the regroup's time, a straggler ahead, a reinforcement behind
 
@@ -448,7 +453,14 @@ round his base after the regroup instead of formed up. Checked on the army group
 > back to the spawning base, so it joins the next wave. Can you review the retreating and formation logic to see where
 > are the holes?
 
-**Open.**
+**Built.** The regroup's time was enforced (the rules stop every walk at 10 in-game seconds and the screen plays exactly
+10), but a reinforcement chose to join when it could walk to the front's middle on an empty field, so some walked all
+10 seconds and stopped short, then kept marching once the round began. The holes, case by case: a straggler ahead could
+be sent home across its own army; a unit behind out of reach stood still on main. Answered: for 2 seconds every unit
+goes one way by what its army group was doing (fighting: back toward its Nexus; the main group, not fighting: holds;
+any other unit: toward the nearer of a larger army group or its building, standing where it gets to), then the army
+groups are worked out again and each forms up where it stands, facing its nearest enemy group. Units on their slot when
+the regroup ends: 80% before, 98% after.
 
 ### F345 — why the regroup happens
 
@@ -457,7 +469,8 @@ round his base after the regroup instead of formed up. Checked on the army group
 > also prepares for the next engagement head to head with the enemy, and allows unit compositions that were broken
 > during the battle to gain strength through a better formation.
 
-**Open**: to be written into the troop movement page, where the regroup is explained.
+**Built**: his words open the regroup's section of the troop movement page, as the three things a change to the
+regroup keeps.
 
 ### F346 — idle troops answer a fight nearby
 
@@ -468,4 +481,9 @@ round his base after the regroup instead of formed up. Checked on the army group
 > away from the banner. The rally point should be directional, not mandatory. Nearby conflicts should attract nearby
 > units and army groups. We should also document this in the troop formation spec.
 
-**Open**: how near, who answers, and whether they return are his to decide.
+**Built.** Asked and answered: 12 tiles, named the **alert range**; it applies marching or idle, a second vision; the
+whole army group answers; it returns to its rally point after; of several fights, the nearest. A fight is an enemy
+striking a unit or building of the side, where the enemy stands. Found while building it: a ground unit answers only a
+fight it could walk to round the rock, or a block under a mortar behind a ridge walked to the ridge and burned there.
+In a new sandbox, an army group 10 tiles from a raid on its Barracks strikes it 26 ticks after the first hit on the
+Barracks (85 before) and the Barracks stands (it fell before).

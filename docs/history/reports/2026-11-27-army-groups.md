@@ -98,3 +98,34 @@ against Averno 10-14, Vasse against Dob 21-3, Averno against Dob 23-1). The kept
 
 Whether ranks that form up on arrival read as an army holding ground, and whether reinforcement units falling back to
 their building read as sensible, is the owner's to judge by playing.
+
+## The fifth round of feedback, 2026-12-03
+
+The owner played `main` and sent four points ([the log](../feedback/2026-11-25-rally-point.md), the fifth round). Three
+still happened on this branch; all four are built here.
+
+**The regroup, rewritten.** Thresholds written before the code, counted over 84 round ends of 24 Crossing battles
+(`steady`, `agro` and `defensive` scripts; each round's end replayed under the rules before and after):
+
+| | Before | After |
+| --- | --- | --- |
+| Units fighting at the round's end that end the regroup nearer the enemy's Nexus | 343 of 1,271 | 56 of 1,360 |
+| ... of them more than 10 nearer (walked into a base) | 111 (largest 26) | 0 (largest 7) |
+| Units standing on their slot when the regroup ends | 80.1% | 98.0% |
+
+The threshold set first was "none nearer"; it is not met to the letter. The 56 left are a row's shift while the ranks
+form, and a fighting group that steps back within reach of its main group, which held, and forms up in its ranks a
+little ahead of where its own step back stopped (largest 7, about three tiles).
+
+**The alert range.** `sandboxes/movement/alert-range.save.json`: an army group on its rally point, a raid on its
+Barracks 10 tiles off. First strike 85 ticks after the raid's first hit before, 26 after (threshold: 60); the Barracks
+fell before, stands after.
+
+**The whole game** (`steady` against `steady`, every pairing, seeds 1-12, 8 rounds): the Crossing 36-36, the Pocket
+33-39, no draws, every battle in its rounds. The pairings moved: on the Crossing Averno beats Vasse 24-0 with no Nexus
+falling (every battle to round 8), on the Pocket Vasse beats Averno 20-4. Balance waits (his word of 2026-11-26); recorded as leads.
+
+**The quick spec and the full spec's maps** (`2026-12-03-regroup-and-alert-*.json`; Story's levels have left the
+quick spec): every duel's winner the same; mirrors 4-2 (2-4 before, six battles); a tick 1.05 ms (0.88); units stand
+blocked longer (362,233 unit-ticks from 275,554) as army groups answer fights together. On the maps, the flyer against
+ground sandbox is back to its first result.

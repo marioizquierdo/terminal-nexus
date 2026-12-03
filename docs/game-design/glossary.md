@@ -31,6 +31,10 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
 - **affinity** — how a Commander is bound to a Nexus: **Native**, **Estranged**, **Unsanctioned**, **Foreign**,
   **Dual-bound**, **Proxy**. Averno is Native with a **leak**: a card from the Ravel Nexus in some rounds' hands
   ([`commander-armies.md`](commander-armies.md)).
+- **alert range** — 12 tiles: a **fight** (an enemy striking a unit or building of a side) this near any unit of an
+  army group, and walkable to round the rock, calls the whole group to it, marching or idle, the nearest of several;
+  with none left it goes back to its rally point. Vision decides what a unit fights; the alert range, where its army
+  group goes ([`movement.md`](../system-design/movement.md)).
 - **army** — every unit a side has on the battlefield, its Commander included; what a Commander brings to a battle as
   a package is the **Commander Army** ([`movement.md`](../system-design/movement.md), its words).
 - **army group** — a side's units that can fight together: each within 5 tiles of another in it, chained (the
@@ -112,7 +116,8 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
   design, waiting with it (PERIMETER left the game on 2026-11-26).
 - **rally point** — where a side's troops head and hold for a Battle Round: a tile, or a named place (`HOME_NEXUS`,
   `ENEMY_NEXUS`; later a map's hotspots); in a plan, `rally`. Placed in the Build Phase as Start Battle Round opens, by
-  default in front of the base (the Rally point start Experiment). The banner is only its flag
+  default in front of the base (the Rally point start Experiment). A direction, not a must: a fight within an army
+  group's **alert range** draws the group away, and it comes back after. The banner is only its flag
   ([`movement.md`](../system-design/movement.md), [`ui-patterns.md`](../system-design/ui-patterns.md)).
 - **prelude** — the moment between Enter and a Battle Round's first tick: both sides' rally arrows, and the enemy's new
   buildings and units revealed one by one; the round's timer starts after it ([`ui-patterns.md`](../system-design/ui-patterns.md)).
@@ -125,12 +130,13 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
 - **engaging** (in combat) — a unit with an enemy in its vision leaves the march and fights; where the sides fight is an
   **engagement**. **Re-targeting** is a unit choosing a new enemy to attack: its target fell, or a better one came within
   reach.
-- **regroup** — what happens when a Battle Round ends: survivors step back and the main army group forms up on its
-  rally point (or back to it), facing its nearest enemy army group, so the next round starts from **the kept front**
-  ([`movement.md`](../system-design/movement.md)).
-- **reinforcement unit** — a unit of a side outside its main army group: between rounds it joins the main army group's
-  ranks if it can walk there in the regroup's time, and otherwise falls back beside the building that trained it, to
-  come out with its next wave (the owner, 2026-11-26).
+- **regroup** — what happens when a Battle Round ends, the rest between two fights: for 2 seconds a fighting army
+  group steps back toward its Nexus, the main army group holds, and every other unit walks toward the nearer of a larger
+  army group or its building; then each army group forms up where it stands, facing its nearest enemy army group, so
+  the next round starts from **the kept front** ([`movement.md`](../system-design/movement.md)).
+- **reinforcement unit** — a unit of a side outside its main army group: between rounds it walks for 2 seconds toward
+  the nearer of a larger army group of its side or the building that trained it, and stands where it gets to: with its
+  army it forms up in its ranks, by its building it comes out with the next wave (the owner, 2026-11-26 and 2026-12-03).
 - **result** — how a battle ends: `BATTLE WON`, `BATTLE LOST`, `BATTLE DRAWN` (`<COMMANDER> WINS` when two scripts
   play); a Battle Round's own end reads `VICTORY`, `DEFEAT`, `DRAW` or `TIME'S UP`.
 - **rock**, **scrub**, **burning ground** — ground nothing walks through (air flies over it); ground that weighs two

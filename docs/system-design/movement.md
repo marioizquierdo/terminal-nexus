@@ -23,12 +23,13 @@ discovering as I playtest." These are the words this page and its tests use, eac
 | **Army group** | A side's units each within 5 tiles of another in it, chained: the engagement's reach, so the round's report and the troops' aiming share one rule. Its members are the side's units that fight (an attack, or a place in the formation), on the ground or in the air, and its buildings that shoot; a worker or a building that only trains is in none. Worked out every tick from where everyone stands as the tick begins (`src/engine/pulse/army-groups.ts`). Its centre is the Commander when she is in it, else the unit nearest its middle; each Nexus is an army group of its own |
 | **Front, back** | Toward and away from the army group's **nearest enemy army group**: the one with a member nearest one of its own (the smallest gap, body to body); a lone building that shoots is one |
 | **Army group formation** | Its ranks across the line to its nearest enemy army group, the priority list front to back (below); the half-speed rule acts within an army group, "ahead" meaning nearer that enemy along the formation's axis |
-| **Rally point** | Where a side's troops head and hold for a Battle Round (below); the **banner** is its flag on screen |
+| **Rally point** | Where a side's troops head and hold for a Battle Round (below), a direction rather than a must: a fight within an army group's alert range draws it away, and it comes back after. The **banner** is its flag on screen |
+| **Alert range** | 12 tiles: a fight (an enemy striking a unit or building of the side) this near a unit of an army group, and walkable round the rock, calls the whole group to it, marching or idle; with none left it returns to its rally point |
 | **Marching** | Walking toward the rally point, keeping the formation, facing the enemy. An army group has **arrived** when its centre is within 5 tiles of the rally point and it is not **engaged** (no member has an enemy in its vision or stands where an enemy's attack reaches it); then each of its units walks to its slot in the army group formation on the rally point |
 | **Engaging** | A unit with an enemy in its vision leaves the march and fights; where the sides fight is an **engagement** |
 | **Re-targeting** | A unit choosing a new enemy to attack: its target fell, or a better one came within reach |
-| **Regrouping** | Between rounds: each side steps back out of its fights and its main army group (the one nearest its rally point) forms up on the rally point, or falls back to it if it fought past it, its front rank facing its nearest enemy army group |
-| **Reinforcement unit** | A unit of a side outside its main army group. Between rounds it joins the main army group's ranks if it can walk there in the regroup's time, and otherwise falls back beside the building that trained it (its own Nexus when that building is gone), to come out with its next wave |
+| **Regrouping** | Between rounds: for 2 seconds a fighting army group steps back from the fight toward its Nexus, the main army group (the one nearest its rally point) holds if not fighting, and every other unit walks toward the nearer of a larger army group or its building; then each army group forms up where it stands, its front rank facing its nearest enemy army group |
+| **Reinforcement unit** | A unit of a side outside its main army group. Between rounds it walks for 2 seconds toward whichever is nearer, a larger army group of its side or the building that trained it (its own Nexus when that building is gone), and stands where it gets to: with its army, it forms up in its ranks; by its building, it comes out with the next wave |
 | **Tick, in-game second** | One simulation step; 12 ticks are an in-game second. Durations inside the battle are said in these |
 | **Frame, real time** | One drawing of the screen; milliseconds on the clock, for what is outside the simulation only (playback speed, effects, key timing) |
 
@@ -47,7 +48,8 @@ Everything below adds up to seven rules:
 3. **A troop marches, fights or retreats.** It marches while no enemy is in its vision, fights once one is, and
    retreats only when the rules pull it back (a worker in danger, the step back between rounds).
 4. **Vision is 6 columns** (3 rows) for most troops, and it sees buildings as well as units: whatever of the enemy's
-   comes into it, it fights, the nearest first.
+   comes into it, it fights, the nearest first. **The alert range is 12**: a fight that near any unit of its army group
+   calls the whole group to it, away from its rally point, and it comes back when the fight is over.
 5. **A troop sticks to its enemy** until it falls, and lets go only after 2½ seconds of not being able to strike it. If
    its enemy is walled in it lets go at once for the nearest one it can reach, looking further off than its sight if it
    must; with none it keeps the one it has and stands as near as it can get.
@@ -70,14 +72,25 @@ player**: for 30 seconds every unit moves and fights by the rules on this page, 
 same battle every time. **Then the Nexus calls a pause.** Nothing fights or trains; for the first 10 seconds of the Build
 Phase the survivors regroup on the map while the player builds:
 
-- **2 seconds stepping back**: a unit in a fight walks toward its own Nexus.
-- **6 seconds forming up**: the side's main army group (the one nearest its rally point) forms up on the rally point,
-  or falls back to it if it fought past it, in ranks by the formation's order (below), the front rank facing its
-  nearest enemy army group. A side short of its rally point forms where it stands and marches on next round. Each
-  reinforcement unit joins those ranks if it can walk there in the time left, and otherwise falls back beside the
-  building that trained it (the owner, 2026-11-26: "they should fall-back to the spawning location, so they will join
-  the next wave of spawned units").
-- **2 seconds standing formed**, while the slowest walk in.
+**Why the regroup is there** (the owner, 2026-12-03): "it is important to properly break the rhythm of battle into a
+resting and waiting period. It looks more realistic, also prepares for the next engagement head to head with the enemy,
+and allows unit compositions that were broken during the battle to gain strength through a better formation." A change
+to the regroup keeps all three: a rest the player can read, a front set up for the next clash, and broken army groups
+made whole.
+
+- **2 seconds moving**, each unit by what its army group was doing as the round ended (the owner, 2026-12-03): an army
+  group **in a fight** (within 12 of anything of the enemy's) walks away from it, toward its own Nexus, so an army
+  whose rally point is in the enemy's base steps back out of it, never further in; the **main army group** (the one
+  nearest the rally point), not fighting, holds; **any other unit** walks toward whichever is nearer, a larger army
+  group of its side or the building that trained it (its Nexus when that is gone): a straggler ahead walks back to its
+  army, one behind to its building, "so they will join the next wave of spawned units". One that does not get there
+  stands where the 2 seconds end.
+- **6 seconds forming up**: the army groups are worked out again where everyone stands, so a straggler that reached its
+  army forms up in its ranks, and each army group forms up **where it is**, in ranks by the formation's order (below),
+  its front rank facing its nearest enemy army group. Nothing walks to the rally point between rounds: the next round
+  marches there.
+- **2 seconds standing formed**, while the slowest walk in. When the 10 seconds are up, a walk not done stops where it
+  is.
 
 The regroup is worked out from how the round ended alone, never from what the player does, so a scripted battle plays
 the same on every machine. **A building placed on troops pushes them out**, anyone's, to the nearest free ground, and
@@ -114,7 +127,9 @@ below.
 **The rally point** is where a side's troops head for the whole Battle Round, and hold: a tile, `HOME_NEXUS` or
 `ENEMY_NEXUS` (the owner, 2026-11-26: "instead of defensive, the script places the banner at the home nexus. Instead of
 offensive, they place the banner on the enemy nexus"); later a map's hotspots or a player's base. It replaced the
-stance, and nothing releases it mid-round. The banner is only its flag on screen. Its area, its refusal and its route
+stance. It is a direction, not a must (the owner, 2026-12-03: "The rally point should be directional, not mandatory.
+Nearby conflicts should attract nearby units and army groups"): a fight within an army group's alert range draws that
+group away, and it comes back after (troop formation, below). The banner is only its flag on screen. Its area, its refusal and its route
 are one each, in `src/match/rally.ts`: on a building, the building and a ring of one; on open ground, the 3 × 3 round
 the tile; on a Nexus, its footprint and a ring of one. The route goes round rock only, through every building, and is
 shared by the Build Phase's line and the Battle Round's arrows. A plan that names none rallies in front of its base
@@ -219,9 +234,22 @@ quarter (east, west, north or south), each rank about twice as wide as it is dee
 again only when a member joins or leaves or that enemy moves into another quarter, so they hold still while an enemy
 column walks in. An engaged army group does not form up: it fights, or holds where it stands.
 
+**Answering a fight: the alert range** (`ALERT_RANGE`, `src/engine/pulse/army-groups.ts`; the owner, 2026-12-03: "a
+second vision radius ... if a unit is within 12 ... of a conflict (meaning that an enemy is attacking another friendly
+unit or base) then the unit will lock on and march towards the point of conflict ... the whole army group changes their
+rally position from the banner to the new point of conflict. Once the conflict is over and they are idle, then they
+will restore their marching towards the general rally point again. If there are multiple conflicts, they will choose
+whichever is closer"). A **fight** is an enemy striking a unit or building of the side, where that enemy stands. When
+one is within 12 tiles of any unit of an army group, the whole group marches on it in place of its rally point, keeping
+the formation's order on the way (the half-speed rule acts as on any march), marching or idle; of several, the nearest.
+Its vision decides what it fights once there. With no fight left in range it walks back to its rally point and forms
+up there again. A ground unit answers only a fight it could walk to round the rock (buildings it would breach, so they
+do not count): troops never stand under a mortar behind a ridge they cannot cross. A flyer answers any.
+
 **Between rounds the regroup forms the same ranks** (`src/match/regroup.ts`, the layout shared,
-`src/engine/pulse/formation.ts`): the main army group on the rally point, or back to it, across the line to its nearest
-enemy army group, the priority list front to back; an army that formed up mid-round is already on its slots.
+`src/engine/pulse/formation.ts`): each army group where the 2 seconds of moving leave it, across the line to its
+nearest enemy army group, the priority list front to back; an army that formed up mid-round and was not fighting holds
+and is already on its slots.
 
 **Flankers go behind the enemy's line.** A flanker chooses first among the enemies in its vision that are not melee — a
 shooter, another flanker, a building that shoots — the nearest it can walk to; with none, it chooses as every unit

@@ -386,6 +386,10 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   tiles of the rally point and no member with an enemy in its vision or within an enemy's attack reach, each of its
   units walks to its slot in ranks (`src/engine/pulse/formation.ts`), the front rank on the rally point's middle (on a
   building, the ring in front of it), facing the enemy army group nearest the rally point by a quarter, and stands there.
+  **A fight within an army group's alert range calls it** (`ALERT_RANGE`, 12; the owner, 2026-12-03): an enemy
+  striking a unit or building of the side, within 12 tiles of any unit of the group and walkable to round the rock,
+  becomes the whole group's march goal in place of its rally point, the nearest of several; with none left it marches
+  back.
 - **Slow ground** (`TerrainKind.stepWeight`): a step onto scrub costs twice its length, in credit and in a route, so
   a unit crosses it at half pace and a route goes round it when that is quicker. Credit is capped at the dearest step
   from where a unit stands, so it can save up for a step onto scrub ([`battlefield.md`](battlefield.md), terrain).
@@ -450,15 +454,16 @@ result (RULE — `tests/skirmish-play.test.ts`).
 **At Pulse end every survivor stays on the battlefield and regroups** (RULE — the owner, 2026-10-26: "double down the RTS
 style, leaving troops on the map"; `src/match/regroup.ts`, `tests/regroup.test.ts`, `tests/kept-front.test.ts`). The
 Nexus announces a pause and the troops respect it: nothing attacks or trains, and for 10 seconds (120 ticks, the
-Build Phase's first 10 seconds on screen) they move. For 2 seconds those within 12 of an enemy step back toward their
-own Nexus; for 6 more each side's main army group (the one nearest its rally point) forms up in ranks on its rally
-point, or back to it, across the line to its nearest enemy army group (with no rally point, from its Commander, or its
-own Nexus while she is out) — in the formation's priority list, front to back:
-flankers, melee, then ranged by range, tank to siege within a range, then what does not fight (the Commander takes the
-place her attack gives her, in the middle of her rank); the last 2 seconds let the slowest arrive. A reinforcement
-unit (outside the main army group) joins the ranks if it can walk there in the time left, and otherwise falls back
-beside the building that trained it, else its Nexus; a survivor in no army group (a worker) more than 24 columns behind
-the front forms a group of its own where it stands; facing fronts are held at least 6 columns apart. A side with neither a Commander nor a Nexus (a mission's raid) stands where it is. Units walk on the routes'
+Build Phase's first 10 seconds on screen) they move. For 2 seconds each unit moves by what its army group was doing as the round ended (the owner,
+2026-12-03): an army group in a fight (within 12 of anything of the enemy's) steps back toward its own Nexus; the main
+army group (the one nearest the rally point), not fighting, holds; any other unit walks toward the nearer of a larger
+army group of its side or the building that trained it (else its Nexus), and stands where the 2 seconds end. For 6 more
+the army groups, worked out again where everyone stands, each form up in ranks where they are, across the line to their
+nearest enemy army group, in the formation's priority list, front to back: flankers, melee, then ranged by range, tank
+to siege within a range, then what does not fight (the Commander takes the place her attack gives her, in the middle of
+her rank); the last 2 seconds let the slowest arrive, and a walk not done when the 10 seconds end stops where it is. A
+unit in no army group stands; two army groups each the other's nearest enemy, their fronts facing, are held at least 6
+columns apart. Nothing walks to the rally point between rounds. A side with neither a Commander nor a Nexus (a mission's raid) stands where it is. Units walk on the routes'
 distance fields at their own pace, never through one another, rock or an enemy's building; the sides alternate who
 moves and who claims a slot first, and ties go by what a side faces, so a mirrored end gives a mirrored regroup. It is
 worked out from the round's last state and the content alone, never from the Build Phase, so a scripted battle plays
