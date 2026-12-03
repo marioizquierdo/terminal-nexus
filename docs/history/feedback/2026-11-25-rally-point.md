@@ -425,3 +425,47 @@ speed; any key returns to normal speed and still does its own work.
 > Rally point at start: 30% looks good
 
 **Built**: Rally point start's default is 30.
+
+## The fifth round, 2026-12-03 (army groups, played on main)
+
+Played on `main` before army groups merged, on the Crossing against an enemy whose rally point was his base
+(`ENEMY_NEXUS` from Dob's side). No save or note; two screenshots, rounds 5 and 6, both showing Dob's runners spread
+round his base after the regroup instead of formed up. Checked on the army groups branch before building.
+
+### F343 — the enemy regroups into my base instead of stepping back
+
+> After the battle round is over, when the enemy rally point is at my base, instead of retreating, they move forward
+> and surround my base. The idea is that they should retreat and make a formation before the next wave.
+
+**Open.**
+
+### F344 — the regroup's time, a straggler ahead, a reinforcement behind
+
+> On an earlier wave (I think round 2), the battle round ended with an army group on the front (including Vasse) and
+> two new units spawned on the way. The battle round ended, and one of the units kept moving forward to join the
+> battle group, but I think it was a bit too far, and kept walking for longer than the allowed time to regroup. Are we
+> enforcing the re-group time properly? The unit that was behind didn't move at all, where I believe it should retreat
+> back to the spawning base, so it joins the next wave. Can you review the retreating and formation logic to see where
+> are the holes?
+
+**Open.**
+
+### F345 — why the regroup happens
+
+> Do you understand why the retreat and regrouping happens? It does look nice on the screen, but besides that, I think
+> it is important to properly break the rhythm of battle into a resting and waiting period. It looks more realistic,
+> also prepares for the next engagement head to head with the enemy, and allows unit compositions that were broken
+> during the battle to gain strength through a better formation.
+
+**Open**: to be written into the troop movement page, where the regroup is explained.
+
+### F346 — idle troops answer a fight nearby
+
+> I had the rally point back at my base to defend, and some enemies were attacking my base, but the base was large
+> enough that the units back at the rally point were not engaging in the battle. So there were a few enemies attacking
+> my base, and only about 10 blocks away my army group was idle, without doing anything. I think we need to add a way
+> for units that are idle to notice engagements nearby and march towards the conflict area, even if that means walking
+> away from the banner. The rally point should be directional, not mandatory. Nearby conflicts should attract nearby
+> units and army groups. We should also document this in the troop formation spec.
+
+**Open**: how near, who answers, and whether they return are his to decide.
