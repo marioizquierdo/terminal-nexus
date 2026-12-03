@@ -17,7 +17,7 @@ import type { LogEntry } from "../log/index.ts"
 import { formatLogLine } from "../log/index.ts"
 import type { Profiles, SaveFile } from "../skirmish/save.ts"
 import { readSave, saveText } from "../skirmish/save.ts"
-import type { NoteMoment, PressedCommand } from "../view/build-session.ts"
+import type { NoteMoment, PressedCommand, RecordedAt } from "../view/build-session.ts"
 import type { Destination, LevelDestination } from "./route.ts"
 import { parseRoute } from "./route.ts"
 import { isSkirmish, saveOfRound, skirmishLevel } from "./skirmish-play.ts"
@@ -35,8 +35,11 @@ export const NOTE_EVENTS = 40
 /** A note file. */
 export type NoteFile = Readonly<{
   format: typeof NOTE_FORMAT
-  /** The line typed. */
+  /** The line typed; empty in a recent game's round, which nobody typed. */
   line: string
+  /** A recent game's round (`./recent-files.ts`): written by the game on its own, and when — its Build Phase opened,
+   *  its Battle Round began, its result stood, or the player quit. Absent from a note written with `!`. */
+  recorded?: RecordedAt
   /** When it was written, as the shell's clock said (ISO 8601), and the build that wrote it. */
   written?: string
   build?: string
@@ -81,6 +84,14 @@ export function noteOf(moment: NoteMoment, level: Readonly<{ id: string; route: 
     screen: extras.screen,
     activity: extras.activity.slice(-NOTE_EVENTS).map((entry) => formatLogLine(entry, extras.startedAt)),
   }
+}
+
+/** **A recent game's round**: the round recorded as a note with no line, the moment it was recorded at. */
+export function recordOf(record: Readonly<{ why: RecordedAt } & Omit<NoteMoment, "line">>, level: Readonly<{ id: string; route: string }>, extras: NoteExtras): NoteFile {
+  const { why, ...moment } = record
+  const { line: _line, ...note } = noteOf({ ...moment, line: "" }, level, extras)
+  const { format, ...rest } = note
+  return { format, line: "", recorded: why, ...rest }
 }
 
 /** **A title menu screen's note**: where it was, the screen as text and the line; nothing to replay. */

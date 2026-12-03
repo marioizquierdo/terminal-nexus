@@ -35,6 +35,7 @@ import { readProfiles } from "../skirmish/profile-files.ts"
 import type { NoteFile, NoteOpening } from "./notes.ts"
 import { noteOpening, readNote } from "./notes.ts"
 import { terminalNoter } from "./note-files.ts"
+import { RECENT_LISTED, listRecent, recentFolder, terminalRecorder } from "./recent-files.ts"
 import type { SaveSetup } from "../skirmish/save.ts"
 import type { ExportKind } from "../build/types.ts"
 import { DEFAULT_SETTINGS, createSettingsStore, defaultSettingsPath } from "../settings/index.ts"
@@ -264,6 +265,8 @@ export async function main(argv: readonly string[]): Promise<number> {
 
   // Save game on a Skirmish writes into the saves folder beside the settings, unless the name it is given has a folder.
   const saver = skirmishSaver(savesFolder())
+  // Every Skirmish round played here is recorded on its own into the recent games, the newest ten kept.
+  const recorder = terminalRecorder()
 
   // The title menu, wherever it opens: the setup screen's profiles, the player's name, and the saves Load game lists.
   const folder = savesFolder()
@@ -273,10 +276,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     saver,
     profiles,
     playerName: terminalPlayerName(),
-    saves: () => listSaves(profiles, folder),
+    saves: () => [...listRecent(profiles, recentFolder(), shownPath), ...listSaves(profiles, folder)],
     savesShown: shownPath(folder),
     readFile: readGameFile,
     noter: terminalNoter(),
+    recorder,
   }
 
   // A place on the title menu: the menu, opened where the route says; Skirmish hands the terminal to a battle's Build
@@ -296,6 +300,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     ...(launch.keys === undefined ? {} : { startKeys: launch.keys }),
     exporter: terminalExporter(process.stdout, exportPath()),
     noter: terminalNoter(),
+    recorder,
     onSetup: (setup) => {
       back = setup
     },
