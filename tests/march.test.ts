@@ -367,6 +367,25 @@ test("army-group-faces-turret: a lone turret nearer the rally point than the ene
   assert.ok(last < end.tick - 60, `still moving at tick ${last} of ${end.tick}: the ranks swing`)
 })
 
+test("alert-range: an army group at its rally point answers a raid on its Barracks 10 tiles off, then walks back and forms up again", async () => {
+  // The owner, 2026-12-03 (F346): "if a unit is within 12 ... of a conflict (meaning that an enemy is attacking another
+  // friendly unit or base) then the unit will lock on and march towards the point of conflict ... the whole army group
+  // changes their rally position from the banner to the new point of conflict. Once the conflict is over and they are
+  // idle, then they will restore their marching towards the general rally point again."
+  const { states, events } = await play("alert-range")
+  const firstRaid = events.find((event) => event.kind === "damage.applied" && event.entity.startsWith("A:barracks"))
+  const firstAnswer = events.find((event) => event.kind === "damage.applied" && event.source.startsWith("A:") && event.entity.startsWith("B:runner"))
+  assert.ok(firstRaid !== undefined && firstAnswer !== undefined, "the raid was never answered")
+  assert.ok(firstAnswer.tick - firstRaid.tick <= 60, `answered ${firstAnswer.tick - firstRaid.tick} ticks after the first hit on the Barracks`)
+  const end = states.at(-1) as MatchState
+  assert.equal(end.entities.filter((entity) => entity.contentId === "unit.ravel.runner").length, 0, "a runner lived")
+  assert.ok(end.entities.some((entity) => entity.player === "A" && entity.contentId === "structure.bench.barracks"), "the Barracks fell")
+  // Back on the rally point (columns 8-10, rows 6-8), formed up and still for the last five seconds.
+  for (const entity of of(end, "A", "unit.citizen.trooper")) assert.ok(entity.anchor.x >= 7 && entity.anchor.x <= 11, `a trooper ends at ${entity.anchor.x},${entity.anchor.y}`)
+  const last = events.filter((event) => event.kind === "entity.moved" && event.entity.startsWith("A:")).reduce((latest, event) => Math.max(latest, event.tick), 0)
+  assert.ok(last < end.tick - 60, `still moving at tick ${last}`)
+})
+
 test("a march with its sides' names swapped is the same march: nothing favours A for being A", async () => {
   const opening = await loadSandbox("march-lines.save.json")
   const swapped: BattleOpening = {

@@ -29,12 +29,19 @@
 // (`quarterLine`), so the ranks hold still while that enemy moves and are laid out again only when a member joins or
 // leaves or the enemy is in another quarter.
 
+// **The alert range** (the owner, 2026-12-03, F346): "The rally point should be directional, not mandatory. Nearby
+// conflicts should attract nearby units and army groups." A fight is an enemy striking a unit or building of a side;
+// when one is within `ALERT_RANGE` of a unit of an army group, and that unit could walk to it round the rock, the whole
+// group marches on it instead of on its rally point, marching or idle, the nearest fight of several. With no fight left
+// in range it walks back to its rally point. Its vision still decides what it fights once there.
+
 import type { ContentDef } from "../../content/types.ts"
 import { formationRank } from "../../content/types.ts"
 import { footprintBox, footprintCentre, footprintDistance, tilesOf } from "../geometry/coords.ts"
 import { ringOffsets } from "../geometry/reach.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import { TERRAIN } from "../geometry/types.ts"
+import { bodyKey, groundFor, patchesOf, wallsOf } from "../routing/index.ts"
 import type { PlayerId, TargetArea } from "../state/types.ts"
 import type { Line, Ranked } from "./formation.ts"
 import { formationPlaces, forwardOf as forwardOfLine, forwardOfHalf, lineAcross, middleOf, quarterLine } from "./formation.ts"
@@ -45,6 +52,14 @@ import { visionOf } from "./target.ts"
 /** How near two members of a side must stand to be of one army group, in tiles (a row counting two): an engagement's
  *  reach, the one rule the round's report and the troops' aiming share. */
 export const ARMY_GROUP_REACH = 5
+
+/**
+ * **The alert range** (the owner, 2026-12-03, F346: "a second vision radius ... if a unit is within 12 of a conflict
+ * (meaning that an enemy is attacking another friendly unit or base) then the unit will lock on and march towards the
+ * point of conflict"): how near, in tiles (a row counting two), a fight must be to a member of an army group for the
+ * whole group to leave its way to the rally point and march to it. Its vision still decides what it fights.
+ */
+export const ALERT_RANGE = 12
 
 /** How far round its place in the ranks a slot is looked for, when the place itself is rock or a building. */
 const SLOT_RADIUS = 12
@@ -269,10 +284,89 @@ export class TickArmyGroups {
   private readonly arrivals = new Map<ArmyGroup<Actor>, boolean>()
   private readonly lines = new Map<ArmyGroup<Actor>, Line | null>()
 
+  /** Every fight as the tick began: an enemy striking a unit or building of a side, by the side it strikes. */
+  private readonly fights: ReadonlyMap<PlayerId, readonly Actor[]>
+  private readonly alerts = new Map<ArmyGroup<Actor>, Actor | null>()
+
   constructor(context: TickContext) {
     this.context = context
     this.groups = armyGroupsOf(context.actors.filter((actor) => !actor.pendingDead))
     for (const group of this.groups) for (const member of group.members) this.byOrdinal.set(member.ordinal, group)
+    // A fight is an attacker standing where its attack reaches the target it holds (the targets as the tick began,
+    // before perception chooses again): the attacker is where the fight is.
+    const fights = new Map<PlayerId, Actor[]>()
+    for (const attacker of context.actors) {
+      const attack = attacker.definition.attack
+      if (attacker.pendingDead || attack === undefined || attacker.targetOrdinal === null) continue
+      const target = context.byOrdinal.get(attacker.targetOrdinal)
+      if (target === undefined || target.pendingDead || target.player === attacker.player || !inAttackRange(attacker, target, attack)) continue
+      const list = fights.get(target.player)
+      if (list === undefined) fights.set(target.player, [attacker])
+      else list.push(attacker)
+    }
+    this.fights = fights
+  }
+
+  /**
+   * **The fight `group` answers** (F346), or `null`: of the enemies striking a unit or building of its side, the one
+   * nearest a unit of the group, if within `ALERT_RANGE` of it; of two as near, the lowest ordinal. The group marches on
+   * it, its whole formation, instead of on its rally point; with none left in range, it goes back to its rally point.
+   * A building or a Nexus answers nothing.
+   */
+  alertOf(group: ArmyGroup<Actor>): Actor | null {
+    if (this.alerts.has(group)) return this.alerts.get(group) ?? null
+    let best: Actor | null = null
+    let bestDistance = Number.POSITIVE_INFINITY
+    if (!group.nexus) {
+      for (const attacker of this.fights.get(group.player) ?? []) {
+        for (const member of group.members) {
+          if (member.definition.layer === "obstacles") continue
+          if (Math.abs(member.anchor.x - attacker.anchor.x) > ALERT_RANGE + 8) continue
+          const distance = footprintDistance(member.anchor, member.definition.footprint, attacker.anchor, attacker.definition.footprint)
+          if (distance > ALERT_RANGE || !this.canWalkTo(member, attacker)) continue
+          if (distance < bestDistance || (distance === bestDistance && best !== null && attacker.ordinal < best.ordinal)) {
+            best = attacker
+            bestDistance = distance
+          }
+        }
+      }
+    }
+    this.alerts.set(group, best)
+    return best
+  }
+
+  private readonly patches = new Map<string, Int32Array>()
+
+  /** Whether `member` could walk to `attacker` round the rock (never through it; buildings are breached, so they do not
+   *  count): both on one patch of the ground the battlefield's rock leaves its body. A flyer reaches anything. A fight
+   *  behind a ridge it cannot cross calls nobody, or the troops would stand under it in the fire. */
+  private canWalkTo(member: Actor, attacker: Actor): boolean {
+    if (member.definition.layer === "air") return true
+    const body = member.definition.footprint
+    const name = bodyKey(body)
+    let patches = this.patches.get(name)
+    const terrain = this.context.index.terrain
+    if (patches === undefined) {
+      patches = patchesOf(groundFor(wallsOf(terrain, "impassable"), body))
+      this.patches.set(name, patches)
+    }
+    const at = (tile: Coord): number => (tile.x < 0 || tile.y < 0 || tile.x >= terrain.width || tile.y >= terrain.height ? 0 : (patches as Int32Array)[tile.y * terrain.width + tile.x] as number)
+    const own = at(member.anchor)
+    if (own === 0) return true
+    // The attacker's own tiles, or the ground beside them where it stands over rock (a flyer).
+    for (const tile of tilesOf(attacker.anchor, attacker.definition.footprint)) {
+      for (const each of [tile, { x: tile.x + 1, y: tile.y }, { x: tile.x - 1, y: tile.y }, { x: tile.x, y: tile.y + 1 }, { x: tile.x, y: tile.y - 1 }]) if (at(each) === own) return true
+    }
+    return false
+  }
+
+  /** Where `actor`'s army group marches when a fight within its alert range calls it: the attacker's tile, as an area
+   *  the march walks for (so the group keeps its formation's order on the way), or `null`. */
+  alertArea(actor: Actor): TargetArea | null {
+    const group = this.groupOf(actor)
+    if (group === undefined || actor.definition.layer === "obstacles") return null
+    const attacker = this.alertOf(group)
+    return attacker === null ? null : { x: attacker.anchor.x, y: attacker.anchor.y, width: 1, height: 1 }
   }
 
   /** The army group `actor` is in, or `undefined` for one in none (a worker, a building that only trains). */
@@ -336,7 +430,7 @@ export class TickArmyGroups {
   }
 
   private arrivedNow(group: ArmyGroup<Actor>): boolean {
-    if (group.nexus) return false
+    if (group.nexus || this.alertOf(group) !== null) return false
     const area = this.context.targets[group.player]
     if (area === undefined) return false
     if (distanceToArea(group.centre.anchor, group.centre.definition.footprint, area) > ARMY_GROUP_REACH) return false

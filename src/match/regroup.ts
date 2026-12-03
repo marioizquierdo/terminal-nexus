@@ -15,40 +15,39 @@
 // - **Everything stays on the battlefield.** Structures stand where they stand; a survivor walks, a step at a time at its own
 //   pace (movement credit, `src/engine/pulse/movement.ts`), downhill on a distance field (`src/engine/routing/`), never onto rock, an
 //   enemy's building or another body. Nothing attacks, trains or shoots: the battle engine does not run.
-// - **The step back, 2 seconds** (`STEP_BACK_TICKS`): a survivor in a fight — an enemy unit or building within
-//   `FIGHT_REACH` of it — walks toward its own Nexus. One not in a fight stands.
+// - **Why** (the owner, 2026-12-03, F345): the regroup breaks the battle's rhythm into a rest and a wait. It reads as
+//   real troops do, it sets each army up for the next head-to-head, and an army group broken up in the fight gathers its
+//   strength again in a better formation.
+// - **Two seconds moving** (`STEP_BACK_TICKS`; F343, F344). Army groups are read as the round ended (`armyGroupsOf`,
+//   `src/engine/pulse/army-groups.ts`), and each unit goes one way by what its army group was doing. An army group
+//   **fighting** (a unit of it within `FIGHT_REACH` of anything of the enemy's) walks away from the fight, toward its own
+//   Nexus: a side whose rally point is in the enemy's base steps back out of it, never further in. The side's **main
+//   army group** (the one nearest its rally point, `mainGroupOf`), not fighting, holds. Any other army group, and a unit in
+//   none, walks toward whichever is nearer: a larger army group of its side, or the building that trained it
+//   (`EntityState.home`), else its own Nexus. A straggler ahead walks back to its army, one behind to its building. One
+//   that does not get there stands where the two seconds end.
 // - **The formation, 6 seconds** (`FORM_TICKS`), then **2 seconds standing formed** (`STAND_TICKS`), in which the
-//   slowest still walk in. **Each side's main army group forms up on its rally point, or falls back to it, facing the
-//   enemy** (the owner, 2026-11-26, F337: "The formation should be facing the enemy, not necesarily the lines towards
-//   the banner"). Army groups are read as the round ended (`armyGroupsOf`, `src/engine/pulse/army-groups.ts`): the
-//   side's **main army group** is the one nearest its rally point (`mainGroupOf`). It forms in ranks across a line from
-//   its rally point (its target, `MatchState.targets`; with none, from its Commander while she stands on the
-//   battlefield, else its own Nexus) toward the centre of its nearest enemy army group (`nearestEnemyGroup`; a Nexus, or
-//   a lone building that shoots, is one); with no main army group, the enemy's Nexus; with neither, the line runs from
-//   the Commander (else the Nexus) to the rally point, or the battlefield's middle — along the line's main axis. The
-//   front rank stands where the main army group's front stands after stepping back (where its first rank's worth of
-//   units stands, so a straggler left forward does not pull the rest up to it), but never past the rally point
-//   (`rallyFront`: its middle, or on a building the ring in front of it): a side that fought past it falls back to it;
-//   one short of it forms where it stands and marches on next round. The ranks are the engine's own
-//   (`formationPlaces`, `src/engine/pulse/formation.ts`), the ones an army group that arrives forms mid-round: the
-//   formation's priority list front to back, units with no attack behind, the Commander in the middle of her rank.
-//   **Reinforcement units** (the owner, 2026-11-26), the side's units in its other army groups, join those ranks if they
-//   can walk to the front rank's middle within the forming up and the standing formed; the rest fall back beside the
-//   building that trained them (`EntityState.home`), else their own Nexus, "so they will join the next wave of spawned
-//   units". A survivor in no army group (a worker) joins the ranks when it stands within `BEHIND` columns of the front,
-//   and otherwise forms a group of its own where it stands. A side with neither a Commander nor a Nexus of its own (a
-//   mission's raid) has no line, and its survivors stand where the round left them. Each slot is claimed on free ground
-//   (`nearestFit`), never within `KEEP_APART` of a slot the enemy claimed, and two facing fronts are held `FRONT_GAP`
-//   columns apart; a slot is given to the unit whose place across the line is nearest it, so the ranks form without
-//   crossing.
+//   slowest still walk in. The army groups are worked out again where everyone stands, so a straggler that reached its
+//   army forms up in its ranks, and **each forms up where it is, facing its nearest enemy army group**
+//   (`nearestEnemyGroup`; a Nexus, or a lone building that shoots, is one): ranks across the line from the group's middle
+//   toward that group's centre, along the line's main axis, the front rank where its first rank's worth of units stands
+//   (so a unit left forward does not pull the rest up to it), centred across on where the group stands. Nothing walks to
+//   the rally point between rounds: the next round marches there. The ranks are the engine's own (`formationPlaces`,
+//   `src/engine/pulse/formation.ts`), the ones an army group that arrives forms mid-round: the formation's priority list
+//   front to back, units with no attack behind, the Commander in the middle of her rank. A unit in no army group (a
+//   worker) stands. Each slot is claimed on free ground (`nearestFit`), never within `KEEP_APART` of a slot the enemy
+//   claimed, each side's largest group first; two army groups that are each the other's nearest enemy, their fronts
+//   facing along one axis, are held `FRONT_GAP` columns apart; a slot is given to the unit whose place across the line is
+//   nearest it, so the ranks form without crossing. The regroup's time is the whole of it: a walk not done when it ends
+//   stops where it is.
 // - **Mirror-fair**: every tie goes by what a side faces (forward, back, north, south), never by a compass order or an
 //   ordinal read in reading order; the sides claim slots and step in turns that alternate.
 // - What a round's end resets, the regroup resets: every entity's transient fields (`freshEntityFields`), a structure that
 //   `mends` mends, the clock, the outcome, the cooling tiles and the fire.
 
 import type { ContentDef, ContentRegistry } from "../content/index.ts"
-import { formationRank, freshEntityFields } from "../content/index.ts"
-import { DIRECTIONS, footprintBox, footprintDistance, step, tilesOf } from "../engine/geometry/coords.ts"
+import { freshEntityFields } from "../content/index.ts"
+import { DIRECTIONS, footprintDistance, step, tilesOf } from "../engine/geometry/coords.ts"
 import { tilesWithin } from "../engine/geometry/reach.ts"
 import type { Coord, Direction, Footprint } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
@@ -57,19 +56,16 @@ import type { DistanceField } from "../engine/routing/index.ts"
 import { DistanceField as Field, UNREACHABLE, addWall, bodyKey, goalsNear, groundFor, wallsOf } from "../engine/routing/index.ts"
 import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
 import type { ArmyGroup, Body } from "../engine/pulse/army-groups.ts"
-import { ARMY_GROUP_REACH, armyGroupsOf, centreMiddle, nearestEnemyGroup, rallyFront } from "../engine/pulse/army-groups.ts"
+import { armyGroupsOf, centreMiddle, nearestEnemyGroup } from "../engine/pulse/army-groups.ts"
 import type { Line } from "../engine/pulse/formation.ts"
-import { acrossOf, formationPlaces, forwardOf, lineAcross, lineBetween, middleOf, rankWidth, tileOn } from "../engine/pulse/formation.ts"
+import { acrossOf, formationPlaces, forwardOf, lineBetween, middleOf, rankWidth } from "../engine/pulse/formation.ts"
 import { centreTile, nearestFit } from "./placement.ts"
 import type { RegroupPath, RegroupResult, RegroupStep } from "./types.ts"
-import { FORM_TICKS, REGROUP_TICKS, STAND_TICKS, STEP_BACK_TICKS } from "./types.ts"
+import { REGROUP_TICKS, STEP_BACK_TICKS } from "./types.ts"
 
 /** A survivor with an enemy unit or building this near (the battlefield's distance, a row counting two columns) is in a fight
  *  and steps back: the march's own "near" (movement.md, closing). */
 export const FIGHT_REACH = 12
-/** How far behind its side's front a survivor may stand and still join the formation, in columns along the line:
- *  about what a trooper walks in the 8 seconds the regroup gives it after the step back. */
-export const BEHIND = 24
 /** The fewest columns left clear between two fronts that face each other across the march line. */
 export const FRONT_GAP = 6
 /** No slot is claimed this near (the battlefield's distance) a slot the enemy claimed. */
@@ -116,10 +112,6 @@ export function standDown(state: MatchState, registry: ContentRegistry, sides?: 
   return { state: settled(state, definitionOf, new Map()), paths, ticks: 0 }
 }
 
-/** How near (the battlefield's distance) an enemy unit must stand to another to be of one army group: an engagement's
- *  reach, the army groups' own (`ARMY_GROUP_REACH`, `src/engine/pulse/army-groups.ts`). */
-export const ARMY_REACH = ARMY_GROUP_REACH
-
 /** The army groups at the round's end, every survivor and building where it stands (`armyGroupsOf`). */
 type Groups = readonly ArmyGroup<Body & { entity: EntityState }>[]
 
@@ -145,52 +137,6 @@ function mainGroupOf(groups: Groups, player: PlayerId, rally: Coord | null): Gro
 
 /** The battlefield's distance between two points in half tiles, doubled: a row counts two columns. */
 const halfDistance = (a: Coord, b: Coord): number => Math.abs(a.x - b.x) + 2 * Math.abs(a.y - b.y)
-
-/**
- * **The enemy a side faces** (the owner, 2026-11-26: "The formation should be facing the enemy, not necesarily the lines
- * towards the banner"), in half tiles: the centre of its main army group's nearest enemy army group (the smallest gap,
- * body to body: `nearestEnemyGroup`; a building that shoots, or a Nexus, is one); with no main army group, the middle of
- * the enemy's Nexus; `null` with neither (a mission whose raid is cleared).
- */
-function enemyOf(state: MatchState, definitionOf: Definitions, groups: Groups, player: PlayerId, rally: Coord | null): Coord | null {
-  const main = mainGroupOf(groups, player, rally)
-  const enemy = main === undefined ? null : nearestEnemyGroup(main, groups)
-  if (enemy !== null) return centreMiddle(enemy)
-  const nexus = state.entities.find((entity) => entity.player !== player && definitionOf(entity).nexus === true)
-  return nexus === undefined ? null : middleOf(nexus.anchor, definitionOf(nexus).footprint)
-}
-
-/** A side's formation line, and its rally point when it has one: where the formation's front stands at the furthest. */
-type SideLine = Readonly<{ line: Line; rally: Coord | null }>
-
-/**
- * **A side's line, facing the enemy** (F337): from its rally point — the middle of its target when its plan or level
- * names one (`MatchState.targets`) — else from its Commander while she stands on the battlefield (on the ground), else
- * from its own Nexus, toward the enemy it faces (`enemyOf`, read from there). Where that enemy stands on the rally point
- * itself, toward it from the side's own Nexus; with no enemy to face, from the Commander (else the Nexus) to the rally
- * point (else the battlefield's middle). `null` for a side with neither a Commander nor a Nexus on the battlefield
- * (a mission's raid, whatever its target), or nothing to face.
- */
-function lineOfSide(state: MatchState, definitionOf: Definitions, groups: Groups, player: PlayerId): SideLine | null {
-  const commander = state.entities.find((entity) => entity.player === player && definitionOf(entity).commander === true && definitionOf(entity).layer !== "air")
-  const own = state.entities.find((entity) => entity.player === player && definitionOf(entity).nexus === true)
-  const area = state.targets?.[player]
-  const start = commander ?? own
-  // A mission's raid, with neither, has no line: its survivors stand where the round left them, as before rally points.
-  if (start === undefined) return null
-  const rally = area === undefined ? null : { x: 2 * area.x + area.width - 1, y: 2 * area.y + area.height - 1 }
-  const from = rally ?? middleOf(start.anchor, definitionOf(start).footprint)
-  const enemy = enemyOf(state, definitionOf, groups, player, rally)
-  const origin = middleOf(start.anchor, definitionOf(start).footprint)
-  // Nothing to face (a mission's raid cleared, no enemy Nexus): the line from the Commander, else the Nexus, to the
-  // rally point, or with none to the battlefield's middle, so an army forms up facing out from its base, as before.
-  if (enemy === null) {
-    const line = lineBetween(origin, rally ?? { x: state.terrain.width - 1, y: state.terrain.height - 1 })
-    return line === null ? null : { line, rally }
-  }
-  const line = lineBetween(from, enemy) ?? (own === undefined ? null : lineBetween(middleOf(own.anchor, definitionOf(own).footprint), enemy))
-  return line === null ? null : { line, rally }
-}
 
 /** Where a group's front rank stands along its line: where its first rank's worth of units already stands — the
  *  furthest forward of them all but a few stragglers ahead, so one unit left forward does not pull the whole group
@@ -288,10 +234,17 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
     return ground
   }
 
-  // The army groups as the round ended: who faces whom, and each side's main army group.
+  // The army groups as the round ended, and each side's line from its own Nexus toward the enemy's: the order the walk
+  // breaks its ties by, the same from either end of a mirrored map.
   const endGroups = groupsOf(state, definitionOf)
-  const sideLines = new Map<PlayerId, SideLine | null>(players.map((player) => [player, lineOfSide(state, definitionOf, endGroups, player)]))
-  const lines = new Map<PlayerId, Line | null>(players.map((player) => [player, sideLines.get(player)?.line ?? null]))
+  const nexusOf = (player: PlayerId): EntityState | undefined => structures.find((entity) => entity.player === player && definitionOf(entity).nexus === true)
+  const sideLineOf = (player: PlayerId): Line | null => {
+    const own = nexusOf(player)
+    const enemy = structures.find((entity) => entity.player !== player && definitionOf(entity).nexus === true)
+    if (own === undefined || enemy === undefined) return null
+    return lineBetween(middleOf(own.anchor, definitionOf(own).footprint), middleOf(enemy.anchor, definitionOf(enemy).footprint))
+  }
+  const lines = new Map<PlayerId, Line | null>(players.map((player) => [player, sideLineOf(player)]))
   const orderOf = new Map<PlayerId, readonly Direction[]>(players.map((player) => [player, stepOrder(lines.get(player) ?? null)]))
 
   const credit = new Map<number, number>(walkers.map((walker) => [walker.ordinal, 0]))
@@ -373,14 +326,53 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
     }
   }
 
-  // 1. The step back: a survivor in a fight walks toward its own Nexus.
-  const nexusOf = (player: PlayerId): EntityState | undefined => structures.find((entity) => entity.player === player && definitionOf(entity).nexus === true)
+  // 1. Two seconds moving (`STEP_BACK_TICKS`; the owner, 2026-12-03, F344). Each unit goes one way, by what its army
+  // group was doing as the round ended:
+  // - **fighting** (a unit of it within `FIGHT_REACH` of anything of the enemy's): away from the fight, toward its own
+  //   Nexus;
+  // - **the main army group, not fighting**: it holds;
+  // - **any other army group, and a unit in none**: toward whichever is nearer, a larger army group of its side or the
+  //   building that trained it (its own Nexus when that is gone); a straggler ahead of its army walks back to it, one
+  //   behind it to its building. One that does not get there stands where the two seconds end.
   const enemies = (player: PlayerId): EntityState[] => state.entities.filter((entity) => entity.player !== player)
-  const inFight = new Set<number>()
-  for (const walker of walkers) {
+  const fighting = (entity: EntityState): boolean =>
+    enemies(entity.player).some((enemy) => footprintDistance(entity.anchor, definitionOf(entity).footprint, enemy.anchor, definitionOf(enemy).footprint) <= FIGHT_REACH)
+  const ownGroupOf = new Map<number, Groups[number]>()
+  for (const group of endGroups) if (!group.nexus) for (const member of group.members) ownGroupOf.set(member.ordinal, group)
+  const groupFighting = new Map<Groups[number], boolean>()
+  const isFighting = (walker: EntityState): boolean => {
+    const group = ownGroupOf.get(walker.ordinal)
+    if (group === undefined) return fighting(walker)
+    if (!groupFighting.has(group)) groupFighting.set(group, group.members.some((member) => member.definition.layer !== "obstacles" && fighting(member.entity)))
+    return groupFighting.get(group) === true
+  }
+  const rallyOf = (player: PlayerId): Coord | null => {
+    const area = state.targets?.[player]
+    return area === undefined ? null : { x: 2 * area.x + area.width - 1, y: 2 * area.y + area.height - 1 }
+  }
+  const mains = new Map(players.map((player) => [player, mainGroupOf(endGroups, player, rallyOf(player))] as const))
+  /** Where a walker that neither fights nor holds goes: the body it walks to (a larger army group's centre, or its
+   *  building, else its Nexus), or `undefined` to stand. */
+  const destinationOf = (walker: EntityState): Readonly<{ anchor: Coord; footprint: Footprint }> | undefined => {
     const definition = definitionOf(walker)
-    const near = enemies(walker.player).some((enemy) => footprintDistance(walker.anchor, definition.footprint, enemy.anchor, definitionOf(enemy).footprint) <= FIGHT_REACH)
-    if (near) inFight.add(walker.ordinal)
+    const own = ownGroupOf.get(walker.ordinal)
+    const size = own?.members.length ?? 1
+    let best: Readonly<{ anchor: Coord; footprint: Footprint }> | undefined
+    let bestDistance = Number.POSITIVE_INFINITY
+    for (const group of endGroups) {
+      if (group.player !== walker.player || group.nexus || group === own || group.members.length <= size) continue
+      const gap = Math.min(...group.members.map((member) => footprintDistance(walker.anchor, definition.footprint, member.anchor, member.definition.footprint)))
+      if (gap < bestDistance) {
+        best = { anchor: group.centre.anchor, footprint: group.centre.definition.footprint }
+        bestDistance = gap
+      }
+    }
+    const home = (walker.home === undefined ? undefined : structures.find((structure) => structure.ordinal === walker.home)) ?? nexusOf(walker.player)
+    if (home !== undefined) {
+      const distance = footprintDistance(walker.anchor, definition.footprint, home.anchor, definitionOf(home).footprint)
+      if (distance < bestDistance) best = { anchor: home.anchor, footprint: definitionOf(home).footprint }
+    }
+    return best
   }
   const homeFields = new Map<string, DistanceField | null>()
   const homeField = (walker: EntityState, extraWalls: readonly Readonly<{ anchor: Coord; footprint: Footprint }>[] = []): DistanceField | null => {
@@ -394,103 +386,63 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
     if (extraWalls.length === 0) homeFields.set(name, field)
     return field
   }
-  walk(
-    1,
-    STEP_BACK_TICKS,
-    (walker) => (inFight.has(walker.ordinal) ? homeField(walker) : null),
-    (walker, standing) => homeField(walker, standing),
-  )
-
-  // 2. The formation: each side's groups and their slots, from where everyone stands after the step back.
-  // A side with a rally point forms up on it, or falls back to it when it fought past it (F337): its front stands
-  // where its first rank's worth stands, never further forward than the rally point's middle (of two middle tiles,
-  // the one further back). Past it is nearer the enemy along the line toward the enemy.
-  // `across`, when set, is where across the line the ranks are centred: on the rally point when the front stands on
-  // it; else (an army still on its way there) on the middle of where the group stands; with no rally point, where the
-  // line from the Commander crosses the rank.
-  type Group = Readonly<{ player: PlayerId; line: Line; front: number; members: readonly EntityState[]; across?: number }>
-  const groups: Group[] = []
-  // A reinforcement unit that cannot reach its main army group in the time the regroup has left falls back beside the
-  // building that trained it (or its own Nexus), so it joins that building's next wave (the owner, 2026-11-26).
-  const fallbacks = new Map<PlayerId, Array<Readonly<{ member: EntityState; tile: Coord; distance: number }>>>(players.map((player) => [player, []]))
-  const grouped = new Set(endGroups.flatMap((group) => (group.nexus ? [] : group.members.map((member) => member.ordinal))))
-  for (const player of players) {
-    const sideLine = sideLines.get(player) ?? null
-    if (sideLine === null) continue
-    const { line, rally } = sideLine
-    const members = walkers.filter((walker) => walker.player === player)
-    if (members.length === 0) continue
-    const forward = (walker: EntityState): number => forwardOf(line, centreTile(at.get(walker.ordinal) as Coord, definitionOf(walker).footprint))
-    const across = (walker: EntityState): number => acrossOf(line, centreTile(at.get(walker.ordinal) as Coord, definitionOf(walker).footprint))
-    const area = state.targets?.[player]
-    const rallyForward = rally === null || area === undefined ? null : rallyFront(line, area, (tile) => inside(tile) && builtOn.has(key(tile)))
-    // The main army group (`mainGroupOf`, from where the round ended): its units set the front. Units in no army group
-    // (a worker) join it when they stand within `BEHIND` of that front, and form a group of their own where they stand
-    // otherwise, as before army groups. With no main army group, every unit is read so.
-    const main = mainGroupOf(endGroups, player, rally)
-    const inMain = new Set(main?.members.map((member) => member.ordinal) ?? [])
-    const core = main === undefined ? members : members.filter((walker) => inMain.has(walker.ordinal))
-    const reinforcements = main === undefined ? [] : members.filter((walker) => grouped.has(walker.ordinal) && !inMain.has(walker.ordinal))
-    const loose = main === undefined ? [] : members.filter((walker) => !grouped.has(walker.ordinal))
-    const furthest = Math.max(...core.map(forward))
-    const reach = rallyForward === null ? furthest : Math.min(furthest, rallyForward)
-    const near = [...core.filter((walker) => main !== undefined || forward(walker) >= reach - BEHIND), ...loose.filter((walker) => forward(walker) >= reach - BEHIND)]
-    const behind = [...(main === undefined ? core.filter((walker) => forward(walker) < reach - BEHIND) : []), ...loose.filter((walker) => forward(walker) < reach - BEHIND)]
-    const standing = frontOf(core.filter((walker) => near.includes(walker)).map(forward))
-    let front = standing
-    let centre: number | undefined
-    if (rallyForward !== null && standing >= rallyForward) {
-      front = rallyForward
-      centre = lineAcross(line, rallyForward)
-    } else if (rallyForward !== null) {
-      const acrosses = near.map(across)
-      centre = Math.floor((Math.min(...acrosses) + Math.max(...acrosses)) / 2 + 0.5)
+  const moveFields = new Map<number, DistanceField | null>()
+  const moveField = (walker: EntityState, extraWalls: readonly Readonly<{ anchor: Coord; footprint: Footprint }>[] = []): DistanceField | null => {
+    if (isFighting(walker)) return homeField(walker, extraWalls)
+    const own = ownGroupOf.get(walker.ordinal)
+    if (own !== undefined && own === mains.get(walker.player)) return null
+    if (extraWalls.length === 0 && moveFields.has(walker.ordinal)) return moveFields.get(walker.ordinal) ?? null
+    const to = destinationOf(walker)
+    let field: DistanceField | null = null
+    if (to !== undefined) {
+      const ground = groundOf(walker, extraWalls)
+      field = new Field(ground, goalsNear(ground, definitionOf(walker).footprint, to.anchor, to.footprint, { kind: "touch", steps: 1 }))
     }
-    // Each reinforcement unit walks to the main army group's formation if it can be there before the regroup ends: its
-    // walk to where the front rank's middle stands, at its own pace, within the forming up and the standing formed.
-    const gather = tileOn(line, front, centre ?? lineAcross(line, front))
-    const joining: EntityState[] = []
-    for (const walker of reinforcements) {
-      const definition = definitionOf(walker)
-      const rate = definition.movementRate as NonNullable<ContentDef["movementRate"]>
-      const ground = groundOf(walker)
-      const field = new Field(ground, goalsNear(ground, definition.footprint, gather, [{ x: 0, y: 0 }], { kind: "touch", steps: 1 }))
-      const distance = field.distanceAt(at.get(walker.ordinal) as Coord)
-      const ticks = distance === UNREACHABLE ? Number.POSITIVE_INFINITY : stepCost(rate, "e", distance) / rate.numerator
-      if (ticks <= FORM_TICKS + STAND_TICKS) {
-        joining.push(walker)
-        continue
-      }
-      const home = walker.home === undefined ? undefined : structures.find((structure) => structure.ordinal === walker.home)
-      const to = home ?? nexusOf(walker.player)
-      if (to === undefined) continue
-      const tile = centreTile(to.anchor, definitionOf(to).footprint)
-      ;(fallbacks.get(player) as Array<Readonly<{ member: EntityState; tile: Coord; distance: number }>>).push({ member: walker, tile, distance: halfDistance(tile, centreTile(at.get(walker.ordinal) as Coord, definition.footprint)) })
-    }
-    groups.push({ player, line, front, members: [...near, ...joining], ...(centre === undefined ? {} : { across: centre }) })
-    if (behind.length > 0) {
-      const acrosses = behind.map(across)
-      const centreBehind = rallyForward === null ? {} : { across: Math.floor((Math.min(...acrosses) + Math.max(...acrosses)) / 2 + 0.5) }
-      groups.push({ player, line, front: frontOf(behind.map(forward)), members: behind, ...centreBehind })
-    }
+    if (extraWalls.length === 0) moveFields.set(walker.ordinal, field)
+    return field
   }
-  // Two main fronts that face each other along one axis are held `FRONT_GAP` clear columns apart, each giving back half.
-  // They face each other only when each side's main army group faces the other's: two armies back to back (one at the
-  // enemy's Nexus, the other raiding its base) are half a map apart, not overlapping, and neither gives ground.
-  const mainA = groups.find((group) => group.player === "A")
-  const mainB = groups.find((group) => group.player === "B")
-  const rallyOf = (player: PlayerId): Coord | null => sideLines.get(player)?.rally ?? null
-  const armyA = mainGroupOf(endGroups, "A", rallyOf("A"))
-  const armyB = mainGroupOf(endGroups, "B", rallyOf("B"))
-  const fronting =
-    armyA === undefined || armyB === undefined || (nearestEnemyGroup(armyA, endGroups) === armyB && nearestEnemyGroup(armyB, endGroups) === armyA)
-  if (fronting && mainA !== undefined && mainB !== undefined && mainA.line.axis === mainB.line.axis && mainA.line.way === -mainB.line.way) {
-    // The fronts' own coordinates on the axis, and the clear columns between them (negative when they overlap).
-    const between = -(mainA.front + mainB.front) - 1
-    if (between < FRONT_GAP) {
+  walk(1, STEP_BACK_TICKS, (walker) => moveField(walker), (walker, standing) => moveField(walker, standing))
+
+  // 2. The formation (F343, F344): the army groups worked out again where everyone stands after moving, each formed up
+  // where it is, facing its nearest enemy army group: ranks across the line from its middle toward that group's centre,
+  // the front rank where its first rank's worth of units stands, centred across on where it stands. Nothing walks to
+  // the rally point between rounds; the next round marches there. A unit in no army group stands.
+  type Group = Readonly<{ player: PlayerId; line: Line; front: number; across: number; members: readonly EntityState[]; size: number; faced: Groups[number] | null; own: Groups[number] }>
+  const formed = groupsOf(state, definitionOf, at)
+  const groups: Group[] = []
+  for (const group of formed) {
+    if (group.nexus) continue
+    const members = group.members.filter((member) => member.definition.layer !== "obstacles" && member.definition.movementRate !== undefined).map((member) => member.entity)
+    if (members.length === 0) continue
+    const middles = members.map((member) => middleOf(at.get(member.ordinal) as Coord, definitionOf(member).footprint))
+    const middle = { x: middles.reduce((sum, each) => sum + each.x, 0) / middles.length, y: middles.reduce((sum, each) => sum + each.y, 0) / middles.length }
+    const faced = nearestEnemyGroup(group, formed)
+    const line = (faced === null ? null : lineBetween(middle, centreMiddle(faced))) ?? lines.get(group.player) ?? null
+    if (line === null) continue
+    const here = (member: EntityState): Coord => centreTile(at.get(member.ordinal) as Coord, definitionOf(member).footprint)
+    const acrosses = members.map((member) => acrossOf(line, here(member)))
+    groups.push({
+      player: group.player,
+      line,
+      front: frontOf(members.map((member) => forwardOf(line, here(member)))),
+      across: Math.floor((Math.min(...acrosses) + Math.max(...acrosses)) / 2 + 0.5),
+      members,
+      size: members.length,
+      faced,
+      own: group,
+    })
+  }
+  // Two fronts that face each other along one axis are held `FRONT_GAP` clear columns apart, each giving back half:
+  // two army groups each the other's nearest enemy, their lines opposite.
+  for (const first of groups) {
+    for (const second of groups) {
+      if (first.player !== "A" || second.player !== "B" || first.faced !== second.own || second.faced !== first.own) continue
+      if (first.line.axis !== second.line.axis || first.line.way !== -second.line.way) continue
+      const between = -(first.front + second.front) - 1
+      if (between >= FRONT_GAP) continue
       const back = Math.ceil((FRONT_GAP - between) / 2)
-      groups[groups.indexOf(mainA)] = { ...mainA, front: mainA.front - back }
-      groups[groups.indexOf(mainB)] = { ...mainB, front: mainB.front - back }
+      groups[groups.indexOf(first)] = { ...first, front: first.front - back }
+      groups[groups.indexOf(second)] = { ...second, front: second.front - back }
     }
   }
 
@@ -501,11 +453,14 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
       group.members.map((member) => ({ member, ordinal: member.ordinal, definition: definitionOf(member), here: centreTile(at.get(member.ordinal) as Coord, definitionOf(member).footprint) })),
       group.line,
       group.front,
-      group.across ?? lineAcross(group.line, group.front),
+      group.across,
     )
 
-  // Slots are claimed in turns, a side at a time, the side going first alternating each turn; main groups first.
-  const queues = groups.map((group) => ({ group, places: placesOf(group) }))
+  // Slots are claimed in turns, a side at a time, the side going first alternating each turn; each side's largest
+  // group first.
+  const queues = [...groups]
+    .sort((a, b) => b.size - a.size || Math.min(...a.members.map((member) => member.ordinal)) - Math.min(...b.members.map((member) => member.ordinal)))
+    .map((group) => ({ group, places: placesOf(group) }))
   const claimed = new Map<number, PlayerId>()
   const fixed = new Set<number>()
   for (const survivor of survivors) {
@@ -513,11 +468,12 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
     for (const tile of tilesOf(at.get(survivor.ordinal) as Coord, definitionOf(survivor).footprint)) fixed.add(key(tile))
   }
   const slots = new Map<number, Coord>()
+  const lineOfUnit = new Map<number, Line>()
   // The field each unit walks to its slot by, found while its slot is claimed: only a slot it can reach is given.
   const slotFields = new Map<number, DistanceField>()
   /** The tiles too near a slot the other side claimed, for each side. */
   const keepOut = new Map<PlayerId, Set<number>>(players.map((player) => [player, new Set<number>()]))
-  const claim = (member: EntityState, tile: Coord): void => {
+  const claim = (member: EntityState, tile: Coord, line: Line): void => {
     const definition = definitionOf(member)
     const nexus = nexusOf(member.player)
     const home = nexus === undefined ? undefined : centreTile(nexus.anchor, definitionOf(nexus).footprint)
@@ -545,30 +501,23 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
       for (const each of tilesWithin(anchor, definition.footprint, KEEP_APART)) if (inside(each)) theirs.add(key(each))
     }
     slots.set(member.ordinal, anchor)
+    lineOfUnit.set(member.ordinal, line)
     slotFields.set(member.ordinal, field)
   }
-  for (const groupIndex of [0, 1]) {
-    // Each side's main group, then each side's group behind it.
-    const pair = players.map((player) => queues.filter((queue) => queue.group.player === player)[groupIndex]).filter((queue) => queue !== undefined)
+  const bySide = players.map((player) => queues.filter((queue) => queue.group.player === player))
+  for (let groupIndex = 0; groupIndex < Math.max(0, ...bySide.map((list) => list.length)); groupIndex += 1) {
+    // Each side's largest group, then each side's next.
+    const pair = bySide.map((list) => list[groupIndex]).filter((queue) => queue !== undefined)
     const longest = Math.max(0, ...pair.map((queue) => queue.places.length))
     for (let turn = 0; turn < longest; turn += 1) {
       const order = turn % 2 === 0 ? pair : [...pair].reverse()
       for (const queue of order) {
         const place = queue.places[turn]
-        if (place !== undefined) claim(place.member, place.tile)
+        if (place !== undefined) claim(place.member, place.tile, queue.group.line)
       }
     }
   }
 
-  // Then the reinforcement units falling back, beside the building that trained them: the nearest first, the sides in
-  // turns that alternate.
-  const back = players.map((player) => [...(fallbacks.get(player) ?? [])].sort((a, b) => a.distance - b.distance || a.member.ordinal - b.member.ordinal))
-  for (let turn = 0; turn < Math.max(0, ...back.map((list) => list.length)); turn += 1) {
-    for (const list of turn % 2 === 0 ? back : [...back].reverse()) {
-      const entry = list[turn]
-      if (entry !== undefined) claim(entry.member, entry.tile)
-    }
-  }
 
   // 3. Forming up, and standing formed: each walks to its slot, the slowest still on their way in the last 2 seconds.
   const slotField = (walker: EntityState, extraWalls: readonly Readonly<{ anchor: Coord; footprint: Footprint }>[] = []): DistanceField | null => {
@@ -584,10 +533,10 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
   }
   walk(STEP_BACK_TICKS + 1, REGROUP_TICKS, (walker) => slotField(walker), (walker, standing) => slotField(walker, standing))
 
-  // Formed up, each faces the enemy.
+  // Formed up, each faces the enemy its army group faces.
   const facingOf = new Map<number, Direction>()
   for (const survivor of survivors) {
-    const line = lines.get(survivor.player) ?? null
+    const line = lineOfUnit.get(survivor.ordinal) ?? null
     const toward = line === null ? undefined : stepOrder(line)[0]
     const last = facing.get(survivor.ordinal)
     if (slots.has(survivor.ordinal) && toward !== undefined) facingOf.set(survivor.ordinal, toward)

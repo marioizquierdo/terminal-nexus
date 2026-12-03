@@ -8,7 +8,7 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { tileDistance, tilesOf } from "../src/engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
-import { BEHIND, FRONT_GAP, REGROUP_TICKS, centreTile, openingState, regroup, regroupAt, standDown } from "../src/match/index.ts"
+import { FRONT_GAP, REGROUP_TICKS, centreTile, openingState, regroup, regroupAt, standDown } from "../src/match/index.ts"
 import type { Force, RegroupResult, StructurePlacement } from "../src/match/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
 import type { EntityState, MatchState, TargetArea } from "../src/engine/state/types.ts"
@@ -135,12 +135,12 @@ test("two sides in contact step back and form up with a gap between their fronts
   for (const a of units(result.state, "A")) for (const b of units(result.state, "B")) assert.ok(tileDistance(a.anchor, b.anchor) > FRONT_GAP)
 })
 
-test("reinforcement units: one that can reach the main army group in time joins its ranks; one that cannot falls back beside the building that trained it", () => {
-  // The owner, 2026-11-26: "Reinforcement units should re-treat and re-group to the nearest group if they can reach it
-  // (within the given regrouping time). But otherwise they should fall-back to the spawning location, so they will join
-  // the next wave of spawned units." Side A's main army group, three troopers on its rally point; a trooper 8 columns
-  // behind it (beyond an army group's reach, a few seconds' walk); a marksman back by a Barracks, too far to walk up in
-  // the 8 seconds left after the step back; a marksman with no building of its own left, as far.
+test("between rounds a unit outside the main army group walks two seconds toward the nearer of a larger army group or its building, and stands where it gets to", () => {
+  // The owner, 2026-12-03 (F344): "pick whichever larger group is closest, or the spawning base, and just keep marching
+  // into that direction during the 2-second regroup time ... if they don't make it all the way, that's fine, they can
+  // stand in there." Side A's main army group, three troopers on its rally point; a trooper 8 columns behind it (its
+  // own group, nearer the main group than any building); a marksman by a Barracks that trained it; a marksman with no
+  // building of its own left, far from everything.
   const BARRACKS = "structure.bench.barracks"
   const forces: Force[] = [
     { player: "A", muster: { x: 40, y: 10 }, units: [TROOPER, TROOPER, TROOPER] },
@@ -159,13 +159,21 @@ test("reinforcement units: one that can reach the main army group in time joins 
   }
   const result = regroup(state, FIXTURE_REGISTRY)
   const at = (ordinal: number): Coord => (result.state.entities.find((entity) => entity.ordinal === ordinal) as EntityState).anchor
+  const path = (ordinal: number): RegroupResult["paths"][number] => result.paths.find((each) => each.ordinal === ordinal) as RegroupResult["paths"][number]
+  // The near trooper walked up to the main army group and formed up in its ranks: four troopers, one formation.
   const troopers = units(result.state, "A").filter((entity) => entity.contentId === TROOPER)
-  // The near one walked up and stands in the ranks, the four troopers one formation on the rally point.
   assert.ok(troopers.every((entity) => entity.anchor.x >= 36), `troopers at ${troopers.map((entity) => `${entity.anchor.x},${entity.anchor.y}`)}`)
-  // The far ones fell back: beside the Barracks that trained one (within 3 tiles of its body), and to its Nexus the other.
+  // The marksman by the Barracks went to it (within 3 tiles of its body).
   const nearBarracks = Math.min(...[0, 1, 2].flatMap((dx) => [0, 1].map((dy) => Math.abs(at(trainedHere.ordinal).x - (6 + dx)) + 2 * Math.abs(at(trainedHere.ordinal).y - (2 + dy)))))
   assert.ok(nearBarracks <= 3, `the marksman trained at the Barracks stands at ${JSON.stringify(at(trainedHere.ordinal))}`)
-  assert.ok(at(orphan.ordinal).x <= 8 && Math.abs(at(orphan.ordinal).y - 10) <= 4, `the marksman with no building stands at ${JSON.stringify(at(orphan.ordinal))}, not by its Nexus`)
+  // The one with no building walked toward its Nexus for two seconds, nearer than it started, and stopped there.
+  const nexus = { x: 3, y: 9 }
+  const towardNexus = (tile: Coord): number => Math.abs(tile.x - nexus.x) + 2 * Math.abs(tile.y - nexus.y)
+  assert.ok(towardNexus(at(orphan.ordinal)) < towardNexus(orphan.anchor), `the marksman with no building did not head home: ${JSON.stringify(at(orphan.ordinal))}`)
+  // Nobody walks after the regroup's time, and the two seconds' walks end on time: every step of a unit that has no
+  // slot lands in the first two seconds.
+  for (const each of result.paths) assert.ok(each.steps.every((step) => step.tick <= REGROUP_TICKS))
+  assert.ok(path(orphan.ordinal).steps.length > 0)
 })
 
 test("two armies back to back, each at the other's base, keep their ground: neither is pushed home to hold the fronts apart", () => {
@@ -284,11 +292,14 @@ for (const [where, muster] of [["beside", { x: 20, y: 17 }], ["past", { x: 33, y
   })
 }
 
-test("a side that fought past its rally point falls back to it: its front rank on the rally point's middle", () => {
+test("a side that fought past its rally point steps back two seconds from the fight and forms up there, facing the enemy: it does not walk back to the rally point", () => {
+  // The owner, 2026-12-03 (F343, F344): every army group in a fight steps back from it toward its Nexus and forms up where
+  // that leaves it; the next round marches to the rally point (columns 19-21) again.
   const result = regroup(rallied({ x: 33, y: 10 }), FIXTURE_REGISTRY)
-  const troopers = units(result.state, "A").filter((entity) => entity.contentId === TROOPER)
-  assert.ok(Math.max(...troopers.map((entity) => entity.anchor.x)) <= 20, `the front stands at ${troopers.map((entity) => entity.anchor.x)}, past the rally point's column 20`)
-  for (const entity of units(result.state, "A")) assert.ok(entity.anchor.x >= 10 && Math.abs(entity.anchor.y - 10) <= 6, `${entity.contentId} at ${JSON.stringify(entity.anchor)} is not near the rally point`)
+  const xs = (contentId: string): number[] => units(result.state, "A").filter((entity) => entity.contentId === contentId).map((entity) => entity.anchor.x)
+  assert.ok(Math.max(...xs(TROOPER)) < 33 && Math.min(...xs(TROOPER)) > 21, `the front stands at ${xs(TROOPER)}: not stepped back, or walked to the rally point`)
+  assert.ok(Math.min(...xs(TROOPER)) >= Math.max(...xs(MARKSMAN)), `troopers ${xs(TROOPER)}, marksmen ${xs(MARKSMAN)}`)
+  for (const entity of units(result.state, "A")) assert.equal(entity.facing, "e", `${entity.contentId} #${entity.ordinal} faces ${entity.facing}`)
 })
 
 test("a side short of its rally point forms up where it stands, facing the enemy: it marches on next round", () => {
@@ -360,12 +371,14 @@ test("the regroup of a played battle round is pinned, on Node and on Bun", { tim
   // until it falls: commitment; and when the stance gave way to the rally point: balanced holds round its own Nexus; and
   // when the regroup came to form up on the rally point, or fall back to it, facing the enemy army: F337; and when army
   // groups came: the main army group forms up facing its nearest enemy army group, reinforcement units join it or fall
-  // back to their building, and the round before played by army groups.)
-  assert.equal(pathsHash(result), "f8a48f3900fcc0bc")
+  // back to their building, and the round before played by army groups; and when the regroup came to step a fighting
+  // group back for two seconds and form each army group where it stands, facing its nearest enemy group, and army
+  // groups to answer a fight in their alert range: F343-F346.)
+  assert.equal(pathsHash(result), "17e8436daa002013")
   // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
   // And again when the stance gave way to the rally point, when the regroup came to face the enemy, and when army groups
-  // came (the paths hash above says why).
-  assert.equal(hashState(result.state), "f2502bb55b6a4c623794536fefd1774994e2527b12379b734f85d6cc2c9c65fe")
+  // came, and again with the regroup by army group and the alert range (the paths hash above says why).
+  assert.equal(hashState(result.state), "afff7cd033173992292f23353fe3c9c72733f3e911d92f6cec98680f292e7390")
 })
 
 test("the round's end settled where everyone stands: the regroup's first frame, what a match that is over keeps", () => {

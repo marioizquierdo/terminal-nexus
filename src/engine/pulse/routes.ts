@@ -21,7 +21,7 @@ import type { BurningGround, TargetArea } from "../state/types.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, onRoof, ownSideLayers, sideLayerOf, within } from "./shared.ts"
 import { fleeTrigger } from "./perception.ts"
-import { insideArea, targetFor } from "./target.ts"
+import { followsTarget, insideArea, targetFor } from "./target.ts"
 import { burnsOn, onPatch } from "./burning.ts"
 import { makingWay } from "./make-way.ts"
 import { armyGroupsFor } from "./army-groups.ts"
@@ -455,6 +455,12 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
   if (target === null) {
     // No enemy within reach: a fighting unit of a side with a target heads for it, and stands once it is inside
     // (`target.ts`). Anything else with nothing to go for holds, as it always has.
+    // A fight within its army group's alert range calls the whole group to it, away from its rally point (F346).
+    const alert = followsTarget(actor.definition) ? armyGroupsFor(context).alertArea(actor) : null
+    if (alert !== null) {
+      if (insideArea(actor, alert)) return { kind: "stand" }
+      return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "area", area: alert } })
+    }
     const area = targetFor(context, actor)
     if (area === null) return { kind: "stand" }
     // Its army group has arrived at the rally point: it forms up, walking to its slot and standing on it.

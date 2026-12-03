@@ -290,7 +290,13 @@ test("the test battle keeps the front too: its survivors regroup where they foug
   played.build.dispatch({ kind: "next-round" })
   const opened = played.build.round
   assert.notEqual(opened, next, "the next round did not open")
-  assert.ok((opened.field ?? []).some((entity) => entity.walk !== undefined), "nobody regrouped as the round opened")
+  // Since the regroup came to hold an army group that is not fighting (F344), these survivors, formed up on their rally
+  // point mid-round once the raid was beaten, have nowhere to walk: each opens the next round where the regroup left it,
+  // none of them at home. (The Skirmish test above, with a side that attacks, holds the walks themselves.)
+  for (const path of regroup.paths) {
+    const standing = (opened.field ?? []).find((entity) => entity.ordinal === path.ordinal)
+    if (standing !== undefined) assert.deepEqual(standing.anchor, path.to, `${path.contentId} #${path.ordinal} opens elsewhere`)
+  }
   for (const entity of (opened.field ?? []).filter((each) => each.walk !== undefined)) {
     const walk = entity.walk as NonNullable<FieldEntity["walk"]>
     assert.deepEqual(walk.steps[walk.steps.length - 1]?.to, entity.anchor)

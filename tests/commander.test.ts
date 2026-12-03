@@ -163,19 +163,21 @@ test("the named fixture is the same every run, and on both runtimes, whatever sh
 // her line beating them after, and every rule a Battle Round walks by. Round 1 is the same whatever she sits out; from
 // round 2 on, Vasse, back beside the Nexus, fights in it. These were the Story level "The Commander falls" until Story
 // stopped (the owner, 2026-11-26), and were pinned again then, on the fixture's own forces. Round 3 pinned again when
-// army groups came: her line, formed up on its rally point, meets the runners in ranks.
+// army groups came: her line, formed up on its rally point, meets the runners in ranks. Rounds 2 and 3 again when the
+// regroup came to step a fighting group back and form each group where it stands (F343, F344), and army groups to answer
+// a fight in their alert range (F346).
 const PINNED_ROUNDS = [
   "8871d42bd6a375666a33c69f11e14cde1efd81aa6706c71e89153d922eb013c9",
-  "8ba190515824db73a2eeac634ba2b027ac59c73c3e3b10f27522da78c431aa02",
-  "daebcf507541a8d69f73d2ea333985dc7c9a9e62e69c21a728174824a0c649dc",
+  "c46432f65b01776acd5acc625991bf245cef3a47bbed75aaa439f0b1ac1c45c0",
+  "f4c1ec04d7ab39adda160d5b1e988f9a69cedc5f445c83bf0bff73beb7a442df",
 ]
 
 // The same three rounds with a test-only Vasse who sits one round out: the rule as it stood before Vasse came back at
-// once.
+// once. Rounds 2 and 3 pinned again for the regroup by army group and the alert range, as above.
 const PINNED_SITTING_OUT = [
   "8871d42bd6a375666a33c69f11e14cde1efd81aa6706c71e89153d922eb013c9",
-  "20f26c8219a013e3f8878f0309a226ffd6ea8d144b75f1965e9c5c6ef0d09cb8",
-  "940cb247d11f6551c4f4eb34769784ab0d88b532fc9fae5ba394d74ef5503a68",
+  "32416a75e9e1cf01e7255f339cf6c14a50cef967b87d932dbf4e455ddf630a49",
+  "d51e98507e205b66592cd5b2a4a6c1703c6e685bc5b1782c1c5fd03f801ce12f",
 ]
 
 // --- The rule's edges --------------------------------------------------------------------------------
