@@ -372,6 +372,13 @@ middle of the enemy's fighting units nearest it (else the enemy Nexus); one that
 to it, one short of it forms where it stands. Measured (seeds 1-6, 8 rounds): the Crossing 18-18 before and after; the
 Pocket 21-15 before, 18-18 after.
 
+**Army groups built** (2026-11-27, the pull request after the rally point's; the owner's answers to its questions the
+day before): a side's units that fight and its buildings that shoot, chained within 5 tiles, worked out every tick; the
+half-speed rule within an army group, ahead meaning nearer its nearest enemy army group (the smallest gap); the regroup
+forms the main army group facing its nearest enemy army group, and reinforcement units join it if they can walk there in
+time, else fall back beside the building that trained them. Measured in
+[army groups, measured](../reports/2026-11-27-army-groups.md).
+
 ### F338 — the troops always march to the rally point
 
 > Another round, my troops ignored the rally point and staid back in my base. That is not acceptable; if the UX shows
@@ -386,8 +393,9 @@ Pocket 21-15 before, 18-18 after.
 the same round, and when its new buildings filled the rally point's area (a ring round its Nexus) the round refused the
 spot and quietly sent the troops to the default in front of the base (424 such spots in rounds 5-8 of 35 battles;
 none after). Now the round refuses only a spot off the battlefield; rock becomes its nearest open ground; anything else
-stays the target, and the troops walk as near as they can and breach. Arriving and forming up by army group waits for
-army groups.
+stays the target, and the troops walk as near as they can and breach. Arriving and forming up by army group: built
+2026-11-27, an army group whose centre is within 5 tiles of the rally point with no enemy in sight or in reach forms
+up there in ranks facing its nearest enemy army group.
 ### F339 — fast-forward a settled round
 
 > During the first rounds, if I am playing defensive, the unit groups arrive at the rally point, and nothing happens
@@ -417,3 +425,65 @@ speed; any key returns to normal speed and still does its own work.
 > Rally point at start: 30% looks good
 
 **Built**: Rally point start's default is 30.
+
+## The fifth round, 2026-12-03 (army groups, played on main)
+
+Played on `main` before army groups merged, on the Crossing against an enemy whose rally point was his base
+(`ENEMY_NEXUS` from Dob's side). No save or note; two screenshots, rounds 5 and 6, both showing Dob's runners spread
+round his base after the regroup instead of formed up. Checked on the army groups branch before building.
+
+### F343 — the enemy regroups into my base instead of stepping back
+
+> After the battle round is over, when the enemy rally point is at my base, instead of retreating, they move forward
+> and surround my base. The idea is that they should retreat and make a formation before the next wave.
+
+**Built** (2026-12-03, on the army groups pull request). Still happened on that branch: the regroup's line ran from the
+rally point (his Nexus) toward the nearest enemy army, his own army in his base, so "fall back to the rally point" meant
+walking into the base. Asked: an army fighting at the round's end forms up where its 2-second step back leaves it. Now
+every army group that is fighting steps back toward its own Nexus and forms up there, facing its nearest enemy group;
+nothing walks to the rally point between rounds. Measured on 84 round ends: units that were fighting and ended more
+than 10 tiles nearer the enemy Nexus, 111 before, none after.
+
+### F344 — the regroup's time, a straggler ahead, a reinforcement behind
+
+> On an earlier wave (I think round 2), the battle round ended with an army group on the front (including Vasse) and
+> two new units spawned on the way. The battle round ended, and one of the units kept moving forward to join the
+> battle group, but I think it was a bit too far, and kept walking for longer than the allowed time to regroup. Are we
+> enforcing the re-group time properly? The unit that was behind didn't move at all, where I believe it should retreat
+> back to the spawning base, so it joins the next wave. Can you review the retreating and formation logic to see where
+> are the holes?
+
+**Built.** The regroup's time was enforced (the rules stop every walk at 10 in-game seconds and the screen plays exactly
+10), but a reinforcement chose to join when it could walk to the front's middle on an empty field, so some walked all
+10 seconds and stopped short, then kept marching once the round began. The holes, case by case: a straggler ahead could
+be sent home across its own army; a unit behind out of reach stood still on main. Answered: for 2 seconds every unit
+goes one way by what its army group was doing (fighting: back toward its Nexus; the main group, not fighting: holds;
+any other unit: toward the nearer of a larger army group or its building, standing where it gets to), then the army
+groups are worked out again and each forms up where it stands, facing its nearest enemy group. Units on their slot when
+the regroup ends: 80% before, 98% after.
+
+### F345 — why the regroup happens
+
+> Do you understand why the retreat and regrouping happens? It does look nice on the screen, but besides that, I think
+> it is important to properly break the rhythm of battle into a resting and waiting period. It looks more realistic,
+> also prepares for the next engagement head to head with the enemy, and allows unit compositions that were broken
+> during the battle to gain strength through a better formation.
+
+**Built**: his words open the regroup's section of the troop movement page, as the three things a change to the
+regroup keeps.
+
+### F346 — idle troops answer a fight nearby
+
+> I had the rally point back at my base to defend, and some enemies were attacking my base, but the base was large
+> enough that the units back at the rally point were not engaging in the battle. So there were a few enemies attacking
+> my base, and only about 10 blocks away my army group was idle, without doing anything. I think we need to add a way
+> for units that are idle to notice engagements nearby and march towards the conflict area, even if that means walking
+> away from the banner. The rally point should be directional, not mandatory. Nearby conflicts should attract nearby
+> units and army groups. We should also document this in the troop formation spec.
+
+**Built.** Asked and answered: 12 tiles, named the **alert range**; it applies marching or idle, a second vision; the
+whole army group answers; it returns to its rally point after; of several fights, the nearest. A fight is an enemy
+striking a unit or building of the side, where the enemy stands. Found while building it: a ground unit answers only a
+fight it could walk to round the rock, or a block under a mortar behind a ridge walked to the ridge and burned there.
+In a new sandbox, an army group 10 tiles from a raid on its Barracks strikes it 26 ticks after the first hit on the
+Barracks (85 before) and the Barracks stands (it fell before).

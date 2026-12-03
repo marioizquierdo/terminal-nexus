@@ -1,7 +1,7 @@
 {
   "format": "terminal-nexus.save/1",
   "name": "Dob Hunter: a bounty on what falls near him, and loaded dice",
-  "notes": "Dob Hunter's two abilities on a few units. Dob and eight runners meet three troopers. Every trooper that falls within six of Dob pays his side three credits (an ability.triggered event carrying the credits, which the rules between rounds add to his next Build Phase); one of his thrown charges in four deals three times as much, from the battle's own seeded stream, and each lucky hit is noted too.",
+  "notes": "Dob Hunter's two abilities on a few units. Dob and eight runners meet three troopers. Every trooper that falls within six of Dob pays his side three credits (an ability.triggered event carrying the credits, which the rules between rounds add to his next Build Phase); one of his thrown charges in four deals three times as much, from the battle's own seeded stream, and each lucky hit is noted too. Its seed moved from 10 to 9 when army groups came to answer a fight in their alert range: on 10, Dob came up a column further back behind his runners and only one trooper fell within his reach.",
   "setup": {
     "map": {
       "id": "dob-bounty",
@@ -20,7 +20,7 @@
         "........................"
       ]
     },
-    "seed": 10,
+    "seed": 9,
     "goal": "elimination",
     "modifiers": [],
     "rounds": 1,

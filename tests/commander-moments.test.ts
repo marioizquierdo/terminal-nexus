@@ -58,8 +58,10 @@ function cadence(keys: string): BuildPlaytest {
 }
 
 /** Two rounds of it played through, nothing built and no power picked: the Battle Round's result stands at the end
- *  of each, and Enter goes on; round 3 opens on the Nexus Pulse restoring her, which Esc closes. */
-const TWO_ROUNDS = "s s wait~1000*24 Enter Esc s s wait~1000*24 Enter"
+ *  of each, and Enter goes on; round 3 opens on the Nexus Pulse restoring her, which Esc closes. 34 seconds a round,
+ *  past the 30 of a round that runs to its time: since army groups answer a fight in their alert range, round 2 no
+ *  longer ends early, and 24 seconds left the Enter mid-battle. */
+const TWO_ROUNDS = "s s wait~1000*34 Enter Esc s s wait~1000*34 Enter"
 
 /** Her tile as the starter map's first round opens: she arrives beside the Nexus with her troops. */
 function herTile(context: BuildContext) {

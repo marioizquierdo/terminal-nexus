@@ -299,7 +299,10 @@ function firstLineShowing(side: BuildSide): SpokenLine {
 }
 
 test("a round she fights: she speaks a few times, in order, each line hers, and the enemy breaking last when it breaks", () => {
-  const side = fighting()
+  // The round she falls in: since army groups her troopers' ranks keep Dob Hunter's runners off her in the round she
+  // only fights (`commanderFightsLevel`), where she says her first line and nothing more; found wounded in their way,
+  // she is hurt and falls, and says so.
+  const side = fighting({}, false, commanderFallsLevel())
   const spoken = spokenIn(side.build)
   assert.ok(spoken.length >= 2 && spoken.length <= VOICE.perRound + CUTS_IN.size, `she says ${spoken.length} lines`)
   const barks = ARMIES.commanders.find((commander) => commander.unit === VASSE)?.barks ?? {}
@@ -543,12 +546,14 @@ test("her aura's reach: a diamond of the content's radius around her, washed on 
   const camera = side.build.state.camera
   const cellOf = (tile: Coord): Coord => cellForTile(side.layout, camera, tile)
   const key = (tile: Coord): string => `${tile.x},${tile.y}`
-  // What stands, and what an effect is drawing a glyph on: both are drawn over the ground, wash and all.
+  // What stands, a body held where it fell, and what an effect is drawing a glyph on: each is drawn over the ground,
+  // wash and all. (The held bodies joined the list when army groups came: one fell in her reach at this moment.)
   const covered = new Set([
     ...pulse.sample.state.entities.flatMap((each) => {
       const anchor = pulse.positions.get(each.ordinal) ?? each.anchor
       return FIXTURE_REGISTRY.get(each.contentId).footprint.map((offset) => key({ x: anchor.x + offset.x, y: anchor.y + offset.y }))
     }),
+    ...pulse.sample.heldCorpses.flatMap((each) => FIXTURE_REGISTRY.get(each.contentId).footprint.map((offset) => key({ x: each.anchor.x + offset.x, y: each.anchor.y + offset.y }))),
     ...pulse.sample.effects.flatMap((effect) => effect.cells.filter((cell) => cell.glyph !== "").map((cell) => key(cell.tile))),
     key(side.build.state.cursor),
   ])

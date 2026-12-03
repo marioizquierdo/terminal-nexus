@@ -1,0 +1,77 @@
+{
+  "format": "terminal-nexus.save/1",
+  "name": "Alert range: an army group at its rally point answers a raid on a building of its base",
+  "notes": "An open field. Side A's army group (five troopers, two marksmen) stands on its rally point; a Practice Barracks of A's stands about 10 tiles from it (a row counting two), beyond every unit's vision (6) and within the alert range (12). Three of B's runners come at the Barracks and strike it. Their fight is within the alert range (12) of the army group, so the whole group leaves its rally point, marches to the fight and kills the runners, then walks back and forms up on its rally point. Done when A strikes a runner within five seconds of the first hit on the Barracks, every runner falls, and A's troopers end the round on the rally point's middle column.",
+  "setup": {
+    "map": {
+      "id": "alert-range",
+      "rows": [
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................"
+      ]
+    },
+    "seed": 1,
+    "goal": "elimination",
+    "modifiers": [],
+    "rounds": 1,
+    "roundTicks": 600,
+    "slots": {
+      "p1": {
+        "controller": "script:idle"
+      },
+      "p2": {
+        "controller": "script:idle"
+      }
+    }
+  },
+  "start": {
+    "p1": {
+      "at": {"x":1,"y":5},
+      "rows": [
+        "        t",
+        "       mt",
+        "n       tt",
+        "       mt",
+        "        t",
+        "            b"
+      ],
+      "legend": {
+        "t": {"content":"unit.citizen.trooper"},
+        "m": {"content":"unit.citizen.marksman"},
+        "n": {"content":"structure.bench.nexus"},
+        "b": {"content":"structure.bench.barracks"}
+      },
+      "target": {"x":8,"y":6,"width":3,"height":3}
+    },
+    "p2": {
+      "at": {"x":26,"y":9},
+      "rows": [
+        "r r r",
+        "",
+        "",
+        "",
+        "",
+        "                 n"
+      ],
+      "legend": {
+        "r": {"content":"unit.ravel.runner"},
+        "n": {"content":"structure.bench.nexus"}
+      },
+      "target": {"x":13,"y":10,"width":3,"height":2}
+    }
+  }
+}
