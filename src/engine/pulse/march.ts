@@ -38,6 +38,7 @@ import { purposeOf } from "./routes.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { onRoof, resolveTarget, within } from "./shared.ts"
 import { visionOf } from "./target.ts"
+import type { ArmyGroup } from "./army-groups.ts"
 import { armyGroupsFor } from "./army-groups.ts"
 
 /** What a unit is doing this tick, as its movement goes (movement.md, the three states): it marches when it has no enemy
@@ -218,7 +219,7 @@ function nearestOn(field: DistanceField, anchor: Coord, body: Footprint): number
  * marcher's priority.
  */
 function slowedAmong(context: TickContext, marchers: readonly Actor[], ranks: Map<number, number>): number[] {
-  type Member = Readonly<{ actor: Actor; rank: number; forward: number | null; group: unknown }>
+  type Member = Readonly<{ actor: Actor; rank: number; forward: number | null; group: ArmyGroup<Actor> | undefined }>
   const groups = armyGroupsFor(context)
   const members: Member[] = []
   for (const actor of marchers) {

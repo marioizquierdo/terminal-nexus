@@ -23,7 +23,7 @@ import { inAttackRange, onRoof, ownSideLayers, sideLayerOf, within } from "./sha
 import { fleeTrigger } from "./perception.ts"
 import { followsTarget, insideArea, targetFor } from "./target.ts"
 import { burnsOn, onPatch } from "./burning.ts"
-import { makingWay } from "./make-way.ts"
+import { goalTile, makingWay } from "./make-way.ts"
 import { armyGroupsFor } from "./army-groups.ts"
 
 /** Where a mover heads: a unit's footprint — an enemy's, or a wounded ally's for a healer — to stand where its attack
@@ -486,7 +486,5 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
  *  ground first, facing where the walk was going. */
 function offTheRoofFirst(context: TickContext, actor: Actor, walk: Extract<Purpose, { kind: "walk" }>): Purpose {
   if (!onRoof(context, actor) || roofExitOf(context, actor) !== "ground") return walk
-  const goal = walk.goal
-  const toward = goal.kind === "unit" ? goal.target.anchor : goal.kind === "area" ? { x: goal.area.x, y: goal.area.y } : goal.kind === "slot" ? goal.anchor : goal.toward
-  return { kind: "walk", goal: { kind: "ground", toward } }
+  return { kind: "walk", goal: { kind: "ground", toward: goalTile(walk.goal) } }
 }

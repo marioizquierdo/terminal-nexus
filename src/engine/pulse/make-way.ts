@@ -19,10 +19,15 @@
 import { hasRoom, supplyOf } from "../../content/supply.ts"
 import type { Coord } from "../geometry/types.ts"
 import { contentOf } from "./context.ts"
-import type { Purpose } from "./routes.ts"
+import type { Purpose, RouteGoal } from "./routes.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, onRoof } from "./shared.ts"
 import { targetFor } from "./target.ts"
+
+/** The tile a goal points at, for a step's facing: its target's anchor, an area's corner, a slot, or the ground's. */
+export function goalTile(goal: RouteGoal): Coord {
+  return goal.kind === "unit" ? goal.target.anchor : goal.kind === "area" ? { x: goal.area.x, y: goal.area.y } : goal.kind === "slot" ? goal.anchor : goal.toward
+}
 
 /** `purpose`, unless `actor` is on its side's roofs while its side owes a wave (`onOwingRoof`): then off the roofs, to
  *  the nearest ground — facing where it was walking to, or for one that would stand, its target, else its side's
@@ -33,9 +38,7 @@ export function makingWay(context: TickContext, actor: Actor, target: Actor | nu
   if (!onOwingRoof(context, actor)) return purpose
   if (purpose.kind === "walk") {
     // Already on its way: off the roofs the nearest way first, facing where it was going.
-    const goal = purpose.goal
-    const toward = goal.kind === "unit" ? goal.target.anchor : goal.kind === "area" ? { x: goal.area.x, y: goal.area.y } : goal.kind === "slot" ? goal.anchor : goal.toward
-    return { kind: "walk", goal: { kind: "ground", toward } }
+    return { kind: "walk", goal: { kind: "ground", toward: goalTile(purpose.goal) } }
   }
   if (midWindup(actor, target)) return purpose
   const area = targetFor(context, actor)

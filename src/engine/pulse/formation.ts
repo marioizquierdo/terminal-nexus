@@ -33,7 +33,7 @@ export const forwardOf = (line: Line, tile: Coord): number => (line.axis === "x"
 /** Where across `line` a tile stands. */
 export const acrossOf = (line: Line, tile: Coord): number => (line.axis === "x" ? tile.y : tile.x)
 /** The tile `forward` along and `across` the line. */
-export const tileOn = (line: Line, forward: number, across: number): Coord =>
+const tileOn = (line: Line, forward: number, across: number): Coord =>
   line.axis === "x" ? { x: forward * line.way, y: across } : { x: across, y: forward * line.way }
 
 /** Where the line itself crosses the rank `forward` along it, across it, to the nearest tile. Read alike from either
@@ -74,7 +74,7 @@ export function forwardOfHalf(line: Line, half: Coord): number {
 /** A unit's place in the formation's order, front first: the priority list (`formationRank`, movement.md, troop
  *  formation) — flankers, melee, ranged; shorter range first; tank, fighter, support, siege — and units with no place
  *  (no attack, a flyer) behind. The Commander has no rank of her own: she stands where her attack puts her. */
-export function rankOrder(definition: ContentDef): number {
+function rankOrder(definition: ContentDef): number {
   return formationRank(definition) ?? Number.MAX_SAFE_INTEGER
 }
 

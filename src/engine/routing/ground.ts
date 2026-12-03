@@ -26,6 +26,25 @@ function rockOf(terrain: MapTerrain): Uint8Array {
   return rock
 }
 
+/** Each battlefield's patches of open ground round its rock alone, by body: what a body could ever walk to, worked out
+ *  once, as its rock is (`patchesOf`). Buildings and units are left out: the first are breached, the others move. */
+const ROCK_PATCHES = new WeakMap<readonly unknown[], Map<string, Int32Array>>()
+
+export function rockPatchesOf(terrain: MapTerrain, body: Footprint): Int32Array {
+  let byBody = ROCK_PATCHES.get(terrain.tiles)
+  if (byBody === undefined) {
+    byBody = new Map()
+    ROCK_PATCHES.set(terrain.tiles, byBody)
+  }
+  const key = bodyKey(body)
+  let patches = byBody.get(key)
+  if (patches === undefined) {
+    patches = patchesOf(groundFor(wallsOf(terrain, "impassable"), body))
+    byBody.set(key, patches)
+  }
+  return patches
+}
+
 /**
  * The walls of a battlefield: its rock, unless `rock` is "ignore" (a body in the air), and `blocked`, the tiles of
  * whatever stands still. A tile of `blocked` off the battlefield is ignored: the edge is a wall already.

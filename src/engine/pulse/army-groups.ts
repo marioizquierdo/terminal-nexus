@@ -1,39 +1,25 @@
-// Army groups (movement.md, its words; the glossary's "army group"). The owner, 2026-11-25: "Army is the whole set of
-// units, Army group is a cluster of units that can fight together. We already defined something similar during the
-// skirmish milestone, in order to report the results of a battle round [...] I don't want to make a new definition, we
-// should use the same one."
+// Army groups (movement.md, its words; the glossary). The owner, 2026-11-25: "Army is the whole set of units, Army group
+// is a cluster of units that can fight together ... I don't want to make a new definition, we should use the same one"
+// as the round's report.
 //
-// **Who is in one**: every unit of a side that fights (an attack, or a place in the formation: the bomber), on the
-// ground or in the air, its Commander included, and every building of its that shoots. A worker and a building that
-// only trains are in none, so a Barracks never joins two groups. **How they chain**: two members within
-// `ARMY_GROUP_REACH` of each other (the battlefield's distance, body to body, a row counting two columns) are in one
-// army group, and so is everyone within reach of either, on and on. The reach is the engagement's
-// (`src/battle/reading/engagements.ts`), so the round's report and the troops' aiming share one rule. **A side's Nexus
-// is always an army group of its own** and chains nobody. **Its centre** is its Commander when she is in it, else the
-// member nearest its middle.
+// **Members**: a side's units that fight (an attack, or a place in the formation), ground or air, Commander included, and
+// its buildings that shoot; never a worker or a building that only trains. Members within `ARMY_GROUP_REACH` of each
+// other (body to body, a row counting two columns) chain into one group: the engagement's reach. Each Nexus is a group of
+// its own. A group's **centre** is its Commander when she is in it, else the member nearest its middle; its **front**
+// faces its **nearest enemy army group** (the smallest gap, body to body; a lone building that shoots is one).
 //
-// **Front and back** are toward and away from an army group's **nearest enemy army group**: the one with a member
-// nearest one of its own (the smallest gap, body to body); a lone building that shoots is one.
+// Worked out every tick from where everyone stands as the tick begins (the owner's choice: nothing added to the state,
+// so a save resumed at any tick plays the same). Whole numbers, ordinal order within a side.
 //
-// Worked out every tick from the positions the tick began with (the owner chose every tick: it adds nothing to the
-// battle state, and a save resumed mid-second plays the same), once and only when something asks. Whole numbers and
-// ordinal order within a side; a tie between two sides' choices never arises, since each side reads its own groups.
+// **Arriving** (2026-11-26): a group has arrived when its centre is within `ARMY_GROUP_REACH` of its rally point and it
+// is neither **engaged** (an enemy in a member's vision, or a member in an enemy's attack reach) nor answering a fight.
+// Each unit then walks to its slot (`formation.ts`): front rank on the rally point's middle, facing the enemy group
+// nearest the rally point (measured from the rally point, which stands still, so the troops' own steps never swing the
+// ranks), rounded to a quarter so the ranks hold still until a member joins or leaves or that enemy changes quarter.
 //
-// **Arriving and forming up** (the owner, 2026-11-26, F338: "Units should know when their group already arrived at the
-// banner, and change into formation"): an army group has **arrived** when its centre is within `ARMY_GROUP_REACH` of its
-// side's rally point and it is not **engaged**: none of its members has an enemy in its vision or stands where an
-// enemy's attack reaches it (a mortar shells from beyond sight). An engaged group holds where it stands, as before. Then each of its units walks to its slot in the
-// army group formation (`formation.ts`): the front rank on the rally point's middle, the ranks across the line toward
-// the enemy army group nearest the rally point (`nearestEnemyToArea`: measured from the rally point, which stands still,
-// so the troops' own steps never swing the ranks between two enemies about as far off), rounded to a quarter
-// (`quarterLine`), so the ranks hold still while that enemy moves and are laid out again only when a member joins or
-// leaves or the enemy is in another quarter.
-
-// **The alert range** (the owner, 2026-12-03, F346): "The rally point should be directional, not mandatory. Nearby
-// conflicts should attract nearby units and army groups." A fight is an enemy striking a unit or building of a side;
-// when one is within `ALERT_RANGE` of a unit of an army group, and that unit could walk to it round the rock, the whole
-// group marches on it instead of on its rally point, marching or idle, the nearest fight of several. With no fight left
-// in range it walks back to its rally point. Its vision still decides what it fights once there.
+// **The alert range** (2026-12-03): "The rally point should be directional, not mandatory." A fight is an enemy striking
+// a unit or building of a side. One within `ALERT_RANGE` of a unit of a group, walkable round the rock, calls the whole
+// group to it, marching or idle; of several, the nearest. With none left, the group walks back to its rally point.
 
 import type { ContentDef } from "../../content/types.ts"
 import { formationRank } from "../../content/types.ts"
@@ -41,7 +27,7 @@ import { footprintBox, footprintCentre, footprintDistance, tilesOf } from "../ge
 import { ringOffsets } from "../geometry/reach.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import { TERRAIN } from "../geometry/types.ts"
-import { bodyKey, groundFor, patchesOf, wallsOf } from "../routing/index.ts"
+import { rockPatchesOf } from "../routing/index.ts"
 import type { PlayerId, TargetArea } from "../state/types.ts"
 import type { Line, Ranked } from "./formation.ts"
 import { formationPlaces, forwardOf as forwardOfLine, forwardOfHalf, lineAcross, middleOf, quarterLine } from "./formation.ts"
@@ -53,12 +39,8 @@ import { visionOf } from "./target.ts"
  *  reach, the one rule the round's report and the troops' aiming share. */
 export const ARMY_GROUP_REACH = 5
 
-/**
- * **The alert range** (the owner, 2026-12-03, F346: "a second vision radius ... if a unit is within 12 of a conflict
- * (meaning that an enemy is attacking another friendly unit or base) then the unit will lock on and march towards the
- * point of conflict"): how near, in tiles (a row counting two), a fight must be to a member of an army group for the
- * whole group to leave its way to the rally point and march to it. Its vision still decides what it fights.
- */
+/** **The alert range**, in tiles (a row counting two): how near a fight must be to a unit of an army group to call the
+ *  whole group (the owner, 2026-12-03: "a second vision radius"). Its vision still decides what it fights. */
 export const ALERT_RANGE = 12
 
 /** How far round its place in the ranks a slot is looked for, when the place itself is rock or a building. */
@@ -179,27 +161,31 @@ export function gapBetween(a: ArmyGroup, b: ArmyGroup): number {
   return best
 }
 
-/** **The nearest enemy army group** of `group` among `groups`: the smallest gap, body to body (`gapBetween`); of two as
- *  near, the one whose centre is nearer; then the one listed first. `null` with no enemy army group. */
-export function nearestEnemyGroup<T extends Body>(group: ArmyGroup<T>, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
+/** The enemy army group of `player` nearest by `gapTo`; of two as near, the one whose centre is nearer `from` (half
+ *  tiles); then the one listed first. `null` with none. */
+function nearestEnemy<T extends Body>(player: PlayerId, groups: readonly ArmyGroup<T>[], from: Coord, gapTo: (other: ArmyGroup<T>, best: number) => number): ArmyGroup<T> | null {
   let best: ArmyGroup<T> | null = null
   let bestGap = Number.POSITIVE_INFINITY
   let bestCentre = Number.POSITIVE_INFINITY
-  const from = centreMiddle(group)
-  const box = boxOf(group)
   for (const other of groups) {
-    if (other.player === group.player) continue
-    // Cheap first: the gap between their boxes is never more than the gap between their bodies.
-    if (boxGap(box, boxOf(other)) > bestGap) continue
-    const gap = gapBetween(group, other)
+    if (other.player === player) continue
+    const gap = gapTo(other, bestGap)
+    if (gap > bestGap) continue
     const centre = halfDistance(from, centreMiddle(other))
-    if (gap < bestGap || (gap === bestGap && centre < bestCentre)) {
+    if (gap < bestGap || centre < bestCentre) {
       best = other
       bestGap = gap
       bestCentre = centre
     }
   }
   return best
+}
+
+/** **The nearest enemy army group** of `group`: the smallest gap, body to body (`gapBetween`). */
+export function nearestEnemyGroup<T extends Body>(group: ArmyGroup<T>, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
+  const box = boxOf(group)
+  // Cheap first: the gap between their boxes is never more than the gap between their bodies.
+  return nearestEnemy(group.player, groups, centreMiddle(group), (other, best) => (boxGap(box, boxOf(other)) > best ? Number.POSITIVE_INFINITY : gapBetween(group, other)))
 }
 
 type Box = Readonly<{ left: number; right: number; top: number; bottom: number }>
@@ -231,35 +217,18 @@ function boxGap(a: Box, b: Box): number {
   return Math.max(0, b.left - a.right, a.left - b.right) + 2 * Math.max(0, b.top - a.bottom, a.top - b.bottom)
 }
 
-/** The enemy army group nearest a side's rally point: the smallest distance from the area to one of its members' bodies
- *  (`distanceToArea`); of two as near, the one whose centre is nearer the area's middle; then the one listed first.
- *  What an army group that has arrived faces. `null` with no enemy army group. */
-export function nearestEnemyToArea<T extends Body>(player: PlayerId, area: TargetArea, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
-  const middle = areaMiddle(area)
-  let best: ArmyGroup<T> | null = null
-  let bestGap = Number.POSITIVE_INFINITY
-  let bestCentre = Number.POSITIVE_INFINITY
-  for (const other of groups) {
-    if (other.player === player) continue
-    let gap = Number.POSITIVE_INFINITY
-    for (const member of other.members) gap = Math.min(gap, distanceToArea(member.anchor, member.definition.footprint, area))
-    const centre = halfDistance(middle, centreMiddle(other))
-    if (gap < bestGap || (gap === bestGap && centre < bestCentre)) {
-      best = other
-      bestGap = gap
-      bestCentre = centre
-    }
-  }
-  return best
+/** The enemy army group nearest a side's rally point, area to body (`distanceToArea`): what an arrived group faces. */
+function nearestEnemyToArea<T extends Body>(player: PlayerId, area: TargetArea, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
+  return nearestEnemy(player, groups, areaMiddle(area), (other) => Math.min(...other.members.map((member) => distanceToArea(member.anchor, member.definition.footprint, area))))
 }
 
 /** The middle of a rally point's area, in half tiles. */
-export function areaMiddle(area: TargetArea): Coord {
+function areaMiddle(area: TargetArea): Coord {
   return { x: 2 * area.x + area.width - 1, y: 2 * area.y + area.height - 1 }
 }
 
 /** How far a body is from an area, by the battlefield's distance: 0 standing in it. */
-export function distanceToArea(anchor: Coord, footprint: Footprint, area: TargetArea): number {
+function distanceToArea(anchor: Coord, footprint: Footprint, area: TargetArea): number {
   let best = Number.POSITIVE_INFINITY
   for (const tile of tilesOf(anchor, footprint)) {
     const dx = Math.max(area.x - tile.x, 0, tile.x - (area.x + area.width - 1))
@@ -308,10 +277,9 @@ export class TickArmyGroups {
   }
 
   /**
-   * **The fight `group` answers** (F346), or `null`: of the enemies striking a unit or building of its side, the one
-   * nearest a unit of the group, if within `ALERT_RANGE` of it; of two as near, the lowest ordinal. The group marches on
-   * it, its whole formation, instead of on its rally point; with none left in range, it goes back to its rally point.
-   * A building or a Nexus answers nothing.
+   * **The fight `group` answers**, or `null`: of the enemies striking a unit or building of its side, the one nearest a
+   * unit of the group that could walk to it, within `ALERT_RANGE`; of two as near, the lowest ordinal. A Nexus answers
+   * nothing.
    */
   alertOf(group: ArmyGroup<Actor>): Actor | null {
     if (this.alerts.has(group)) return this.alerts.get(group) ?? null
@@ -335,22 +303,14 @@ export class TickArmyGroups {
     return best
   }
 
-  private readonly patches = new Map<string, Int32Array>()
-
   /** Whether `member` could walk to `attacker` round the rock (never through it; buildings are breached, so they do not
-   *  count): both on one patch of the ground the battlefield's rock leaves its body. A flyer reaches anything. A fight
-   *  behind a ridge it cannot cross calls nobody, or the troops would stand under it in the fire. */
+   *  count): both on one patch of the ground the battlefield's rock leaves its body (`rockPatchesOf`). A flyer reaches
+   *  anything. A fight behind a ridge it cannot cross calls nobody, or the troops would stand under it in the fire. */
   private canWalkTo(member: Actor, attacker: Actor): boolean {
     if (member.definition.layer === "air") return true
-    const body = member.definition.footprint
-    const name = bodyKey(body)
-    let patches = this.patches.get(name)
     const terrain = this.context.index.terrain
-    if (patches === undefined) {
-      patches = patchesOf(groundFor(wallsOf(terrain, "impassable"), body))
-      this.patches.set(name, patches)
-    }
-    const at = (tile: Coord): number => (tile.x < 0 || tile.y < 0 || tile.x >= terrain.width || tile.y >= terrain.height ? 0 : (patches as Int32Array)[tile.y * terrain.width + tile.x] as number)
+    const patches = rockPatchesOf(terrain, member.definition.footprint)
+    const at = (tile: Coord): number => (tile.x < 0 || tile.y < 0 || tile.x >= terrain.width || tile.y >= terrain.height ? 0 : (patches[tile.y * terrain.width + tile.x] as number))
     const own = at(member.anchor)
     if (own === 0) return true
     // The attacker's own tiles, or the ground beside them where it stands over rock (a flyer).
@@ -418,8 +378,7 @@ export class TickArmyGroups {
     return false
   }
 
-  /** Whether `group` has arrived at its side's rally point: its centre within `ARMY_GROUP_REACH` of it and no member
-   *  with an enemy in its vision. A Nexus never arrives; a side with no rally point has none to arrive at. */
+  /** Whether `group` has arrived at its rally point (see the head of this file). */
   arrived(group: ArmyGroup<Actor>): boolean {
     let known = this.arrivals.get(group)
     if (known === undefined) {
@@ -438,10 +397,9 @@ export class TickArmyGroups {
   }
 
   /**
-   * The anchor `actor` should stand on in its army group's formation, or `null` when its group has not arrived (or
-   * it has no slot: a building, a group with no enemy to face). Every unit of an arrived group gets one: the ranks of
-   * `formationPlaces`, front rank on the rally point's middle, facing the nearest enemy army group by a quarter; each
-   * place moved to the nearest tile its body may stand on (no rock for a ground body, no building, no other slot).
+   * The anchor `actor` stands on in its arrived army group's ranks (`formationPlaces`, see the head of this file), each
+   * place moved to the nearest tile its body may stand on (no rock for a ground body, no building, no other slot); or
+   * `null` when its group has not arrived, or it has no slot.
    */
   slotOf(actor: Actor): Coord | null {
     const group = this.groupOf(actor)
@@ -458,8 +416,6 @@ export class TickArmyGroups {
     const slots = new Map<number, Coord>()
     const area = this.context.targets[group.player]
     if (area === undefined) return slots
-    // Faced from the rally point, which stands still, not from the members, who are walking to their slots: measured from
-    // them, two enemy groups about as far off swap places as the ranks form, and the ranks would swing between them.
     const enemy = nearestEnemyToArea(group.player, area, this.groups)
     if (enemy === null) return slots
     const rally = areaMiddle(area)
@@ -507,7 +463,7 @@ export class TickArmyGroups {
  * building, whose area is the building and a ring of one), the area's front edge, the ring just in front of the
  * building, so the troops hold it from the side the enemy comes.
  */
-export function rallyFront(line: Line, area: TargetArea, built: (tile: Coord) => boolean): number {
+function rallyFront(line: Line, area: TargetArea, built: (tile: Coord) => boolean): number {
   const middle = forwardOfHalf(line, areaMiddle(area))
   const middleTile = { x: Math.floor((2 * area.x + area.width - 1) / 2), y: Math.floor((2 * area.y + area.height - 1) / 2) }
   if (!built(middleTile)) return middle
