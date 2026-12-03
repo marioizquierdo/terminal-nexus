@@ -253,6 +253,8 @@ Who these people are is in [`lore.md`](lore.md); what playing them is like, in [
 - **playtest** — playing a change: Mario at the screen, or an agent pressing keys through the scripted playtest
   (`scripts/playtest.mjs`); **the playtest page** is the browser build published as a private page.
 - **playtest note** — a moment saved with `!` on any screen; `--note <file>` opens it there.
+- **recent games** — the last ten Skirmish games played in a terminal, each recorded on its own, one file a round, in
+  `~/.terminal-nexus/recent/`; Load game lists the five newest ([`skirmish-saves.md`](../system-design/skirmish-saves.md)).
 - **route** — a place in the game written like a web address without its site (`skirmish?map=pocket`); `--at`, the
   title menu and the browser page read it ([`routing.md`](../system-design/routing.md)).
 - **RULE**, **GUIDANCE**, **IDEA** — a statement built and held by a test, the default, a sketch

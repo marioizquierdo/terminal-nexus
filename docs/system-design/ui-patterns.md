@@ -215,10 +215,12 @@ click is `x`. (RULE — `tests/build-cancel.test.ts`)
   on the Crossing, Elimination, no modifiers, a seed from the clock — so Enter starts at once. Two lines under the rows,
   dimmed, explain the highlighted one (a profile's own line, what a modifier does; on Start, who against whom). Start
   is dimmed and refused, the reason on the line under the rows, for an agent in a slot, two players ("Two players at one
-  screen wait for Versus") or p2 as the only player. **Load game** (`skirmish?setup=load`) lists the saves folder,
-  newest first, then the examples in `saves/`, a row each with its name, its round and its Commanders, under a digit or
+  screen wait for Versus") or p2 as the only player. **Load game** (`skirmish?setup=load`) lists the five newest
+  recent games (`recent 12-03 02:02`, at the last round each reached), then the saves folder, newest first, then the
+  examples in `saves/`, a row each with its name, its round and its Commanders, under a digit or
   a letter (a save that cannot be loaded is listed dimmed, saying why); choosing one opens its own rows: who plays each
-  slot, its credits, the modifiers, then `[s] Open` (where it opens) and `[b] Back`, the save's round, map and
+  slot, its credits, the modifiers, for a recent game `[r] Round` (Enter steps one round back
+  through the rounds it recorded, from the first back to the last), then `[s] Open` (where it opens) and `[b] Back`, the save's round, map and
   Commanders said above them (those stay: the battle so far depends on them). The title menu's frame is 80 × 24 at
   every size, so the setup screen is too. (RULE — `tests/setup-screen.test.ts`)
 - **A title menu row that opens a place names its route** ([`routing.md`](routing.md)), and choosing it

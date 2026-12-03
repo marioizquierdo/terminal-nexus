@@ -36,6 +36,9 @@ prototype behind the Battle banner Experiment:
       [his words](../history/feedback/2026-11-25-rally-point.md)): no stance to choose (what the troops do there is the
       Rally point Experiment); Start Battle Round puts the cursor on it, Enter starts the battle; a label beside it on
       the map and a movement that draws the eye there; one arrow, from the Nexus; it shows on a building.
+- [x] **The recent games** ([his words](../history/feedback/2026-12-03-recent-games.md)): every Skirmish played in a
+      terminal recorded on its own, a note a round, the last ten games kept; Load game opens any round of the newest
+      five.
 - [x] **The rally points in the Battle Round**: every few seconds a few arrows run from the Nexus to it; as the battle
       begins, the enemy's is shown the same way.
 - [x] **Straight back to the Build Phase** when a battle ends, the survivors seen regrouping; the last battle can be

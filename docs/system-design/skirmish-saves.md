@@ -305,6 +305,21 @@ to `noteAt`, so the screen is the one the note shows. A title menu note opens on
 skill reads note files. A note is not the replay format: no content locks and no version checks; only the build that
 wrote it promises to replay it. Not built: the browser page opening a note, and the optional rating of a round.
 
+**The recent games: every game is recorded on its own** (RULE — `src/cli/recent-files.ts`, `tests/recent-games.test.ts`;
+the owner, 2026-12-03, [his words](../history/feedback/2026-12-03-recent-games.md): "always have a record of when I
+playtest, so the coding agent can access it easily"). A Skirmish played in a terminal writes a folder a game into
+`~/.terminal-nexus/recent/`, named by when it began, its map and its Commanders
+(`20261203-020240-crossing-vasse-v-dob/`), and one file a round in it (`round-05.note.json`). A round's file is a note
+with no line and `recorded` saying when it was last written: `opened` (its Build Phase opened, so a crash loses only that
+round's keys), `battle` (the Battle Round began), `result` (its result stood, or it went straight on) or `quit`. It is
+the note format whole: the round's save as its Build Phase opened, every command pressed since with its time, the
+screen as text, the settings and the last Activity Logs events, so `--note` replays the round, battle included, and an
+agent reads it as it reads a note. A round numbered no later than the last one written, or another battle, begins a new
+game; making a game's folder deletes the oldest beyond ten, and only folders named as games. Load game lists the five
+newest, each at the last round it reached, with a Round row back through the others; a game opened from them is no
+save, so Save game offers a new name rather than writing over the record. The scripted playtest and the tests record
+nowhere unless handed a recorder.
+
 ## 10. What is not decided
 
 - Goals beyond Elimination (the owner named Economy and Creative) and which modifiers come first: IDEAs, each built
