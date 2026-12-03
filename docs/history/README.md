@@ -130,6 +130,7 @@ _The dated record of the project, oldest first; never required reading. The pull
 | 2026-11-15 | The battle engine round: the `grid` command removed and a sandbox played and drawn by the `skirmish` command; the kernel named the battle engine, in `src/engine/`; the architecture page organised around four layers; unit tests and verifiers told apart | [feedback](feedback/2026-11-15-battle-engine.md) |
 | 2026-11-15 | No Grid: the ground is the battlefield, the screen's region the map, each side's pyramid the Nexus; a sandbox sets up the battlefield by hand; the design page is `battlefield.md` and the repository check refuses the old word ([feedback](feedback/2026-11-15-battle-engine.md)) |
 | 2026-11-25 | The rally point: the troops follow it in a Skirmish; it replaced the stance (a tile, `HOME_NEXUS` or `ENEMY_NEXUS`; the scripts place theirs); it starts in front of the base; Start sends the cursor there, four arrows call the eye, the bottom line names the two actions; Enter plays both sides' arrows and the prelude that reveals the enemy's new buildings; straight back to the Build Phase, saying what the battle destroyed; Watch last battle in the game menu | [feedback](feedback/2026-11-25-rally-point.md), [retro](reports/2026-11-26-rally-point-session.md) |
+| 2026-12-03 | The recent games: every Skirmish played in a terminal is recorded on its own, a note a round, the last ten games kept; Load game opens any round of the newest five | [feedback](feedback/2026-12-03-recent-games.md) |
 
 ## Where the detail is
 

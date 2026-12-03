@@ -42,8 +42,9 @@ import type { ActivityLog, HostName } from "../log/activity.ts"
 import type { SaveSetup } from "../skirmish/save.ts"
 import { isSkirmish, positionOf } from "./skirmish-play.ts"
 import type { Noter } from "./notes.ts"
-import { noteOf, noteText } from "./notes.ts"
-import type { NoteMoment, PressedCommand } from "../view/build-session.ts"
+import { noteOf, noteText, recordOf } from "./notes.ts"
+import type { Recorder } from "./recent-files.ts"
+import type { NoteMoment, PressedCommand, RoundRecord } from "../view/build-session.ts"
 import { frameToText } from "../view/frame.ts"
 import { activity as globalActivity } from "../log/activity.ts"
 
@@ -131,6 +132,8 @@ export type BuildPhaseOptions = Readonly<{
   /** What a note (`!`) is written with: a file in the notes folder, the clipboard on the browser page. Absent: the
    *  note popup says this screen cannot write one. */
   noter?: Noter
+  /** **The recent games** (`./recent-files.ts`): where each Skirmish round is recorded on its own. Absent: nothing is. */
+  recorder?: Recorder
   /** **A note's moment, reached again** (`--note`): the commands pressed since its round opened, replayed at their
    *  times on the script's clock, then `until` after it, before the player has the keyboard. */
   replay?: Readonly<{ pressed: readonly PressedCommand[]; until: number }>
@@ -284,6 +287,19 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
             const screen = moment.screenText ?? frameToText(composeBuildFrame({ context: moment.screen.context, state: moment.screen.state, layout, glyphPack: moment.screen.state.settings.glyphPack, reducedMotion: true, ...pulseNow() }, "monochrome"))
             const note = noteOf(moment, at.level, { written: new Date((options.now ?? Date.now)()).toISOString(), ...(options.buildId === undefined ? {} : { build: options.buildId }), screen, activity: log.entries(), startedAt: log.startedAt })
             return noter.write(noteText(note))
+          },
+        }),
+    ...(options.recorder === undefined
+      ? {}
+      : {
+          onRecord: (record: RoundRecord) => {
+            const screen = frameToText(composeBuildFrame({ context: build.round, state: build.state, layout, glyphPack: build.state.settings.glyphPack, reducedMotion: true, ...pulseNow() }, "monochrome"))
+            const note = recordOf({ ...record, screen: { context: build.round, state: build.state } }, at.level, { written: new Date((options.now ?? Date.now)()).toISOString(), ...(options.buildId === undefined ? {} : { build: options.buildId }), screen, activity: log.entries(), startedAt: log.startedAt })
+            try {
+              options.recorder?.write(note)
+            } catch {
+              // A recent game that cannot be written is not worth stopping the game for.
+            }
           },
         }),
     scenes: options.scenes ?? true,

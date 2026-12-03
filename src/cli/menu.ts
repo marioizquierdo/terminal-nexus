@@ -39,6 +39,7 @@ import { DEFAULT_PLAYER_NAME } from "../skirmish/setup.ts"
 import type { SaveEntry } from "./title-screens.ts"
 import { TitleScreens } from "./title-screens.ts"
 import type { Noter } from "./notes.ts"
+import type { Recorder } from "./recent-files.ts"
 import { noteText, titleNoteOf } from "./notes.ts"
 
 export { SKIRMISH_ITEMS, TOP_LEVEL_ITEMS, settingsItems } from "./title-screens.ts"
@@ -96,6 +97,8 @@ export type MenuOptions = Readonly<{
   setup?: SaveSetup
   /** What a note (`!`) is written with, here and in the Build Phase a Skirmish opens: absent, a note cannot be written. */
   noter?: Noter
+  /** Where the Build Phase a Skirmish opens records its rounds (the recent games): absent, nothing is recorded. */
+  recorder?: Recorder
 }>
 
 export async function runMenu(options: MenuOptions): Promise<number> {
@@ -319,6 +322,7 @@ export async function runMenu(options: MenuOptions): Promise<number> {
       ...(options.exporter === undefined ? {} : { exporter: options.exporter }),
       ...(options.saver === undefined ? {} : { saver: options.saver }),
       ...(options.noter === undefined ? {} : { noter: options.noter }),
+      ...(options.recorder === undefined ? {} : { recorder: options.recorder }),
       onSetup: toSetup,
       at,
     })

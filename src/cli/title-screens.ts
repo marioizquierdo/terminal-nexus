@@ -130,6 +130,10 @@ export type SaveEntry = Readonly<{
   save: SaveFile | null
   /** Why it cannot be loaded, when `save` is `null`: the loader's first problem. */
   problem?: string
+  /** A recent game's folder name (`20261203-020240-crossing-vasse-v-dob`): the game recorded on its own, not a save. */
+  recent?: string
+  /** A recent game's rounds, oldest first, this entry the last: what Load game's Round row steps back through. */
+  rounds?: readonly SaveEntry[]
 }>
 
 /** The hotkeys a list's rows take, in order: the digits, then the letters `b` (Back) and `q` (quit) leave free. */
@@ -494,6 +498,11 @@ export class TitleScreens {
       const { name, value } = fieldText(loading.setup, field, playerName, profiles)
       return { id: fieldId(field), hotkey: String(index + 1), label: `${name.padEnd(24)}${value}`, ...(fieldDimmed(loading.setup, field) ? { disabled: true } : {}) }
     })
+    const rounds = loading.entry.rounds ?? []
+    if (rounds.length > 1) {
+      const at = rounds.findIndex((round) => round.save === loading.save)
+      rows.push({ id: "round", hotkey: "r", label: `${"Round".padEnd(24)}${loading.save.state?.round ?? 1} (${at + 1} of ${rounds.length} recorded)` })
+    }
     const problem = loading.save.start !== undefined ? "a sandbox" : startProblem(loading.setup)
     rows.push({ id: "open", hotkey: "s", label: problem === null ? "Open" : "Open (not yet: see below)", ...(problem === null ? {} : { disabled: true }) })
     rows.push({ id: "back", hotkey: "b", label: "Back" })
@@ -507,9 +516,23 @@ export class TitleScreens {
     if (loading === null) return
     if (item.id === "back") return this.back()
     if (item.id === "open") return this.openLoaded()
+    if (item.id === "round") return this.earlierRound()
     const field = LOAD_GAME_FIELDS.find((candidate) => fieldId(candidate) === item.id)
     if (field === undefined) return
     this.loading = { ...loading, setup: nextValue(loading.setup, field, this.options.playerName, this.options.profiles) }
+    this.noticeNow = null
+    this.refreshLoad()
+  }
+
+  /** A recent game's Round row: one round earlier, from the first round back to the last; the setup as changed kept. */
+  private earlierRound(): void {
+    const loading = this.loading
+    const rounds = loading?.entry.rounds ?? []
+    if (loading === null || rounds.length < 2) return
+    const at = rounds.findIndex((round) => round.save === loading.save)
+    const earlier = rounds[(at <= 0 ? rounds.length : at) - 1]
+    if (earlier?.save === null || earlier === undefined) return
+    this.loading = { ...loading, save: earlier.save }
     this.noticeNow = null
     this.refreshLoad()
   }
@@ -529,7 +552,8 @@ export class TitleScreens {
     }
     const { draft, ...rest } = loading.save
     const kept = draft?.p1 !== undefined && controllerKind(loading.setup.slots.p1.controller) === "player" ? { draft: { p1: draft.p1 } } : {}
-    this.open({ ...rest, setup: loading.setup, ...kept }, { file: loading.entry.shown })
+    // A recent game's round is the game's record, not a save: Save game offers a new name, never to write over it.
+    this.open({ ...rest, setup: loading.setup, ...kept }, loading.entry.recent === undefined ? { file: loading.entry.shown } : {})
   }
 
   // --- The frame ---------------------------------------------------------------------------------------------------
@@ -548,6 +572,7 @@ export class TitleScreens {
         return `${commanderNameOf(setup.slots.p1.commander)} against ${commanderNameOf(setup.slots.p2.commander)} on ${mapNameOf(setup.map)}, seed ${setup.seed}${watching ? ": both scripts, a battle to watch." : "."}`
       }
       if (item.id === "back") return undefined
+      if (item.id === "round") return "A recent game, recorded on its own: open it at any round it reached. Enter goes one round back."
       const field = [...NEW_GAME_FIELDS, ...LOAD_GAME_FIELDS].find((candidate) => fieldId(candidate) === item.id)
       return field === undefined ? undefined : fieldAbout(setup, field, this.options.profiles)
     }
@@ -607,6 +632,12 @@ function fieldId(field: SetupField): string {
   return field.kind
 }
 
+/** A recent game's name on Load game, from its folder's: `recent 12-03 02:02`. */
+export function recentName(folder: string): string {
+  const match = /^\d{4}(\d{2})(\d{2})-(\d{2})(\d{2})/u.exec(folder)
+  return match === null ? `recent ${folder}` : `recent ${match[1]}-${match[2]} ${match[3]}:${match[4]}`
+}
+
 /** The example saves the game ships, as Load game lists them on a host with no files (the browser page). */
 export function shippedSaves(profiles: Profiles): readonly SaveEntry[] {
   return [...SHIPPED_SAVES].map(([path, text]) => {
@@ -618,7 +649,7 @@ export function shippedSaves(profiles: Profiles): readonly SaveEntry[] {
 /** A save as Load game lists it: its name, its round and its Commanders. */
 export function saveLine(entry: SaveEntry): string {
   const save = entry.save
-  const name = entry.shown.slice(entry.shown.lastIndexOf("/") + 1).replace(/\.save\.json$|\.json$/u, "")
+  const name = entry.recent !== undefined ? recentName(entry.recent) : entry.shown.slice(entry.shown.lastIndexOf("/") + 1).replace(/\.save\.json$|\.json$/u, "")
   if (save === null) return `${name.padEnd(26)}cannot be loaded`
   const round = save.state?.result !== undefined && save.state.result !== null ? "over" : `round ${save.state?.round ?? 1}`
   const who = save.start !== undefined ? "sandbox" : `${commanderNameOf(save.setup.slots.p1.commander)} v ${commanderNameOf(save.setup.slots.p2.commander)}`

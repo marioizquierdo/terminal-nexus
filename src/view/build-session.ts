@@ -69,6 +69,21 @@ export type NoteMoment = Readonly<{
   screenText?: string
 }>
 
+/** Why a round is recorded (`BuildSessionOptions.onRecord`): its Build Phase opened, its Battle Round began, its result
+ *  stood, or the player quit during it. */
+export type RecordedAt = "opened" | "battle" | "result" | "quit"
+
+/**
+ * **A round, recorded** (`onRecord`): the round as its Build Phase opened and every command pressed since, with their
+ * times — a note's moment with no line typed, so the record opens as a note does (`--note`) — and why it was recorded.
+ */
+export type RoundRecord = Readonly<{
+  why: RecordedAt
+  opened: Readonly<{ context: BuildContext; state: BuildState }>
+  pressed: readonly PressedCommand[]
+  at: number
+}>
+
 export type BuildSessionOptions = Readonly<{
   context: BuildContext
   cursor: Coord
@@ -141,6 +156,12 @@ export type BuildSessionOptions = Readonly<{
   onNote?: (moment: NoteMoment) => Readonly<{ ok: boolean; text: string }>
   /** The screen as text right now, as the shell draws it: asked the moment `!` is pressed, for the note. */
   captureScreen?: () => string
+  /**
+   * **The round recorded** (the recent games, `src/cli/recent-files.ts`): handed the round each time its Build Phase
+   * opens (at the first time heard after), its Battle Round begins, its result stands, and when the player quits. A
+   * failure is the shell's to swallow; it never stops the screen. Absent: nothing is recorded.
+   */
+  onRecord?: (record: RoundRecord) => void
   /**
    * Whether a round that opens with a scene (`BuildContext.scene`: the mission's lines, a Commander's
    * return) plays it in the dialog before the player has the keyboard: on in the game, the browser page and
@@ -217,6 +238,9 @@ export class BuildSession {
   private readonly onSave: NonNullable<BuildSessionOptions["onSave"]>
   private readonly onSetup: ((context: BuildContext) => void) | null
   private readonly onNote: NonNullable<BuildSessionOptions["onNote"]>
+  private readonly onRecord: ((record: RoundRecord) => void) | null
+  /** A round has opened and is not yet recorded: it is, at the first time heard, once the shell is ready to draw it. */
+  private openingUnrecorded = true
   /** The round as its Build Phase opened, and what has been pressed since, with when: what a note carries. */
   private opened: Readonly<{ context: BuildContext; state: BuildState }>
   private pressed: PressedCommand[] = []
@@ -261,6 +285,7 @@ export class BuildSession {
     this.onNote = options.onNote ?? ((): Readonly<{ ok: boolean; text: string }> => ({ ok: false, text: "This screen cannot write a note." }))
     this.opened = { context: this.context, state: this.buildState }
     this.captureScreen = options.captureScreen ?? null
+    this.onRecord = options.onRecord ?? null
     this.keep = options.keep ?? ((context, card) => ({ ...context, kept: [...(context.kept ?? []), card] }))
     this.barksOf = options.barksOf
     this.fastForwardSpeed = options.fastForwardSpeed
@@ -312,6 +337,10 @@ export class BuildSession {
   advance(now: number, hold = false): void {
     this.now = now
     this.openedAt ??= now
+    if (this.openingUnrecorded) {
+      this.openingUnrecorded = false
+      this.recordRound("opened")
+    }
     if (this.presenter === null) return
     this.presenter.advance(now, hold)
     // The Prelude camera Experiment: the view's size when the prelude should be looked at, `null` to stay on the Nexus.
@@ -337,6 +366,7 @@ export class BuildSession {
   dispatch(command: BuildCommand): void {
     if (command.kind === "quit") {
       this.log.log("build.command", { command: command.kind })
+      this.recordRound("quit")
       this.onQuit()
       return
     }
@@ -520,10 +550,11 @@ export class BuildSession {
     }
   }
 
-  /** The Pulse on screen has reached its result, the first time: recorded once (`pulse.end`). */
-  private noteResult(): void {
+  /** The Pulse on screen has reached its result, the first time, or moves on straight before it stands (`movingOn`):
+   *  recorded once (`pulse.end`). */
+  private noteResult(movingOn = false): void {
     const presenter = this.presenter
-    if (presenter === null || this.resultLogged || presenter.phase() !== "home") return
+    if (presenter === null || this.resultLogged || (!movingOn && presenter.phase() !== "home")) return
     this.resultLogged = true
     try {
       const result = resultOf(outcomeOf(presenter.resolved.timeline))
@@ -540,6 +571,8 @@ export class BuildSession {
     } catch {
       // Never let a log line stop a Pulse.
     }
+    // Recorded after its lines, so the record's Activity Logs end on the result.
+    if (!this.replaying) this.recordRound("result")
   }
 
   /**
@@ -567,6 +600,8 @@ export class BuildSession {
       this.replaying = false
       return
     }
+    // A round going straight on may never have been seen at its result: noted now, once, before it goes.
+    this.noteResult(true)
     this.lastBattle = presenter.resolved
     this.lastKnown = presenter.known
     // The result's other way on is only there when the round that ended offers one.
@@ -614,6 +649,7 @@ export class BuildSession {
     this.opened = { context: this.context, state: this.buildState }
     this.pressed = []
     this.openedAt = this.now ?? null
+    this.openingUnrecorded = true
   }
 
   /** A fast-forwarding round back to normal speed for the rest of it (`PulsePresenter.endFastForward`), logged. */
@@ -627,6 +663,16 @@ export class BuildSession {
     const own = command.kind === "open-note" || command.kind === "note-text" || command.kind === "save-note"
     if (!own && this.buildState.popup !== "note") this.pressed.push({ at: this.sinceOpened(), command })
     this.dispatch(command)
+  }
+
+  /** The round handed to the shell to record, as it opened and with every command pressed since; never stops the screen. */
+  private recordRound(why: RecordedAt): void {
+    if (this.onRecord === null) return
+    try {
+      this.onRecord({ why, opened: this.opened, pressed: [...this.pressed], at: this.sinceOpened() })
+    } catch {
+      // A record that could break the game would not be worth having.
+    }
   }
 
   /** Milliseconds since the round opened, on the screen's clock. */
@@ -734,6 +780,7 @@ export class BuildSession {
     this.resultLogged = false
     this.voiced = new Set()
     this.log.log("pulse.start", { round: this.buildState.pulseNumber, buildings: this.buildState.planned.length })
+    this.recordRound("battle")
     // Started by a key that arrived at a known time: the Pulse is at zero from that moment.
     if (this.now !== undefined) this.presenter.advance(this.now)
   }

@@ -25,9 +25,10 @@ import { openSkirmish } from "../cli/skirmish-open.ts"
 import { readGameFile, savesFolder, skirmishSaver } from "../cli/skirmish-files.ts"
 import type { Profiles, Slot } from "../skirmish/save.ts"
 import type { Noter } from "../cli/notes.ts"
-import { noteOf, noteOpening, noteText, readNote } from "../cli/notes.ts"
+import { noteOf, noteOpening, noteText, readNote, recordOf } from "../cli/notes.ts"
+import type { Recorder } from "../cli/recent-files.ts"
 import { terminalNoter } from "../cli/note-files.ts"
-import type { NoteMoment, PressedCommand } from "../view/build-session.ts"
+import type { NoteMoment, PressedCommand, RoundRecord } from "../view/build-session.ts"
 import { frameToText } from "../view/frame.ts"
 import type { GameStart } from "./game.ts"
 import type { Coord } from "../engine/geometry/types.ts"
@@ -92,6 +93,9 @@ export type BuildPlaytestOptions = Readonly<{
   onSetup?: (context: BuildContext) => void
   /** What a note (`!`) is written with: the notes folder unless given (`terminalNoter`). */
   noter?: Noter
+  /** Where each round is recorded (the recent games, `src/cli/recent-files.ts`): nowhere unless given, so a scripted
+   *  playtest never fills the player's own recent games. */
+  recorder?: Recorder
   /** A note's moment to open at (`--note`): its commands replayed at their times before the first frame. */
   replay?: Readonly<{ pressed: readonly PressedCommand[]; until: number }>
 }>
@@ -239,6 +243,14 @@ export class BuildDriver {
         const note = noteOf(moment, at.level, { build: "scripted playtest", screen, activity: activity.entries(), startedAt: activity.startedAt })
         return noter.write(noteText(note))
       },
+      ...(options.recorder === undefined
+        ? {}
+        : {
+            onRecord: (record: RoundRecord) => {
+              const note = recordOf({ ...record, screen: { context: build.round, state: build.state } }, at.level, { build: "scripted playtest", screen: frameToText(this.compose()), activity: activity.entries(), startedAt: activity.startedAt })
+              options.recorder?.write(note)
+            },
+          }),
       scenes: options.scenes ?? true,
     })
     this.build = build
