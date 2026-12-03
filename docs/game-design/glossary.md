@@ -32,17 +32,14 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
   **Dual-bound**, **Proxy**. Averno is Native with a **leak**: a card from the Ravel Nexus in some rounds' hands
   ([`commander-armies.md`](commander-armies.md)).
 - **alert range** — 12 tiles: a **fight** (an enemy striking a unit or building of a side) this near any unit of an
-  army group, and walkable to round the rock, calls the whole group to it, marching or idle, the nearest of several;
-  with none left it goes back to its rally point. Vision decides what a unit fights; the alert range, where its army
-  group goes ([`movement.md`](../system-design/movement.md)).
+  army group, and walkable round the rock, calls the whole group to it; after, it returns to its rally point. Vision
+  decides what a unit fights; the alert range, where its army group goes ([`movement.md`](../system-design/movement.md)).
 - **army** — every unit a side has on the battlefield, its Commander included; what a Commander brings to a battle as
   a package is the **Commander Army** ([`movement.md`](../system-design/movement.md), its words).
-- **army group** — a side's units that can fight together: each within 5 tiles of another in it, chained (the
-  **engagement**'s reach, so a round's report and the troops' aiming share one rule); its units that fight, on the
-  ground or in the air, and its buildings that shoot, never a worker or a building that only trains; worked out every
-  tick; its centre is the Commander when she is in it, else the unit nearest its middle; a side's Nexus is always an
-  army group of its own. Its **front** faces its **nearest enemy army group**, the one with a member nearest one of its
-  own. A side's **main army group** is the one nearest its rally point ([`movement.md`](../system-design/movement.md)).
+- **army group** — a side's units that fight and buildings that shoot, chained within 5 tiles of each other (an
+  **engagement**'s reach); never a worker or a building that only trains; each Nexus is one of its own. Its centre is
+  its Commander, else the unit nearest its middle; its **front** faces its **nearest enemy army group** (the smallest
+  gap). A side's **main army group** is the one nearest its rally point ([`movement.md`](../system-design/movement.md)).
 - **army group formation** — an army group's ranks across the line to its nearest enemy army group, the formation's
   priority list front to back.
 - **army value** — what an army cost, in credits: each unit valued at what its building pays for one unit, its card's
@@ -116,27 +113,24 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
   design, waiting with it (PERIMETER left the game on 2026-11-26).
 - **rally point** — where a side's troops head and hold for a Battle Round: a tile, or a named place (`HOME_NEXUS`,
   `ENEMY_NEXUS`; later a map's hotspots); in a plan, `rally`. Placed in the Build Phase as Start Battle Round opens, by
-  default in front of the base (the Rally point start Experiment). A direction, not a must: a fight within an army
-  group's **alert range** draws the group away, and it comes back after. The banner is only its flag
+  default in front of the base (the Rally point start Experiment). A direction, not a must: the **alert range** can
+  draw an army group away for a while. The banner is only its flag
   ([`movement.md`](../system-design/movement.md), [`ui-patterns.md`](../system-design/ui-patterns.md)).
 - **prelude** — the moment between Enter and a Battle Round's first tick: both sides' rally arrows, and the enemy's new
   buildings and units revealed one by one; the round's timer starts after it ([`ui-patterns.md`](../system-design/ui-patterns.md)).
 - **raid** — a group a mission's opponent sends, with its **intention**: one line saying what it means to do, shown in
   the panel ([`scripted-opponent.md`](scripted-opponent.md)).
 - **marching** — troops walking toward their rally point, keeping the formation's order and facing the enemy; an army
-  group has **arrived** when its centre is within 5 tiles of the rally point and it is not **engaged** (no member has
-  an enemy in its vision or stands where an enemy's attack reaches it), and then forms up there in ranks facing the
-  enemy army group nearest the rally point.
+  group has **arrived** when its centre is within 5 tiles of the rally point and it is not **engaged** (an enemy in a
+  member's vision, or a member in an enemy's reach); then it forms up there, facing the enemy nearest the rally point.
 - **engaging** (in combat) — a unit with an enemy in its vision leaves the march and fights; where the sides fight is an
   **engagement**. **Re-targeting** is a unit choosing a new enemy to attack: its target fell, or a better one came within
   reach.
-- **regroup** — what happens when a Battle Round ends, the rest between two fights: for 2 seconds a fighting army
-  group steps back toward its Nexus, the main army group holds, and every other unit walks toward the nearer of a larger
-  army group or its building; then each army group forms up where it stands, facing its nearest enemy army group, so
-  the next round starts from **the kept front** ([`movement.md`](../system-design/movement.md)).
-- **reinforcement unit** — a unit of a side outside its main army group: between rounds it walks for 2 seconds toward
-  the nearer of a larger army group of its side or the building that trained it, and stands where it gets to: with its
-  army it forms up in its ranks, by its building it comes out with the next wave (the owner, 2026-11-26 and 2026-12-03).
+- **regroup** — the rest after a Battle Round: for 2 seconds fighting army groups step back, the main army group
+  holds and everyone else heads for a larger army group or their building; then each army group forms up where it
+  stands, facing its nearest enemy army group: **the kept front** ([`movement.md`](../system-design/movement.md)).
+- **reinforcement unit** — a unit outside its side's main army group; between rounds it heads for the nearer of a
+  larger army group or the building that trained it, to join that group's ranks or its next wave.
 - **result** — how a battle ends: `BATTLE WON`, `BATTLE LOST`, `BATTLE DRAWN` (`<COMMANDER> WINS` when two scripts
   play); a Battle Round's own end reads `VICTORY`, `DEFEAT`, `DRAW` or `TIME'S UP`.
 - **rock**, **scrub**, **burning ground** — ground nothing walks through (air flies over it); ground that weighs two

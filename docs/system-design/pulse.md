@@ -382,14 +382,11 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   sorts itself on the march and a one-wide corridor never jams. The Commander is a regular troop: she leads nothing. A
   marcher more than 6 columns off the line from its side's own Nexus to its goal breaks a tie between equally good steps
   toward the line. A flanker chooses first among the enemies within its reach that are not melee, the nearest it can
-  walk to. **An army group that arrives at its rally point forms up there** (the owner, 2026-11-26): its centre within 5
-  tiles of the rally point and no member with an enemy in its vision or within an enemy's attack reach, each of its
-  units walks to its slot in ranks (`src/engine/pulse/formation.ts`), the front rank on the rally point's middle (on a
-  building, the ring in front of it), facing the enemy army group nearest the rally point by a quarter, and stands there.
-  **A fight within an army group's alert range calls it** (`ALERT_RANGE`, 12; the owner, 2026-12-03): an enemy
-  striking a unit or building of the side, within 12 tiles of any unit of the group and walkable to round the rock,
-  becomes the whole group's march goal in place of its rally point, the nearest of several; with none left it marches
-  back.
+  walk to. **An army group that arrives at its rally point forms up there** (the owner, 2026-11-26): centre within 5
+  tiles, nobody engaged, each unit walks to its slot (`src/engine/pulse/formation.ts`) facing the enemy army group
+  nearest the rally point. **A fight within its alert range calls it** (`ALERT_RANGE`, 12; 2026-12-03): an enemy
+  striking the side within 12 tiles of any unit of the group, walkable round the rock, becomes the group's goal; with
+  none left it marches back.
 - **Slow ground** (`TerrainKind.stepWeight`): a step onto scrub costs twice its length, in credit and in a route, so
   a unit crosses it at half pace and a route goes round it when that is quicker. Credit is capped at the dearest step
   from where a unit stands, so it can save up for a step onto scrub ([`battlefield.md`](battlefield.md), terrain).
@@ -454,17 +451,15 @@ result (RULE — `tests/skirmish-play.test.ts`).
 **At Pulse end every survivor stays on the battlefield and regroups** (RULE — the owner, 2026-10-26: "double down the RTS
 style, leaving troops on the map"; `src/match/regroup.ts`, `tests/regroup.test.ts`, `tests/kept-front.test.ts`). The
 Nexus announces a pause and the troops respect it: nothing attacks or trains, and for 10 seconds (120 ticks, the
-Build Phase's first 10 seconds on screen) they move. For 2 seconds each unit moves by what its army group was doing as the round ended (the owner,
-2026-12-03): an army group in a fight (within 12 of anything of the enemy's) steps back toward its own Nexus; the main
-army group (the one nearest the rally point), not fighting, holds; any other unit walks toward the nearer of a larger
-army group of its side or the building that trained it (else its Nexus), and stands where the 2 seconds end. For 6 more
-the army groups, worked out again where everyone stands, each form up in ranks where they are, across the line to their
-nearest enemy army group, in the formation's priority list, front to back: flankers, melee, then ranged by range, tank
-to siege within a range, then what does not fight (the Commander takes the place her attack gives her, in the middle of
-her rank); the last 2 seconds let the slowest arrive, and a walk not done when the 10 seconds end stops where it is. A
-unit in no army group stands; two army groups each the other's nearest enemy, their fronts facing, are held at least 6
-columns apart. Nothing walks to the rally point between rounds. A side with neither a Commander nor a Nexus (a mission's raid) stands where it is. Units walk on the routes'
-distance fields at their own pace, never through one another, rock or an enemy's building; the sides alternate who
+Build Phase's first 10 seconds on screen) they move. **2 seconds**, by what each unit's army group was doing as the
+round ended (the owner, 2026-12-03): fighting (within 12 of anything of the enemy's), it steps back toward its own
+Nexus; the main army group, not fighting, holds; anyone else heads for the nearer of a larger army group or the building
+that trained it (else its Nexus). **6 seconds**: army groups, worked out again where everyone stands, each form up where
+they are, across the line to their nearest enemy army group, in the formation's priority list front to back (the
+Commander in the middle of her rank). **2 seconds** for the slowest to arrive; when the 10 seconds end, every walk stops.
+A unit in no army group stands; two army groups that are each other's nearest enemy, fronts facing, are held at least 6
+columns apart. Nothing walks to the rally point between rounds. Units walk on the routes' distance
+fields at their own pace, never through one another, rock or an enemy's building; the sides alternate who
 moves and who claims a slot first, and ties go by what a side faces, so a mirrored end gives a mirrored regroup. It is
 worked out from the round's last state and the content alone, never from the Build Phase, so a scripted battle plays
 the same every time. The numbers are a starting point (the owner: "the idea is what matters right now"), named in

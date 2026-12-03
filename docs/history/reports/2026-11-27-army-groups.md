@@ -129,3 +129,19 @@ falling (every battle to round 8), on the Pocket Vasse beats Averno 20-4. Balanc
 quick spec): every duel's winner the same; mirrors 4-2 (2-4 before, six battles); a tick 1.05 ms (0.88); units stand
 blocked longer (362,233 unit-ticks from 275,554) as army groups answer fights together. On the maps, the flyer against
 ground sandbox is back to its first result.
+
+## Why Averno now sweeps Vasse on the Crossing, and what a tick costs
+
+**The sweep is a stalemate, not strength.** On `main` Averno already beat Vasse 20-4 there (`steady` scripts, seeds
+1-12, both ends); before the fifth round 21-3; after it 24-0. Every battle now ends after round 8 "by damage": neither
+Nexus takes a point. Before, Vasse's three wins were on Nexus health (seed 9: her army broke through in round 6 and hit
+Averno's Nexus for 231). Two changes meet: a fighting army now steps back between rounds instead of keeping its front
+at the enemy's door, and the alert range pulls each army into the nearest fight instead of past it. Rounds become field
+battles nobody breaks, and the tiebreak, damage dealt, goes to the army that trades better in the open. Queued as a
+lead (next-steps), since balance waits.
+
+**A tick.** Over the same three Crossing battles, the battle engine's time went from 2.29 s on `main` to about 3.0 s;
+army groups' own work is about 0.07 ms a tick, some 25 ms per 30-second round: invisible on screen, felt only in bulk
+runs. Working them out once or twice a second would mean keeping them in the battle state (every save and pin moves)
+to save at most that. Instead, the ground a body could walk to round the rock is now kept per map, not worked out every
+tick (the alert range's check fell from 77 to 20 ms over those battles).

@@ -15,31 +15,19 @@
 // - **Everything stays on the battlefield.** Structures stand where they stand; a survivor walks, a step at a time at its own
 //   pace (movement credit, `src/engine/pulse/movement.ts`), downhill on a distance field (`src/engine/routing/`), never onto rock, an
 //   enemy's building or another body. Nothing attacks, trains or shoots: the battle engine does not run.
-// - **Why** (the owner, 2026-12-03, F345): the regroup breaks the battle's rhythm into a rest and a wait. It reads as
-//   real troops do, it sets each army up for the next head-to-head, and an army group broken up in the fight gathers its
-//   strength again in a better formation.
-// - **Two seconds moving** (`STEP_BACK_TICKS`; F343, F344). Army groups are read as the round ended (`armyGroupsOf`,
-//   `src/engine/pulse/army-groups.ts`), and each unit goes one way by what its army group was doing. An army group
-//   **fighting** (a unit of it within `FIGHT_REACH` of anything of the enemy's) walks away from the fight, toward its own
-//   Nexus: a side whose rally point is in the enemy's base steps back out of it, never further in. The side's **main
-//   army group** (the one nearest its rally point, `mainGroupOf`), not fighting, holds. Any other army group, and a unit in
-//   none, walks toward whichever is nearer: a larger army group of its side, or the building that trained it
-//   (`EntityState.home`), else its own Nexus. A straggler ahead walks back to its army, one behind to its building. One
-//   that does not get there stands where the two seconds end.
-// - **The formation, 6 seconds** (`FORM_TICKS`), then **2 seconds standing formed** (`STAND_TICKS`), in which the
-//   slowest still walk in. The army groups are worked out again where everyone stands, so a straggler that reached its
-//   army forms up in its ranks, and **each forms up where it is, facing its nearest enemy army group**
-//   (`nearestEnemyGroup`; a Nexus, or a lone building that shoots, is one): ranks across the line from the group's middle
-//   toward that group's centre, along the line's main axis, the front rank where its first rank's worth of units stands
-//   (so a unit left forward does not pull the rest up to it), centred across on where the group stands. Nothing walks to
-//   the rally point between rounds: the next round marches there. The ranks are the engine's own (`formationPlaces`,
-//   `src/engine/pulse/formation.ts`), the ones an army group that arrives forms mid-round: the formation's priority list
-//   front to back, units with no attack behind, the Commander in the middle of her rank. A unit in no army group (a
-//   worker) stands. Each slot is claimed on free ground (`nearestFit`), never within `KEEP_APART` of a slot the enemy
-//   claimed, each side's largest group first; two army groups that are each the other's nearest enemy, their fronts
-//   facing along one axis, are held `FRONT_GAP` columns apart; a slot is given to the unit whose place across the line is
-//   nearest it, so the ranks form without crossing. The regroup's time is the whole of it: a walk not done when it ends
-//   stops where it is.
+// - **Why** (the owner, 2026-12-03): a rest between fights, a front set up for the next clash, and broken army groups
+//   made whole again (movement.md).
+// - **Two seconds moving** (`STEP_BACK_TICKS`). Army groups as the round ended (`armyGroupsOf`); each unit goes one way
+//   by what its group was doing. **Fighting** (a unit of it within `FIGHT_REACH` of anything of the enemy's): toward
+//   its own Nexus, so an army in the enemy's base steps out of it. **The main army group** (`mainGroupOf`), not
+//   fighting: holds. **Anyone else**: toward the nearer of a larger army group of its side or the building that trained
+//   it (`EntityState.home`), else its Nexus; it stands where the two seconds leave it.
+// - **Forming up, 6 seconds, then 2 standing** (`FORM_TICKS`, `STAND_TICKS`). Army groups are worked out again where
+//   everyone stands, and each forms up where it is (`formationPlaces`, the ranks an arriving group forms mid-round),
+//   facing its nearest enemy army group (`nearestEnemyGroup`): the front rank where its first rank's worth of units
+//   stands, centred on the group. Nothing walks to the rally point. A unit in no army group stands. Slots go on free
+//   ground (`nearestFit`), never within `KEEP_APART` of an enemy slot, each side's largest group first; two groups each
+//   the other's nearest enemy, fronts facing, are held `FRONT_GAP` apart. A walk not done when the time ends stops.
 // - **Mirror-fair**: every tie goes by what a side faces (forward, back, north, south), never by a compass order or an
 //   ordinal read in reading order; the sides claim slots and step in turns that alternate.
 // - What a round's end resets, the regroup resets: every entity's transient fields (`freshEntityFields`), a structure that
