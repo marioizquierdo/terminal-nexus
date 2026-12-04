@@ -120,6 +120,7 @@ export type LivePresentation = Pick<
   | "notice"
   | "cursorIdle"
   | "nexusShine"
+  | "popupHeld"
   | "cardReveal"
   | "popupBorder"
   | "dialogLight"
@@ -677,6 +678,10 @@ export class BuildAnimation {
       wake(into < SHINE_MS ? now + BREATH_FRAME_MS : now + (SHINE_EVERY_MS - into))
     } else this.shineFrom = null
     if (options.pressedUntil !== undefined && now < options.pressedUntil) ends.push(options.pressedUntil)
+    // A popup a quick action opened somewhere else (`n` from open ground): held back until the cursor's glide there lands.
+    const glideEnd = this.glide === null ? now : this.glide.startMs + this.glide.durationMs
+    const popupHeld = state.popup === "nexus-powers" && glideEnd > now
+    if (popupHeld) ends.push(glideEnd)
     const slowOnly = slowUntil !== null && ends.length === 0
 
     return {
@@ -692,6 +697,7 @@ export class BuildAnimation {
       notice,
       cursorIdle,
       ...(nexusShine === undefined ? {} : { nexusShine }),
+      ...(popupHeld ? { popupHeld } : {}),
       ...(cardReveal === undefined ? {} : { cardReveal }),
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),

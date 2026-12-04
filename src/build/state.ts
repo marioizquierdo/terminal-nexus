@@ -1633,6 +1633,22 @@ export function nearBase(context: BuildContext, state: SettingSource, tile: Coor
   return false
 }
 
+/** The open ground inside the build range nearest `from`, or `null` when there is none. */
+export function nearestInBase(context: BuildContext, state: BuildState, from: Coord): Coord | null {
+  const range = buildRange(context, state)
+  let best: Coord | null = null
+  let bestDistance = Infinity
+  for (let y = 0; y < context.terrain.height; y += 1) {
+    for (let x = 0; x < context.terrain.width; x += 1) {
+      const distance = (x - from.x) ** 2 + (y - from.y) ** 2
+      if (distance >= bestDistance || !range.has({ x, y }) || !openGround(context, state.planned, { x, y })) continue
+      best = { x, y }
+      bestDistance = distance
+    }
+  }
+  return best
+}
+
 /**
  * Where "outward" is, for the cursor after a placement: the other side's Nexus, or with none on the map the
  * map's middle. In doubt, a base grows toward the enemy.
@@ -1674,7 +1690,19 @@ function selectTile(context: BuildContext, state: BuildState): BuildState {
   }
   // A unit or anything else that is not ground: nothing to do; its card is already showing.
   if (!openGround(context, state.planned, state.cursor) && !armingSpot(context, state.planned, ONE_TILE, state.cursor).found) return state
+  // Outside the base, Enter is the panel's first action there: Back to base.
+  if (!nearBase(context, state, state.cursor)) return goBase(context, state)
   return openBuild(context, state)
+}
+
+/** Back to base: from outside it, to the nearest open ground inside; from inside it, to the Nexus. A popup holds the
+ *  keyboard. */
+function goBase(context: BuildContext, state: BuildState): BuildState {
+  if (state.popup !== null) return state
+  const nexus = nexusTile(context)
+  const target = nearBase(context, state, state.cursor) ? nexus : (nearestInBase(context, state, state.cursor) ?? nexus)
+  if (target === null) return state
+  return withCursor(context, { ...state, focus: "map", status: NO_STATUS }, target)
 }
 
 /** `e`: Explore Map is a toggle — open it from wherever the keyboard is, or, open, go back one level
@@ -2088,12 +2116,8 @@ function dismissPopup(state: BuildState): BuildState {
 
 function applyCommand(context: BuildContext, state: BuildState, command: BuildCommand): BuildState {
   switch (command.kind) {
-    case "go-nexus": {
-      // Nothing to go to on a map without a Nexus of the player's; a popup holds the keyboard.
-      const nexus = nexusTile(context)
-      if (nexus === null || state.popup !== null) return state
-      return withCursor(context, { ...state, focus: "map" }, nexus)
-    }
+    case "go-base":
+      return goBase(context, state)
 
     case "move-cursor":
       // Every key move, the fast move's jump included, drags the view at the margin: a jump does not
@@ -2300,8 +2324,15 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       if (state.popup !== null || state.committed || mapMode(state) !== "menu") return state
       return refuseOnMenu(state)
 
-    case "open-nexus-powers":
-      return context.spectating === true ? refuseSpectating(state) : openNexus(state)
+    case "open-nexus-powers": {
+      if (context.spectating === true) return refuseSpectating(state)
+      // Map-first: from anywhere on the map, the cursor goes to the Nexus first (the view glides it there and
+      // holds the popup until it lands), so the Pulse always opens on the Nexus it belongs to.
+      const nexus = nexusTile(context)
+      const onIt = nexusUnder(context, state.planned, state.cursor)
+      const there = nexus === null || onIt || state.popup !== null || state.armed !== null ? state : withCursor(context, { ...state, focus: "map" }, nexus)
+      return openNexus(there)
+    }
 
     case "explore":
       return toggleExplore(context, state)

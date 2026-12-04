@@ -298,8 +298,8 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   if (BUILDING_ACTION_KEYS.has(key)) return { kind: "building-action", key }
   if (key === "n") return { kind: "open-nexus-powers" }
   if (key === "e") return { kind: "explore" }
-  // `g`: go to the player's Nexus, from either focus.
-  if (key === "g") return { kind: "go-nexus" }
+  // `g`: Back to base — into the base from outside it, to the Nexus from inside it.
+  if (key === "g") return { kind: "go-base" }
   // `d`: Settings, opened at its Experiments.
   if (key === "d") return { kind: "open-settings", section: "experiments" }
   // `?` opens the Controls and hotkeys page from the game — a shortcut the page itself names.

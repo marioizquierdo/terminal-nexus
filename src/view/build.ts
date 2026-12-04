@@ -91,6 +91,8 @@ export type BuildCompositionInput = Readonly<{
   notice?: Readonly<{ elapsedMs: number }>
   /** How long the cursor has stood still, for its pulse (`src/view/cursor-pulse.ts`). Absent — still frames — steady. */
   cursorIdle?: Readonly<{ elapsedMs: number }>
+  /** The open popup not drawn yet: the cursor is still gliding to what opened it (`n` from open ground). */
+  popupHeld?: boolean
   /** The Nexus's shine while a power waits to be picked: its clock. Absent — still frames — at rest. */
   nexusShine?: Readonly<{ elapsedMs: number }>
   /** The button held down, or just pressed (`BuildSession.pressedLook`): its command and its key's label — `enter`,
@@ -233,7 +235,7 @@ export function composeBuildFrame(
     drawPulsePanel(panel, input.layout, input.pulse, input.state.pulseNumber)
     for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
     drawNotice(cells, input, null)
-    drawPopup(cells, input, pack)
+    if (input.popupHeld !== true) drawPopup(cells, input, pack)
     return composeBands(input.layout.frame.width, input.layout.frame.height, cells)
   }
 
@@ -266,7 +268,7 @@ export function composeBuildFrame(
   // The hand-off crosses from the panel into the map, so it is drawn over both — and under any popup.
   drawHandoff(cells, input, pack, preview)
   drawNotice(cells, input, preview)
-  drawPopup(cells, input, pack)
+  if (input.popupHeld !== true) drawPopup(cells, input, pack)
   // The dialog's speaker on its border, and its light on the map.
   drawDialog(cells, input, colors)
   // Her appearance as the round opens: over the map, under nothing but the frame.

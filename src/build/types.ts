@@ -46,11 +46,10 @@ export type BuildCommand =
    */
   | Readonly<{ kind: "move-cursor"; dx: number; dy: number }>
   /**
-   * `g`: the cursor goes to the player's Nexus, from the menu or the map, and the keyboard goes to the map
-   * (the owner: "type 'n' to jump to nexus sounds good"; `n` is the Nexus Pulse, so it is `g`, go). The
-   * enemy Nexus, by pressing it again, is for when a map has one.
+   * `g`, Back to base: from outside the base, the cursor goes to the nearest open ground inside it; from inside it,
+   * to the player's Nexus. The keyboard goes to the map.
    */
-  | Readonly<{ kind: "go-nexus" }>
+  | Readonly<{ kind: "go-base" }>
   /**
    * A click on a tile. What it does is the reducer's to decide, from what is on screen — so the
    * driver reproduces a click exactly (docs/system-design/input.md):

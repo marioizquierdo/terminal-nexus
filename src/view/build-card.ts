@@ -24,6 +24,8 @@ import { EASINGS } from "./tween.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import { rightAlign, drawMenuRow, menuRowSpec, drawPanel, drawHighlightBar, rowParts, PRESSED_LOOK } from "./build-menu.ts"
 import { isPressed } from "./pressed.ts"
+import { popupSpec } from "../build/popup.ts"
+import type { BuildCommand } from "../build/types.ts"
 import { setting } from "../build/all-settings.ts"
 
 /** The screen row a card's header is drawn on: the panel's first line. */
@@ -199,7 +201,7 @@ function drawCardBody(
   top: number,
   card: Card,
   look: CardLook,
-  actionRows?: number[],
+  actionRows?: { row: number; command: BuildCommand }[],
 ): void {
   const { layout } = input
   const band = BANDS.chrome
@@ -263,13 +265,12 @@ function drawCardBody(
 
   // Map-first: the quick actions last, under the numbers, a blank row before them — what can be done here, the first
   // what Enter does. Rows that do not fit are simply below the panel (no scrolling yet). While a popup beside the
-  // cursor is open the actions are in it, so the panel leaves them out: one place on screen for each action.
-  const held = input.state.popup === "build" || input.state.popup === "building-actions" || input.state.popup === "nexus-powers"
-  const actions = held ? [] : (card.actions ?? [])
+  // cursor is open the panel leaves out what moved into it: one place on screen for each action.
+  const actions = (card.actions ?? []).filter((_, index) => !inOpenPopup(input, card, index))
   if (actions.length > 0) row += 1
   for (const [index, action] of actions.entries()) {
     if (row > floor) return
-    actionRows?.push(row)
+    actionRows?.push({ row, command: action.command })
     const key = `[${action.hotkey}]`
     const said = action.value ?? ""
     const words = action.dim === true ? "chrome.muted" : "chrome.value"
@@ -284,14 +285,27 @@ function drawCardBody(
   }
 }
 
+/** Whether a card's quick action is held by the popup the cursor opened: the first (Enter's, which opened it), and
+ *  any whose command is one of the popup's rows. Actions the popup does not offer (`[n] Nexus` beside Build) stay. */
+function inOpenPopup(input: BuildCompositionInput, card: Card, index: number): boolean {
+  const { popup } = input.state
+  if (popup !== "build" && popup !== "building-actions" && popup !== "nexus-powers") return false
+  if (index === 0) return true
+  const action = card.actions?.[index]
+  const spec = popupSpec(input.context, input.state)
+  if (action === undefined || spec === null) return false
+  const said = JSON.stringify(action.command)
+  return spec.rows.some((row) => row.kind === "option" && JSON.stringify(row.command) === said)
+}
+
 /**
  * The panel rows a card's actions are drawn on, in order — what a click on one of them lands on (`MouseUiState.actions`,
  * the rule that a click activates what it lands on). Worked out as `drawCardBody` places them: under the icon or the
  * subtitle, after the description, a blank row before them when the panel has room. Only a building's card has
  * actions, and a building's icon is its own art.
  */
-export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card): number[] {
-  const rows: number[] = []
+export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card): { row: number; command: BuildCommand }[] {
+  const rows: { row: number; command: BuildCommand }[] = []
   drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, input.layout.panelRow, card, finishedCard("monochrome"), rows)
   return rows
 }

@@ -13,9 +13,6 @@
 // before and after a command, never fed back in, so a log can never change what the reducer does; and a
 // logger never throws.
 
-
-/** How long a button is drawn pressed when the terminal cannot say when its key was let go. */
-export const BUTTON_FLASH_MS = 140
 import { commanderName } from "../content/cards.ts"
 import type { ActivityLog } from "../log/activity.ts"
 import type { PowerCard } from "../armies/types.ts"
@@ -52,6 +49,9 @@ import { TUNING } from "../build/tuning.ts"
 import type { BuildCommand, ExportKind, RaidForecast } from "../build/types.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { Settings } from "../settings/types.ts"
+
+/** How long a button is drawn pressed when the terminal cannot say when its key was let go. */
+export const BUTTON_FLASH_MS = 140
 
 /** A command pressed on a Build Phase, and when, in milliseconds since the round opened: what a note replays. */
 export type PressedCommand = Readonly<{ at: number; command: BuildCommand }>
@@ -992,7 +992,7 @@ export class BuildSession {
       card: cardEntry(state),
       ...(actions.length === 0
         ? {}
-        : { actions: actions.flatMap((row, index) => { const command = card?.actions?.[index]?.command; return command === undefined ? [] : [{ row, command }] }) }),
+        : { actions }),
       escLabel: escLabel(state),
       pulse: this.presenter !== null,
       pulseOver: this.presenter?.phase() === "home",

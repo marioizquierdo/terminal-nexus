@@ -57,6 +57,10 @@ export type CardAction = Readonly<{ hotkey: string; label: string; value?: strin
 const START_ACTION: CardAction = { hotkey: "s", label: "Start Battle", command: { kind: "open-battle-round" } }
 const BUILD_ACTION: CardAction = { hotkey: "b", label: "Build", command: { kind: "open-build" } }
 const NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus Pulse", command: { kind: "open-nexus-powers" } }
+/** On ground: the cursor goes to the Nexus and its Pulse opens. */
+const GO_NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus", command: { kind: "open-nexus-powers" } }
+/** On ground outside the base: the cursor goes back into it. */
+const BASE_ACTION: CardAction = { hotkey: "g", label: "Back to base", command: { kind: "go-base" } }
 const withActions = (card: Card, actions: readonly CardAction[]): Card => ({ ...card, actions })
 
 /** A thing's words, or — for content nobody has written a card for yet — its short name and nothing
@@ -114,9 +118,9 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   const ground = groundCard(context, state.cursor)
   // Open ground: Build (Enter's), then Start Battle. Rock and the like: nothing to do.
   const open = !state.committed && openGroundNear(context, state.planned, state.cursor, 0).x === state.cursor.x && openGroundNear(context, state.planned, state.cursor, 0).y === state.cursor.y
-  // Outside the base Build is dimmed: pressed, it says why, and the map shows where the base is.
-  const build = nearBase(context, state, state.cursor) ? BUILD_ACTION : { ...BUILD_ACTION, dim: true as const }
-  return open ? withActions(ground, [build, START_ACTION]) : ground
+  // Inside the base: Build (Enter's), the Nexus, Start Battle. Outside it Back to base takes Build's place.
+  const first = nearBase(context, state, state.cursor) ? BUILD_ACTION : BASE_ACTION
+  return open ? withActions(ground, [first, GO_NEXUS_ACTION, START_ACTION]) : ground
 }
 
 /**
