@@ -176,7 +176,8 @@ export const ESC_KEY = "[esc]"
  */
 export function escLabel(state: Pick<BuildState, "popup" | "focus" | "committed" | "armed" | "exploreMap">): string {
   // Placing the rally point is a step of the Build Phase, not a popup to close: Esc goes back to it.
-  const action = state.popup === "banner-place" ? "back" : state.popup !== null ? "close" : state.committed || mapMode(state) === "menu" ? "menu" : "back"
+  const mode = mapMode(state)
+  const action = state.popup === "banner-place" ? "back" : state.popup !== null ? "close" : state.committed || mode === "menu" || mode === "explore" || mode === "plain" ? "menu" : "back"
   return `${action} ${ESC_KEY}`
 }
 

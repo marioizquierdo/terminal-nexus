@@ -2,6 +2,7 @@
 // and their effects), the ghost of the building being placed, the cursor, and a refused try's flash —
 // all drawn through the camera and clipped to the view.
 
+import { cursorShown } from "./cursor-pulse.ts"
 import { ROW_DISTANCE, tileDistance, inBounds, inColumns, nearestTile, tilesOf } from "../engine/geometry/coords.ts"
 import type { PlayerId } from "../engine/state/types.ts"
 import type { Coord } from "../engine/geometry/types.ts"
@@ -562,6 +563,8 @@ export function drawCursor(cells: BandCell[], input: BuildCompositionInput): voi
   // around the map, the arrows moving it and the view following.
   const beside = state.popup === "build" || state.popup === "building-actions"
   if (state.focus !== "map" || (state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return
+  // Map-first: steady while it moves and for a while after, then it blinks like a terminal's cursor.
+  if (input.cursorBlink !== true && !cursorShown(input.cursorIdle?.elapsedMs)) return
   const range = visibleRange(state.camera, state.viewport)
   // Where the cursor is drawn: mid-glide, a tile on its way (and what stands there decides its style).
   const cursor = input.cursor ?? state.cursor

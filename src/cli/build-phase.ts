@@ -14,7 +14,7 @@ import { STARTER_START_CURSOR } from "../build/catalog.ts"
 import { isGated, visibleRange } from "../build/camera.ts"
 import { buildLayout } from "../build/layout.ts"
 import type { BuildContext } from "../build/state.ts"
-import { nexusTile } from "../build/state.ts"
+import { nexusTile, pendingPicks } from "../build/state.ts"
 import { composeBuildFrame } from "../view/build.ts"
 import { hasTrail } from "../view/build-map.ts"
 import { BuildAnimation, livePresentation, nextFrameDelay } from "../view/build-live.ts"
@@ -376,8 +376,12 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
           raidTrail: hasTrail(raid, visibleRange(build.state.camera, build.state.viewport)),
           ...(options.scenes === false ? {} : appearsFor(build.round)),
           ...(build.round.field === undefined ? {} : { regroupOf: build.round.field }),
+          nexusWaiting: pendingPicks(context, build.state) > 0,
+          ...(build.pressedLook(now)?.until == null ? {} : { pressedUntil: build.pressedLook(now)?.until as number }),
         })
     const pulse = gated ? undefined : build.pulseFrame()
+    // The button down, or just pressed: drawn pressed, and a frame asked for when its flash ends.
+    const pressed = build.pressedLook(now)
     const frame =
       gated || live === null
         ? gateFrame(size.columns, size.rows, FLOOR)
@@ -394,6 +398,7 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
               reducedMotion: settings.reducedMotion,
               ...(pulse === undefined ? {} : { pulse }),
               ...(raid === undefined ? {} : { raid }),
+              ...(pressed === null ? {} : { pressed }),
             },
             settings.colors,
           )

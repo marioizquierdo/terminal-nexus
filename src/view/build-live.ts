@@ -75,6 +75,9 @@
 // drawn cursor never reaches input: a click names a tile, and a second click on the tile the cursor
 // is heading for places there even mid-glide.
 
+import { NOTICE_CHAR_MS, NOTICE_HOLD_MS } from "./notice.ts"
+import { cursorNextChangeMs } from "./cursor-pulse.ts"
+import { SHINE_EVERY_MS, SHINE_MS } from "./nexus-shine.ts"
 import type { Camera } from "../build/camera.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { BuildState } from "../build/state.ts"
@@ -114,6 +117,9 @@ export type LivePresentation = Pick<
   | "placementTuning"
   | "handoffFlight"
   | "cursorBlink"
+  | "notice"
+  | "cursorIdle"
+  | "nexusShine"
   | "cardReveal"
   | "popupBorder"
   | "dialogLight"
@@ -236,6 +242,10 @@ export type LiveOptions = Readonly<{
   /** This round's survivors, when they regroup as it opens (`BuildContext.field`, its walks): their regroup plays from
    *  the first frame that shows them, and frames are asked for until it has played (`RegroupClock`). Absent: none. */
   regroupOf?: readonly FieldEntity[]
+  /** A Nexus power waits to be picked: the Nexus shines now and then (`src/view/nexus-shine.ts`). */
+  nexusWaiting?: boolean
+  /** When a button's pressed flash ends: a frame then, to draw it back up. */
+  pressedUntil?: number
 }>
 
 /** How long after a building is planned the units it stands on may still be walking out from under it, at most: the
@@ -400,6 +410,12 @@ export class BuildAnimation {
   private readonly trail = new TrailClock()
   /** The battle banner's pulse and planting. */
   private readonly bannerClock = new BannerClock()
+  /** When the answer on show first showed, for the notice's typing and hold. */
+  private seenStatus: Readonly<{ status: BuildState["status"]; at: number }> | null = null
+  /** When the cursor last moved (or what it stands for changed), for its idle pulse. */
+  private seenCursor: Readonly<{ key: string; at: number }> | null = null
+  /** When the Nexus started waiting for a pick, for its shine. */
+  private shineFrom: number | null = null
 
   constructor(tuning: LiveTuning = TUNING) {
     this.tuning = tuning
@@ -637,6 +653,30 @@ export class BuildAnimation {
       const next = now - raidTrail.elapsedMs + nextTrailChange(raidTrail.elapsedMs, blends(options.colors))
       slowUntil = slowUntil === null ? next : Math.min(slowUntil, next)
     }
+    // Map-first's clocks. The notice: typed, then held (`src/view/notice.ts`).
+    if (this.seenStatus?.status !== state.status) this.seenStatus = { status: state.status, at: now }
+    const notice = { elapsedMs: now - this.seenStatus.at }
+    const noticeEnd = this.seenStatus.at + state.status.text.length * NOTICE_CHAR_MS + NOTICE_HOLD_MS
+    if (state.status.text !== "" && now < noticeEnd) ends.push(Math.min(noticeEnd, now + 1000))
+    // The cursor's idle pulse: from its last move, the next change of its blink.
+    const cursorKey = `${state.cursor.x},${state.cursor.y},${state.popup},${state.armed},${state.committed}`
+    if (this.seenCursor?.key !== cursorKey) this.seenCursor = { key: cursorKey, at: now }
+    const idleMs = now - this.seenCursor.at
+    const cursorIdle = { elapsedMs: idleMs }
+    const wake = (at: number): void => {
+      slowUntil = slowUntil === null ? at : Math.min(slowUntil, at)
+    }
+    if (options.reducedMotion !== true) wake(now + cursorNextChangeMs(idleMs))
+    // The Nexus's shine while a power waits: a short burst every few seconds.
+    let nexusShine: Readonly<{ elapsedMs: number }> | undefined
+    if (options.nexusWaiting === true && !state.committed && options.reducedMotion !== true) {
+      this.shineFrom ??= now
+      const elapsedMs = now - this.shineFrom
+      nexusShine = { elapsedMs }
+      const into = elapsedMs % SHINE_EVERY_MS
+      wake(into < SHINE_MS ? now + BREATH_FRAME_MS : now + (SHINE_EVERY_MS - into))
+    } else this.shineFrom = null
+    if (options.pressedUntil !== undefined && now < options.pressedUntil) ends.push(options.pressedUntil)
     const slowOnly = slowUntil !== null && ends.length === 0
 
     return {
@@ -649,6 +689,9 @@ export class BuildAnimation {
       ...(placing.length === 0 && removing.length === 0 ? {} : { placementTuning: this.placementTuning }),
       ...(handoffFlight === undefined ? {} : { handoffFlight }),
       ...(cursorBlink ? { cursorBlink } : {}),
+      notice,
+      cursorIdle,
+      ...(nexusShine === undefined ? {} : { nexusShine }),
       ...(cardReveal === undefined ? {} : { cardReveal }),
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),

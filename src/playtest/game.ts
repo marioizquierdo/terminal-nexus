@@ -7,6 +7,9 @@
 // No terminal and no clock of its own: the title screens are `TitleScreens` (`src/cli/title-screens.ts`), the very
 // screens the game's menu loop draws, and the saves Load game lists, the profiles and the seed's clock are handed in.
 
+import { commandAnswer, rallyPointLine } from "../build/help.ts"
+import { bannerSpot } from "../build/banner.ts"
+import { armedPreview } from "../build/state.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
 import type { Experiments } from "../build/experiments.ts"
 import type { LevelDestination, TitlePlace } from "../cli/route.ts"
@@ -168,7 +171,11 @@ export function runGamePlaytest(options: GamePlaytestOptions): GamePlaytest {
       return { index, label, bytes, screen: "title", frame: screens.frame(), state: null, title: screens.screen, settings, moveKind, footerRow: null, summary }
     }
     const driver = build as unknown as BuildDriver
-    return { index, label, bytes, screen: "build", frame: driver.compose(), state: driver.build.state, settings: driver.build.state.settings, moveKind, footerRow: driver.layout.footerRow }
+    // Map-first: no bottom bar; the summary is the notice over the map, or what the popup open is.
+    const state = driver.build.state
+    const answer = state.popup === "banner-place" ? rallyPointLine(bannerSpot(driver.build.round, state, state.cursor)) : commandAnswer(state, armedPreview(driver.build.round, state)).text
+    const summary = `${state.popup === null ? "" : `[${state.popup}] `}${answer === "" ? "(no notice)" : answer}`
+    return { index, label, bytes, screen: "build", frame: driver.compose(), state, settings: state.settings, moveKind, footerRow: null, summary }
   }
 
   const frames: GameFrame[] = [frameNow(0, "start", "")]

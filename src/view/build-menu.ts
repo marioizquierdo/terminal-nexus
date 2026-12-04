@@ -310,6 +310,27 @@ function drawCredits(cells: BandCell[], input: BuildCompositionInput, pack: Glyp
   text(cells, BANDS.chrome, end - amount.length, row, amount, "chrome.title", { bold: true })
 }
 
+/** Map-first: the credits and the army's supply on the top bar, ending at `end`: "units 5/12  * 100". Returns the
+ *  column they start at. */
+export function drawTopBarCredits(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, row: number, end: number): number {
+  const { context, state } = input
+  const amount = String(remaining(context, state))
+  const deposit = terrainGlyph("terrain.deposit", pack)
+  put(cells, BANDS.chrome, end - amount.length - 2, row, deposit.glyph, deposit.role, { bold: true })
+  text(cells, BANDS.chrome, end - amount.length, row, amount, "chrome.title", { bold: true })
+  let start = end - amount.length - 2
+  const supply = buildSupply(context, state)
+  if (supply.cap !== null) {
+    const full = supply.used >= supply.cap
+    const said = `${supply.used}/${supply.cap}`
+    start -= said.length + 2
+    text(cells, BANDS.chrome, start, row, said, full ? "chrome.title" : "chrome.muted", { bold: full })
+    start -= 6
+    text(cells, BANDS.chrome, start, row, "units", "chrome.muted")
+  }
+  return start
+}
+
 /**
  * The side panel as the menu (shaped over several playtests): `[e] Explore Map`,
  * `[n] Nexus` under it, the credits line, the buildings one to a row in catalog order, and

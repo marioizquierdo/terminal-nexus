@@ -11,6 +11,9 @@
 // (`build-menu.ts`), cards and the card reveal (`build-card.ts`), hand-offs to the map
 // (`build-handoff.ts`) and popups (`build-popup.ts`).
 
+import type { BuildCommand } from "../build/types.ts"
+import { drawNexusShine } from "./nexus-shine.ts"
+import { drawNotice } from "./notice.ts"
 import { commanderHidden, drawAppearance, drawExploredCommander, drawOutInBattle, drawOutInBuild, drawVignette } from "./commander-moments.ts"
 import { footprintCentre } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
@@ -83,6 +86,16 @@ export type BuildCompositionInput = Readonly<{
   /** The cursor is in the "on" half of its blink, after the flight lands (the tuned
    *  `cursorBlinks`): drawn in a menu row's pressed look. Absent — every still frame — the plain cursor. */
   cursorBlink?: boolean
+  /** The notice's clock (`src/view/notice.ts`): how long the answer on show has been showing. Absent — every still
+   *  frame — the whole line. */
+  notice?: Readonly<{ elapsedMs: number }>
+  /** How long the cursor has stood still, for its pulse (`src/view/cursor-pulse.ts`). Absent — still frames — steady. */
+  cursorIdle?: Readonly<{ elapsedMs: number }>
+  /** The Nexus's shine while a power waits to be picked: its clock. Absent — still frames — at rest. */
+  nexusShine?: Readonly<{ elapsedMs: number }>
+  /** The button held down, or just pressed (`BuildSession.pressedLook`): its command and its key's label — `enter`,
+   *  `esc`, a letter — so every row that sends it, or is under that key, is drawn pressed. */
+  pressed?: Readonly<{ command: BuildCommand; label: string }>
   /**
    * The menu turning into a card (the "Card reveal" Experiment): the
    * live loop's clock on it, from the frame the panel first became a card. Absent — every still frame —
@@ -219,6 +232,7 @@ export function composeBuildFrame(
     const panel: BandCell[] = []
     drawPulsePanel(panel, input.layout, input.pulse, input.state.pulseNumber)
     for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
+    drawNotice(cells, input, null)
     drawPopup(cells, input, pack)
     return composeBands(input.layout.frame.width, input.layout.frame.height, cells)
   }
@@ -233,6 +247,7 @@ export function composeBuildFrame(
   drawExploredCommander(cells, input, colors)
   drawRaidIntent(cells, input, pack)
   drawBanner(cells, input, pack)
+  drawNexusShine(cells, input)
   drawEffects(cells, input, animating, colors)
   drawPreview(cells, input, preview)
   drawCursor(cells, input)
@@ -250,6 +265,7 @@ export function composeBuildFrame(
   for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
   // The hand-off crosses from the panel into the map, so it is drawn over both — and under any popup.
   drawHandoff(cells, input, pack, preview)
+  drawNotice(cells, input, preview)
   drawPopup(cells, input, pack)
   // The dialog's speaker on its border, and its light on the map.
   drawDialog(cells, input, colors)

@@ -36,7 +36,7 @@ export const HEADER_ROWS = 2
  * to the battlefield. (The bottom bar was once four rows, after a row moved here from the header, whose two
  * blank rows had left the battlefield's own top edge three rows short of any line.)
  */
-export const FOOTER_ROWS = 2
+export const FOOTER_ROWS = 0
 /** Left border + right border. 1 + 48 + 1 + 30 = exactly 80: the floor's arithmetic;
  *  since the shared west side the battlefield gets one more of those columns (`PANEL_COLUMNS`). */
 export const BORDER_COLUMNS = 2

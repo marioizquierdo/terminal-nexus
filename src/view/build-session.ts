@@ -13,6 +13,9 @@
 // before and after a command, never fed back in, so a log can never change what the reducer does; and a
 // logger never throws.
 
+
+/** How long a button is drawn pressed when the terminal cannot say when its key was let go. */
+export const BUTTON_FLASH_MS = 140
 import { commanderName } from "../content/cards.ts"
 import type { ActivityLog } from "../log/activity.ts"
 import type { PowerCard } from "../armies/types.ts"
@@ -659,6 +662,42 @@ export class BuildSession {
 
   /** A command from a key or a click, kept with its time for a note — not the note's own keys, which a replay would
    *  open the note again with. */
+  /**
+   * Map-first's **buttons** (the owner, 2026-12-04: "every hotkey displayed on the menus ... should have the same
+   * interactivity: unselected, selected (active), pressed (when clicking down with the mouse, or pressing the key) and
+   * should activate when releasing"). A command that does something — anything but a move, a highlight or a click on
+   * the map — is held while its key or button is down, drawn pressed, and sent on release; a terminal that does not
+   * report key releases sends it at once, and it is drawn pressed for a flash. `pressedLook` says what is pressed.
+   */
+  private held: Readonly<{ command: BuildCommand; key: string; label: string; mouse?: Readonly<{ column: number; row: number }> }> | null = null
+  private flashed: Readonly<{ command: BuildCommand; label: string; until: number }> | null = null
+
+  /** The command drawn pressed now, and the key's label (`enter`, `esc`, a letter), or `null`. */
+  pressedLook(now: number | undefined): Readonly<{ command: BuildCommand; label: string; until: number | null }> | null {
+    if (this.held !== null) return { command: this.held.command, label: this.held.label, until: null }
+    if (this.flashed !== null && now !== undefined && now < this.flashed.until) return this.flashed
+    return null
+  }
+
+  /** Whether a command is a button's: held while down, sent on release. */
+  private static isButton(command: BuildCommand): boolean {
+    return !["move-cursor", "highlight", "click-tile", "click-menu", "select-row", "look-at", "dialog-next", "refuse-row", "note-text", "save-name", "focus"].includes(command.kind)
+  }
+
+  /** The label a key's press shows under: Enter and Space are `enter`, the back keys `esc`, anything else itself. */
+  private static keyLabel(key: string): string {
+    if (key === "\r" || key === "\n" || key === " ") return "enter"
+    if (key === "\u001b" || key === "x" || key === "\u007f" || key === "\b" || key === "\u001b[3~") return "esc"
+    return key
+  }
+
+  /** A button's command sent: the one it held, now its key or button is up. */
+  private release(): void {
+    const held = this.held
+    this.held = null
+    if (held !== null) this.press(held.command)
+  }
+
   private press(command: BuildCommand): void {
     const own = command.kind === "open-note" || command.kind === "note-text" || command.kind === "save-note"
     if (!own && this.buildState.popup !== "note") this.pressed.push({ at: this.sinceOpened(), command })
@@ -808,13 +847,28 @@ export class BuildSession {
     // Fast forward: any key pressed, or any click, returns the round to normal speed; the key then does what it does.
     if ((mouse === null && event.phase !== "release") || mouse?.press === true) this.endFastForward()
     if (mouse === null) {
-      this.handleKeyEvent(event.key, event.phase ?? (this.reportsReleases() ? "press" : null), timing.now)
+      this.handleKeyEvent(event.key, event.phase ?? (this.reportsReleases() ? "press" : null), timing.now, event.phase !== undefined && event.phase !== null)
       return
     }
-    const clicked = this.mouseCommand(mouse, layout, timing.camera)
+    // A release is read as a click where it lands, to see whether it is still on the button pressed.
+    const clicked = this.mouseCommand(mouse.press ? mouse : { ...mouse, press: true }, layout, timing.camera)
     // Anything but a cursor key: the next arrow starts from scratch (the owner's "doing anything else
     // returns to normal").
     if (clicked !== null) this.motion.reset()
+    // A button under the mouse: pressed on the way down, sent on the way up — if it is still over the same button.
+    if (mouse.press && clicked !== null && BuildSession.isButton(clicked) && mouse.button === 0) {
+      if (this.held !== null) this.release()
+      this.held = { command: clicked, key: "mouse", label: "mouse", mouse: { column: mouse.column, row: mouse.row } }
+      return
+    }
+    if (!mouse.press) {
+      const held = this.held
+      if (held?.mouse !== undefined) {
+        this.held = null
+        if (clicked !== null && JSON.stringify(clicked) === JSON.stringify(held.command)) this.press(held.command)
+      }
+      return
+    }
     const command = mouse.press ? this.resolveDoubleClick(mouse, clicked, timing.now) : clicked
     if (command === null) return
     const before = this.buildState
@@ -845,8 +899,13 @@ export class BuildSession {
    * other key is nothing at all — never a second press. A repeat of anything but a cursor key is a press
    * again, as a classic terminal's auto-repeat always was.
    */
-  private handleKeyEvent(key: string, phase: KeyPhase | null, now: number | undefined): void {
+  private handleKeyEvent(key: string, phase: KeyPhase | null, now: number | undefined, marked = false): void {
     if (phase === "release") {
+      // A button held by this key: sent now, on its release.
+      if (this.held !== null && this.held.key === key) {
+        this.release()
+        return
+      }
       const cursor = cursorKeyOf(key)
       if (cursor !== null && now !== undefined) {
         this.motion.step(cursor, now, phase, moveTuning(this.buildState))
@@ -855,7 +914,24 @@ export class BuildSession {
       return
     }
     const command = this.keyCommand(key, now, phase)
-    if (command !== null) this.press(command)
+    if (command === null) return
+    // Another key while a button is down: the held one goes first.
+    if (this.held !== null) this.release()
+    if (!BuildSession.isButton(command)) {
+      this.press(command)
+      return
+    }
+    const label = BuildSession.keyLabel(key)
+    // Releases reported: held, drawn pressed, sent on the release. A repeat while held changes nothing.
+    // Only a press the terminal marked as one: its release will come. A key in the old form never says when it is up.
+    if (phase === "press" && marked) {
+      this.held = { command, key, label }
+      return
+    }
+    if (phase === "repeat" && marked) return
+    // No releases: sent now, drawn pressed for a flash.
+    this.flashed = { command, label, until: (now ?? 0) + BUTTON_FLASH_MS }
+    this.press(command)
   }
 
   /**

@@ -2,7 +2,9 @@
 // "more map this way" signal as their weight, and the two bars — the top bar (the title, where the
 // player is, what Esc does) and the bottom line.
 
-import { edgeMarkers } from "../build/camera.ts"
+import { isPressed } from "./pressed.ts"
+import { drawTopBarCredits } from "./build-menu.ts"
+import { FOOTER_ROWS, edgeMarkers } from "../build/camera.ts"
 import { RALLY_KEYS, RALLY_POINT_LINE, bottomLine } from "../build/help.ts"
 import { ESC_KEY, escLabelSpan, escLabel } from "../build/layout.ts"
 import { wrapWords } from "./draw.ts"
@@ -200,19 +202,22 @@ export function drawTopBarAndBottomLine(cells: BandCell[], input: BuildCompositi
   // The subtitle stops a space short of the Esc label. On a bar too narrow for it (a small map's), the round
   // goes before the "build phase" words, and a subtitle that still does not fit is left off, never run into
   // the label.
-  const room = (escText === "" ? limit : hint.from - left - 1) - 15
+  // Map-first: the credits and the supply on the top bar, before the Esc label, while a Build Phase is planned.
+  const creditsFrom = input.pulse === undefined && !state.committed ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
+  const room = (escText === "" ? limit : creditsFrom - left - 1) - 15
   const shorter = round === undefined || input.pulse !== undefined ? [subtitle] : [subtitle, `${stage}round ${round.number} of ${round.of}`, `round ${round.number}/${round.of}`]
   const fitted = shorter.find((candidate) => candidate.length <= room)
   if (fitted !== undefined) text(cells, band, left + 15, headerRow, fitted, "chrome.muted", { limit: room })
   const name = escText.slice(0, escText.length - ESC_KEY.length)
   // A popup that cannot be closed (none now; the retired runs' draft was one) offers no Esc at all.
   if (escText !== "") {
-    text(cells, band, hint.from, hint.row, name, "chrome.muted")
-    text(cells, band, hint.from + name.length, hint.row, ESC_KEY, "chrome.hotkey", { bold: true })
+    const pressed = isPressed(input, { kind: "cancel" }, "esc")
+    text(cells, band, hint.from, hint.row, name, pressed ? "chrome.hotkey" : "chrome.muted", pressed ? { inverse: true, bold: true, underline: true } : {})
+    text(cells, band, hint.from + name.length, hint.row, ESC_KEY, "chrome.hotkey", { bold: true, ...(pressed ? { inverse: true, underline: true } : {}) })
   }
 
-  // The contextual line. A popup over a Pulse holds the keyboard, so its answer or hint is what the
-  // line says; otherwise the Pulse says what it is doing.
+  // Map-first: no bottom bar — what it said is the notice over the map (`src/view/notice.ts`).
+  if (FOOTER_ROWS === 0) return
   const pulse = state.popup !== null ? undefined : input.pulse
   const shown = pulse === undefined ? bottomLine(context, state, preview) : pulseStatus(pulse)
   const style = statusStyle(shown.tone)

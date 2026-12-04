@@ -22,7 +22,8 @@ import type { GlyphPack } from "./theme.ts"
 import { placementLook, placementSchedule } from "./placement.ts"
 import { EASINGS } from "./tween.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { rightAlign, drawMenuRow, menuRowSpec, drawPanel } from "./build-menu.ts"
+import { rightAlign, drawMenuRow, menuRowSpec, drawPanel, drawHighlightBar, rowParts, PRESSED_LOOK } from "./build-menu.ts"
+import { isPressed } from "./pressed.ts"
 import { setting } from "../build/all-settings.ts"
 
 /** The screen row a card's header is drawn on: the panel's first line. */
@@ -264,15 +265,19 @@ function drawCardBody(
   // what Enter does. Rows that do not fit are simply below the panel (no scrolling yet).
   const actions = card.actions ?? []
   if (actions.length > 0) row += 1
-  for (const action of actions) {
+  for (const [index, action] of actions.entries()) {
     if (row > floor) return
     actionRows?.push(row)
     const key = `[${action.hotkey}]`
     const said = action.value ?? ""
     const words = action.dim === true ? "chrome.muted" : "chrome.value"
-    text(cells, band, column, row, key, "chrome.hotkey", { bold: true, limit })
-    text(cells, band, column + key.length + 1, row, look.typed(action.label), words, { limit: limit - key.length - 1 - (said === "" ? 0 : said.length + 1) })
-    if (said !== "") rightAlign(cells, layout, row, said, words)
+    // Pressed while its key or its click is down — the first row is Enter's too — with the popups' own look.
+    const pressed = input.state.popup === null && isPressed(input, action.command, action.hotkey, index === 0)
+    const part = rowParts(cells, row, pressed ? PRESSED_LOOK : null)
+    if (pressed) drawHighlightBar(cells, column, row, limit, PRESSED_LOOK)
+    part(column, key, "chrome.hotkey", { bold: true, limit })
+    part(column + key.length + 1, look.typed(action.label), words, { limit: limit - key.length - 1 - (said === "" ? 0 : said.length + 1) })
+    if (said !== "") part(column + limit - said.length, said, words, { limit: said.length })
     row += 1
   }
 }

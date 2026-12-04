@@ -30,6 +30,7 @@
 // Every look is a pure function of two times — since it became the cursor and since it last moved (`rallyCallAt`).
 // Reduced motion: no flight, the four arrows stand still the whole time, the banner held lit, nothing flashes.
 
+import { cursorShown } from "./cursor-pulse.ts"
 import { inBounds } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { visibleRange } from "../build/camera.ts"
@@ -205,22 +206,10 @@ export function drawBanner(cells: BandCell[], input: BuildCompositionInput, pack
   }
 
   const building = structureTilesAt(context, state, shown.tile)
-  // The call: four arrows round it, flashing with it; under reduced motion, standing still. A still frame (no clock)
-  // shows them, as reduced motion does, so a picture says where the rally point is.
-  const call = shown.moving ? (input.banner?.call ?? { ...QUIET, arrows: true }) : null
-  if (call !== null && call.arrows) {
-    for (const arrow of callArrows(building ?? [shown.tile])) {
-      if (!inBounds(context.terrain, arrow.tile) || !inView(range, arrow.tile)) continue
-      const cell = cellForTile(layout, state.camera, arrow.tile)
-      cells.push({ band: BANDS.groundItems, x: cell.x, y: cell.y, cell: { glyph: chromeGlyph(pack, arrow.part), style: { fgRole: player, bold: true } } })
-    }
-  }
-
-  // Moving it, it pulses as the cursor does — inverse on the beat; still frames draw the beat — unless a flash holds
-  // it. Placed and left, it is a quiet mark.
-  const pulseMs = input.banner?.pulseMs
-  const beat = pulseMs === undefined || Math.floor(pulseMs / BANNER_BEAT_MS) % 2 === 0
-  const on = !shown.moving || (call?.lit ?? beat)
+  // Map-first (the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better if it follows
+  // the same cursor pattern"): no arrows round it — moving it, it is drawn as the cursor is, steady while it moves and
+  // for a while after, then blinking (`src/view/cursor-pulse.ts`). Placed and left, it is a quiet mark.
+  const on = !shown.moving || cursorShown(input.cursorIdle?.elapsedMs)
   const lit: CellStyle = shown.moving && on ? { inverse: true, bold: true, dim: false, fgRole: player } : shown.moving ? { bold: true, underline: true, fgRole: player } : { underline: true }
   if (building !== null) {
     // On a building its glyphs hide the flag: the whole building takes the banner's look instead, glyphs kept.
