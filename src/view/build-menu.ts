@@ -153,6 +153,7 @@ const POPUP_ROW: Readonly<Record<Popup, "nexus" | "start" | null>> = {
   note: null,
   "banner-place": "start",
   "building-actions": null,
+  build: null,
 }
 
 /**

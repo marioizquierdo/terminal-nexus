@@ -12,12 +12,12 @@ import type { AttackDef } from "../content/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 import type { SettingSource } from "./all-settings.ts"
 import { setting } from "./all-settings.ts"
-import type { FieldEntity, IncomingEntity } from "./types.ts"
+import type { BuildCommand, FieldEntity, IncomingEntity } from "./types.ts"
 import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { CARD_TEXT, cardTextFor } from "../content/cards.ts"
 import type { CardText } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { anchorKey, buildRange, buildingActions, carriedStats, fittedContentOf, structureAtTile } from "./state.ts"
+import { anchorKey, buildRange, buildingActions, carriedStats, fittedContentOf, nexusUnder, openGroundNear, structureAtTile } from "./state.ts"
 import type { BuildingSpawns } from "../armies/types.ts"
 import { baseContentId, fittingsOf, refitted } from "../content/index.ts"
 import { constructionRadiusOf } from "./territory.ts"
@@ -51,7 +51,13 @@ export type Card = Readonly<{
 
 /** A row of a building's actions on its card: `[c] Production line   15` — its key, its label, and at its right end
  *  what it says now (a price, `on`, `undo`), dim when taking it now is refused. */
-export type CardAction = Readonly<{ hotkey: string; label: string; value?: string; dim?: true }>
+export type CardAction = Readonly<{ hotkey: string; label: string; value?: string; dim?: true; command: BuildCommand }>
+
+/** Map-first's quick actions: what can be done where the cursor is, the first being what Enter does there. */
+const START_ACTION: CardAction = { hotkey: "s", label: "Start Battle", command: { kind: "open-battle-round" } }
+const BUILD_ACTION: CardAction = { hotkey: "b", label: "Build", command: { kind: "open-build" } }
+const NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus Pulse", command: { kind: "open-nexus-powers" } }
+const withActions = (card: Card, actions: readonly CardAction[]): Card => ({ ...card, actions })
 
 /** A thing's words, or — for content nobody has written a card for yet — its short name and nothing
  *  more, so a new piece of content still shows a card rather than breaking one. */
@@ -70,16 +76,28 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   // gives it now, unless it is cut off from the Nexus.
   if (state.armed !== null) {
     const item = context.catalog[state.armed]
-    return item === undefined ? null : rangeSays(entityCard(context, item.contentId, state), nextRound)
+    if (item === undefined) return null
+    return withActions(rangeSays(entityCard(context, item.contentId, state), nextRound), [
+      { hotkey: "enter", label: "Place", command: { kind: "place" } },
+      { hotkey: "esc", label: "Cancel", command: { kind: "cancel" } },
+    ])
   }
   const structure = structureAtTile(context, state.planned, state.cursor)
   if (structure !== null) {
-    const actions = buildingActions(context, state, structure).map(({ hotkey, label, value, refusal }) => ({
+    const own = buildingActions(context, state, structure).map(({ hotkey, label, value, refusal }): CardAction => ({
       hotkey,
       label,
       ...(value === undefined ? {} : { value }),
       ...(refusal === undefined ? {} : { dim: true as const }),
+      command: { kind: "building-action", key: hotkey },
     }))
+    // Map-first: the top action is Enter's — the Nexus Pulse on the Nexus, the building's actions beside it elsewhere.
+    const nexus = nexusUnder(context, state.planned, state.cursor)
+    const actions: CardAction[] = state.committed
+      ? []
+      : nexus
+        ? [NEXUS_ACTION, START_ACTION]
+        : [{ hotkey: "enter", label: "Actions", command: { kind: "open-explore" } }, ...own]
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
     const entity = entityCard(context, fittedContentOf(context, state, structure), state)
     // A building holding its wave says so where its wave is written.
@@ -93,7 +111,10 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   if (field !== undefined) return fieldCard(context, field, state)
   const incoming = (context.incoming ?? []).find((entity) => covers(context, entity, state.cursor))
   if (incoming !== undefined) return incomingCard(context, incoming, state)
-  return groundCard(context, state.cursor)
+  const ground = groundCard(context, state.cursor)
+  // Open ground: Build (Enter's), then Start Battle. Rock and the like: nothing to do.
+  const open = !state.committed && openGroundNear(context, state.planned, state.cursor, 0).x === state.cursor.x && openGroundNear(context, state.planned, state.cursor, 0).y === state.cursor.y
+  return open ? withActions(ground, [BUILD_ACTION, START_ACTION]) : ground
 }
 
 /**

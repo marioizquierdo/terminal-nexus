@@ -909,14 +909,14 @@ export class BuildSession {
   private mouseCommand(mouse: MouseEvent, layout: BuildLayout, camera: Camera | undefined): BuildCommand | null {
     const state = this.buildState
     const spec = popupSpec(this.context, state)
-    const card = cardEntry(state) === null ? null : currentCard(this.context, state)
+    const card = currentCard(this.context, state)
     const actions = card === null ? [] : cardActionRows({ context: this.context, state, layout }, card)
     return buildMouseCommand(mouse, camera ?? state.camera, layout, this.context.catalog, {
-      ...(spec === null ? {} : { popup: placePopup(layout, spec) }),
+      ...(spec === null ? {} : { popup: placePopup(layout, spec, state.camera) }),
       card: cardEntry(state),
       ...(actions.length === 0
         ? {}
-        : { actions: actions.map((row, index) => ({ row, command: { kind: "building-action", key: card?.actions?.[index]?.hotkey ?? "" } as const })) }),
+        : { actions: actions.flatMap((row, index) => { const command = card?.actions?.[index]?.command; return command === undefined ? [] : [{ row, command }] }) }),
       escLabel: escLabel(state),
       pulse: this.presenter !== null,
       pulseOver: this.presenter?.phase() === "home",

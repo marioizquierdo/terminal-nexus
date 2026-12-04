@@ -114,8 +114,8 @@ function digitIndex(key: string): number | null {
  * and x are the same"). So `x x x` always lands on the menu and stays there.
  */
 function backCommand(key: string): BuildCommand | null {
-  if (key === ESC) return { kind: "cancel" }
-  if (key === "x") return { kind: "back" }
+  // Map-first: one back action — Esc, `x`, Backspace and Delete alike; with nothing left to go back from, the game menu.
+  if (key === ESC || key === "x" || REMOVE_KEYS.has(key)) return { kind: "cancel" }
   return null
 }
 
@@ -291,7 +291,6 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   const back = backCommand(key)
   if (back !== null) return back
   if (key === "q") return { kind: "open-game-menu" }
-  if (key === TAB) return { kind: "focus", target: focus === "map" ? "menu" : "map" }
   if (key === "u") return { kind: "undo" }
   // A building's actions, on the building Explore Map is on, each listed on its card under its key: `z` its order
   // (Hold production; not `h`, which is an arrow, h j k l), `c` `v` `b` `f` its upgrades and modes in its card's
@@ -321,9 +320,6 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
     const move = cursorMove(key, context)
     if (move !== null) return move
   }
-  // Backspace removes what is planned under the map cursor — from the menu too, where the reducer
-  // refuses it with the row's flicker, since the cursor is hidden there.
-  if (REMOVE_KEYS.has(key)) return { kind: "remove" }
 
   // Digits always address the list, and never mean anything else on this screen — the first
   // convention in docs/system-design/input.md, "no modes". `0` is the tenth row, not the zeroth. A digit arms its row from

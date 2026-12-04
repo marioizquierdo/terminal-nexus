@@ -1455,7 +1455,7 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
  *  there (`src/view/banner-marks.ts`). */
 function moveRallyPoint(context: BuildContext, state: BuildState, entry: number): BuildState {
   const bannerFrom = { cursor: state.cursor, camera: state.camera, focus: state.focus, exploreMap: state.exploreMap }
-  const looked = lookAt(context, toMenu(state), currentBanner(context, state).tile)
+  const looked = lookAt(context, toMap(state), currentBanner(context, state).tile)
   return {
     ...pushPopup(looked, "banner-place", 0),
     menuHighlight: entry,
@@ -1576,8 +1576,9 @@ function openGround(context: BuildContext, planned: readonly PlannedPlacement[],
 }
 
 /** The nearest open ground to a tile, ring by ring, or the tile itself when there is none near. */
-export function openGroundNear(context: BuildContext, planned: readonly PlannedPlacement[], from: Coord): Coord {
-  for (let ring = 1; ring <= 8; ring += 1) {
+export function openGroundNear(context: BuildContext, planned: readonly PlannedPlacement[], from: Coord, rings = 8): Coord {
+  if (rings === 0) return openGround(context, planned, from) ? from : { x: -1, y: -1 }
+  for (let ring = 1; ring <= rings; ring += 1) {
     // East first, then round: the side the eye looks to from the Nexus.
     for (let dy = -ring; dy <= ring; dy += 1) {
       for (const dx of [ring, -ring]) {
@@ -1606,7 +1607,21 @@ export function tileActions(context: BuildContext, state: BuildState): readonly 
     ...(row.refusal === undefined ? {} : { refusal: row.refusal }),
     command: { kind: "building-action", key: row.hotkey } as BuildCommand,
   }))
-  return structure.planned ? [...rows, { hotkey: "bksp", label: "Remove", command: { kind: "remove" } as BuildCommand }] : rows
+  return structure.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
+}
+
+/** The build popup's rows, in the order Up/Down walk them: Close, every building, then Start Battle. */
+export function buildRowCount(context: BuildContext): number {
+  return 1 + context.catalog.length + 1
+}
+
+/** Map-first: the list of buildings beside the cursor, on Close — `b`, Enter on open ground, Build on the panel. */
+function openBuild(context: BuildContext, state: BuildState): BuildState {
+  if (state.committed || context.spectating === true) return state
+  if (state.popup !== null && state.popup !== "build") return state
+  const refused = refuseWhileArmed(context, state)
+  if (refused !== null) return refused
+  return { ...pushPopup(closePopups(toMap(state)), "build", 0), status: NO_STATUS }
 }
 
 /**
@@ -1619,16 +1634,13 @@ function selectTile(context: BuildContext, state: BuildState): BuildState {
   const structure = structureAtTile(context, state.planned, state.cursor)
   if (structure !== null) {
     if (nexusUnder(context, state.planned, state.cursor)) return context.spectating === true ? refuseSpectating(state) : openNexus(state)
-    // A building of the player's: its actions, as rows on the panel.
+    // A building of the player's: its actions in a popup beside it, Close first.
     if (tileActions(context, state).length === 0) return { ...state, status: status("Nothing to do with it this round.", "warning") }
     return pushPopup(state, "building-actions", 0)
   }
   // A unit or anything else that is not ground: nothing to do; its card is already showing.
   if (!openGround(context, state.planned, state.cursor) && !armingSpot(context, state.planned, ONE_TILE, state.cursor).found) return state
-  const first = entryOfConstruct(0)
-  const last = entryOfConstruct(Math.max(0, context.catalog.length - 1))
-  const highlight = state.menuHighlight >= first && state.menuHighlight <= last ? state.menuHighlight : first
-  return { ...toMenu(state), menuHighlight: highlight, highlightHidden: false, status: NO_STATUS }
+  return openBuild(context, state)
 }
 
 /** `e`: Explore Map is a toggle — open it from wherever the keyboard is, or, open, go back one level
@@ -1957,7 +1969,10 @@ function popupRowCount(context: BuildContext, state: BuildState): number {
     case "activity-logs":
       return activityRowCount(state)
     case "building-actions":
-      return tileActions(context, state).length
+      // Close, then its actions.
+      return 1 + tileActions(context, state).length
+    case "build":
+      return buildRowCount(context)
     default:
       return 0
   }
@@ -2121,9 +2136,12 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     }
 
     case "arm":
-      // A digit is the menu's when the menu has the keyboard, and the map's when the map does: where
-      // the placement, or Esc, will go back to.
+      // Map-first: from the build popup the ghost goes to the tile it was opened on.
+      if (state.popup === "build") return armItem(context, closePopups(state), command.index, "map")
       return armItem(context, state, command.index, state.focus)
+
+    case "open-build":
+      return openBuild(context, state)
 
     case "place": {
       // Placed by the keyboard: back on the menu with its highlight showing, for the next key.
@@ -2188,7 +2206,7 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
 
     case "open-battle-round":
       // From the Nexus Pulse's own Start Battle row.
-      return openBattleRound(context, state.popup === "nexus-powers" ? closePopups(state) : state)
+      return openBattleRound(context, state.popup === "nexus-powers" || state.popup === "build" || state.popup === "building-actions" ? closePopups(state) : state)
 
     case "banner-place":
       return bannerPlace(context, state)
@@ -2329,7 +2347,7 @@ function underActions(context: BuildContext, state: BuildState, command: BuildCo
   const done = applyCommand(context, { ...state, popup: null, popupUnder: [] }, command)
   const reopened: BuildState = { ...done, popup: "building-actions", popupUnder: state.popupUnder, popupHighlight: state.popupHighlight }
   if (tileActions(context, reopened).length === 0) return { ...done, popup: null, popupUnder: [] }
-  return { ...reopened, popupHighlight: Math.min(state.popupHighlight, tileActions(context, reopened).length - 1) }
+  return { ...reopened, popupHighlight: Math.min(state.popupHighlight, tileActions(context, reopened).length) }
 }
 
 /** What was taken on a planned building that is going — its order given, its upgrades bought and its modes switched
@@ -2353,6 +2371,8 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
   if (lock !== null) return { ...state, status: lock }
   const target = mapMode(state) === "explore" ? structureAtTile(context, state.planned, state.cursor) : null
   const row = target === null ? undefined : buildingActions(context, state, target).find((each) => each.hotkey === hotkey)
+  // Map-first: `b` is Build wherever no building of the player's answers it.
+  if (hotkey === "b" && row === undefined) return openBuild(context, state)
   if (target === null || row === undefined) {
     return { ...state, status: status("Explore Map ([e]) onto a building of yours to use its actions.", "warning") }
   }

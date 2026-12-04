@@ -20,7 +20,9 @@ import { wrapWords } from "../terminal/wrap-words.ts"
 import type { Section } from "./all-settings.ts"
 import { SECTIONS, SHOWN_SETTINGS, setting, shownSetting } from "./all-settings.ts"
 import type { BuildLayout } from "./layout.ts"
-import { START_KEY } from "./layout.ts"
+import { START_KEY, cellForTile } from "./layout.ts"
+import type { Camera } from "./camera.ts"
+import type { Coord } from "../engine/geometry/types.ts"
 import { CONTROLS_TITLE, controlsPage } from "./help.ts"
 import { ACTIVITY_DESCRIPTION, CONTROLS_DESCRIPTION, GAME_MENU_ROWS, RESTART_DESCRIPTION, SAVE_DESCRIPTION, SETTINGS_ROWS, sectionOfRow } from "./settings.ts"
 import { ACTIVITY_FILTERS } from "../log/activity.ts"
@@ -39,7 +41,7 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, pendingPicks, saveRefusal, structureAtTile, tileActions } from "./state.ts"
+import { NO_REPLAY, displayName, exportText, nexusPowers, pendingPicks, remaining, missingFor, saveRefusal, structureAtTile, tileActions } from "./state.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
 export type PopupRow =
@@ -135,7 +137,12 @@ export type PopupSpec = Readonly<{
   valueWidth?: number
   /** `bottom`: at the bottom of the map (the dialog). `panel`: over the side panel, where the menu is, leaving the
    *  map clear to look at (the battle banner's panels). */
-  dock?: "bottom" | "panel"
+  dock?: "bottom" | "panel" | "cursor"
+  /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
+   *  too near, then left of it. */
+  near?: Coord
+  /** A narrower box than the usual, for a short list. */
+  width?: number
   click?: BuildCommand
 }>
 
@@ -583,20 +590,47 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       const name = structure === null ? "Building" : displayName(context, structure.contentId)
       return {
         title: name,
-        dock: "panel",
+        dock: "cursor",
+        near: state.cursor,
+        width: 30,
         rows: [
-          { kind: "blank" },
+          { kind: "option", hotkey: "x", label: "Close", command: { kind: "cancel" }, highlighted: state.popupHighlight === 0 },
           ...tileActions(context, state).map(
             (row, index): PopupRow => ({
               kind: "option",
               hotkey: row.hotkey,
               label: row.label,
               command: row.command,
-              highlighted: state.popupHighlight === index,
+              highlighted: state.popupHighlight === index + 1,
               ...(row.value === undefined ? {} : { tag: row.value }),
-              ...(row.refusal === undefined ? {} : { description: row.refusal }),
+              ...(row.refusal === undefined ? {} : { muted: true }),
             }),
           ),
+        ],
+      }
+    }
+    case "build": {
+      const left = remaining(context, state)
+      return {
+        title: "Build",
+        dock: "cursor",
+        near: state.cursor,
+        width: 30,
+        rows: [
+          { kind: "option", hotkey: "x", label: "Close", command: { kind: "cancel" }, highlighted: state.popupHighlight === 0 },
+          ...context.catalog.map(
+            (item, index): PopupRow => ({
+              kind: "option",
+              hotkey: item.hotkey,
+              label: item.label,
+              command: { kind: "arm", index },
+              highlighted: state.popupHighlight === index + 1,
+              tag: String(item.cost),
+              ...(item.cost > left || missingFor(context, item).length > 0 ? { muted: true } : {}),
+            }),
+          ),
+          { kind: "rule" },
+          { kind: "option", hotkey: START_KEY, label: "Start Battle", command: { kind: "open-battle-round" }, highlighted: state.popupHighlight === context.catalog.length + 1 },
         ],
       }
     }
@@ -678,12 +712,12 @@ function scrollBarFor(column: number, top: number, bottom: number, window: Scrol
   return { column, top, bottom, thumbTop: top + 1 + start, thumbBottom: top + start + size }
 }
 
-export function placePopup(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
+export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera): PlacedPopup {
   const paneWidth = layout.mapBox.right - layout.mapBox.left - 1
   const paneHeight = layout.paneBottom - layout.mapBox.top - 1
   // Over the side panel: the frame's left border to the divider, from the rule under the top bar down.
   const overPanel = spec.dock === "panel"
-  const width = overPanel ? layout.offset.column + layout.composition.width - layout.dividerColumn : Math.min(POPUP_WIDTH, Math.max(24, paneWidth - 3))
+  const width = overPanel ? layout.dividerColumn - layout.offset.column + 1 : Math.min(spec.width ?? POPUP_WIDTH, Math.max(24, paneWidth - 3))
   const textLimit = width - 4
   const allLines = spec.rows.reduce((count, row) => count + linesOf(row, textLimit).length, 0)
   // The border, the rows, a blank row of padding, the border, and a row of shadow must fit the battlefield
@@ -707,9 +741,20 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
   // Over the panel it never runs past the rule over the bottom bar, its shadow on that rule: rows that would are left
   // off, so a panel puts what must show first.
   const height = overPanel ? Math.min(lines + fill + 3, layout.paneBottom - layout.mapBox.top) : lines + fill + (docked ? 2 : 3)
-  const left = overPanel ? layout.dividerColumn : layout.mapBox.left + 1 + Math.floor((paneWidth - width - 1) / 2)
+  // Beside the cursor (map-first): to its right, one column clear of it, or to its left when the map's right edge is
+  // too near; its first row level with the cursor, moved up as far as it must to fit the pane.
+  const at = spec.dock === "cursor" && spec.near !== undefined && camera !== undefined ? cellForTile(layout, camera, spec.near) : null
+  const besideLeft =
+    at === null
+      ? null
+      : at.x + 2 + width + 1 <= layout.mapBox.right
+        ? at.x + 2
+        : Math.max(layout.mapBox.left + 1, at.x - 2 - width)
+  const left = besideLeft ?? (overPanel ? layout.offset.column : layout.mapBox.left + 1 + Math.floor((paneWidth - width - 1) / 2))
   // Docked at the bottom of the map, its shadow on the map's last row and the bottom line clear below it.
-  const top = overPanel
+  const top = at !== null
+    ? Math.max(layout.mapBox.top + 1, Math.min(at.y - 1, layout.paneBottom - 1 - height))
+    : overPanel
     ? layout.mapBox.top
     : docked
     ? Math.max(layout.mapBox.top + 1, layout.paneBottom - 1 - height)

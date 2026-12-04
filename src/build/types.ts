@@ -88,6 +88,8 @@ export type BuildCommand =
    *  the cursor, begun on the map — so Esc comes back to the map. Nothing, when Explore
    *  Map is already open. */
   | Readonly<{ kind: "open-explore" }>
+  /** Map-first: `b`, or Build on open ground — the list of buildings in a popup beside the cursor. */
+  | Readonly<{ kind: "open-build" }>
   /** Remove the planned, uncommitted placement under the cursor — Backspace or Delete. Refused on the
    *  menu, where the cursor is hidden, with the flicker of a key that had nothing to do there. */
   | Readonly<{ kind: "remove" }>
@@ -326,6 +328,7 @@ export type Popup =
   | "note"
   | "banner-place"
   | "building-actions"
+  | "build"
 
 /**
  * Where a line of dialog looks, on this round's map: the tile the camera centres on, and the focus's own

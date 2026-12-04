@@ -168,16 +168,9 @@ export function drawCard(cells: BandCell[], input: BuildCompositionInput, pack: 
  */
 function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, look: CardLook): void {
   const { context, state, layout } = input
-  const column = layout.panelColumn
-  const limit = layout.panelLimit
-  const entry = cardEntry(state)
-  const header = entry === null ? null : menuRowSpec(input, entry)
-  if (header !== null) drawMenuRow(cells, layout, cardHeaderRow(layout), header, look.colors)
-  const separator = cells.length
-  text(cells, BANDS.chrome, column, layout.panelRow + CARD_SEPARATOR_ROW, chromeGlyph(pack, "horizontal").repeat(limit), "chrome.frame", { limit })
-  fadeFrom(cells, separator, look.hidden, look.colors)
+  // Map-first: the panel is the card for what is under the cursor, from its first row — no header, no menu.
   const card = currentCard(context, state)
-  if (card !== null) drawCardBody(cells, input, pack, layout.panelRow + CARD_FIRST_ROW, card, look)
+  if (card !== null) drawCardBody(cells, input, pack, layout.panelRow, card, look)
 }
 
 /**
@@ -205,12 +198,14 @@ function drawCardBody(
   top: number,
   card: Card,
   look: CardLook,
+  actionRows?: number[],
 ): void {
   const { layout } = input
   const band = BANDS.chrome
   const column = layout.panelColumn
   const limit = layout.panelLimit
-  const floor = menuFloor(layout)
+  // Map-first: the whole panel is the card's, to its last row.
+  const floor = layout.panelLastRow
 
   const icon = drawCardIcon(cells, input, top, card.icon, pack, look)
   const textColumn = column + icon.width + 2
@@ -232,24 +227,6 @@ function drawCardBody(
   for (const line of description) {
     if (row > floor) return
     text(cells, band, column, row, look.typed(line), "chrome.value", { limit })
-    row += 1
-  }
-
-  // A building's actions, each under its own key, right after the description, so they are never the rows a short
-  // panel loses (the owner, 2026-10-16: "it should show the available actions, with hotkeys as usual").
-  const actions = card.actions ?? []
-  if (actions.length > 0 && description.length > 0 && row + actions.length + card.stats.length < floor) row += 1
-  for (const action of actions) {
-    if (row > floor) return
-    const key = `[${action.hotkey}]`
-    // What it says now at the row's right end, as a number is: its price, `on` for the mode in force, `undo` for an
-    // upgrade bought this Build Phase. A row that would be refused now is dim, as a menu row the player cannot
-    // afford is, and still answers its key with why.
-    const said = action.value ?? ""
-    const words = action.dim === true ? "chrome.muted" : "chrome.value"
-    text(cells, band, column, row, key, "chrome.hotkey", { bold: true, limit })
-    text(cells, band, column + key.length + 1, row, look.typed(action.label), words, { limit: limit - key.length - 1 - (said === "" ? 0 : said.length + 1) })
-    if (said !== "") rightAlign(cells, layout, row, said, words)
     row += 1
   }
 
@@ -282,6 +259,22 @@ function drawCardBody(
     row += 1
   }
   fadeFrom(cells, numbers, look.hidden, look.colors)
+
+  // Map-first: the quick actions last, under the numbers, a blank row before them — what can be done here, the first
+  // what Enter does. Rows that do not fit are simply below the panel (no scrolling yet).
+  const actions = card.actions ?? []
+  if (actions.length > 0) row += 1
+  for (const action of actions) {
+    if (row > floor) return
+    actionRows?.push(row)
+    const key = `[${action.hotkey}]`
+    const said = action.value ?? ""
+    const words = action.dim === true ? "chrome.muted" : "chrome.value"
+    text(cells, band, column, row, key, "chrome.hotkey", { bold: true, limit })
+    text(cells, band, column + key.length + 1, row, look.typed(action.label), words, { limit: limit - key.length - 1 - (said === "" ? 0 : said.length + 1) })
+    if (said !== "") rightAlign(cells, layout, row, said, words)
+    row += 1
+  }
 }
 
 /**
@@ -291,19 +284,9 @@ function drawCardBody(
  * actions, and a building's icon is its own art.
  */
 export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card): number[] {
-  const actions = card.actions ?? []
-  if (actions.length === 0 || card.icon.kind !== "entity") return []
-  const { layout } = input
-  const definition = input.context.registry.get(card.icon.contentId)
-  const art = artFor(card.icon.contentId) ?? [definition.short.charAt(0)]
-  const icon = { width: Math.max(...art.map((line) => line.length)), height: art.length }
-  const top = layout.panelRow + CARD_FIRST_ROW
-  const textLimit = layout.panelColumn + layout.panelLimit - (layout.panelColumn + icon.width + 2)
-  const subtitle = wrapWords(card.subtitle, textLimit)
-  const description = wrapWords(card.description, layout.panelLimit)
-  let row = top + Math.max(icon.height, 1 + subtitle.length) + (icon.height > 2 ? 0 : 1) + description.length
-  if (description.length > 0 && row + actions.length + card.stats.length < menuFloor(layout)) row += 1
-  return actions.map((_, index) => row + index).filter((each) => each <= menuFloor(layout))
+  const rows: number[] = []
+  drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, input.layout.panelRow, card, finishedCard("monochrome"), rows)
+  return rows
 }
 
 /** What a card says of the skill its unit has on its own: the lines it is drawn in, and the name that opens the
