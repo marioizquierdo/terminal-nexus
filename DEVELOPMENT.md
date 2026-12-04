@@ -423,7 +423,7 @@ feel for a person) are still being tried. So:
 - **They bind:** the rules that do not bend (`AGENTS.md`), the architecture, the modes and the shape of a battle, and
   every RULE in the design documents. Changing one is a design change, as above.
 - **They do not bind:** small details: a line's wording, a number, a label, which of two near words a screen uses.
-  Make them agree with the [glossary](docs/game-design/glossary.md) and move on. When a later milestone settles the
+  Make them agree with the [glossary](GLOSSARY.md) and move on. When a later milestone settles the
   thing they describe (one resource or two waits for the worker economy), they change with it, together.
 - **The priority now is the `skirmish` command and automated testing:** headless battles, readings an agent can act
   on, scripts worth playing against. It comes before any past detail it trips over.
@@ -445,8 +445,7 @@ not think of. One home per fact; everything else links.
 
 **Retired words.** "Canon", "gate", "evidence", the old folder paths and the old document names (engine, ascii-effects, the governance document) are retired outside `docs/history/`; the validator rejects them in documents, skills, source, tests and scripts alike. <!-- stale-ok -->
 Say "the design documents", "milestone step", "screenshots", "in scope", and cite a design page by its
-current name. History keeps the words it was written with. Every retired word, game words included, is in the
-[glossary](docs/game-design/glossary.md)'s "Words we stopped using", with what to say instead.
+current name. History keeps the words it was written with. The [glossary](GLOSSARY.md) lists each retired word under _Avoid_, beside the word to say instead.
 
 ## 8. Writing for Mario
 
@@ -463,8 +462,8 @@ have to; those index things for the next agent, and a reply that says "item 87" 
 has to look up before he can judge it has failed. Name the rule, decision or idea in plain English;
 if the source matters, put it in parentheses after the idea. Define a project word (milestone step,
 Experiment, regroup) the first time it appears in anything he reads, or use an ordinary word. **The
-[glossary](docs/game-design/glossary.md) is where to check a word**: its one line is the definition to use, a
-word that does two jobs says which, and a thing that needs a new name gets it there, in the same pull request. Say what
+[glossary](GLOSSARY.md) is where to check a word**: its entry is the definition to use, a word that does two jobs
+says which, and a thing that needs a new name gets it there, in the same pull request. Say what
 no person has tried yet and what is known to be broken. Internal shorthand is fine where the audience
 is the next agent: a note in a design document for the next session, a code comment.
 

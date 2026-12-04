@@ -185,7 +185,7 @@ retired_terms=(
   'backlog-pulse-completion'
   'project-governance\.md'
   'milestones/completed/'
-  # Renamed words (docs/game-design/glossary.md, the words we stopped using).
+  # Renamed words (docs/history/retired-words.md; GLOSSARY.md lists what to say instead).
   '\btesting saves?\b'
   'skirmish-testing'
   '(^|[^-])--turn\b'
@@ -215,13 +215,14 @@ retired_terms=(
   'compose\.ts'
 )
 
-# Scan for one pattern; extra arguments go to grep (e.g. -i). Prints the surviving hits.
+# Scan for one pattern; extra arguments go to grep (e.g. -i). Prints the surviving hits. GLOSSARY.md is skipped: its
+# _Avoid_ lists name the retired words on purpose.
 scan_term() {
   local term="$1"
   shift
   grep -RInE "$@" "$term" --include='*.md' --include='*.sh' --include='*.ts' --include='*.mjs' --include='*.schema.json' \
     --exclude-dir='.git' --exclude-dir='node_modules' --exclude-dir='worktrees' --exclude-dir='history' \
-    --exclude-dir='.playtest' --exclude-dir='dist' . 2>/dev/null \
+    --exclude-dir='.playtest' --exclude-dir='dist' --exclude='GLOSSARY.md' . 2>/dev/null \
     | grep -v 'stale-ok' \
     | grep -v '^\./scripts/check-repository\.sh:' || true
 }

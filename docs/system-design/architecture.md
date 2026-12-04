@@ -221,7 +221,7 @@ The game documents own these, GUIDANCE until built and played:
 
 ## 4. Vocabulary
 
-Every word the project made its own is defined once, in the [glossary](../game-design/glossary.md).
+Every word the project made its own is defined once, in the [glossary](../../GLOSSARY.md).
 A new word goes there in the pull request that brings it in.
 
 ## 5. The parts

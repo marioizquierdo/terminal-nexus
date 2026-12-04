@@ -36,7 +36,7 @@ this page is what the session learned, decided and left, for whoever picks the w
 - **Between rounds**: straight back to the Build Phase; the army forms on its rally point facing the enemy; Watch last
   battle on `w`. The rally point starts 30% of the way to the enemy.
 - **Vocabulary**: army, army group, front, army group formation, marching, engaging, re-targeting, regrouping, rally
-  point and banner; tick, in-game second, frame, real time — in the [glossary](../../game-design/glossary.md) and the
+  point and banner; tick, in-game second, frame, real time — in the [glossary](../../../GLOSSARY.md) and the
   "Its words" table of [movement.md](../../system-design/movement.md).
 - **Story stops** (F325): new mechanics are built in Skirmish only; Story returns as a scripting layer once Skirmish
   and a few Commander Armies are solid.

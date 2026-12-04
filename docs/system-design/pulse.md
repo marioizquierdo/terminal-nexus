@@ -418,17 +418,10 @@ map take a third of a frame at most, and a battle's stop far sooner ([`movement.
 condition keyed on the id `structure.citizen.nexus` broke the moment the second faction existed. Anything a
 faction calls its Nexus declares itself one, and the rules read the flag.
 
-A match alternates (RULE — `tests/skirmish-play.test.ts`, `tests/battle.test.ts`):
+A match alternates a Build Phase and a Battle Round, the Battle Round being the ticks this document describes (RULE —
+`tests/skirmish-play.test.ts`, `tests/battle.test.ts`).
 
-- **Build Phase** — hidden, simultaneous, turn-based, untimed planning from the same public resolved
-  state;
-- **Battle Round** — simultaneous reveal, then a fixed number of deterministic ticks: the Pulse this
-  document describes.
-
-Each round opens with the **Nexus Pulse**, when the Nexus deals its Commander a hand of Nexus powers,
-one of which the player may keep during the Build Phase (a rule outside the battle engine, section 2.4). One
-Nexus Pulse, one Build Phase and one Battle Round, in that order, are a **round**, the unit the player
-counts. A match runs **as many rounds as it needs** — a mission is a sequence of rounds, not
+The Nexus Pulse and the kept power are rules outside the battle engine (section 2.4). A match runs **as many rounds as it needs** — a mission is a sequence of rounds, not
 one, and a mission's triggers decide how many and what happens between them (see
 [`story.md`](../game-design/story.md)). A Battle Round may be scripted (no player plan; the player
 watches) and it is still a Pulse: seeded, deterministic, replayed the same way.

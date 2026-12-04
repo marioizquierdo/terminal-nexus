@@ -7,7 +7,7 @@ version of the design beyond git.
 
 ## Current — what the game is (`game-design/`)
 
-- [`glossary.md`](game-design/glossary.md) — the project's general words, one line each, in four layers, plus the words that do two jobs and the words we stopped using. Check it before naming anything.
+- [`GLOSSARY.md`](../GLOSSARY.md) (at the repository's root) — the project's words, with the words that do two jobs and the words to avoid. Every agent has it in context; check it before naming anything.
 - [`concept.md`](game-design/concept.md) — the game in one page: who it is for, how a battle and a round work, the promise. Start here for what the game is.
 - [`lore.md`](game-design/lore.md) — the universe, the Nexuses, the factions, voice and visual language. Read before writing any fiction.
 - [`game-modes.md`](game-design/game-modes.md) — Skirmish, Story and Versus: why Skirmish comes first, every way a Skirmish is set up, how each mode is tested. Reach for it to place a change in a mode.

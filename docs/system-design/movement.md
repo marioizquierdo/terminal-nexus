@@ -14,25 +14,13 @@ should be smart enough, smooth, but even more important, predictable."
 ## Its words
 
 The owner, 2026-11-26: "I also need to get used to our vocabulary to describe the intended behavior, that I am myself
-discovering as I playtest." These are the words this page and its tests use, each in the
-[glossary](../game-design/glossary.md) too:
+discovering as I playtest." The words this page and its tests use (army, army group, front, rally point, alert range,
+marching, engaging, regroup, reinforcement unit, tick) are defined in the [glossary](../../GLOSSARY.md), "Troop
+movement"; this page holds their rules. Two details only this page needs:
 
-| Word | What it means here |
-| --- | --- |
-| **Army** | Every unit a side has on the battlefield, its Commander included |
-| **Army group** | A side's units that fight (ground or air) and buildings that shoot, chained within 5 tiles of each other: the engagement's reach, so the round's report and the troops' aiming share one rule. No worker or training building is in one; each Nexus is one of its own. Worked out every tick (`src/engine/pulse/army-groups.ts`). Its centre is its Commander, else the unit nearest its middle |
-| **Front, back** | Toward and away from the **nearest enemy army group**: the smallest gap, body to body; a lone building that shoots counts |
-| **Army group formation** | Its ranks across the line to its nearest enemy army group, the priority list front to back (below). The half-speed rule acts within an army group, "ahead" meaning nearer that enemy |
-| **Rally point** | Where a side's troops head and hold for a Battle Round (below): a direction, not a must. The **banner** is its flag on screen |
-| **Alert range** | 12 tiles. A **fight** (an enemy striking a unit or building of the side) this near any unit of an army group, and walkable round the rock, calls the whole group to it, marching or idle; after, it returns to its rally point |
-| **Marching** | Walking toward the rally point, keeping the formation, facing the enemy. An army group has **arrived** when its centre is within 5 tiles of the rally point and it is not **engaged** (an enemy in a member's vision, or a member in an enemy's reach); then it forms up there |
-| **Engaging** | A unit with an enemy in its vision leaves the march and fights; where the sides fight is an **engagement** |
-| **Re-targeting** | A unit choosing a new enemy to attack: its target fell, or a better one came within reach |
-| **Regrouping** | Between rounds (below): fighting army groups step back, then every army group forms up where it stands, facing its nearest enemy army group |
-| **Main army group** | A side's army group nearest its rally point |
-| **Reinforcement unit** | A unit outside its side's main army group. Between rounds it heads for the nearer of a larger army group or the building that trained it |
-| **Tick, in-game second** | One simulation step; 12 ticks are an in-game second. Durations inside the battle are said in these |
-| **Frame, real time** | One drawing of the screen; milliseconds on the clock, for what is outside the simulation only (playback speed, effects, key timing) |
+- An army group is worked out every tick (`src/engine/pulse/army-groups.ts`), and its 5-tile chain is the
+  engagement's reach, so the round's report and the troops' aiming share one rule.
+- The half-speed rule acts within an army group, "ahead" meaning nearer its nearest enemy army group.
 
 The review behind this page, with the games it borrows from, is
 [`2026-10-26-troop-movement-review.md`](../history/reports/2026-10-26-troop-movement-review.md); the owner's answers to

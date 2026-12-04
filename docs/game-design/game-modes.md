@@ -12,13 +12,11 @@ _Licence: structure and schemas Apache-2.0; names and fiction CC BY-SA 4.0._
 document, screen and new piece of code uses these. The routes are `skirmish` and `story`, the story files are in
 `stories/`; `campaign` and `challenge` routes are refused with what replaced them.
 
-Battle, Round, Mode, Skirmish, Story, Versus, Mission, Save file and Level are defined in the [glossary](glossary.md);
-**a mission exists only inside Story**. Said once more here, because this page decides them:
+Battle, round, mode, Skirmish, Story, Versus, mission, slot, controller, opponent and save file are in the
+[glossary](../../GLOSSARY.md); **a mission exists only inside Story**. Two words only Story uses:
 
 | Word | Means |
 | --- | --- |
-| **Slot** | One side of a battle, fixed by the map: its Commander and its **controller**, who plans it: `player:<name>` (a person), `script:<profile>`, later `agent:<profile>`; the setup screen shows them as `Player: marioiz`, `Scripted: agro`, `Agent: curious` |
-| **Opponent** | What plans the other side of a Skirmish: a script profile (`agro`, `defensive`, `steady`, `agro-rich`, in `players/scripts/`), each playing one of the scripts (`balanced`, `rush`, `turtle` and their variants) and driving a Commander Army |
 | **Endless stand** | A kind of mission: groups that grow until the Nexus falls, scored by how far the player got. It comes before a story's final battle |
 | **Technology** | A card a mission in Story grants and later missions keep: a building, an upgrade, a Nexus power. The story file stores it in a level's `unlocks` |
 

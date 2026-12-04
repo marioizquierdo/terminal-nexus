@@ -68,7 +68,7 @@ Not detailed on purpose. The direction: a mission's raids live beside its map as
 
 ## 4. The names
 
-The player reads **Battle Round** wherever the interface names the battle; a mission's cycle is a round to the player ("round 2 of 3", "Next round"). The code's `pulse` is the engine's word ([glossary](glossary.md)).
+The player reads **Battle Round** wherever the interface names the battle; a mission's cycle is a round to the player ("round 2 of 3", "Next round"). The code's `pulse` is the engine's word ([glossary](../../GLOSSARY.md)).
 
 ## 5. A sensible order — IDEA
 

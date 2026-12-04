@@ -139,7 +139,7 @@ Where this shows on screen: the Build Phase's build menu lists the buildings the
 
 **The naming rule**: prefer a word a strategy-game or deckbuilder player already knows (`Upgrade`, `Tech Tree`, `Blueprint`, `Draft`, `Ability`) over an invented one; add flavor through the *name of a specific instance* (a faction's voice, section 4.5), never through the *category word*; use one category word per concept, in every document. A name for an ability the whole game shares belongs to no faction.
 
-Settled without argument, as the genre's own words ([glossary](glossary.md)): Commander Army, Faction, Nexus and Prime Nexus, Commander, Unit and Building (ids and code say *structure*), Tech tree, Nexus power, Rarity, Tier and Role. The terms with a decision behind them:
+Settled without argument, as the genre's own words ([glossary](../../GLOSSARY.md)): Commander Army, Faction, Nexus and Prime Nexus, Commander, Unit and Building (ids and code say *structure*), Tech tree, Nexus power, Rarity, Tier and Role. The terms with a decision behind them:
 
 | Term | What it names | Analysis | Alternatives considered | Ambiguity |
 | --- | --- | --- | --- | --- |
@@ -151,17 +151,12 @@ Settled without argument, as the genre's own words ([glossary](glossary.md)): Co
 | **Pool** | A faction's or army's catalogue of a given tier (structure pool, upgrade pool, Nexus power pool, special pool) | Standard collection noun, but used bare ("the pool") it is ambiguous which pool is meant — the faction's whole catalogue, or one army's narrower slice of it | Always qualify it ("Nexus power pool," never bare "pool") | **Medium.** A mechanical fix, not a naming fix: add the qualifier |
 | **Draft** | Choosing from an offered hand — the hand the *Nexus Pulse* deals (every round, from the Nexus power pool, its rarities set by a schedule: section 4.5a) and *Story's technology choice* (between missions) | Both are qualified, which is the right pattern: the moment that deals inside a battle has a name of its own, the Nexus Pulse (the owner, 2026-10-07), and "draft" names only the choosing. A Special is deliberately **not** drafted — it is prepared once, from a small pool, and triggered on the player's own timing — so "draft" is never a verb for a Special | — | **Low**, provided the "no drafting a Special" distinction is kept in interface text |
 
-**The words of a round, the Nexus Pulse and the tech tree** (RULE — settled by the owner, 2026-10-07: "we are deciding how to name all of the drafting mechanics around nexus powers, and building-based tech tree"). One word for each, in every document, on every screen and in every army file; the words a battle is made of (round, Nexus Pulse, Build Phase, Battle Round) are defined once in the [glossary](glossary.md).
+**The words of a round, the Nexus Pulse and the tech tree** (RULE — settled by the owner, 2026-10-07: "we are deciding how to name all of the drafting mechanics around nexus powers, and building-based tech tree"). One word for each, in every document, on every screen and in every army file. Round, Nexus Pulse, Nexus power, hand, Nexus power pool, keep, draft, tech tree, unlock, adds, building action, general upgrade, build menu and battle are in the [glossary](../../GLOSSARY.md). The rest, and the details only this page needs:
 
 | Word | What it names |
 | --- | --- |
-| **Round** | One Nexus Pulse, one Build Phase and one Battle Round, in that order |
-| **Nexus Pulse** | The moment a round opens: the Nexus speaks to its Commander and deals a hand. Its row and popup are `[n] Nexus Pulse` and `NEXUS PULSE` |
-| **Nexus power** | A card the Nexus Pulse deals: a name, one line, and what it does |
-| **Hand** | The powers one Nexus Pulse deals, three by default, War Chest beside them while the owner tests |
-| **Nexus power pool** | Every power a level or an army can deal a hand from; never "pool" alone |
-| **Keep** / **ACTIVE** | Taking one power from the hand; ACTIVE lists the powers kept and still in force |
-| **Draft** | Choosing one from a hand: at the Nexus Pulse, or between missions in a story (the technology choice) |
+| **Nexus Pulse** (on screen) | Its row and popup are `[n] Nexus Pulse` and `NEXUS PULSE` |
+| **Hand** | Three powers by default, War Chest beside them while the owner tests |
 | **Rarity** | Common, uncommon, rare, legendary: what a card of a hand is dealt from |
 | **Role** | What a power is for: troops, production, offense, defense, support, economy, commander, information, movement |
 | **Schedule** | Which rarity, or which named power, each card of a hand is, round by round: the game's default, or a level's own |
@@ -169,14 +164,7 @@ Settled without argument, as the genre's own words ([glossary](glossary.md)): Co
 | **Requirement** | What must hold before a power is dealt: a power kept, a building standing, a round reached |
 | **Upgrade** (of a power) | A power dealt once another is kept, listed in its place once kept itself |
 | **Repeatable** | May be dealt and kept again |
-| **Adds** | What a power does to the build menu, the troops or a kind of unit; a power never unlocks |
-| **Tech tree** | The buildings and building upgrades a player reaches by building what they require |
-| **Unlock** | What the tech tree does inside a battle, and a mission between missions |
-| **Building upgrade** | One building's own improvement, bought as one of its actions and kept by that building alone; no building has levels |
-| **Building action** | What a building of the player's lets them do between rounds, listed when it is selected: an upgrade, a mode, or an order for the next Battle Round |
-| **General upgrade** | An improvement to every unit or every building of a kind, from a Nexus power or a building's standing |
-| **Build menu** | The Build Phase's list of buildings, each under its digit; never "construct menu" |
-| **Battle** | A battle played inside a mode; not the Battle Round, the last part of every round |
+| **Building upgrade** | One building's own improvement, bought as one of its actions and kept by that building alone |
 
 **A generic word may be loose in the interface; a mechanism name must be exact in the model** (RULE — settled; no code holds it yet). "Card" is a user-interface word and "Upgrade" can mean many things; both are fine as long as the inner term is clear. The terms that must be unambiguous are the game concepts underneath: Nexus powers provide upgrades, tech tree research, building blueprints, special abilities and one-time bonuses. This decides how every later screen and schema is named.
 

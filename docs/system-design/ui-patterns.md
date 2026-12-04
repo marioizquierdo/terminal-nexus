@@ -57,7 +57,7 @@ the same pull request and says why. **Numbers live in the code, not here** — t
 | A flash, a glow, a particle, a colour that means something | *Effects*, then [`effects.md`](effects.md) |
 | Anything on the Battle Round screen, a Commander's moment | *The Battle Round on screen* |
 | A question for the owner | *Feedback loops* |
-| A word on screen | *Words*, and the [glossary](../game-design/glossary.md) |
+| A word on screen | *Words*, and the [glossary](../../GLOSSARY.md) |
 
 ## The goals
 
@@ -965,7 +965,7 @@ that way.
 
 ## Words
 
-The project's words are the [glossary](../game-design/glossary.md); these are the rules for the screen.
+The project's words are the [glossary](../../GLOSSARY.md); these are the rules for the screen.
 
 - **Plain words on screen**, no internal ids; each Nexus named for its faction ("Citizen Nexus").
 - **The build is named the same way everywhere it appears** — its commit, with `+changes` for a build
@@ -976,11 +976,19 @@ The project's words are the [glossary](../game-design/glossary.md); these are th
 - **Names**: the menu's acknowledgement is *pressed* in code (`ack`, `PRESSED_LOOK`) and a *blink* on screen; the
   building hand-off's traveller is the *focus arrow*; Explore Map's is the *see-through cursor*.
 - **The battle is the Battle Round, never Pulse, on screen** (the owner, 2026-10-04: "Battle Round is better for the player and
-  UI"): the menu's start row, the start screen, the running screen's lines, the popups and the cards. **The Nexus Pulse**
-  is the moment a round opens and the Nexus deals its hand (the owner, 2026-10-07): the menu row `[n] Nexus Pulse` and the
-  popup it opens. The code still calls the battle step `pulse`, which a player never reads. A mission's cycles are
-  **rounds** to the player. The "Popup pulse" Experiment is a breath of light on a popup's border and has nothing to do
-  with the Nexus Pulse.
+  UI"); the code's `pulse` is never read by a player.
+- **The screen's own words** (the glossary holds the ones used beyond the screen):
+  - **focus**, **highlight bar**: where the keyboard is (the menu or the map cursor, never both), and the one "you are
+    here" on the menu.
+  - **placing**, **Explore Map** (`[e]`), **plain navigation**: the map's three modes; while placing, the building's
+    **ghost** follows the cursor.
+  - **prelude**: between Enter and a Battle Round's first tick, both rally arrows, then the enemy's new buildings and
+    units revealed one by one; the round's timer starts after it.
+  - **fast forward**: a settled Battle Round (no hit to its end) played faster until its last seconds, labelled; any
+    key returns it to normal speed.
+  - **resize gate**: the TERMINAL TOO SMALL screen, shown below the minimum size instead of a cropped battlefield.
+  - **Controls page** (`[c]` or `?`): every key and click by where the player is.
+  - **playtest note**: a moment saved with `!` on any screen; `--note <file>` opens it.
 
 ## Where the rules came from
 
