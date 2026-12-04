@@ -114,9 +114,12 @@ popup or a flow is finished only when all three reach every step of it:
    between. Every hotkey is shown where its action is offered (*Keys and clicks*).
 
 The six keys are the floor, as Up, Down and Enter are a menu's (goal 1): a hotkey or a click may be faster, never the
-only way. **The map-first controls** being tried put the six keys on the map first, with the side panel as the map's
-helper on the right ([`map-first-controls.md`](../milestones/map-first-controls.md)); until they are settled, the
-rules below describe the game as it plays now.
+only way. **The map-first controls** being tried put the six keys on the map first, with the side panel on the left as
+the map's information panel ([`map-first-controls.md`](../milestones/map-first-controls.md), "The patterns"): the
+cursor as the hover, the card with its quick actions, the popup beside the cursor, buttons that press and release, one
+back action, notices over the map in place of the bottom line, and attention effects (the cursor's blink, the Nexus's
+shine). Until they are settled and cleaned up, the rules below describe the game before them, and where the two
+disagree the spec's patterns are the ones being played.
 
 ## The screen and the keyboard
 
