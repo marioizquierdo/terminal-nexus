@@ -1,5 +1,5 @@
 // A scripted playtest of the whole game, not one screen: it opens where a route says — the title menu (`menu`, the
-// Skirmish screen `skirmish?setup`, New game, Load game) or a Build Phase (a story mission's, a Skirmish's) — and follows
+// Skirmish screen `skirmish?setup`, New game, Load game) or a Build Phase (a Skirmish's) — and follows
 // the script from screen to screen as a player would: New game's Start or a loaded save's Open hands the rest of the
 // script to that battle's Build Phase (`BuildDriver`, `./build.ts`), and a result's Setup screen hands it back to New
 // game, on the battle's setup. Every step's frame is kept, with which screen drew it.
@@ -27,6 +27,7 @@ import { BuildDriver } from "./build.ts"
 import type { PlaytestClock } from "./build.ts"
 import { UNTIMED_GAP_MS } from "./deliver.ts"
 import type { Noter } from "../cli/notes.ts"
+import type { Recorder } from "../cli/recent-files.ts"
 import { noteText, titleNoteOf } from "../cli/notes.ts"
 import { terminalNoter } from "../cli/note-files.ts"
 import type { PressedCommand } from "../view/build-session.ts"
@@ -56,6 +57,8 @@ export type GamePlaytestOptions = Readonly<{
   savesFolder?: string
   /** What a note (`!`) is written with: the notes folder unless given. */
   noter?: Noter
+  /** Where each Skirmish round is recorded (the recent games): nowhere unless given. */
+  recorder?: Recorder
 }>
 
 /** One step's screen: which screen drew it, the frame, and — on a Build Phase — its state. */
@@ -112,6 +115,7 @@ export function runGamePlaytest(options: GamePlaytestOptions): GamePlaytest {
       steps: [],
       at: { kind: "level", level: at.level, round: at.round },
       noter,
+      ...(options.recorder === undefined ? {} : { recorder: options.recorder }),
       ...("replay" in at && at.replay !== undefined ? { replay: at.replay } : {}),
       settings,
       ...(options.columns === undefined ? {} : { columns: options.columns }),

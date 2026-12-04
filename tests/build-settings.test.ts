@@ -4,6 +4,7 @@
 // settings." The Experiments' own tests are `tests/build-experiments.test.ts`; this file is everything around
 // them — the menu that leads to Settings, the player's half, the export and its way back in.
 
+import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
@@ -22,7 +23,6 @@ import { SETTLED_EXPERIMENTS, TUNING } from "../src/build/tuning.ts"
 import { defaultValue, isSettingName } from "../src/build/all-settings.ts"
 import type { BuildCommand } from "../src/build/types.ts"
 import { runBuildPhase } from "../src/cli/build-phase.ts"
-import { starterContext } from "../src/cli/starter.ts"
 import { osc52, terminalExporter } from "../src/cli/terminal-nexus.ts"
 import { parseKeyScript } from "../src/playtest/keys.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
@@ -47,14 +47,14 @@ import {
   keys,
   placed,
   screenText,
-  withDefaultBanner,
+  withDefaultNextRound,
 } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
 type SettingsSide = BuildSide & Readonly<{ exports: string[]; saved: Settings[] }>
 
 /** A Build Phase that keeps what it hands the live loop: every export and every setting to save. */
-function session(context: BuildContext = starterContext()): SettingsSide {
+function session(context: BuildContext = testBase()): SettingsSide {
   const exports: string[] = []
   const saved: Settings[] = []
   const side = buildSide({ context, onExport: (text) => exports.push(text), onSettingsChange: (settings) => saved.push(settings) })
@@ -92,7 +92,7 @@ test("Esc on the menu, q anywhere, and the top bar's menu [esc] all open the gam
   keys(terrain, ESC)
   assert.equal(terrain.build.state.popup, "game-menu")
   const committed = session()
-  keys(committed, "n", "1", "p", "y", ESC)
+  keys(committed, "n", "1", "p", "s", ESC)
   assert.equal(committed.build.state.popup, "game-menu")
 })
 
@@ -194,7 +194,7 @@ test("every player setting's value box is a click target, the same as Left and R
 // --- The export -------------------------------------------------------------------------------------
 
 test("[e] shows the export in a popup, hands the same text to the adapter, and Esc goes back one popup at a time", () => {
-  const context: BuildContext = withDefaultBanner({ ...starterContext(), buildId: "abc1234", exportDestination: "Copied to the clipboard." })
+  const context: BuildContext = withDefaultNextRound({ ...testBase(), buildId: "abc1234", exportDestination: "Copied to the clipboard." })
   const side = session(context)
   keys(side, "d")
   goToExperiment(side, "holdWindowMs")
@@ -324,6 +324,13 @@ test("reading is forgiving: unknown names and bad values are skipped, one at a t
   const renamed = parseSettingsExport("battleRoundPulseMs=3000", base)
   assert.deepEqual(renamed.applied, ["popupPulseMs"])
   assert.equal(parseSettingsExport("popupPulseMs=3000", base).snapshot.experiments.popupPulseMs, renamed.snapshot.experiments.popupPulseMs)
+  // The flash Experiments of the rally point session: "Battle Round flash" is the rally call's beat now, and reads from
+  // its old name; "Flash strength" has nothing left to strengthen, and is skipped without a word.
+  const flash = parseSettingsExport("popupFlashMs=300 popupFlashPeak=95", base)
+  assert.deepEqual(flash.applied, ["rallyFlashMs"])
+  assert.equal(flash.snapshot.experiments.rallyFlashMs, 300)
+  assert.deepEqual(flash.ignored, [])
+  assert.deepEqual(flash.settled, ["popupFlashPeak"])
   // Nothing readable at all is the base, unchanged.
   assert.deepEqual(parseSettingsExport("", base).snapshot, base)
   assert.deepEqual(parseSettingsExport("= = # nothing", base).snapshot, base)
@@ -508,7 +515,7 @@ test("--settings on the command line: settings over what is saved, and every exp
 })
 
 test("a Build Phase opened with imported experiments has them, and the playtest script's runner takes both halves", () => {
-  const side = session({ ...starterContext(), experiments: { keyReleases: "off", holdWindowMs: 500 } })
+  const side = session({ ...testBase(), experiments: { keyReleases: "off", holdWindowMs: 500 } })
   assert.equal(side.build.state.experiments.keyReleases, "off")
   assert.equal(side.build.state.experiments.holdWindowMs, 500)
   const run = runBuildPlaytest({
@@ -565,7 +572,7 @@ test("the settings flow by keys, by clicks, and from a driver script is the same
   const byDriver = session()
   byDriver.build.run(script)
 
-  const roundNow = stepExperiment(defaultExperiments(), "nextRound", 1).flags.nextRound
+  const roundNow = stepExperiment({ ...defaultExperiments(), nextRound: "key" as const }, "nextRound", 1).flags.nextRound
   for (const side of [byKeyboard, byMouse, byDriver]) {
     assert.equal(side.build.state.popup, "export")
     assert.equal(side.build.state.settings.theme, "light")
@@ -659,7 +666,7 @@ test("the terminal's export: OSC 52 to the clipboard and a file beside the setti
 })
 
 test("a fresh Build Phase exports no changed experiment", () => {
-  const side = session(withDefaultBanner())
+  const side = session(withDefaultNextRound())
   keys(side, "d", "e")
   assert.match(side.exports[0] as string, /# Changed experiments: none/)
 })

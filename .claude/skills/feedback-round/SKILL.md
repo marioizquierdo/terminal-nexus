@@ -25,6 +25,9 @@ The second reading finds what the first skipped. Look for:
 - A **pasted Activity Logs export**: its header names the build and the filter, each line is one event, oldest first.
   Replay the moment with his settings and the keys it implies, and read it against the event's description in
   `src/log/activity.ts`.
+- **The recent games** (`~/.terminal-nexus/recent/<when>-<map>-<p1>-v-<p2>/round-NN.note.json`): every Skirmish he
+  played in a terminal, the last ten, each round a note with no line (`recorded` says when it was last written). When
+  he describes a game without a note, find it by its time and open its rounds as notes, below.
 - **Playtest notes** (`*.note.json`, from `~/.terminal-nexus/notes/` or pasted from the browser page's text box; `!`
   writes one on any screen). A note is the moment itself (`src/cli/notes.ts`): its `line` is his words (log them
   verbatim), `screen` what he saw as text, `activity` the last events oldest first, `pressed` every named command since

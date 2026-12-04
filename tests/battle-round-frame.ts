@@ -6,12 +6,12 @@
 //
 // No Node import: `tests/web-helpers.ts` bundles this for a browser.
 
+import { testBase } from "./starter-fixture.ts"
 import type { Camera } from "../src/build/camera.ts"
 import { buildLayout, cellForTile } from "../src/build/layout.ts"
 import type { BuildLayout } from "../src/build/layout.ts"
 import { createBuildState, withoutScene } from "../src/build/state.ts"
 import type { BuildContext, BuildState } from "../src/build/state.ts"
-import { starterContext } from "../src/cli/starter.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import type { ReadonlyCellFrame } from "../src/view/frame.ts"
@@ -38,6 +38,9 @@ export type BattleRoundOptions = Readonly<{
   terminal?: Readonly<{ columns: number; rows: number }>
   /** The tile the view is centred near (clamped to the battlefield): the north-west corner unless given. */
   look?: Coord
+  /** How many times faster a settled round plays (`src/view/fast-forward.ts`): 1 unless given, so a frame seeks to
+   *  exactly the instant asked for. */
+  fastForwardSpeed?: number
 }>
 
 /**
@@ -47,13 +50,13 @@ export type BattleRoundOptions = Readonly<{
  */
 export function battleRoundScreen(timeline: PulseTimeline, options: BattleRoundOptions = {}): BattleRoundScreen {
   const presentation = options.presentation ?? DEFAULT_PRESENTATION
-  const context: BuildContext = { ...withoutScene(starterContext()), terrain: timeline.terrain, registry: timeline.registry }
+  const context: BuildContext = { ...withoutScene(testBase()), terrain: timeline.terrain, registry: timeline.registry }
   const layout = buildLayout(options.terminal ?? { columns: 80, rows: 24 }, timeline.terrain)
   const opened = createBuildState(context, options.look ?? { x: 0, y: 0 }, layout.viewport)
   const state: BuildState = { ...opened, committed: true }
   const last = timeline.states[timeline.states.length - 1]
   if (last === undefined) throw new Error("timeline holds no states")
-  const presenter = new PulsePresenter({ timeline, regroup: { state: last, paths: [], ticks: 0 }, nexus: null }, presentation)
+  const presenter = new PulsePresenter({ timeline, regroup: { state: last, paths: [], ticks: 0 }, nexus: null }, presentation, { fastForwardSpeed: options.fastForwardSpeed ?? 1 })
   // Seeking is from the top every time, by exactly `timeMs`: playback time is then `timeMs` to the bit, so a frame on a
   // tick boundary is the frame on that boundary.
   const seek = (timeMs: number): void => {

@@ -251,7 +251,9 @@ test("the Build Phase draws the units a planned building stands on walking out, 
 })
 
 test("a Skirmish's round ends without a walk home, and the next Build Phase holds the regroup's walks", { timeout: 120_000 }, () => {
-  const balanced = scriptedPlayer("balanced") as Player
+  // A side that attacks, so its survivors have a walk back to their rally point: since army groups an army that held at
+  // home formed up there mid-round, on the very slots the regroup gives it, and has nowhere to walk.
+  const balanced = scriptedPlayer("rush") as Player
   const skirmish = newSkirmishLevel(1)
   const planned = scriptedRound(withoutScene(skirmish.firstRound()), balanced, skirmish.play)
   const resolved = skirmish.play.startPulse(planned.context, planned.state)
@@ -271,12 +273,12 @@ test("a Skirmish's round ends without a walk home, and the next Build Phase hold
   }
 })
 
-test("a story's mission keeps the front too: its survivors regroup where they fought, nobody walks home", { timeout: 120_000 }, () => {
+test("the test battle keeps the front too: its survivors regroup where they fought, nobody walks home", { timeout: 120_000 }, () => {
   // The Hatchery alone: once a unit keeps the target it holds (commitment) the first Turret alone leaves nobody to regroup.
   const played = play({ plan: [DEFENCE[2]!] })
   const { regroup } = played.pulse
   assert.equal(played.pulse.mission?.verdict.kind, "continue")
-  assert.ok(regroup.ticks > 0, "the mission goes on, so its survivors regroup")
+  assert.ok(regroup.ticks > 0, "the battle goes on, so its survivors regroup")
   const states = played.pulse.timeline.states
   const last = states[states.length - 1] as MatchState
   // Each walk starts where the fight left the unit.
@@ -288,7 +290,13 @@ test("a story's mission keeps the front too: its survivors regroup where they fo
   played.build.dispatch({ kind: "next-round" })
   const opened = played.build.round
   assert.notEqual(opened, next, "the next round did not open")
-  assert.ok((opened.field ?? []).some((entity) => entity.walk !== undefined), "nobody regrouped as the round opened")
+  // Since the regroup came to hold an army group that is not fighting (F344), these survivors, formed up on their rally
+  // point mid-round once the raid was beaten, have nowhere to walk: each opens the next round where the regroup left it,
+  // none of them at home. (The Skirmish test above, with a side that attacks, holds the walks themselves.)
+  for (const path of regroup.paths) {
+    const standing = (opened.field ?? []).find((entity) => entity.ordinal === path.ordinal)
+    if (standing !== undefined) assert.deepEqual(standing.anchor, path.to, `${path.contentId} #${path.ordinal} opens elsewhere`)
+  }
   for (const entity of (opened.field ?? []).filter((each) => each.walk !== undefined)) {
     const walk = entity.walk as NonNullable<FieldEntity["walk"]>
     assert.deepEqual(walk.steps[walk.steps.length - 1]?.to, entity.anchor)

@@ -8,7 +8,7 @@ import { footprintSteps, footprintWithin } from "../src/engine/geometry/coords.t
 import type { Coord, Footprint, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
 import { canStand, DistanceField, goalsInside, goalsNear, groundFor, isWall, patchesOf, rankSteps, UNREACHABLE, wallsOf } from "../src/engine/routing/index.ts"
 import type { Ground } from "../src/engine/routing/index.ts"
-import { starterTerrain } from "../src/build/maps.ts"
+import { starterTerrain } from "./starter-fixture.ts"
 
 const ONE: Footprint = [{ x: 0, y: 0 }]
 const WIDE: Footprint = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }]
@@ -301,7 +301,7 @@ test("from where the field does not reach, every step onto it is downhill", () =
 
 // --- What they cost ------------------------------------------------------------------------------------------------
 
-test("a tick's worth of fields over the starter map fits well inside a frame", () => {
+test("a tick's worth of fields over the starter map fits well inside a frame", (t) => {
   const terrain = starterTerrain()
   const bodies = [ONE, WIDE, BLOCK]
   const run = (): number => {
@@ -320,6 +320,9 @@ test("a tick's worth of fields over the starter map fits well inside a frame", (
   run()
   const samples = [run(), run(), run(), run(), run()].sort((a, b) => a - b)
   const median = samples[2] as number
+  // Every run says its samples, passing or not, so the spread on a CI runner can be read from its log before anyone
+  // judges the threshold (it failed once on a slow GitHub runner at 16.55 ms; docs/milestones/next-steps.md).
+  t.diagnostic?.(`twelve whole fields: ${samples.map((sample) => sample.toFixed(2)).join(", ")} ms (median ${median.toFixed(2)})`)
   // The browser page's frame is 33 ms; a tick's routes should take a third of it at most, on a machine also running
   // the rest of the suite.
   assert.ok(median < 33 / 3, `twelve whole fields took ${median.toFixed(2)} ms`)

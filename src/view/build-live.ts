@@ -38,7 +38,7 @@
 //     card is instant;
 //   - **a popup's border moves**: timed from the frame that first showed the popup
 //     — any popup, and again whenever another replaces it — its border plays the popup's **opening**
-//     if it has one (`POPUP_OPENINGS`: the Battle Round screen's double flash, `popupFlash`), drawn
+//     if it has one (`POPUP_OPENINGS`: none today, since the Battle Round screen went; `popupFlash`), drawn
 //     every frame, and then **breathes**, slowly a little lighter and a little darker, one breath every
 //     "Popup pulse" Experiment milliseconds, from rest. The breath is the one thing here that
 //     never settles, so while it is the only thing moving the frame timer runs at `BREATH_FRAME_MS`
@@ -95,8 +95,8 @@ import { scheduleTrack, trackBusyAt } from "./animation.ts"
 import type { Point, Tween } from "./tween.ts"
 import { retarget, samePoint, still, tileAt, tweenActive, tweenEnd } from "./tween.ts"
 import { nextTrailChange } from "./build-map.ts"
-import { DROP_MS } from "./banner-marks.ts"
-import { setting } from "../build/all-settings.ts"
+import type { RallyCall } from "./banner-marks.ts"
+import { rallyCallAt, rallyCallTiming } from "./banner-marks.ts"
 
 /**
  * What a live frame hands the composer — the fields of `BuildCompositionInput` that depend on time, and
@@ -142,14 +142,6 @@ export function livePresentation(live: LiveFrame): LivePresentation {
  *  the copy the raid's trail leaves behind fade by more than one look. */
 const blends = (colors: ColorDepth | undefined): boolean => colors !== "monochrome"
 
-/** The opening flash as the "Battle Round flash" and "Flash strength" Experiments set it, over the
- *  view's own table for the rest (`POPUP_FLASH`: how many, the gap). */
-export const openingFlash = (state: BuildState): PopupFlash => ({
-  ...POPUP_FLASH,
-  flashMs: state.experiments.popupFlashMs,
-  peak: state.experiments.popupFlashPeak / 100,
-})
-
 /**
  * What the open popup's border plays in this frame — its opening, from
  * `POPUP_OPENINGS` and timed by `flash`, and the length of one breath — with `null` for a part this frame
@@ -160,7 +152,7 @@ export function popupBorderEffect(
   state: BuildState,
   reducedMotion: boolean,
   colors?: ColorDepth,
-  flash: PopupFlash = openingFlash(state),
+  flash: PopupFlash = POPUP_FLASH,
 ): Pick<PopupBorder, "opening" | "breathMs"> | null {
   if (state.popup === null || reducedMotion) return null
   const opening = POPUP_OPENINGS[state.popup] === "double-flash" && flash.flashMs > 0 && blends(colors) ? flash : null
@@ -337,8 +329,8 @@ const cameraAtTime = (tween: Tween<Camera>, now: number): Camera => tileAt(tween
 
 const offsetOf = (tile: Coord, camera: Camera): Point => ({ x: tile.x - camera.x, y: tile.y - camera.y })
 
-/** The tuned values the live loop times things by — and the popup opening's flash, the view's own
- *  first guess (`POPUP_FLASH`) set by the "Battle Round flash" and "Flash strength" Experiments (`openingFlash`), unless a test hands in another. */
+/** The tuned values the live loop times things by — and the popup opening's flash, the view's own table
+ *  (`POPUP_FLASH`) unless a test hands in another. */
 export type LiveTuning = Pick<
   Tuning,
   | "easeMs"
@@ -631,11 +623,13 @@ export class BuildAnimation {
     // The raid's trail, timed from the first frame that drew it moving. It never settles either, so it asks for
     // a frame only when it next looks different — never every frame — and none at all while it holds still.
     const raidTrail = this.trail.at(state, now, options)
-    // The banner: its pulse never settles, so it asks for frames at the breath's pace; its planting until it ends.
-    const bannerNow = this.bannerClock.at(state, now, options.reducedMotion === true)
+    // The rally point: the focus arrow's flight to it and each group of flashes every frame until they end; between
+    // them its pulse, which never settles, at the breath's pace — which also catches the reminder's start.
+    const bannerNow = this.bannerClock.at(state, now, options.reducedMotion === true, this.tuning.focusArrowMs)
     if (bannerNow.until !== null) ends.push(bannerNow.until)
-    if (bannerNow.pulseMs !== undefined && setting(state, "battleBanner") === "on") breathing = true
-    const banner = bannerNow.pulseMs === undefined && bannerNow.dropMs === undefined ? undefined : { ...(bannerNow.pulseMs === undefined ? {} : { pulseMs: bannerNow.pulseMs }), ...(bannerNow.dropMs === undefined ? {} : { dropMs: bannerNow.dropMs }) }
+    if (bannerNow.pulseMs !== undefined) breathing = true
+    const { until: _bannerUntil, ...banner } = bannerNow
+    if (bannerNow.call?.flight !== null && bannerNow.call?.flight !== undefined) handoffFlight = { progress: bannerNow.call.flight }
     // The slow things moving — a breath, the trail — and the first frame either needs: the timer's pace while
     // nothing faster is moving, whose own ends keep it at every frame until they pass.
     let slowUntil: number | null = breathing ? now + BREATH_FRAME_MS : null
@@ -659,7 +653,7 @@ export class BuildAnimation {
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),
       ...(raidTrail === null ? {} : { raidTrail }),
-      ...(banner === undefined ? {} : { banner }),
+      ...(banner.call === undefined ? {} : { banner }),
       ...(roundElapsed === undefined ? {} : { roundElapsed }),
       ...(regroup === null ? {} : { regroup }),
       ...(room.length === 0 ? {} : { room }),
@@ -670,27 +664,38 @@ export class BuildAnimation {
 }
 
 /**
- * **The battle banner's clock**: from the first frame that showed one of its panels (the pulse while the banner is the
- * cursor, and its march lines moving), and from the first frame that saw a new planting (`BuildState.bannerDrop`),
- * while it plays. Under reduced motion neither runs: the banner holds still, lit, and planting it shows nothing more.
+ * **The rally point's clock**: from the first frame that showed the cursor as the rally point (Start Battle Round), and
+ * from the last frame its tile changed — the two times the call and the reminder are a pure function of
+ * (`rallyCallAt`, `src/view/banner-marks.ts`): the focus arrow's flight to it, the four arrows and three flashes as it
+ * lands, the reminder a second after it last moved and every five seconds; its pulse and its march line moving
+ * between them. `until` is when the flight or the flash group under way ends, for the frame timer. Under reduced motion
+ * the call is the arrows standing still, and nothing else runs: no pulse, nothing to time.
  */
 export class BannerClock {
   private shownAt: number | null = null
-  private drop: Readonly<{ seq: number; at: number }> | null = null
+  private moved: Readonly<{ at: number; tile: Coord }> | null = null
 
-  at(state: BuildState, now: number, reducedMotion: boolean): Readonly<{ pulseMs?: number; dropMs?: number; until: number | null }> {
-    const open = state.popup === "battle-round" || state.popup === "banner-place" || state.popup === "banner-stance"
-    if (!open || reducedMotion) this.shownAt = null
-    else if (this.shownAt === null) this.shownAt = now
-    const seq = state.bannerDrop?.seq
-    if (seq !== undefined && this.drop?.seq !== seq) this.drop = { seq, at: now }
-    const dropMs = this.drop === null || reducedMotion ? undefined : now - this.drop.at
-    const dropping = dropMs !== undefined && dropMs < DROP_MS
-    return {
-      ...(this.shownAt === null ? {} : { pulseMs: now - this.shownAt }),
-      ...(dropping ? { dropMs } : {}),
-      until: dropping && this.drop !== null ? this.drop.at + DROP_MS : null,
+  at(
+    state: BuildState,
+    now: number,
+    reducedMotion: boolean,
+    focusArrowMs: number = TUNING.focusArrowMs,
+  ): Readonly<{ pulseMs?: number; call?: RallyCall; until: number | null }> {
+    if (state.popup !== "banner-place") {
+      this.shownAt = null
+      this.moved = null
+      return { until: null }
     }
+    if (this.shownAt === null) this.shownAt = now
+    if (this.moved === null || this.moved.tile.x !== state.cursor.x || this.moved.tile.y !== state.cursor.y) {
+      // The first frame is no move: the rally point arrived there, the player did not move it.
+      this.moved = { at: this.moved === null ? this.shownAt : now, tile: state.cursor }
+    }
+    const timing = rallyCallTiming(focusArrowMs, state.experiments.rallyFlashMs, reducedMotion)
+    const call = rallyCallAt(timing, now - this.shownAt, now - this.moved.at)
+    if (reducedMotion) return { call, until: null }
+    const until = call.flight !== null ? this.shownAt + timing.flightMs : call.groupEndsMs === null ? null : this.shownAt + call.groupEndsMs
+    return { pulseMs: now - this.shownAt, call, until }
   }
 }
 

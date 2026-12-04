@@ -4,6 +4,7 @@
 // and the top bar's right end saying what Esc does, in place of every popup's own `[esc]`. Driven through raw bytes into the
 // real adapters where an adapter is what is claimed, and through the reducer where the reducer is.
 
+import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EXPERIMENT_FIELDS, defaultExperiments, stepExperiment } from "../src/build/experiments.ts"
@@ -26,7 +27,6 @@ import type { RestartFieldSpec } from "../src/build/settings.ts"
 import type { BuildContext, BuildState } from "../src/build/state.ts"
 import { applyBuildCommand, createBuildState } from "../src/build/state.ts"
 import type { BuildCommand } from "../src/build/types.ts"
-import { starterContext } from "../src/cli/starter.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import { chromeGlyph } from "../src/view/theme.ts"
@@ -230,7 +230,7 @@ function withMessage(context: BuildContext, under: "game-menu" | null): BuildSta
 }
 
 test("a message popup: a title and its text, nothing to choose, closed by Esc or a click outside and nothing else", () => {
-  const context = starterContext()
+  const context = testBase()
   const layout = buildLayout(MINIMUM, context.terrain)
   const state = withMessage(context, null)
   // Its shape: a title, and text wrapped in as many lines as it needs — no option anywhere.
@@ -313,7 +313,7 @@ test("the game menu's Restart: r, Enter on its row, and a click on it start the 
   assert.equal(expected.popup, null)
   assert.equal(expected.planned.length, 0)
   assert.equal(expected.nexusPick, null)
-  assert.equal(expected.experiments.nextRound, stepExperiment(defaultExperiments(), "nextRound", 1).flags.nextRound)
+  assert.equal(expected.experiments.nextRound, stepExperiment({ ...defaultExperiments(), nextRound: "key" as const }, "nextRound", 1).flags.nextRound)
   assert.equal(expected.settings.theme, "light")
   assert.equal(expected.status.text, "Build Phase restarted with these settings.")
   const comparable = (side: Side) => ({ ...side.build.state, ack: null, highlightHidden: false })
@@ -474,8 +474,8 @@ test("the top bar's right end says what Esc does: menu, back, close", () => {
     ["the Nexus Pulse popup", ["n"], "close [esc]"],
     ["the game menu", [ESC], "close [esc]"],
     ["Settings", ["d"], "close [esc]"],
-    ["the start-the-Pulse question", ["n", "1", "p"], "close [esc]"],
-    ["a committed Build Phase", ["n", "1", "p", "y"], "menu [esc]"],
+    ["the rally point being placed", ["n", "1", "p"], "back [esc]"],
+    ["a committed Build Phase", ["n", "1", "p", "s"], "menu [esc]"],
   ]
   for (const size of SIZES) {
     for (const [name, steps, label] of cases) {
@@ -509,7 +509,7 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
     [ESC, "s"], // Settings over the game menu: back one level, not everything closed
     ["d", "e"], // the export over Settings
     ["n", "1", "p"],
-    ["n", "1", "p", "y"],
+    ["n", "1", "p", "s"],
   ]
   for (const steps of openings) {
     const byKey = buildSide()
@@ -535,7 +535,7 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
 })
 
 test("no popup carries [esc] in its border, and its corner is no click target", () => {
-  const openings: readonly (readonly string[])[] = [["n"], [ESC], ["d"], ["d", "e"], ["n", "1", "p"]]
+  const openings: readonly (readonly string[])[] = [["n"], [ESC], ["d"], ["d", "e"]]
   for (const steps of openings) {
     const side = buildSide()
     keys(side, ...steps)
@@ -548,7 +548,7 @@ test("no popup carries [esc] in its border, and its corner is no click target", 
     assert.deepEqual(side.build.state, before, `${JSON.stringify(steps)}: a click on the popup's corner did something`)
   }
   // The message popup too.
-  const context = starterContext()
+  const context = testBase()
   const layout = buildLayout(MINIMUM, context.terrain)
   const state = withMessage(context, null)
   const popup = placePopup(layout, popupSpec(context, state) as PopupSpec)
@@ -558,14 +558,14 @@ test("no popup carries [esc] in its border, and its corner is no click target", 
 })
 
 test("the Nexus Pulse popup says when a Commander who sits rounds out is back, and never a round already past", () => {
-  const context = starterContext()
+  const context = testBase()
   const state = { ...createBuildState(context, { x: 0, y: 0 }, { width: 49, height: 18 }), popup: "nexus-powers" as const }
   const out = (number: number, returnsInRound: number) =>
     (popupSpec({ ...context, round: { number, of: 3 }, absent: [{ player: "A", contentId: "unit.citizen.vasse", fellInRound: 1, returnsInRound }] }, state)?.rows ?? [])
       .filter((row) => row.kind === "text")
       .map((row) => ("text" in row ? row.text : ""))[0]
   assert.equal(out(2, 3), "Vasse is out; back for round 3.")
-  assert.equal(out(2, 4), "Vasse is out for the mission.")
+  assert.equal(out(2, 4), "Vasse is out for the battle.")
   // Due back and still out: the Nexus had nowhere to set her down.
   assert.equal(out(3, 2), "Vasse is out; nowhere to return to.")
 })

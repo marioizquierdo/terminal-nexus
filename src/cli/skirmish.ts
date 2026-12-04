@@ -20,16 +20,18 @@
 //   skirmish --map crossing --p1 script:steady --p2 script:steady --commanders all --seeds 1-6 --play-to end
 //
 // A build file is a slot's build actions as JSON: the power it keeps, what it builds and where, the actions taken on
-// its buildings, the formation and the stance (docs/system-design/battles.md, the brief and the build actions). One object
-// is for the first round played; a list of them is by round, each with "round": 3, "2-4" or "*", the first that
-// fits winning:
-//   [{ "round": 1, "build": [{ "building": "barracks", "at": "forward" }], "stance": "hold" },
-//    { "round": "*", "build": ["barracks", "depot"], "stance": "attack" }]
+// its buildings, the formation and the rally point (docs/system-design/battles.md, the brief and the build actions).
+// "rally" is where the troops head and hold: "HOME_NEXUS" (its own Nexus), "ENEMY_NEXUS", or a tile { "x": 25, "y": 3 };
+// left out, in front of its base. It is for the rounds its entry covers; an old "stance" or "banner" is read as one,
+// and said. One object is for the first round played; a list of them is by round, each with "round": 3, "2-4" or "*",
+// the first that fits winning:
+//   [{ "round": 1, "build": [{ "building": "barracks", "at": "forward" }], "rally": "HOME_NEXUS" },
+//    { "round": "*", "build": ["barracks", "depot"], "rally": "ENEMY_NEXUS" }]
 // Rounds a build file covers play blind, without a brief between them. When a player slot has no build actions for
 // the round about to play, the battle stops at that round's Build Phase and prints the slot's brief.
 //
 // The battle:
-//   --map <id|file>          a new battle's map: crossing, pocket, or a map file (its rows, nexus and hold by slot)
+//   --map <id|file>          a new battle's map: crossing, pocket, or a map file (its rows, and its nexus by slot)
 //   --p1-commander, --p2-commander <id>    a new battle's Commanders: vasse, averno, dob (vasse against dob)
 //   --seed <n>, --ticks <n>  a new battle's seed (1; up to 999999) and how many ticks a Battle Round lasts (360)
 //   --load <file>            a save to carry on from, at its Build Phase; it keeps its map, Commanders and seed
@@ -48,8 +50,9 @@
 //
 // Playing:
 //   --play-to <next|n|end>   play rounds and stop at a Build Phase: the next round's, round n's, or none (the battle's
-//                            end, its limit raised to 100 rounds unless --rounds). It stops sooner when a player slot
-//                            has no build actions for the round about to play
+//                            end, its limit raised to 100 rounds unless --rounds, and stopped as "stalled" once
+//                            neither Nexus has changed for 10 rounds). It stops sooner when a player slot has no
+//                            build actions for the round about to play
 //   --seeds <1-20|1,4,9>     a new battle once a seed, with --play-to: a line each, then a tally of who won
 //   --commanders <a,b|all>   every pairing of these Commanders, each from both sides, once a seed: who won by Commander
 //

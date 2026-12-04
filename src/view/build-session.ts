@@ -22,6 +22,7 @@ import { decodeKeyEvent } from "../terminal/key-events.ts"
 import type { KeyPhase } from "../terminal/key-events.ts"
 import { keysFromChunk } from "../terminal/playback.ts"
 import { PulsePresenter, outcomeOf } from "./pulse-live.ts"
+import type { KnownMap } from "./prelude.ts"
 import type { BarksOf, ResolvedPulse } from "./pulse-live.ts"
 import type { PulseFrame } from "./pulse-scene.ts"
 import type { SpokenLine } from "./pulse-voice.ts"
@@ -66,6 +67,21 @@ export type NoteMoment = Readonly<{
   screen: Readonly<{ context: BuildContext; state: BuildState }>
   /** The screen as text when `!` was pressed, Battle Round and all, when the shell can draw it (`captureScreen`). */
   screenText?: string
+}>
+
+/** Why a round is recorded (`BuildSessionOptions.onRecord`): its Build Phase opened, its Battle Round began, its result
+ *  stood, or the player quit during it. */
+export type RecordedAt = "opened" | "battle" | "result" | "quit"
+
+/**
+ * **A round, recorded** (`onRecord`): the round as its Build Phase opened and every command pressed since, with their
+ * times — a note's moment with no line typed, so the record opens as a note does (`--note`) — and why it was recorded.
+ */
+export type RoundRecord = Readonly<{
+  why: RecordedAt
+  opened: Readonly<{ context: BuildContext; state: BuildState }>
+  pressed: readonly PressedCommand[]
+  at: number
 }>
 
 export type BuildSessionOptions = Readonly<{
@@ -141,6 +157,12 @@ export type BuildSessionOptions = Readonly<{
   /** The screen as text right now, as the shell draws it: asked the moment `!` is pressed, for the note. */
   captureScreen?: () => string
   /**
+   * **The round recorded** (the recent games, `src/cli/recent-files.ts`): handed the round each time its Build Phase
+   * opens (at the first time heard after), its Battle Round begins, its result stands, and when the player quits. A
+   * failure is the shell's to swallow; it never stops the screen. Absent: nothing is recorded.
+   */
+  onRecord?: (record: RoundRecord) => void
+  /**
    * Whether a round that opens with a scene (`BuildContext.scene`: the mission's lines, a Commander's
    * return) plays it in the dialog before the player has the keyboard: on in the game, the browser page and
    * the scripted playtest. Off unless asked — a session a test builds directly — so every test that starts
@@ -154,6 +176,9 @@ export type BuildSessionOptions = Readonly<{
    * settled it beside her).
    */
   barksOf?: BarksOf
+  /** How many times faster a settled Battle Round plays (`src/view/fast-forward.ts`): the tuned value unless a test,
+   *  reading its screens at instants of the round's own clock, hands it 1. */
+  fastForwardSpeed?: number
 }>
 
 /**
@@ -199,6 +224,12 @@ export class BuildSession {
   private readonly nextRound: (context: BuildContext, state: BuildState, resolved: ResolvedPulse, alternative?: boolean) => BuildContext | null
   /** The Battle Round on screen, from the moment the plan is committed until the Build Phase starts over. */
   private presenter: PulsePresenter | null = null
+  /** The last Battle Round played, as it resolved: what the game menu's Watch last battle plays again. */
+  private lastBattle: ResolvedPulse | null = null
+  /** What the Build Phase's map showed as the last Battle Round began, so watching it again plays its reveal again. */
+  private lastKnown: KnownMap | undefined = undefined
+  /** Whether the Battle Round on screen is a replay: its result goes back to the Build Phase it was opened from. */
+  private replaying = false
   /** The screen's clock at the last thing the session heard of it, so a Pulse begun by a key press is at
    *  zero when that key arrived. `undefined` for a driver that never says. */
   private now: number | undefined
@@ -207,6 +238,9 @@ export class BuildSession {
   private readonly onSave: NonNullable<BuildSessionOptions["onSave"]>
   private readonly onSetup: ((context: BuildContext) => void) | null
   private readonly onNote: NonNullable<BuildSessionOptions["onNote"]>
+  private readonly onRecord: ((record: RoundRecord) => void) | null
+  /** A round has opened and is not yet recorded: it is, at the first time heard, once the shell is ready to draw it. */
+  private openingUnrecorded = true
   /** The round as its Build Phase opened, and what has been pressed since, with when: what a note carries. */
   private opened: Readonly<{ context: BuildContext; state: BuildState }>
   private pressed: PressedCommand[] = []
@@ -217,6 +251,8 @@ export class BuildSession {
   private readonly captureScreen: (() => string) | null
   /** Where a Commander's lines come from (`BuildSessionOptions.barksOf`); `undefined`: her army's. */
   private readonly barksOf: BarksOf | undefined
+  /** `BuildSessionOptions.fastForwardSpeed`; `undefined`: the tuned value. */
+  private readonly fastForwardSpeed: number | undefined
   /** The raid last foreseen, and the round and plan it was foreseen on. */
   private foreseen: Readonly<{ context: BuildContext; planned: BuildState["planned"]; banner: BuildState["banner"]; raid: RaidForecast }> | null = null
 
@@ -249,8 +285,10 @@ export class BuildSession {
     this.onNote = options.onNote ?? ((): Readonly<{ ok: boolean; text: string }> => ({ ok: false, text: "This screen cannot write a note." }))
     this.opened = { context: this.context, state: this.buildState }
     this.captureScreen = options.captureScreen ?? null
+    this.onRecord = options.onRecord ?? null
     this.keep = options.keep ?? ((context, card) => ({ ...context, kept: [...(context.kept ?? []), card] }))
     this.barksOf = options.barksOf
+    this.fastForwardSpeed = options.fastForwardSpeed
     this.recordDialog(null)
   }
 
@@ -299,9 +337,15 @@ export class BuildSession {
   advance(now: number, hold = false): void {
     this.now = now
     this.openedAt ??= now
+    if (this.openingUnrecorded) {
+      this.openingUnrecorded = false
+      this.recordRound("opened")
+    }
     if (this.presenter === null) return
     this.presenter.advance(now, hold)
-    for (const command of this.presenter.due()) this.dispatch(command)
+    // The Prelude camera Experiment: the view's size when the prelude should be looked at, `null` to stay on the Nexus.
+    const reveals = setting(this.buildState, "preludeCamera") === "reveals" ? this.buildState.viewport : null
+    for (const command of this.presenter.due(reveals)) this.dispatch(command)
     this.noteVoice()
     this.noteResult()
   }
@@ -322,12 +366,15 @@ export class BuildSession {
   dispatch(command: BuildCommand): void {
     if (command.kind === "quit") {
       this.log.log("build.command", { command: command.kind })
+      this.recordRound("quit")
       this.onQuit()
       return
     }
     // A playback control belongs to the Pulse's clock, not to the state: handed on like a quit. Pause has
     // nothing to pause once the result stands — and no row is drawn for it there — so it is not handed on.
     if (command.kind === "pulse") {
+      // A driver's playback control is a key pressed: it returns a fast-forwarding round to normal speed too.
+      this.endFastForward()
       const over = this.presenter?.phase() === "home"
       if (!(over && command.control === "toggle")) this.presenter?.apply(command.control)
       this.log.log("build.command", { command: command.kind })
@@ -367,6 +414,8 @@ export class BuildSession {
     else if (before.committed && !this.buildState.committed) this.presenter = null
     // Save game asked to write: the shell writes it and says how it went, which the bottom line says.
     if (this.buildState.saveRequests > before.saveRequests) this.save()
+    // Watch last battle: the last Battle Round on screen again.
+    if (this.buildState.replayRequests > before.replayRequests && this.replayLastBattle()) this.log.log("build.command", { command: "replay-battle" })
     // The note opened: the screen as it stood is what the note shows. Saved: the shell writes the moment.
     if (this.buildState.popup === "note" && before.popup !== "note") this.beforeNote = { context: this.context, state: before, at: this.sinceOpened(), ...(screenBefore === undefined ? {} : { text: screenBefore }) }
     if (this.buildState.noteRequests > before.noteRequests) this.note()
@@ -501,10 +550,11 @@ export class BuildSession {
     }
   }
 
-  /** The Pulse on screen has reached its result, the first time: recorded once (`pulse.end`). */
-  private noteResult(): void {
+  /** The Pulse on screen has reached its result, the first time, or moves on straight before it stands (`movingOn`):
+   *  recorded once (`pulse.end`). */
+  private noteResult(movingOn = false): void {
     const presenter = this.presenter
-    if (presenter === null || this.resultLogged || presenter.phase() !== "home") return
+    if (presenter === null || this.resultLogged || (!movingOn && presenter.phase() !== "home")) return
     this.resultLogged = true
     try {
       const result = resultOf(outcomeOf(presenter.resolved.timeline))
@@ -521,6 +571,8 @@ export class BuildSession {
     } catch {
       // Never let a log line stop a Pulse.
     }
+    // Recorded after its lines, so the record's Activity Logs end on the result.
+    if (!this.replaying) this.recordRound("result")
   }
 
   /**
@@ -541,7 +593,17 @@ export class BuildSession {
 
   private moveOn(alternative: boolean): void {
     const presenter = this.presenter
-    if (presenter === null || presenter.phase() !== "home") return
+    if (presenter === null || !presenter.canMoveOn()) return
+    // A replay's result goes back to the Build Phase it was opened from, as it stood.
+    if (this.replaying) {
+      this.presenter = null
+      this.replaying = false
+      return
+    }
+    // A round going straight on may never have been seen at its result: noted now, once, before it goes.
+    this.noteResult(true)
+    this.lastBattle = presenter.resolved
+    this.lastKnown = presenter.known
     // The result's other way on is only there when the round that ended offers one.
     if (alternative && presenter.resolved.mission?.ending?.alternative === undefined) return
     const next = this.nextRound(this.context, this.buildState, presenter.resolved, alternative)
@@ -580,13 +642,19 @@ export class BuildSession {
     const cursor = nexusTile(this.context) ?? before.startCursor
     const fresh = createBuildState(this.context, cursor, before.viewport, before.experiments, before.settings)
     // The sequences keep counting up, so the live loop never mistakes a new one for one it has shown.
-    this.buildState = { ...fresh, ack: before.ack, refusedTry: before.refusedTry, handoff: before.handoff }
+    this.buildState = { ...fresh, ack: before.ack, refusedTry: before.refusedTry, handoff: before.handoff, canReplay: this.lastBattle !== null, replayRequests: before.replayRequests }
     this.presenter = null
     this.recordDialog(null)
     // A new round: a note from here on replays from its opening.
     this.opened = { context: this.context, state: this.buildState }
     this.pressed = []
     this.openedAt = this.now ?? null
+    this.openingUnrecorded = true
+  }
+
+  /** A fast-forwarding round back to normal speed for the rest of it (`PulsePresenter.endFastForward`), logged. */
+  private endFastForward(): void {
+    if (this.presenter?.endFastForward() === true) this.log.log("build.command", { command: "normal-speed" })
   }
 
   /** A command from a key or a click, kept with its time for a note — not the note's own keys, which a replay would
@@ -595,6 +663,16 @@ export class BuildSession {
     const own = command.kind === "open-note" || command.kind === "note-text" || command.kind === "save-note"
     if (!own && this.buildState.popup !== "note") this.pressed.push({ at: this.sinceOpened(), command })
     this.dispatch(command)
+  }
+
+  /** The round handed to the shell to record, as it opened and with every command pressed since; never stops the screen. */
+  private recordRound(why: RecordedAt): void {
+    if (this.onRecord === null) return
+    try {
+      this.onRecord({ why, opened: this.opened, pressed: [...this.pressed], at: this.sinceOpened() })
+    } catch {
+      // A record that could break the game would not be worth having.
+    }
   }
 
   /** Milliseconds since the round opened, on the screen's clock. */
@@ -655,6 +733,30 @@ export class BuildSession {
     }
   }
 
+  /** Whether there is a battle to replay: a Battle Round played since the screen opened, and none on screen now. */
+  canReplay(): boolean {
+    return this.lastBattle !== null && this.presenter === null && !this.buildState.committed
+  }
+
+  /** **Watch last battle** (the game menu): the last Battle Round again, from its start, with its result going back
+   *  to this Build Phase, its plan as it stands. Nothing about the round changes. */
+  replayLastBattle(): boolean {
+    const last = this.lastBattle
+    if (last === null || !this.canReplay()) return false
+    this.presenter = new PulsePresenter(last, undefined, {
+      autoNextMs: null,
+      replay: true,
+      ...(this.lastKnown === undefined ? {} : { known: this.lastKnown }),
+      ...(this.barksOf === undefined ? {} : { barksOf: this.barksOf }),
+      ...(this.fastForwardSpeed === undefined ? {} : { fastForwardSpeed: this.fastForwardSpeed }),
+    })
+    this.replaying = true
+    this.resultLogged = true
+    this.voiced = new Set()
+    if (this.now !== undefined) this.presenter.advance(this.now)
+    return true
+  }
+
   /** Resolve the committed plan and put its Pulse on screen. A Pulse that cannot start — a plan that
    *  leaves no room for the units — undoes the commit and says why, so the player can fix the plan. */
   private beginPulse(): void {
@@ -667,12 +769,18 @@ export class BuildSession {
     }
     if (resolved === null) return
     this.presenter = new PulsePresenter(resolved, undefined, {
+      // What this Build Phase's map showed: the enemy's entities in the round's opening that were not on it are
+      // revealed before the fight (`prelude.ts`).
+      known: { standing: this.context.standing, field: this.context.field ?? [], incoming: this.context.incoming ?? [] },
       autoNextMs: setting(this.buildState, "nextRound") === "auto" ? TUNING.autoNextRoundMs : null,
+      straight: setting(this.buildState, "nextRound") === "straight",
       ...(this.barksOf === undefined ? {} : { barksOf: this.barksOf }),
+      ...(this.fastForwardSpeed === undefined ? {} : { fastForwardSpeed: this.fastForwardSpeed }),
     })
     this.resultLogged = false
     this.voiced = new Set()
     this.log.log("pulse.start", { round: this.buildState.pulseNumber, buildings: this.buildState.planned.length })
+    this.recordRound("battle")
     // Started by a key that arrived at a known time: the Pulse is at zero from that moment.
     if (this.now !== undefined) this.presenter.advance(this.now)
   }
@@ -697,6 +805,8 @@ export class BuildSession {
     const event = decodeKeyEvent(key)
     if (event === null) return
     const mouse = parseMouseEvent(event.key)
+    // Fast forward: any key pressed, or any click, returns the round to normal speed; the key then does what it does.
+    if ((mouse === null && event.phase !== "release") || mouse?.press === true) this.endFastForward()
     if (mouse === null) {
       this.handleKeyEvent(event.key, event.phase ?? (this.reportsReleases() ? "press" : null), timing.now)
       return

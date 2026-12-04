@@ -16,7 +16,7 @@
 // described in `docs/system-design/ui-patterns.md`). Unsure whether a flash should last 220 ms or
 // 300, or whether a new behaviour should exist at all? Add an `experiment` defaulting to the
 // recommended answer, with a question he can read in Settings ("How long each flash lasts…"), and ask in
-// the pull request: "press `d`, set Battle Round flash to 300 ms, tell me which you prefer, and paste
+// the pull request: "press `d`, set Rally point flash to 300 ms, tell me which you prefer, and paste
 // the export". His export comes back as `name = value` lines; `--settings "<text>"` replays what he
 // had; his value becomes the default and the tier becomes `tuned`. The Activity Logs
 // (`src/log/activity.ts`) are the same idea for "what happened?".
@@ -56,7 +56,7 @@ export const SECTIONS: readonly Readonly<{ section: Section; title: string }>[] 
   { section: "display", title: "DISPLAY" },
   { section: "keyboard", title: "KEYBOARD NAVIGATION" },
   { section: "effects", title: "EFFECTS" },
-  { section: "mission", title: "THE MISSION" },
+  { section: "mission", title: "THE BATTLE" },
 ]
 
 /** When a change is seen: at once, or only once the Build Phase starts over. */
@@ -86,8 +86,11 @@ type Description = Readonly<{
 type SettingSpec = Readonly<{ default: Value; unit?: Unit }> &
   (Readonly<{ tier: "tuned" } & Partial<Description>> | (Readonly<{ tier: "player" | "experiment" }> & Description))
 
-const NEXT_ROUND = ["key", "auto"] as const
+const NEXT_ROUND = ["straight", "key", "auto"] as const
 const POWER_PICK = ["optional", "required"] as const
+
+/** Where the view stands through the prelude (`preludeCamera`): on the enemy's new buildings, or on your Nexus. */
+const PRELUDE_CAMERA = ["reveals", "stay"] as const
 
 /** How a building's units leave its roof (`roofExit`): along their route, or to the nearest open ground. */
 const ROOF_EXIT = ["route", "ground"] as const
@@ -269,27 +272,31 @@ export const ALL_SETTINGS = {
     values: [0, 1200, 2000, 3000, 4000],
     default: 2000,
   },
-  /** How long each of the Battle Round screen's two opening flashes lasts; 0 is no flash. A first
-   *  guess from the owner's note: "an initial double flash pulse, with more contrast range, that works as
-   *  a highlight". */
-  popupFlashMs: {
+  /** How long each of the three flashes lasts when the rally point is called (the banner lit, its arrows a moment
+   *  behind, then the bottom line's keys); 0 is no flash. It began as the length of the Battle Round screen's two
+   *  opening flashes, from the owner's note "an initial double flash pulse, with more contrast range, that works as a
+   *  highlight"; that screen went with the stance, and the beat stayed with the call. An old export's `popupFlashMs`
+   *  reads as this (`RENAMED_SETTINGS`, `src/build/tuning.ts`); its `popupFlashPeak` ("Flash strength", how far a popup's
+   *  opening flash brightened the border) went with the last popup that flashed. */
+  rallyFlashMs: {
     tier: "experiment",
     section: "effects",
-    label: "Battle Round flash",
-    question: "How long each of the two flashes lasts as the Battle Round screen opens, before it breathes. Off: no flash.",
+    label: "Rally point flash",
+    question: "How long each of the three flashes lasts when the rally point is called: flag, arrows, keys. Off: lit, never flashing.",
     values: [0, 150, 220, 300, 400],
     default: 220,
   },
-  /** How far each opening flash goes toward the title's colour, where the breath goes 40%. A first guess
-   *  (the owner asked for "more contrast range"). */
-  popupFlashPeak: {
+  /** Where the view stands while the prelude reveals the enemy's new buildings (`PulsePresenter.due`): on them, since
+   *  the owner's "the first thing to show ... is the enemy buildings or units that appear", or where it was, on your
+   *  Nexus, as the prelude first played (on a map wider than the view they came in off screen). First guess: on them. */
+  preludeCamera: {
     tier: "experiment",
     section: "effects",
-    label: "Flash strength",
-    question: "How far the Battle Round flash brightens the border; the everyday breath goes to 40%.",
-    unit: "percent",
-    values: [50, 65, 80, 95],
-    default: 80,
+    label: "Prelude camera",
+    question: "Where the view is as the enemy's new buildings come in. Enemy: on them, then back. Yours: it stays on your Nexus.",
+    values: PRELUDE_CAMERA,
+    names: { reveals: "enemy", stay: "yours" },
+    default: "reveals",
   },
   /** How long each arrow of the raid's intent trail takes to go a column's distance on toward what the raid goes
    *  for, a row taking twice as long — the owner's "a slow-moving line of arrows". A first guess he has not felt
@@ -347,10 +354,11 @@ export const ALL_SETTINGS = {
     tier: "experiment",
     section: "mission",
     label: "Next round",
-    question: "After a round's result: wait for Enter, or begin the next Build Phase on its own a few seconds later.",
+    question: "When a fight stops: straight to the next Build Phase, or the result until Enter, or for a few seconds.",
     values: NEXT_ROUND,
-    names: { key: "manual", auto: "auto" },
-    default: "key",
+    names: { straight: "straight", key: "manual", auto: "auto" },
+    // The owner, 2026-11-25: "When the battle ends, it will be nice that it goes directly to build mode."
+    default: "straight",
   },
   /** How long a round's result stays before the next Build Phase begins on its own, when Next round is
    *  auto; a first guess. */
@@ -434,23 +442,38 @@ export const ALL_SETTINGS = {
     default: "route",
   },
 
-  // --- The battle banner (the challenge runs, step 11G) ----------------------------------------------------
-  // The owner, 2026-10-31: "I would actually like to test placing the banner on the map first, because the UX to do
-  // it is the big question ... if we can't, we will fallback to the stance." Start Battle Round shows the banner and
-  // its stance in the side panel, the camera on it; Change Target turns the cursor into the banner, with the march
-  // lines drawn to it; placing it asks aggressive or defensive. Off: the Battle Round confirmation as it was, and the
-  // troops head where the level sends them.
+  // --- The rally point (the owner, 2026-11-25, after playing the banner in a Skirmish) -------------------------
+  // The troops gather at the rally point and hold it (the owner settled it, 2026-11-26, with the stance folded into
+  // the rally point): nothing to choose. Owner's playtest feedback: docs/history/feedback/2026-11-25-rally-point.md.
 
-  /** Whether Start Battle Round goes through the banner — where the troops head, and whether they push on from
-   *  there or hold it — or straight to the old confirmation. First guess: on, so the owner feels it. */
-  battleBanner: {
+  /** How many arrows run along each side's route: the owner's "like 2 or 3 arrows". */
+  rallyArrowsCount: { tier: "tuned", default: 3 },
+
+  // --- Where the rally point starts (the owner, 2026-11-25, second playtest) ----------------------------------
+  // "Instead of by default having the rally at the enemy nexus, I think it would be better to have it 10% of the
+  // distance or 30% of the distance. So basically in front of your base ... I always start by leaving the units in
+  // front of the base so I can form an army." A Skirmish's rally point starts this far along the way from the
+  // player's Nexus to the enemy's (an open question between his two numbers; 100 is the enemy Nexus as before).
+
+  /** Where a Skirmish's rally point starts each battle, as a share of the way from your Nexus to the enemy's. The owner,
+   *  2026-11-25 after playing it: "30% looks good". */
+  rallyStart: {
     tier: "experiment",
     section: "mission",
-    label: "Battle banner",
-    question: "On: Start Battle Round shows the banner; move it, then choose aggressive or defensive. Off: the old popup.",
-    values: ["on", "off"],
-    default: "on",
+    label: "Rally point start",
+    question: "Where the rally point starts: this share of the way from your Nexus to the enemy's; 100 is their Nexus.",
+    values: [10, 20, 30, 100],
+    unit: "percent",
+    default: 30,
   },
+
+  // --- Fast forward (the owner, 2026-11-25, F339) -------------------------------------------------------------
+  // "if I am playing defensive, the unit groups arrive at the rally point, and nothing happens until the round ends.
+  // The game should fast forward to the end of the round." Once a round has settled (`src/view/fast-forward.ts`), it
+  // plays this many times faster until its last seconds, labelled, any key back to normal speed (his choice).
+
+  /** How many times faster a settled Battle Round plays: the owner's "about 8x". */
+  fastForwardSpeed: { tier: "tuned", unit: "count", default: 8 },
 } as const satisfies Readonly<Record<string, SettingSpec>>
 
 // --- Names, values and tiers, as types --------------------------------------------------------------

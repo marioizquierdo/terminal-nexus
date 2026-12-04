@@ -21,7 +21,7 @@ headless with scripts on either side.
 
 | Word | Means |
 | --- | --- |
-| **Map** | The ground and its **slots**: where each Nexus stands and where its troops hold. A map fixes how many sides a battle has (two today) |
+| **Map** | The ground and its **slots**: where each Nexus stands. A map fixes how many sides a battle has (two today) |
 | **Slot** | One side of the battle, by number (`p1` west, `p2` east): its Commander and its **controller**. The battle's own state calls them side A and side B |
 | **Controller** | Who plans a slot each round: `player` (a person, at the screen or through a build file; `player:<name>` names them), `script:<profile>` (a scripted player), `agent:<profile>` (a language model, later) |
 | **Script profile** | A named scripted player and its options, a file in `players/scripts/` (`agro.json`). The same scripts the battles and the measurements play |
@@ -134,7 +134,7 @@ on any slot: there is no difficulty setting, and both sides start on equal groun
 
 - **`setup`** is exactly what the setup screen chooses, under the same names. A file with only `format` and `setup` is
   a new battle. `map` is a built-in map's id (`crossing`, `pocket`) or a map drawn in full (`id`, `name`, `rows`, and
-  `nexus` and `hold` by slot; a `legend` only in a sandbox), as a map file is. A slot may carry `options`
+  `nexus` by slot; a `legend` only in a sandbox), as a map file is. A slot may carry `options`
   (`credits`, its share of the income). Elimination is the only goal.
 - **`state`** is written by the game: the battle's own state between rounds (`BattleState`, `src/battle/types.ts`), in the
   engine's words, where side A is `p1` and side B is `p2`: the round to play, each side's credits, kept powers and
@@ -234,7 +234,7 @@ What the game builds around a unit, and what the unit does without it:
 
 | What is absent | What happens | Where |
 | --- | --- | --- |
-| **Banner** (the stance's rally point) | A side with no target heads for the enemy's Nexus, and with none engages the nearest enemy. A sandbox that wants a banner writes a `target` in a start: that is the banner, mocked as the area the side heads for and holds. A stance's second leg (aggressive: there, then on) is the match layer's (`src/match/banner.ts`) and a sandbox has none. | the engine reads `targets` (`src/engine/pulse/target.ts`) and never a banner |
+| **Rally point** | A plan's `rally`: a tile, `HOME_NEXUS` or `ENEMY_NEXUS`; absent means in front of the base. Old `stance` and `banner` are read as `rally`. A sandbox that wants one writes a `target` in a start: the area the side heads for and holds. | the engine reads `targets` (`src/engine/pulse/target.ts`) and never a rally point |
 | **Own Nexus** | The side's march has no guide line (the band) and its units march from where they stand. A Nexus is only a building here; it is placed like one. | `src/engine/pulse/march.ts` |
 | **Enemy Nexus** | Units engage the nearest enemy. With no enemy at all they stand, and the round ends on its ticks, a draw. | `src/engine/pulse/perception.ts` |
 | **Commander** | A Commander is a regular troop. A Commander's content id (`unit.citizen.vasse`) is placed like any unit and fights with its own attack and abilities; nothing else needs her on the battlefield. | `src/engine/pulse/abilities.ts` reads `commander` for abilities only |
@@ -304,6 +304,21 @@ opened from `save` (or `at`), the commands dispatched again at their times (`Bui
 to `noteAt`, so the screen is the one the note shows. A title menu note opens on its screen. The `feedback-round`
 skill reads note files. A note is not the replay format: no content locks and no version checks; only the build that
 wrote it promises to replay it. Not built: the browser page opening a note, and the optional rating of a round.
+
+**The recent games: every game is recorded on its own** (RULE — `src/cli/recent-files.ts`, `tests/recent-games.test.ts`;
+the owner, 2026-12-03, [his words](../history/feedback/2026-12-03-recent-games.md): "always have a record of when I
+playtest, so the coding agent can access it easily"). A Skirmish played in a terminal writes a folder a game into
+`~/.terminal-nexus/recent/`, named by when it began, its map and its Commanders
+(`20261203-020240-crossing-vasse-v-dob/`), and one file a round in it (`round-05.note.json`). A round's file is a note
+with no line and `recorded` saying when it was last written: `opened` (its Build Phase opened, so a crash loses only that
+round's keys), `battle` (the Battle Round began), `result` (its result stood, or it went straight on) or `quit`. It is
+the note format whole: the round's save as its Build Phase opened, every command pressed since with its time, the
+screen as text, the settings and the last Activity Logs events, so `--note` replays the round, battle included, and an
+agent reads it as it reads a note. A round numbered no later than the last one written, or another battle, begins a new
+game; making a game's folder deletes the oldest beyond ten, and only folders named as games. Load game lists the five
+newest, each at the last round it reached, with a Round row back through the others; a game opened from them is no
+save, so Save game offers a new name rather than writing over the record. The scripted playtest and the tests record
+nowhere unless handed a recorder.
 
 ## 10. What is not decided
 

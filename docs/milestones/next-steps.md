@@ -14,16 +14,21 @@ A new ask replaces an old one or waits its turn. Asks retired on 2026-11-12, and
   Skirmish, `1` New game: pick a map, a Commander and who plays each side (`Scripted: agro`, `defensive`, `steady`), `s`
   to start. Play a round or two, then Esc, Esc, `v` to Save game. Quit, start again, `1`, `2` Load game, open your save
   and carry on; or change p1 to a script (`1` on its row) and watch both scripts play. Press `!` wherever something
-  confuses you: the note saves that very moment. Then ask me to play your save on with scripts on both sides.
-- **Play, about fifteen minutes: the banner, in a Skirmish** (the title menu's Skirmish row, `1`; unlike PERIMETER it
-  has an enemy Nexus to aim at). Esc skips its opening lines. Build as you like, press
-  `s` for the start panel, `t` to change the target: move the banner with the arrows or the mouse, Enter, then `a`
-  (aggressive) or `d` (defensive), and `s` to start. Is placing it comfortable and clear, or should a simpler stance row
-  replace it? In a battle the banner does not move the army yet (the step's next item), so judge the placing, not the
-  battle. While you are there, say anything about the kept front (survivors step back and form up in the first
-  10 seconds), a building's actions (`e` onto a Barracks, then `c`), and the Nexus shooting back. In Settings, under
-  Experiments, try the keyboard's Arrow step, Shift step, Shift pace and Hold pace, then export the settings and paste
-  them with your notes.
+  confuses you: the note saves that very moment. Every game is also recorded on its own now: Load game lists it as
+  `recent` with its time, and a Round row opens any round it reached. Then ask me to play your save on with scripts on
+  both sides, or to look at any recent game.
+- **Play, about fifteen minutes: the rally point and the prelude** (from your three rounds on it).
+  `./bin/terminal-nexus.ts --map crossing --p1-commander vasse --p2-commander vasse --p2 script:steady`, Esc skips the
+  opening lines. Build, press `s`: the cursor flies to the rally point in front of your base; move it or not, Enter.
+  Watch both sides' arrows and the enemy's new buildings come in, then the fight. Since army groups, an army that
+  reaches its rally point with no fight in reach forms up there in ranks facing the nearest enemy (melee in front,
+  ranged behind); a fight within 12 tiles of an army group calls it away and it comes back after; between rounds a
+  fighting army steps back for 2 seconds and forms up where it stands, and stragglers head for their army or their
+  building. Try a home rally point against `--p2 script:agro`: does the army answer raids on the base, and does the
+  enemy step back out of it between rounds? Do the ranks read as an army holding ground? Between rounds, read what the battle destroyed; the game menu's `w` replays the
+  last battle. A round that settles fast-forwards, labelled; any key slows it back. The view now goes to the enemy's
+  new buildings while they come in and back to your Nexus for the fight: press `d`, find Prelude camera, and flip
+  `enemy` (the default) against `yours` (the old view, on your Nexus). Which do you want?
 - **Watch, five minutes: troops at a narrow door.** `npm run skirmish -- --load sandboxes/engage/engage-gap2-melee-vs-mix.save.json --play-to next --show 0,60,120,240,end`,
   then the same with `engage-gap2-airmix-vs-mix`: twelve troopers lose at a door two rows wide, and the same
   number with half of them in the air win. Does that read as good ground (a choice that matters) or as air too strong
@@ -37,8 +42,8 @@ A new ask replaces an old one or waits its turn. Asks retired on 2026-11-12, and
 
 ## Carry-over
 
-Small, none blocking. What rounds on PERIMETER left unfinished moved to
-[the first missions' milestone](milestone-10-first-and-second-missions.md), where PERIMETER is polished.
+Small, none blocking. What rounds on PERIMETER left unfinished is in
+[the first missions' milestone](milestone-10-first-and-second-missions.md), which waits with Story.
 
 - A rarity on a Nexus Pulse card should read at a glance by a mark the monochrome floor keeps, not only by its style
   role (from the retired Nexus Pulse milestone).
@@ -97,9 +102,13 @@ Small, none blocking. What rounds on PERIMETER left unfinished moved to
 
 | Item | Why | Size |
 | --- | --- | --- |
+| Battles on the Crossing stall | Since the regroup steps a fighting army back and the alert range pulls armies into the nearest fight, `steady` against `steady` on the Crossing never touches a Nexus in Vasse against Averno (24 battles to round 8, decided on damage). Watch whether a player breaks through; if not, look at what lets an attack carry (from the army groups report) | small to medium |
+| What only missions fed, still in the view | Story stopped (2026-11-26), and nothing draws these now: the raid forecast (its panel, trail and troops' target, `src/view/raid-panel.ts`, `src/view/troops-post.ts`), a mission's verdict on the result (`MISSION COMPLETE`), the round's own words (`BuildContext.roundText`) and named places (`landmarks`), and the word *mission* in the view's types (`MissionRound`, `MissionEnding`, Settings' `mission` section id). Remove them, or keep them for Story's return and say so | small to medium |
+| Map files still declare a `hold` area | Nothing reads it since the rally point replaced the stance; remove it from the map format, the maps and the docs, or give it a job | small |
+| The Save game test fails on a Mac | It types the temporary folder's path into the game, and macOS's has a capital letter the key script turns into something else; type a lower-case folder or pass the path another way | small |
+| A headless mirror runs past its rounds | `skirmish --map crossing --p1 script:steady --p2 script:steady --commanders all --play-to end` without `--rounds` ran for a day; one battle reported round 100 though the default is 8. Find why, and make a run that cannot end say so | small to medium |
+| The routing timing test on CI | "a tick's worth of fields … fits well inside a frame" (11 ms) failed once on a slow GitHub runner and passed on a re-run; measure its spread on CI before deciding anything, never loosen it blindly | small |
 | A `ScreenHost` interface and an `InputEvent` with `phase` | Fewer TTY fakes, real key releases, gamepad and touch-hold | see [`portability.md`](../system-design/portability.md) |
-| The curve levels' empty-base walk is guarded once | The tests of a level's layout now walk it with its battles undecided, so a change to how battles play cannot fail them. Whether a base with nothing built lives to the last round (what a route to a later round plays) is one check over every level, which says how low the Nexus fell each round: at worst 210 of 400, on Averno's level in round 4. If it tips, shape what an empty base faces on that level (a lighter round-4 raid, or a free defender), not the rules | small |
-| `src/cli/pulse-run.ts` still exports PERIMETER's mission connection for seven tests | The game no longer uses it; the tests can reach the mission another way | small |
 | A host-conformance test: run a key script through the terminal path and the page (headless Chromium) and compare frames | Turns the by-hand check we did into a test; Milestone 20 needs it before friends play the page | small to medium |
 
 ## Not measured yet

@@ -709,6 +709,72 @@ The browser-bundle test runs the bundled game in a `vm` sandbox and compared its
 but the sandbox's arrays carry the sandbox's `Array` prototype. Copy a value out of a sandbox (`[...frames]`) before
 comparing it. Read an assertion's whole message before calling a failure a difference.
 
+### A control on screen is not done until the battle reads it
+
+The banner was built for PERIMETER, then reached the Skirmish screen with the Build Phase it lives in: the panel, the
+lines and the planting all worked, every test of them passed, and the troops ignored it, because the Skirmish's plan
+never carried it to the round (`buildActionsOf` wrote `stance: "attack"`, with a comment saying the Build Phase had no
+stance). Mario found it in his first battle. A test of a control that changes the battle counts where the units went,
+not what the panel says; and when a screen is reused by a new mode, list every choice it offers and follow each one to
+the round.
+
+### The screen and the round must agree on what is allowed
+
+Twice in one session the Build Phase accepted something the round then treated differently: a rally point the round
+refused when the enemy built round it that same round (the troops stayed home), and buildings that looked cancelled
+but had been destroyed with nothing said. Each time the round was right by its own rules and the player saw a broken
+promise. When the screen offers a choice, the round honours it or says, at the next opening, exactly what happened.
+
+### Run the whole suite after changing a default, not only its own tests
+
+Moving the rally point's default in front of the base passed its own tests, and three others that leaned on the old
+default failed only when an agent ran the whole suite. A default is read in more places than its name suggests.
+
+### Cap a headless tally's rounds
+
+A tally on the Crossing with no `--rounds` ran for over a day: one mirror battle went on to round 100. Give every
+measurement `--rounds` and a time limit, and kill a run that passes it.
+
+### "Engaged" has to mean more than "an enemy in sight"
+
+The first build of army groups called a group engaged only while a member saw an enemy. A Citizen mortar shoots from
+beyond sight, so a block under its fire counted as arrived and formed up; each trooper that burned to death changed the
+group, the ranks were laid out again, and the block kept shuffling inside the fire. The engine warned ("stuck,
+circling") and a pinned battle's result moved, which is how it was found. A state that turns a fight off (arrived,
+settled, safe) must count every way the enemy can reach a unit: its sight and the enemy's reach.
+
+### A per-tick reading is memoized per tick, or it runs once per question
+
+Army groups' arrival was a method asked by every unit's purpose, and a purpose is asked several times a tick: the
+battles took twice as long until arrival, the forward line and the nearest enemy group were kept for the tick. Profile
+before and after against the same battles (`node --cpu-prof`, inclusive time by function); a pinned battle's hash
+proves the speed-up changed nothing.
+
+### A pinned test's inputs can stop reaching it when a change makes the world calmer
+
+Three tests failed after army groups because nothing happened any more: an army that held at home formed up mid-round
+on the very slots the regroup gives, so "the next Build Phase holds the regroup's walks" had no walk to hold. The claim
+was right and the inputs were stale: a side that attacks gives it walks again. Read a failure for what it can no longer
+see before reading it as a broken rule.
+
+### A reveal is not shown until it is on screen
+
+The prelude's tests counted the enemy's reveals, their order and their timing, and all passed while on the Crossing at
+80 × 24 nearly all of them came in off screen: the view stayed on the player's Nexus and the map is wider than the view
+(22 of 262 reveals in view; the Pocket, which fits whole, 296 of 296). A test of an effect that is meant to be seen
+asks where the camera is: count what is inside the view when it plays, on the map that is wider than the view.
+
+### A rule that reaches across the map needs the map's own reachability
+
+The alert range first called a block of troopers to a mortar shelling them from behind a ridge; they walked to the
+ridge and burned under it. "Within 12 tiles" is a straight-line rule on a battlefield with rock in it: a pull toward a
+place must ask whether the unit could walk there (the ground's patches, `patchesOf`), as targeting already does.
+
+### Count what a measure says before trusting its sum
+
+Reading "gain 1-2" off a tally whose columns were one word off said every unit that advanced moved a row; the right
+column said 111 walked more than 10 tiles into a base. Print one row whole before summing a column.
+
 ### `git checkout <file>` undoes everything uncommitted in it
 
 Undoing a probe edit (a bad line put in to test the validator) with `git checkout` also threw away a whole uncommitted
@@ -759,3 +825,16 @@ rewrite of the same file; a backup taken before the probe saved it. Probe on a c
   named the skirmish tally while its after step compared with `measure compare`, which reads only `measure run` files;
   and the "Waiting on Mario" list read as the agent's own work. Each editor had made its own page right; only a reader
   crossing the pages found the seam.
+
+### A tally run beside the test suite can die without a word
+
+During the Story cleanup (2026-11-26) the `skirmish` command, run alongside `check-repository.sh` (which runs the
+suite), ended with exit 194 and no output, and the empty file diffed as a changed tally. Run a before-and-after tally
+alone, check its exit code, and read the file before comparing it.
+
+### A test base laid on a real mode keeps a hundred tests' geometry
+
+When PERIMETER left, the Build Phase tests lost their standing Barracks and their four-building menu. Laying both on the
+Skirmish round in one fixture (`tests/starter-fixture.ts`) took about 140 failures to 40, and what remained were tests
+that really did depend on the mission; those got Skirmish fixtures of their own. Reach for the fixture before
+rewriting coordinates.

@@ -1,6 +1,6 @@
-// `terminal-nexus --at story?mission=<id>&round=<n>`, `--at skirmish`, `--load <file>` — the Build Phase's live
-// terminal loop, opened on a story mission at one of its rounds or on a Skirmish (`./levels.ts`, `./route.ts`,
-// `./skirmish-open.ts`); PERIMETER's first unless told otherwise.
+// `terminal-nexus --at skirmish`, `--load <file>` — the Build Phase's live terminal loop, opened on a Skirmish at one
+// of its rounds (`./levels.ts`, `./route.ts`, `./skirmish-open.ts`); the starter map's (`./starter.ts`) unless told
+// otherwise.
 //
 // Built on the same pieces as `src/cli/menu.ts`: the shared idempotent disposer (`lifecycle.ts`),
 // the same backend selection, the same opt-in SGR mouse reporting switched off on every exit path.
@@ -28,7 +28,8 @@ import { chunkText } from "../view/backends/ports.ts"
 import type { TerminalInput, TerminalOutput } from "../view/backends/ports.ts"
 import { PROCESS_HOST, createTerminalSession } from "./lifecycle.ts"
 import type { Host } from "./lifecycle.ts"
-import { DEFAULT_LEVEL, openRound } from "./levels.ts"
+import { openRound } from "./levels.ts"
+import { DEFAULT_LEVEL } from "./starter.ts"
 import { formatRoute } from "./route.ts"
 import type { LevelDestination } from "./route.ts"
 import type { PlaytestStep } from "../playtest/keys.ts"
@@ -41,8 +42,9 @@ import type { ActivityLog, HostName } from "../log/activity.ts"
 import type { SaveSetup } from "../skirmish/save.ts"
 import { isSkirmish, positionOf } from "./skirmish-play.ts"
 import type { Noter } from "./notes.ts"
-import { noteOf, noteText } from "./notes.ts"
-import type { NoteMoment, PressedCommand } from "../view/build-session.ts"
+import { noteOf, noteText, recordOf } from "./notes.ts"
+import type { Recorder } from "./recent-files.ts"
+import type { NoteMoment, PressedCommand, RoundRecord } from "../view/build-session.ts"
 import { frameToText } from "../view/frame.ts"
 import { activity as globalActivity } from "../log/activity.ts"
 
@@ -72,9 +74,8 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
 export type BuildPhaseOptions = Readonly<{
   settings: Settings
   /**
-   * The story level to open and the round to open it at (`--at story?mission=<id>&round=<n>`): the level's
-   * mission plays its rounds, and a later round is reached as a player who builds nothing reaches it
-   * (`openRound`), with this run's Experiments. PERIMETER's first round (`DEFAULT_LEVEL`) unless given.
+   * The battle to open and the round to open it at: a later round is reached as a player who builds nothing reaches
+   * it (`openRound`), with this run's Experiments. The starter map's first round (`DEFAULT_LEVEL`) unless given.
    */
   at?: LevelDestination
   /** A backend name, or a backend itself (the browser playtest page's canvas). */
@@ -119,7 +120,7 @@ export type BuildPhaseOptions = Readonly<{
   activity?: ActivityLog
   /** Where the screen runs, as `session.start` records it: `terminal` unless the playtest page says `web`. */
   hostName?: HostName
-  /** Whether a round that opens with a scene plays it in the dialog first — PERIMETER's intro, a
+  /** Whether a round that opens with a scene plays it in the dialog first — a loaded save's line, a
    *  Commander's return — and the Commander's appearance with it (`commander-moments.ts`). On unless a test turns
    *  it off to start on the menu. */
   scenes?: boolean
@@ -131,6 +132,8 @@ export type BuildPhaseOptions = Readonly<{
   /** What a note (`!`) is written with: a file in the notes folder, the clipboard on the browser page. Absent: the
    *  note popup says this screen cannot write one. */
   noter?: Noter
+  /** **The recent games** (`./recent-files.ts`): where each Skirmish round is recorded on its own. Absent: nothing is. */
+  recorder?: Recorder
   /** **A note's moment, reached again** (`--note`): the commands pressed since its round opened, replayed at their
    *  times on the script's clock, then `until` after it, before the player has the keyboard. */
   replay?: Readonly<{ pressed: readonly PressedCommand[]; until: number }>
@@ -284,6 +287,19 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
             const screen = moment.screenText ?? frameToText(composeBuildFrame({ context: moment.screen.context, state: moment.screen.state, layout, glyphPack: moment.screen.state.settings.glyphPack, reducedMotion: true, ...pulseNow() }, "monochrome"))
             const note = noteOf(moment, at.level, { written: new Date((options.now ?? Date.now)()).toISOString(), ...(options.buildId === undefined ? {} : { build: options.buildId }), screen, activity: log.entries(), startedAt: log.startedAt })
             return noter.write(noteText(note))
+          },
+        }),
+    ...(options.recorder === undefined
+      ? {}
+      : {
+          onRecord: (record: RoundRecord) => {
+            const screen = frameToText(composeBuildFrame({ context: build.round, state: build.state, layout, glyphPack: build.state.settings.glyphPack, reducedMotion: true, ...pulseNow() }, "monochrome"))
+            const note = recordOf({ ...record, screen: { context: build.round, state: build.state } }, at.level, { written: new Date((options.now ?? Date.now)()).toISOString(), ...(options.buildId === undefined ? {} : { build: options.buildId }), screen, activity: log.entries(), startedAt: log.startedAt })
+            try {
+              options.recorder?.write(note)
+            } catch {
+              // A recent game that cannot be written is not worth stopping the game for.
+            }
           },
         }),
     scenes: options.scenes ?? true,

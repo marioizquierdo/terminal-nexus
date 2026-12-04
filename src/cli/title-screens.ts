@@ -1,5 +1,5 @@
-// The title menu's screens as one driveable thing, with no terminal: the top-level menu, Settings, Story's placeholder,
-// About, and the Skirmish screens — the Skirmish screen (New game, Load game), New game's setup and Load game's list
+// The title menu's screens as one driveable thing, with no terminal: the top-level menu, Settings, About,
+// and the Skirmish screens — the Skirmish screen (New game, Load game), New game's setup and Load game's list
 // of saves and the loaded save's changes (docs/system-design/ui-patterns.md, "The setup screen"). A key in, the next
 // screen and whatever it asked for out (a battle to open, the settings changed, leaving), and the frame it shows now.
 //
@@ -36,15 +36,15 @@ import type { Destination, LevelDestination, TitlePlace } from "./route.ts"
 import { parseRoute } from "./route.ts"
 import { skirmishLevel } from "./skirmish-play.ts"
 
-/** Five rows (the owner, 2026-11-11: Skirmish is "the center stone for game design and testing", so it comes first).
- *  About sits above Exit, so Exit's digit is 5 — the digits stay one sequence in walking order, and `q` still leaves
- *  from every title screen. Each row but Exit names the route it opens. */
+/** Four rows (the owner, 2026-11-11: Skirmish is "the center stone for game design and testing", so it comes first;
+ *  2026-11-26: Story stops until Skirmish is solid, so its row is gone). About sits above Exit, so Exit's digit is 4 —
+ *  the digits stay one sequence in walking order, and `q` still leaves from every title screen. Each row but Exit names
+ *  the route it opens. */
 export const TOP_LEVEL_ITEMS: readonly MenuItem[] = [
   { id: "skirmish", hotkey: "1", label: "Skirmish", route: "skirmish?setup" },
-  { id: "story", hotkey: "2", label: "Story", route: "story" },
-  { id: "settings", hotkey: "3", label: "Settings", route: "settings" },
-  { id: "about", hotkey: "4", label: "About", route: "about" },
-  { id: "exit", hotkey: "5", label: "Exit" },
+  { id: "settings", hotkey: "2", label: "Settings", route: "settings" },
+  { id: "about", hotkey: "3", label: "About", route: "about" },
+  { id: "exit", hotkey: "4", label: "Exit" },
 ]
 
 /** The Skirmish screen: New game, Load game, and the way back. */
@@ -54,7 +54,7 @@ export const SKIRMISH_ITEMS: readonly MenuItem[] = [
   { id: "back", hotkey: "3", label: "Back" },
 ]
 
-/** A screen with only words to show — Story's placeholder and About — has exactly one row, the way back. */
+/** A screen with only words to show — About — has exactly one row, the way back. */
 const BACK_ONLY_ITEMS: readonly MenuItem[] = [{ id: "back", hotkey: "1", label: "Back" }]
 
 /** The Settings screen's rows, rebuilt from the current values every time one changes. */
@@ -84,7 +84,7 @@ function withNextValue(settings: Settings, id: string): Settings {
 }
 
 /** Every title screen. */
-export type TitleScreen = "top" | "settings" | "story" | "about" | "skirmish" | "new-game" | "load-game" | "load-edit"
+export type TitleScreen = "top" | "settings" | "about" | "skirmish" | "new-game" | "load-game" | "load-edit"
 
 /** The rows of the setup screens are a row a line, from the fourth: thirteen of them fit above the lines that explain. */
 export const SETUP_LAYOUT: MenuLayout = { column: 4, row: 4, rowStep: 1 }
@@ -93,7 +93,6 @@ export const SETUP_LAYOUT: MenuLayout = { column: 4, row: 4, rowStep: 1 }
 const SCREEN_INFO: Readonly<Record<TitleScreen, Readonly<{ subtitle: string; showBack: boolean; layout: MenuLayout }>>> = {
   top: { subtitle: "main menu", showBack: false, layout: MENU_LAYOUT },
   settings: { subtitle: "settings", showBack: true, layout: MENU_LAYOUT },
-  story: { subtitle: "story", showBack: true, layout: MENU_LAYOUT },
   about: { subtitle: "about", showBack: true, layout: MENU_LAYOUT },
   skirmish: { subtitle: "skirmish", showBack: true, layout: MENU_LAYOUT },
   "new-game": { subtitle: "skirmish - new game", showBack: true, layout: SETUP_LAYOUT },
@@ -104,7 +103,6 @@ const SCREEN_INFO: Readonly<Record<TitleScreen, Readonly<{ subtitle: string; sho
 /** The screen each title menu place opens, and the line it says there. */
 const PLACE_SCREENS: Readonly<Record<TitlePlace, Readonly<{ screen: TitleScreen; notice?: string }>>> = {
   menu: { screen: "top" },
-  story: { screen: "story", notice: "Story is not built yet - its menu is coming soon." },
   settings: { screen: "settings" },
   about: { screen: "about" },
   skirmish: { screen: "skirmish" },
@@ -116,7 +114,6 @@ const PLACE_SCREENS: Readonly<Record<TitlePlace, Readonly<{ screen: TitleScreen;
 const BACK_TO: Readonly<Record<TitleScreen, TitleScreen>> = {
   top: "top",
   settings: "top",
-  story: "top",
   about: "top",
   skirmish: "top",
   "new-game": "skirmish",
@@ -133,6 +130,10 @@ export type SaveEntry = Readonly<{
   save: SaveFile | null
   /** Why it cannot be loaded, when `save` is `null`: the loader's first problem. */
   problem?: string
+  /** A recent game's folder name (`20261203-020240-crossing-vasse-v-dob`): the game recorded on its own, not a save. */
+  recent?: string
+  /** A recent game's rounds, oldest first, this entry the last: what Load game's Round row steps back through. */
+  rounds?: readonly SaveEntry[]
 }>
 
 /** The hotkeys a list's rows take, in order: the digits, then the letters `b` (Back) and `q` (quit) leave free. */
@@ -174,7 +175,6 @@ export type TitleScreensOptions = Readonly<{
 const SCREEN_ROUTES: Readonly<Record<TitleScreen, string>> = {
   top: "menu",
   settings: "settings",
-  story: "story",
   about: "about",
   skirmish: "skirmish?setup",
   "new-game": "skirmish?setup=new",
@@ -213,7 +213,6 @@ export class TitleScreens {
     this.sessions = {
       top: new MenuSession({ items: TOP_LEVEL_ITEMS, onActivate: this.picked("top", (item) => this.topRow(item)), onQuit: leave }),
       settings: new MenuSession({ items: settingsItems(this.settingsNow), onActivate: this.picked("settings", (item) => this.settingsRow(item)), onQuit: leave, onBack: back }),
-      story: new MenuSession({ items: BACK_ONLY_ITEMS, onActivate: this.picked("story", back), onQuit: leave, onBack: back }),
       about: new MenuSession({ items: BACK_ONLY_ITEMS, onActivate: this.picked("about", back), onQuit: leave, onBack: back }),
       skirmish: new MenuSession({ items: SKIRMISH_ITEMS, onActivate: this.picked("skirmish", (item) => this.skirmishRow(item)), onQuit: leave, onBack: back }),
       "new-game": new MenuSession({ items: [], onActivate: this.picked("new-game", (item) => this.newGameRow(item)), onQuit: leave, onBack: back }),
@@ -499,6 +498,11 @@ export class TitleScreens {
       const { name, value } = fieldText(loading.setup, field, playerName, profiles)
       return { id: fieldId(field), hotkey: String(index + 1), label: `${name.padEnd(24)}${value}`, ...(fieldDimmed(loading.setup, field) ? { disabled: true } : {}) }
     })
+    const rounds = loading.entry.rounds ?? []
+    if (rounds.length > 1) {
+      const at = rounds.findIndex((round) => round.save === loading.save)
+      rows.push({ id: "round", hotkey: "r", label: `${"Round".padEnd(24)}${loading.save.state?.round ?? 1} (${at + 1} of ${rounds.length} recorded)` })
+    }
     const problem = loading.save.start !== undefined ? "a sandbox" : startProblem(loading.setup)
     rows.push({ id: "open", hotkey: "s", label: problem === null ? "Open" : "Open (not yet: see below)", ...(problem === null ? {} : { disabled: true }) })
     rows.push({ id: "back", hotkey: "b", label: "Back" })
@@ -512,9 +516,23 @@ export class TitleScreens {
     if (loading === null) return
     if (item.id === "back") return this.back()
     if (item.id === "open") return this.openLoaded()
+    if (item.id === "round") return this.earlierRound()
     const field = LOAD_GAME_FIELDS.find((candidate) => fieldId(candidate) === item.id)
     if (field === undefined) return
     this.loading = { ...loading, setup: nextValue(loading.setup, field, this.options.playerName, this.options.profiles) }
+    this.noticeNow = null
+    this.refreshLoad()
+  }
+
+  /** A recent game's Round row: one round earlier, from the first round back to the last; the setup as changed kept. */
+  private earlierRound(): void {
+    const loading = this.loading
+    const rounds = loading?.entry.rounds ?? []
+    if (loading === null || rounds.length < 2) return
+    const at = rounds.findIndex((round) => round.save === loading.save)
+    const earlier = rounds[(at <= 0 ? rounds.length : at) - 1]
+    if (earlier?.save === null || earlier === undefined) return
+    this.loading = { ...loading, save: earlier.save }
     this.noticeNow = null
     this.refreshLoad()
   }
@@ -534,7 +552,8 @@ export class TitleScreens {
     }
     const { draft, ...rest } = loading.save
     const kept = draft?.p1 !== undefined && controllerKind(loading.setup.slots.p1.controller) === "player" ? { draft: { p1: draft.p1 } } : {}
-    this.open({ ...rest, setup: loading.setup, ...kept }, { file: loading.entry.shown })
+    // A recent game's round is the game's record, not a save: Save game offers a new name, never to write over it.
+    this.open({ ...rest, setup: loading.setup, ...kept }, loading.entry.recent === undefined ? { file: loading.entry.shown } : {})
   }
 
   // --- The frame ---------------------------------------------------------------------------------------------------
@@ -553,6 +572,7 @@ export class TitleScreens {
         return `${commanderNameOf(setup.slots.p1.commander)} against ${commanderNameOf(setup.slots.p2.commander)} on ${mapNameOf(setup.map)}, seed ${setup.seed}${watching ? ": both scripts, a battle to watch." : "."}`
       }
       if (item.id === "back") return undefined
+      if (item.id === "round") return "A recent game, recorded on its own: open it at any round it reached. Enter goes one round back."
       const field = [...NEW_GAME_FIELDS, ...LOAD_GAME_FIELDS].find((candidate) => fieldId(candidate) === item.id)
       return field === undefined ? undefined : fieldAbout(setup, field, this.options.profiles)
     }
@@ -612,6 +632,12 @@ function fieldId(field: SetupField): string {
   return field.kind
 }
 
+/** A recent game's name on Load game, from its folder's: `recent 12-03 02:02`. */
+export function recentName(folder: string): string {
+  const match = /^\d{4}(\d{2})(\d{2})-(\d{2})(\d{2})/u.exec(folder)
+  return match === null ? `recent ${folder}` : `recent ${match[1]}-${match[2]} ${match[3]}:${match[4]}`
+}
+
 /** The example saves the game ships, as Load game lists them on a host with no files (the browser page). */
 export function shippedSaves(profiles: Profiles): readonly SaveEntry[] {
   return [...SHIPPED_SAVES].map(([path, text]) => {
@@ -623,7 +649,7 @@ export function shippedSaves(profiles: Profiles): readonly SaveEntry[] {
 /** A save as Load game lists it: its name, its round and its Commanders. */
 export function saveLine(entry: SaveEntry): string {
   const save = entry.save
-  const name = entry.shown.slice(entry.shown.lastIndexOf("/") + 1).replace(/\.save\.json$|\.json$/u, "")
+  const name = entry.recent !== undefined ? recentName(entry.recent) : entry.shown.slice(entry.shown.lastIndexOf("/") + 1).replace(/\.save\.json$|\.json$/u, "")
   if (save === null) return `${name.padEnd(26)}cannot be loaded`
   const round = save.state?.result !== undefined && save.state.result !== null ? "over" : `round ${save.state?.round ?? 1}`
   const who = save.start !== undefined ? "sandbox" : `${commanderNameOf(save.setup.slots.p1.commander)} v ${commanderNameOf(save.setup.slots.p2.commander)}`

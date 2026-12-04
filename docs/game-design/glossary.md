@@ -31,11 +31,21 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
 - **affinity** — how a Commander is bound to a Nexus: **Native**, **Estranged**, **Unsanctioned**, **Foreign**,
   **Dual-bound**, **Proxy**. Averno is Native with a **leak**: a card from the Ravel Nexus in some rounds' hands
   ([`commander-armies.md`](commander-armies.md)).
+- **alert range** — 12 tiles: a **fight** (an enemy striking a unit or building of a side) this near any unit of an
+  army group, and walkable round the rock, calls the whole group to it; after, it returns to its rally point. Vision
+  decides what a unit fights; the alert range, where its army group goes ([`movement.md`](../system-design/movement.md)).
+- **army** — every unit a side has on the battlefield, its Commander included; what a Commander brings to a battle as
+  a package is the **Commander Army** ([`movement.md`](../system-design/movement.md), its words).
+- **army group** — a side's units that fight and buildings that shoot, chained within 5 tiles of each other (an
+  **engagement**'s reach); never a worker or a building that only trains; each Nexus is one of its own. Its centre is
+  its Commander, else the unit nearest its middle; its **front** faces its **nearest enemy army group** (the smallest
+  gap). A side's **main army group** is the one nearest its rally point ([`movement.md`](../system-design/movement.md)).
+- **army group formation** — an army group's ranks across the line to its nearest enemy army group, the formation's
+  priority list front to back.
 - **army value** — what an army cost, in credits: each unit valued at what its building pays for one unit, its card's
   cost divided by the units it makes a round ([`battles.md`](../system-design/battles.md)).
-- **banner** — where the player sets the army's target in the Build Phase, aggressive or defensive (by default the
-  enemy Nexus, aggressive); **the battle banner** is the panel that starts a Battle Round with it. Behind the Battle
-  banner Experiment ([`ui-patterns.md`](../system-design/ui-patterns.md)).
+- **banner** — the flag drawn at a rally point (`!`, `⚑` with Unicode symbols). The code still says *banner* for the
+  rally point itself (`src/build/banner.ts`, `BuildActions.banner`).
 - **battle** — one battlefield, two sides, rounds until a result: the unit of play. The code is `src/battle/` (`BattleState`,
   `BattleSetup`, `BattleResult`); the battle engine says *match* ([`battles.md`](../system-design/battles.md)).
 - **battle reading** — what a battle says, read in one place (`src/battle/reading/`) for the brief, the round's report
@@ -74,6 +84,8 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
 - **engagement** — units of both sides fighting in one place: it starts at a first hit, takes in every hit within 5
   tiles of one already in it, and ends after 5 seconds with no hit there. Each has where and when, damage and losses by
   side, and the units engaged by side ([`battles.md`](../system-design/battles.md)).
+- **fast forward** — a Battle Round that has settled (no hit to its end, the units close to where they end) played
+  faster until its last seconds, labelled; any key returns it to normal speed ([`ui-patterns.md`](../system-design/ui-patterns.md)).
 - **faction** — the side a Commander belongs to, with its Nexus, units and buildings: the whole pool an army fields a
   few of. Citizen and Ravel are built.
 - **formation** — the order an army marches in (flankers, melee, ranged; then by class); also how build actions set
@@ -86,7 +98,7 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
 - **battlefield** — the rectangle of tiles a battle is fought on; the map draws it on screen ([`battlefield.md`](../system-design/battlefield.md)).
 - **group** — units a mission trigger brings onto the battlefield together, at a chosen tick, with a name and an intention;
   never a wave.
-- **map** — the ground and its slots: where each Nexus stands and where its troops hold. The built-in maps are the
+- **map** — the ground and its slots: where each Nexus stands. The built-in maps are the
   Crossing and the Pocket, each with a note on what it is good and bad for testing
   ([`battles.md`](../system-design/battles.md)); a map file is the same as JSON (`BattleMap`).
 - **mission** — a battle with a script, words and a goal, played in rounds driven by triggers; only inside Story. Won
@@ -97,11 +109,28 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
   its **Nexus power pool** (never "pool" alone); the player may **keep** one, listed as **ACTIVE**. **draft** is
   choosing from the hand ([`commander-armies.md`](commander-armies.md)).
 - **Nexus Pulse** — the moment each round opens, when the Nexus deals its Commander a hand of Nexus powers.
-- **PERIMETER**, **RIGHT OF SALVAGE** — Vasse's first mission, the tutorial, and her first technology mission.
+- **PERIMETER**, **RIGHT OF SALVAGE** — Vasse's first mission, the tutorial, and her first technology mission: Story's
+  design, waiting with it (PERIMETER left the game on 2026-11-26).
+- **rally point** — where a side's troops head and hold for a Battle Round: a tile, or a named place (`HOME_NEXUS`,
+  `ENEMY_NEXUS`; later a map's hotspots); in a plan, `rally`. Placed in the Build Phase as Start Battle Round opens, by
+  default in front of the base (the Rally point start Experiment). A direction, not a must: the **alert range** can
+  draw an army group away for a while. The banner is only its flag
+  ([`movement.md`](../system-design/movement.md), [`ui-patterns.md`](../system-design/ui-patterns.md)).
+- **prelude** — the moment between Enter and a Battle Round's first tick: both sides' rally arrows, and the enemy's new
+  buildings and units revealed one by one; the round's timer starts after it ([`ui-patterns.md`](../system-design/ui-patterns.md)).
 - **raid** — a group a mission's opponent sends, with its **intention**: one line saying what it means to do, shown in
   the panel ([`scripted-opponent.md`](scripted-opponent.md)).
-- **regroup** — what happens when a Battle Round ends: survivors step back and form up across their march line, so the
-  next round starts from **the kept front** ([`movement.md`](../system-design/movement.md)).
+- **marching** — troops walking toward their rally point, keeping the formation's order and facing the enemy; an army
+  group has **arrived** when its centre is within 5 tiles of the rally point and it is not **engaged** (an enemy in a
+  member's vision, or a member in an enemy's reach); then it forms up there, facing the enemy nearest the rally point.
+- **engaging** (in combat) — a unit with an enemy in its vision leaves the march and fights; where the sides fight is an
+  **engagement**. **Re-targeting** is a unit choosing a new enemy to attack: its target fell, or a better one came within
+  reach.
+- **regroup** — the rest after a Battle Round: for 2 seconds fighting army groups step back, the main army group
+  holds and everyone else heads for a larger army group or their building; then each army group forms up where it
+  stands, facing its nearest enemy army group: **the kept front** ([`movement.md`](../system-design/movement.md)).
+- **reinforcement unit** — a unit outside its side's main army group; between rounds it heads for the nearer of a
+  larger army group or the building that trained it, to join that group's ranks or its next wave.
 - **result** — how a battle ends: `BATTLE WON`, `BATTLE LOST`, `BATTLE DRAWN` (`<COMMANDER> WINS` when two scripts
   play); a Battle Round's own end reads `VICTORY`, `DEFEAT`, `DRAW` or `TIME'S UP`.
 - **rock**, **scrub**, **burning ground** — ground nothing walks through (air flies over it); ground that weighs two
@@ -114,13 +143,16 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
   battle; a battle reading (`scoreOf`).
 - **Skirmish** — one battle against a scripted Commander Army, set up by the player: the centre of the game and of its
   testing ([`game-modes.md`](game-modes.md)).
-- **stance** — whether a side's army attacks or holds this round (`attack`, `hold`).
-- **starter map** — the Build Phase's one disposable map and the few buildings it offers; not a mission.
+- **stance** — retired with the rally point: what was `hold` is a rally point on `HOME_NEXUS`, `attack` on `ENEMY_NEXUS`.
+- **starter map** — the disposable map the Build Phase's tests and the scripted playtest's own default open on, as a
+  Skirmish save (`saves/starter.save.json`); larger than the largest view, so scrolling is unavoidable. Not a battle map
+  the setup screen offers.
 - **Story** — a Commander's story: missions in order, with **technologies** carried from one to the next, ending in a
   final battle; its parts are the tutorial, technology missions, the **endless stand** and the final battle
-  ([`story.md`](story.md)). A story in progress is a **save slot**.
+  ([`story.md`](story.md)). A story in progress is a **save slot**. Waits, with its missions, until Skirmish is solid
+  (2026-11-26).
 - **supply** — the cap on how many units a side may field; supply buildings raise it.
-- **target** — the place a side's troops head for: they engage what comes within reach on the way, and stand there
+- **target** — the area the battle engine sends a side's fighting units to (in a battle, its rally point's area): they engage what comes within reach on the way, and stand there
   ([`pulse.md`](../system-design/pulse.md)).
 - **tech tree**, **blueprint**, **Special**, **research**, **upgrade** — what grows an army between rounds and
   missions ([`commander-armies.md`](commander-armies.md)): a blueprint is what a player may build, a building what they
@@ -153,7 +185,7 @@ and planning the game) and [the engine and the code](#the-engine-and-the-code).
 - **row**, **hotkey** — one line of a list, and its key shown as `[x]`; a hotkey that is not shown does not exist.
 - **Skirmish screen**, **setup screen** — the title menu's `[1] Skirmish` (`New game`, `Load game`), and the screen that
   picks the map and each slot's Commander and controller.
-- **title menu** — the first screen: Skirmish, Story, Settings, About, Exit.
+- **title menu** — the first screen: Skirmish, Settings, About, Exit (Story's row waits with Story).
 - **top bar**, **side panel**, **map**, **bottom line** — the screen's four regions.
 
 ## The world
@@ -209,7 +241,7 @@ Who these people are is in [`lore.md`](lore.md); what playing them is like, in [
   a **report** line with the outcome, losses and hashes; the `skirmish` command prints them (`src/report/`).
 - **lesson** — something learned the hard way, dated in `docs/history/lessons-learned.md`.
 - **measurement** — battles played the same way before and after a change, so the numbers compare: sandboxes, duels
-  (scripted battles over seeds) and missions (`bin/measure.ts`, [`measurement.md`](../system-design/measurement.md)).
+  (scripted battles over seeds) (`bin/measure.ts`, [`measurement.md`](../system-design/measurement.md)).
 - **milestone**, **step** — one question about the game, small enough to play and judge (`PLANNED`, `CURRENT`,
   `COMPLETE`); and one pull request's worth of it, the **current step** the one in scope
   ([`milestones/`](../milestones/README.md)).
@@ -221,6 +253,8 @@ Who these people are is in [`lore.md`](lore.md); what playing them is like, in [
 - **playtest** — playing a change: Mario at the screen, or an agent pressing keys through the scripted playtest
   (`scripts/playtest.mjs`); **the playtest page** is the browser build published as a private page.
 - **playtest note** — a moment saved with `!` on any screen; `--note <file>` opens it there.
+- **recent games** — the last ten Skirmish games played in a terminal, each recorded on its own, one file a round, in
+  `~/.terminal-nexus/recent/`; Load game lists the five newest ([`skirmish-saves.md`](../system-design/skirmish-saves.md)).
 - **route** — a place in the game written like a web address without its site (`skirmish?map=pocket`); `--at`, the
   title menu and the browser page read it ([`routing.md`](../system-design/routing.md)).
 - **RULE**, **GUIDANCE**, **IDEA** — a statement built and held by a test, the default, a sketch
@@ -248,7 +282,8 @@ Who these people are is in [`lore.md`](lore.md); what playing them is like, in [
   calls them side A and side B.
 - **spectating** — a battle with no player slot: two scripts, watched.
 - **spike** — a small, throwaway build that answers one question reading cannot ([`DEVELOPMENT.md`](../../DEVELOPMENT.md)).
-- **story file** — `stories/<id>/story.json`, a Commander's missions as data; a mission's entry is a **level**.
+- **story file** — a Commander's missions as data, each mission's entry a **level**: Story's, waiting with it (the
+  `stories/` folder left the game on 2026-11-26).
 - **trigger** — a condition and the actions a mission takes when it holds, in the **simulation** band or the
   **presentation** band ([`story.md`](story.md)).
 - **tuned value** — a number set by feel and kept in one place (`src/build/tuning.ts`); never copied into prose.
@@ -291,8 +326,13 @@ Who these people are is in [`lore.md`](lore.md); what playing them is like, in [
 - **style role** — what a cell carries instead of a colour (`src/view/roles.ts`); a **reserved colour** means one thing
   (red, the player's own Nexus hurt).
 - **the three worlds** — state, the Pulse and presentation ([`architecture.md`](../system-design/architecture.md)).
-- **tick** — one step of a Battle Round's simulation; a Battle Round lasts 360 of them, thirty seconds, unless a setup
-  says otherwise.
+- **tick** — one step of a Battle Round's simulation; a Battle Round lasts 360 of them, thirty in-game seconds, unless a
+  setup says otherwise.
+- **in-game second** — 12 ticks: how long anything inside the simulation lasts is said in ticks or in-game seconds,
+  never in milliseconds.
+- **frame** — one drawing of the screen; how many a second the screen draws has nothing to do with the simulation.
+- **real time** — time on the clock, in milliseconds, for what is outside the simulation only: playback speed, effects,
+  key timing, the Build Phase's animations.
 
 ## Words that do two jobs
 

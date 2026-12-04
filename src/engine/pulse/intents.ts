@@ -82,7 +82,8 @@ function plans(context: TickContext): Plan[] {
     if (goal.kind === "area") {
       const toward = areaGoal(actor.anchor, actor.definition.footprint, goal.area, maskForActor(context, actor))
       planned.push({ actor, heading: "toward", toward, route: goal, area: goal.area })
-    } else if (goal.kind === "ground") planned.push({ actor, heading: "toward", toward: goal.toward, route: goal, area: null })
+    } else if (goal.kind === "slot") planned.push({ actor, heading: "toward", toward: goal.anchor, route: goal, area: null })
+    else if (goal.kind === "ground") planned.push({ actor, heading: "toward", toward: goal.toward, route: goal, area: null })
     else planned.push({ actor, heading: "toward", toward: movementGoal(actor, goal.target), route: goal, area: null })
   }
   return planned
@@ -105,12 +106,14 @@ export function intents(context: TickContext): Intent[] {
   // Perception built the tick's routes once every actor had chosen; a tick driven without it builds them here.
   const routes = context.routes ?? new TickRoutes(context, new Set(planned.map((plan) => plan.actor.ordinal)))
   /** Who is gathered at each side's target this tick, worked out once a side first needs it (`gatheredAt`). */
-  const gathered = new Map<PlayerId, ReadonlySet<number>>()
+  const gathered = new Map<string, ReadonlySet<number>>()
   const gatheredOf = (player: PlayerId, area: TargetArea): ReadonlySet<number> => {
-    let found = gathered.get(player)
+    // By side and area: an army group answering a fight in its alert range walks for an area of its own.
+    const key = `${player}:${area.x},${area.y},${area.width},${area.height}`
+    let found = gathered.get(key)
     if (found === undefined) {
       found = gatheredAt(context, player, area)
-      gathered.set(player, found)
+      gathered.set(key, found)
     }
     return found
   }
