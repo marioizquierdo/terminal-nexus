@@ -83,10 +83,19 @@ it. These are the patterns the second cut builds, each one a rule the cleanup wr
    There is no menu any more: no Explore Map row, no Nexus Pulse row, no list of buildings on the panel.
 3. **The popup beside the cursor.** Enter on a tile, a second click on it, or its hotkey opens a small popup next to
    the cursor, to its right, or to its left when the map's right edge is too near, so the choices are where the eye
-   and the mouse already are. Its first row is `[x] Close`, highlighted. Open ground: the buildings, each under its
-   digit with its cost (dim when it cannot be afforded), a rule, and `[s] Start Battle` last, so the round can be
-   started with the six keys alone. A building of the player's: its actions, then `[d] Delete` while it is only
-   planned. The Nexus opens the larger Nexus Pulse popup instead.
+   and the mouse already are. It opens and closes at once, with no motion. Its first row is the first thing to do
+   there, highlighted; below a rule come the rows that leave or undo — `[d] Delete`, `[s] Start Battle` — and
+   `[x] Close` is always last. Open ground: the buildings, each under its digit with its cost (dim when it cannot be
+   afforded), then the rule, Start Battle and Close. A building of the player's: its actions, the rule, Delete while it
+   is only planned, Start Battle and Close. The Nexus opens the larger Nexus Pulse popup, which ends the same way.
+   While a popup is open the panel leaves its quick actions out: each action is in one place on screen, and opening
+   the popup reads as the actions moving to the cursor.
+9. **The base shows where it ends.** Build on ground outside the base answers with a notice ("This ground is outside
+   your base…") and the map shows the build range while it stands; the panel's `[b] Build` is dim there. The build
+   range also shows while the list of buildings is open.
+10. **After a placement the cursor steps outward.** It leaves what was just placed for the nearest spot the same
+   building fits in the base, and between spots alike it takes the one toward the enemy's Nexus: a base grows toward
+   the fight.
 4. **Buttons press and release.** Every hotkey on screen — a quick action, a popup row, `menu [esc]` — has the same
    four looks: plain, highlighted (the keyboard is on it), pressed (its key or the mouse button is down), and it acts
    on the release. Enter and Space press the highlighted row (the first quick action on the map); the back keys press
@@ -220,3 +229,23 @@ already goes straight from Start to placing it):
   (its panel is the playback controls as before), scrolling a card taller than the panel.
 - Tests failing meanwhile: more than the first cut's, since the menu, the bottom bar and Backspace's removal are gone;
   rewritten in the cleanup.
+
+**The owner's second playtest, 2026-12-04** (on the playable page): it looks very good, and moving the interface
+around "starts feeling more and more comfortable". Changes asked for: Close on top looks odd — the popup opens on its
+first real choice, with the rows that leave (Delete, Start Battle) under a rule and Close always last; pressing Enter
+on a building should take its actions off the panel, so they show in one place, moving toward the cursor; no effects on
+opening a popup (opening and closing at once feels nice; the motion belongs to placing a building); the build popup
+opens on the first building; Build outside the base says so and shows the build range; after a placement the cursor
+steps outward, toward the enemy's Nexus, in doubt. He asked for our own round of looking for what reads oddly.
+
+**Third cut, 2026-12-04**, from that playtest (patterns 3, 9 and 10 above):
+
+- Built: the popups' new order (first choice highlighted; Delete, Start Battle and Close below a rule; Close last); the
+  panel's quick actions hidden while a popup beside the cursor or the Nexus Pulse is open; Build outside the base
+  refused with a notice and the build range shown, the panel's Build dim there (a building reaching in from one tile
+  beside the cursor counts as inside, as a placement does); the build range shown while the list of buildings is open;
+  the cursor after a placement leaning toward the enemy's Nexus (the map's middle when none is on the map), a spot
+  behind the building costing as if it were far.
+- Played with the keys alone: open ground, Enter, Enter arms the first building at the nearest spot, Enter places,
+  the cursor steps off it; Enter again opens the list again. In round 1 the base reaches only six tiles from the
+  Nexus, so after a building on its eastern edge the next spot is behind it — the lean only chooses among spots alike.

@@ -39,7 +39,7 @@ import { setting } from "../build/all-settings.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
-import { buildRange, buildingsOn, mapMode, structureAtTile } from "../build/state.ts"
+import { OUTSIDE_BASE, buildRange, buildingsOn, mapMode, structureAtTile } from "../build/state.ts"
 import type { Territory } from "../build/territory.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
@@ -59,11 +59,14 @@ const BUILD_RANGE_ROLE: StyleRole = "chrome.edge"
 /** The light on the build range's ground, where colours blend. */
 const BUILD_RANGE_LIGHT: CellStyle = { seeThrough: { role: BUILD_RANGE_ROLE, alpha: BUILD_RANGE_WASH } }
 
-/** The build range when the map shows it — while a building is armed, the keyboard on the map and no popup over
- *  it — and `null` otherwise. */
+/** The build range when the map shows it — while a building is armed with no popup over it, while the list of
+ *  buildings is open, and while the answer is that the cursor is outside the base — and `null` otherwise. */
 export function shownBuildRange(input: BuildCompositionInput): Territory | null {
   const { context, state } = input
-  if (mapMode(state) !== "placing" || state.popup !== null || input.pulse !== undefined) return null
+  if (input.pulse !== undefined) return null
+  const placing = mapMode(state) === "placing" && state.popup === null
+  const outside = state.popup === null && state.status.text === OUTSIDE_BASE
+  if (!placing && !outside && state.popup !== "build") return null
   return buildRange(context, state)
 }
 

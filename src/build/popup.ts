@@ -526,6 +526,15 @@ function commanderRows(context: BuildContext): PopupRow[] {
   return rows.length === 0 ? [] : [{ kind: "heading", text: "COMMANDER" }, ...rows, { kind: "blank" }]
 }
 
+/** The last two rows of every popup beside the cursor, under its line: Start Battle, then Close. `first` is
+ *  Start Battle's place among the popup's options. */
+function closingRows(state: BuildState, first: number): PopupRow[] {
+  return [
+    { kind: "option", hotkey: START_KEY, label: "Start Battle", command: { kind: "open-battle-round" }, highlighted: state.popupHighlight === first },
+    { kind: "option", hotkey: "x", label: "Close", command: { kind: "cancel" }, highlighted: state.popupHighlight === first + 1 },
+  ]
+}
+
 /** The popup the state has open, as data, or `null`. */
 export function popupSpec(context: BuildContext, state: BuildState): PopupSpec | null {
   switch (state.popup) {
@@ -553,8 +562,8 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       } else {
         rows.push({ kind: "heading", text: "PICK" }, { kind: "text", text: "Nothing waiting.", muted: true })
       }
-      // Map-first: the Nexus's other row, Start Battle.
-      rows.push({ kind: "blank" }, { kind: "option", hotkey: START_KEY, label: "Start Battle", command: { kind: "open-battle-round" }, highlighted: state.popupHighlight === powers.pending.length })
+      // Map-first: below a line, Start Battle and Close, as in every popup beside the cursor.
+      rows.push({ kind: "blank" }, ...closingRows(state, powers.pending.length))
       rows.push({ kind: "blank" }, { kind: "heading", text: "ACTIVE" })
       if (powers.active.length === 0) rows.push({ kind: "text", text: "None yet.", muted: true })
       for (const option of powers.active) {
@@ -588,24 +597,29 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     case "building-actions": {
       const structure = structureAtTile(context, state.planned, state.cursor)
       const name = structure === null ? "Building" : displayName(context, structure.contentId)
+      // Its own actions first; Delete, the one that undoes, below the line with Start Battle and Close.
+      const actions = tileActions(context, state)
+      const own = actions.filter((row) => row.command.kind !== "remove")
+      const extra = actions.filter((row) => row.command.kind === "remove")
+      const option = (row: (typeof actions)[number], index: number): PopupRow => ({
+        kind: "option",
+        hotkey: row.hotkey,
+        label: row.label,
+        command: row.command,
+        highlighted: state.popupHighlight === index,
+        ...(row.value === undefined ? {} : { tag: row.value }),
+        ...(row.refusal === undefined ? {} : { muted: true }),
+      })
       return {
         title: name,
         dock: "cursor",
         near: state.cursor,
         width: 30,
         rows: [
-          { kind: "option", hotkey: "x", label: "Close", command: { kind: "cancel" }, highlighted: state.popupHighlight === 0 },
-          ...tileActions(context, state).map(
-            (row, index): PopupRow => ({
-              kind: "option",
-              hotkey: row.hotkey,
-              label: row.label,
-              command: row.command,
-              highlighted: state.popupHighlight === index + 1,
-              ...(row.value === undefined ? {} : { tag: row.value }),
-              ...(row.refusal === undefined ? {} : { muted: true }),
-            }),
-          ),
+          ...own.map((row, index) => option(row, index)),
+          ...(own.length > 0 ? [{ kind: "rule" } as PopupRow] : []),
+          ...extra.map((row, index) => option(row, own.length + index)),
+          ...closingRows(state, actions.length),
         ],
       }
     }
@@ -617,20 +631,19 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
         near: state.cursor,
         width: 30,
         rows: [
-          { kind: "option", hotkey: "x", label: "Close", command: { kind: "cancel" }, highlighted: state.popupHighlight === 0 },
           ...context.catalog.map(
             (item, index): PopupRow => ({
               kind: "option",
               hotkey: item.hotkey,
               label: item.label,
               command: { kind: "arm", index },
-              highlighted: state.popupHighlight === index + 1,
+              highlighted: state.popupHighlight === index,
               tag: String(item.cost),
               ...(item.cost > left || missingFor(context, item).length > 0 ? { muted: true } : {}),
             }),
           ),
           { kind: "rule" },
-          { kind: "option", hotkey: START_KEY, label: "Start Battle", command: { kind: "open-battle-round" }, highlighted: state.popupHighlight === context.catalog.length + 1 },
+          ...closingRows(state, context.catalog.length),
         ],
       }
     }

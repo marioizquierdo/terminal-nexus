@@ -1091,6 +1091,9 @@ export type ArmingSpot = Readonly<{ tile: Coord; found: boolean }>
  */
 export type ArmingRules = Readonly<{
   territory?: Territory
+  /** Where to lean when spots are near alike: a spot on the far side of the cursor from it costs as if it were
+   *  `armSearchTiles` further, and between spots that cost the same the one more toward it wins. */
+  toward?: Coord
 }>
 
 /** The footprint Explore Map's cursor is placed by, opened from the menu: one tile. */
@@ -1107,7 +1110,7 @@ export function armingSpot(
   const offset = footprintCentre(footprint)
   const claimed = claimedTiles(context, planned)
   const { terrain } = context
-  const { territory } = rules
+  const { territory, toward } = rules
 
   const anchorOf = (tile: Coord): Coord => ({ x: tile.x - offset.x, y: tile.y - offset.y })
   const fits = (anchor: Coord): boolean => {
@@ -1136,11 +1139,15 @@ export function armingSpot(
   // The order candidates are ranked in: cost (sideways tiles plus `armVerticalCost` for each vertical one), then
   // the more horizontal move, then east, then south. Written as a comparison of the move (dx, dy) alone,
   // so the answer cannot depend on the order the square is scanned in.
-  const cost = (move: Coord): number => Math.abs(move.x) + TUNING.armVerticalCost * Math.abs(move.y)
+  const lean = toward === undefined ? null : { x: toward.x - cursor.x, y: toward.y - cursor.y }
+  const ahead = (move: Coord): number => (lean === null ? 0 : move.x * lean.x + move.y * lean.y)
+  const cost = (move: Coord): number =>
+    Math.abs(move.x) + TUNING.armVerticalCost * Math.abs(move.y) + (ahead(move) < 0 ? TUNING.armSearchTiles : 0)
   const better = (a: Coord, b: Coord): boolean => {
     const da = cost(a)
     const db = cost(b)
     if (da !== db) return da < db
+    if (ahead(a) !== ahead(b)) return ahead(a) > ahead(b)
     if (Math.abs(a.y) !== Math.abs(b.y)) return Math.abs(a.y) < Math.abs(b.y)
     if (a.x !== b.x) return a.x > b.x
     return a.y > b.y
@@ -1610,9 +1617,34 @@ export function tileActions(context: BuildContext, state: BuildState): readonly 
   return structure.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
 }
 
-/** The build popup's rows, in the order Up/Down walk them: Close, every building, then Start Battle. */
+/** The build popup's rows, in the order Up/Down walk them: every building, then Start Battle and Close. */
 export function buildRowCount(context: BuildContext): number {
-  return 1 + context.catalog.length + 1
+  return context.catalog.length + 2
+}
+
+/** What a tile outside the build range answers Build with; the map shows the build range while it is the answer. */
+export const OUTSIDE_BASE = "This ground is outside your base. Move the cursor into your base to build."
+
+/** Whether a building started at `tile` could reach into the build range: the tile or one beside it is inside
+ *  it, as a building's footprint round the cursor would be. */
+export function nearBase(context: BuildContext, state: SettingSource, tile: Coord): boolean {
+  const range = buildRange(context, state)
+  for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (range.has({ x: tile.x + dx, y: tile.y + dy })) return true
+  return false
+}
+
+/**
+ * Where "outward" is, for the cursor after a placement: the other side's Nexus, or with none on the map the
+ * map's middle. In doubt, a base grows toward the enemy.
+ */
+export function outwardTile(context: BuildContext): Coord {
+  for (const entity of context.field ?? []) {
+    const definition = context.registry.get(entity.contentId)
+    if (entity.player === "A" || definition.nexus !== true) continue
+    const centre = footprintCentre(definition.footprint)
+    return { x: entity.anchor.x + centre.x, y: entity.anchor.y + centre.y }
+  }
+  return { x: Math.floor(context.terrain.width / 2), y: Math.floor(context.terrain.height / 2) }
 }
 
 /** Map-first: the list of buildings beside the cursor, on Close — `b`, Enter on open ground, Build on the panel. */
@@ -1621,6 +1653,8 @@ function openBuild(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null && state.popup !== "build") return state
   const refused = refuseWhileArmed(context, state)
   if (refused !== null) return refused
+  // Outside the base nothing can start: say so, and the map shows the build range while it is said.
+  if (state.popup === null && !nearBase(context, state, state.cursor)) return { ...state, status: status(OUTSIDE_BASE, "warning", state.cursor) }
   return { ...pushPopup(closePopups(toMap(state)), "build", 0), status: NO_STATUS }
 }
 
@@ -1634,7 +1668,7 @@ function selectTile(context: BuildContext, state: BuildState): BuildState {
   const structure = structureAtTile(context, state.planned, state.cursor)
   if (structure !== null) {
     if (nexusUnder(context, state.planned, state.cursor)) return context.spectating === true ? refuseSpectating(state) : openNexus(state)
-    // A building of the player's: its actions in a popup beside it, Close first.
+    // A building of the player's: its actions in a popup beside it, the first one highlighted.
     if (tileActions(context, state).length === 0) return { ...state, status: status("Nothing to do with it this round.", "warning") }
     return pushPopup(state, "building-actions", 0)
   }
@@ -1739,7 +1773,8 @@ function place(context: BuildContext, state: BuildState): BuildState {
   // was just placed; one armed from the menu goes back to the menu, with the building's row flashing
   // once, "to help bring the eye back to the building selection".
   const footprint = context.registry.get(item.contentId).footprint
-  const next = armingSpot(context, placed.planned, footprint, state.cursor, { territory: buildRange(context, placed) })
+  // The cursor steps off what was placed onto the next spot that takes the same building, outward first.
+  const next = armingSpot(context, placed.planned, footprint, state.cursor, { territory: buildRange(context, placed), toward: outwardTile(context) })
   const back = next.found ? withCursor(context, backToOrigin(placed), next.tile) : backToOrigin(placed)
   const entry = entryOfConstruct(state.armed as number)
   return {
@@ -1956,8 +1991,8 @@ function exportLineCount(context: BuildContext, state: BuildState): number {
 function popupRowCount(context: BuildContext, state: BuildState): number {
   switch (state.popup) {
     case "nexus-powers":
-      // The hand, then Start Battle.
-      return nexusPowers(context, state).pending.length + 1
+      // The hand, then Start Battle and Close.
+      return nexusPowers(context, state).pending.length + 2
     case "game-menu":
       return GAME_MENU_ROWS.length
     case "settings":
@@ -1969,8 +2004,8 @@ function popupRowCount(context: BuildContext, state: BuildState): number {
     case "activity-logs":
       return activityRowCount(state)
     case "building-actions":
-      // Close, then its actions.
-      return 1 + tileActions(context, state).length
+      // Its actions (Delete among them, below the line), then Start Battle and Close.
+      return tileActions(context, state).length + 2
     case "build":
       return buildRowCount(context)
     default:
@@ -2347,7 +2382,7 @@ function underActions(context: BuildContext, state: BuildState, command: BuildCo
   const done = applyCommand(context, { ...state, popup: null, popupUnder: [] }, command)
   const reopened: BuildState = { ...done, popup: "building-actions", popupUnder: state.popupUnder, popupHighlight: state.popupHighlight }
   if (tileActions(context, reopened).length === 0) return { ...done, popup: null, popupUnder: [] }
-  return { ...reopened, popupHighlight: Math.min(state.popupHighlight, tileActions(context, reopened).length) }
+  return { ...reopened, popupHighlight: Math.min(state.popupHighlight, tileActions(context, reopened).length + 1) }
 }
 
 /** What was taken on a planned building that is going — its order given, its upgrades bought and its modes switched

@@ -262,8 +262,10 @@ function drawCardBody(
   fadeFrom(cells, numbers, look.hidden, look.colors)
 
   // Map-first: the quick actions last, under the numbers, a blank row before them — what can be done here, the first
-  // what Enter does. Rows that do not fit are simply below the panel (no scrolling yet).
-  const actions = card.actions ?? []
+  // what Enter does. Rows that do not fit are simply below the panel (no scrolling yet). While a popup beside the
+  // cursor is open the actions are in it, so the panel leaves them out: one place on screen for each action.
+  const held = input.state.popup === "build" || input.state.popup === "building-actions" || input.state.popup === "nexus-powers"
+  const actions = held ? [] : (card.actions ?? [])
   if (actions.length > 0) row += 1
   for (const [index, action] of actions.entries()) {
     if (row > floor) return

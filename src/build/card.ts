@@ -17,7 +17,7 @@ import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { CARD_TEXT, cardTextFor } from "../content/cards.ts"
 import type { CardText } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { anchorKey, buildRange, buildingActions, carriedStats, fittedContentOf, nexusUnder, openGroundNear, structureAtTile } from "./state.ts"
+import { anchorKey, buildRange, buildingActions, carriedStats, fittedContentOf, nearBase, nexusUnder, openGroundNear, structureAtTile } from "./state.ts"
 import type { BuildingSpawns } from "../armies/types.ts"
 import { baseContentId, fittingsOf, refitted } from "../content/index.ts"
 import { constructionRadiusOf } from "./territory.ts"
@@ -114,7 +114,9 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   const ground = groundCard(context, state.cursor)
   // Open ground: Build (Enter's), then Start Battle. Rock and the like: nothing to do.
   const open = !state.committed && openGroundNear(context, state.planned, state.cursor, 0).x === state.cursor.x && openGroundNear(context, state.planned, state.cursor, 0).y === state.cursor.y
-  return open ? withActions(ground, [BUILD_ACTION, START_ACTION]) : ground
+  // Outside the base Build is dimmed: pressed, it says why, and the map shows where the base is.
+  const build = nearBase(context, state, state.cursor) ? BUILD_ACTION : { ...BUILD_ACTION, dim: true as const }
+  return open ? withActions(ground, [build, START_ACTION]) : ground
 }
 
 /**
