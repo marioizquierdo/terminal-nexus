@@ -443,11 +443,17 @@ export function speakerTitle(line: DialogLine): string {
   return line.speaker === null ? "" : line.speaker.toUpperCase()
 }
 
+/** The dialog's last row, quiet: which line this is and the keys that go on — a popup says what can be done. */
+export function dialogHint(line: number, of: number): string {
+  return line < of ? `Line ${line} of ${of}   [enter] next   [esc] skip` : `Line ${line} of ${of}   [enter] close`
+}
+
 /**
  * **The dialog**: the line on screen, under its speaker's name, wrapped in as many lines as the scene's
  * longest line takes — so the box keeps its height as it reads on — docked at the bottom of the map, where
- * it sits under what it talks about. Nothing to choose: Enter, Space or a click anywhere reads on, and
- * Esc skips the rest, as it closes every popup. `null` with no line to show.
+ * it sits under what it talks about, and under it the line count and its keys (`dialogHint`). Nothing to
+ * choose: Enter, Space or a click anywhere reads on, and Esc skips the rest, as it closes every popup. `null`
+ * with no line to show.
  */
 export function dialogSpec(context: BuildContext, state: BuildState): PopupSpec | null {
   const scene = context.scene ?? []
@@ -455,7 +461,10 @@ export function dialogSpec(context: BuildContext, state: BuildState): PopupSpec 
   if (line === undefined) return null
   return {
     title: speakerTitle(line),
-    rows: [{ kind: "note", text: line.text, room: scene.map((each) => each.text) }],
+    rows: [
+      { kind: "note", text: line.text, room: scene.map((each) => each.text) },
+      { kind: "text", text: dialogHint((state.dialog?.line ?? 0) + 1, scene.length), muted: true },
+    ],
     dock: "bottom",
     click: { kind: "dialog-next" },
   }

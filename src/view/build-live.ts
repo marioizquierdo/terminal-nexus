@@ -561,10 +561,13 @@ export class BuildAnimation {
       const next = now - raidTrail.elapsedMs + nextTrailChange(raidTrail.elapsedMs, blends(options.colors))
       slowUntil = slowUntil === null ? next : Math.min(slowUntil, next)
     }
-    // Map-first's clocks. The notice: typed, then held (`src/view/notice.ts`).
-    if (this.seenStatus?.status !== state.status) this.seenStatus = { status: state.status, at: now }
-    const notice = { elapsedMs: now - this.seenStatus.at }
-    const noticeEnd = this.seenStatus.at + state.status.text.length * NOTICE_CHAR_MS + NOTICE_HOLD_MS
+    // Map-first's clocks. The notice: typed, then held (`src/view/notice.ts`). A dialog hides it, so under one it has
+    // no clock and asks for no frame: its line is typed out once the dialog closes, when it can be read.
+    const noticeHidden = state.popup === "dialog"
+    if (noticeHidden) this.seenStatus = null
+    else if (this.seenStatus?.status !== state.status) this.seenStatus = { status: state.status, at: now }
+    const notice = { elapsedMs: this.seenStatus === null ? 0 : now - this.seenStatus.at }
+    const noticeEnd = this.seenStatus === null ? now : this.seenStatus.at + state.status.text.length * NOTICE_CHAR_MS + NOTICE_HOLD_MS
     if (state.status.text !== "" && now < noticeEnd) ends.push(Math.min(noticeEnd, now + 1000))
     // The cursor's idle pulse: from its last move, the next change of its blink.
     const cursorKey = `${state.cursor.x},${state.cursor.y},${state.popup},${state.armed},${state.committed}`
