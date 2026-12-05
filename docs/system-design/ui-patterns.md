@@ -6,26 +6,25 @@ _How every screen, menu, popup, effect and key behaves. Building or changing one
 
 Work these in order; each step ends on a condition you can check.
 
-1. **Pick the patterns.** A screen is built from the named patterns below (menu rows, lists, cards,
-   popups, hand-offs, the bottom line); find yours in *Where to find a pattern*. *Done when* every element
+1. **Pick the patterns.** A screen is built from the named patterns below (the controller, rows, lists, cards,
+   popups, the notice); find yours in *Where to find a pattern*. *Done when* every element
    of the screen is an existing pattern, or a new one named in this document in the same pull request
-   (a *hand-off*, a *card reveal*, a *see-through style*), and the name is used in code comments and the
+   (a *card reveal*, a *see-through style*), and the name is used in code comments and the
    pull request too.
-2. **Make the floor work: keyboard, click, driver.** Every action is a row with a visible `[key]`, and a
-   click on a row sends what its key sends. *Done when* a test drives the real adapters with raw keys and
-   clicks and walks every action with Up, Down and Enter alone (`tests/build-start.test.ts` walks the whole
-   menu).
+2. **Make the floor work: keyboard, click, driver.** Every action is a quick action or a row with a visible
+   `[key]`, and a click on it sends what its key sends. *Done when* a test drives the real adapters with raw keys
+   and clicks and reaches every action with Move, Select and Back alone (*The controller*).
 3. **Wire the way back.** Esc and `x` go back one level; only the game menu's Quit leaves; the top bar's right
    end names what Esc does there; a popup that must be answered says so in three places (the top bar offers
-   no close, the bottom line says what to do, Esc says it again instead of closing). *Done when* `x x x`
-   from the deepest state lands on the menu with the keyboard on it.
+   no close, the notice says what to do, Esc says it again instead of closing). *Done when* `x x x`
+   from the deepest state lands on the map at rest (`tests/build-cancel.test.ts`).
 4. **Make every list a list.** It stops at its ends; a tap is one row and a hold keeps the game's pace; Shift,
    PageUp/PageDown and Home/End jump to the ends. *Done when* the list uses the one classifier
    (`src/terminal/list-keys.ts`) and a test holds the ends.
-5. **Say where the player is and what happens next.** The bottom line has a hint for every situation the
-   screen can be in (one line each in `HINTS`, `src/build/help.ts`); motion explains a change, then the
-   screen is still. *Done when* every state of the screen shows a hint, and an idle screen draws once per
-   input.
+5. **Say where the player is and what happens next.** The card's quick actions say what can be done where the
+   cursor is, and the notice says what just happened; motion explains a change, then the screen is still. *Done
+   when* every state of the screen shows its actions on the card or in a popup, and an idle screen draws only on
+   input and the slow blinks (*Motion and transitions*).
 6. **Degrade.** The screen reads under reduced motion, in monochrome, in ASCII and at 80 × 24 (an effect also
    owes its three forms, see *Effects*). *Done when* you have looked at the playtest script's screens with
    `--colors monochrome --glyphs ascii` and `--settings reducedMotion=true`, and nothing needed colour,
@@ -48,11 +47,12 @@ the same pull request and says why. **Numbers live in the code, not here** — t
 | You are building | Read |
 | --- | --- |
 | A key, or a click | *Keys and clicks*, *Back, cancel and close*, and the keymap in [`input.md`](input.md) |
-| A menu or its rows | *Menu rows*, *Moving in lists*, *The Build Phase menu* |
-| A card, or what the panel says | *Cards*, *A selection holds the menu* |
-| A menu row that sends the keyboard to the map | *Hand-offs to the map*, *See-through styles* |
+| A key, a click, or what Enter does | *The controller*, *States*, *Quick actions by tile* |
+| A menu or its rows | *Menu rows*, *Moving in lists*, *The context popup* |
+| A card, or what the panel says | *The screen*, *The info panel*, *Cards*, *An armed building holds the keyboard* |
+| Where arming puts the cursor | *Where arming puts the cursor* |
 | A popup, a message, Settings, a dialog | *Popups* |
-| A line the player reads at the bottom | *The bottom line* |
+| A command's answer the player reads | *The notice* |
 | What the map shows (ranges, the raid, the cursor) | *The map* |
 | A flash, a glow, a particle, a colour that means something | *Effects*, then [`effects.md`](effects.md) |
 | Anything on the Battle Round screen, a Commander's moment | *The Battle Round on screen* |
@@ -218,7 +218,7 @@ contract):
   then `Name:` with the name typed and a cursor after it, and `[enter] Save`. It offers the file the battle was loaded
   from or last saved to, or a new name by its setup (`vasse-dob-1234-round-3`). Every key a file's name can hold types
   into it, `x` and `q` included, Space types `-`, Backspace takes a character off, Enter saves and Esc goes back to the
-  game menu. Saved, the popups close and the bottom line says where; a write that fails says why and leaves the name to
+  game menu. Saved, the popups close and the notice says where; a write that fails says why and leaves the name to
   change. **Saving happens only at a Build Phase**: the row is dimmed on a round no Skirmish names a file for
   ("Only a Skirmish can be saved.") and refused once the plan is locked in for the Battle Round; the save holds the battle as the Build Phase
   opened and the plan so far, and loading it returns to exactly that screen. (RULE — `tests/skirmish-play.test.ts`)
@@ -230,7 +230,7 @@ contract):
   the menu incomplete. The same holds for a popup's options; a test walks the whole menu.
   (RULE — `tests/build-start.test.ts`)
 - **Every row shows its hotkey** as `[x]` in the hotkey colour; the bracket carries it in monochrome.
-  (RULE — `tests/title-menu-view.test.ts`, `tests/build-menu.test.ts`)
+  (RULE — `tests/title-menu-view.test.ts`, `tests/build-lists.test.ts`)
 - **A title-menu screen that only has words to show** — About — has one row,
   `[1] Back`, where the rows start, with its words below it: headings bold, text wrapped at words to a
   comfortable reading width, a quiet line (the build) dimmed. Esc goes back too, and the highlight comes
@@ -270,27 +270,19 @@ contract):
 - **A title menu row that opens a place names its route** ([`routing.md`](routing.md)), and choosing it
   follows that route: `--at settings` and pressing Settings open the same frame, and opening at a place
   leaves its row highlighted for Esc to come back to. (RULE — `tests/route-open.test.ts`)
-- **Two states, and only two**:
-  - **highlighted** — an inverse bar across the row, in one colour, only while the menu has the keyboard;
-  - **active** — its action is under way: it keeps its own hotkey, turns the hotkey colour, and a single
-    **`>`** replaces its value at the right end, pointing at the map — `[1] Barracks  >`. No bar, no
-    underline. A building being placed, Explore Map open, the Nexus Pulse popup or the Battle Round screen
-    open: every row either opens a popup or gives the map something to do, and all share the look
-    (`menuRowActive`, `menuRowSpec`, `drawMenuRow` in `src/view/build-menu.ts`).
-  (RULE — `tests/build-menu.test.ts`)
-- **Two brief acknowledgements**: **pressed** — a stronger bar in the hotkey colour for a few frames
-  after activation, the look the cursor's blink borrows (not on the row a card reveal carries up from
-  the menu, which stays active as it travels); and **refused** — when a key reached the row but
-  had nothing to do, **the words turn grey for a moment and the background stays**, reading "nothing
-  here" rather than a press (dim in monochrome). (RULE — `tests/build-menu.test.ts`, `tests/build-card.test.ts`)
-- **Disabled** rows (unaffordable, Start Battle Round before the Nexus pick, or Start on a battle that is over: "The battle is over: there is no next round.", the words the `skirmish` command refuses with) are dimmed, and pressing one is
-  refused with its reason on the bottom line. (RULE — `tests/build-start.test.ts`)
-- **A building's actions are on its card** (the owner, 2026-10-16: "When a building is selected during build-phase
-  map exploration, it should show the available actions, with hotkeys as usual"). Explore Map on a building of the
-  player's lists, after its description, what it lets the player do, each as `[key] Label`; the key, a click on the
-  row and a driver's `building-action` command are one command. Built: Hold production, `z`, on a building that
-  makes units: it sends no wave this round's Battle Round, its WAVE row reads "held this round", the row turns to
-  Resume production, and the bottom line says it trains again the round after. Not `h`, an arrow (h j k l). Its
+- **A row's states are the three of *States***: hovered is an inverse bar across the row, in one colour, only while
+  its list has the keyboard; pressed is a stronger bar in the hotkey colour while its key or the mouse button is down.
+  (RULE — `tests/build-lists.test.ts`)
+- **Disabled** rows (a building that cannot be afforded, Start Battle before the Nexus pick where the pick is required,
+  or Start on a battle that is over: "The battle is over: there is no next round.", the words the `skirmish` command
+  refuses with) are drawn quietly, and pressing one is refused with its reason in the notice. (RULE —
+  `tests/build-start.test.ts`, `tests/build-view.test.ts`)
+- **A building's actions are on its card and in its building popup** (the owner, 2026-10-16: "When a building is
+  selected during build-phase map exploration, it should show the available actions, with hotkeys as usual"). The
+  cursor on a building of the player's lists, after its description, what it lets the player do, each as
+  `[key] Label`; the key, a click on the row and a driver's `building-action` command are one command. Built: Hold
+  production, `z`, on a building that makes units: it sends no wave this round's Battle Round, its WAVE row reads
+  "held this round", the row turns to Resume production, and the notice says it trains again the round after. Not `h`, an arrow (h j k l). Its
   upgrades and modes follow (the owner, 2026-10-22, [`commander-armies.md`](../game-design/commander-armies.md), what
   changes between rounds), each as `[key] Label` with what it says at the right end: a price, `on` for the mode in
   force, `undo` for an upgrade bought this Build Phase. A row the player cannot take now is dim, and pressing it says
@@ -299,20 +291,20 @@ contract):
   numbers, and the mode stays as switched. Keys: `z` the order, `c v b f` its upgrades and modes in its card's order
   (never `t`, retired). A unit has no actions. (RULE — `tests/building-actions.test.ts`,
   `tests/building-upgrades.test.ts`)
-- **The army's supply is on the credits line's left**, `units 5/12`, and bold once full, when a building waits for
-  a place ([`pulse.md`](pulse.md), supply). (RULE — `tests/build-menu.test.ts`)
-- **A building the tech tree has not reached is in the build menu, dimmed**, under its own digit like any other,
+- **The army's supply is on the top bar, left of the credits**, `units 5/12`, and bold once full, when a building
+  waits for a place ([`pulse.md`](pulse.md), supply). (RULE — `tests/build-help.test.ts`)
+- **A building the tech tree has not reached is in the build popup, quiet**, under its own digit like any other,
   so no hotkey moves when it opens and the tree's state is always in sight (the owner, 2026-10-15: locked buildings
-  shown "with what they need"). Pressing it is refused — "Garrison is locked: it needs a Barracks standing." — and
-  its row's hint says what it is and what it needs: "Needs a Barracks standing: it unlocks the round after." A
-  building opens the round after what it needs is placed, once it stands. (RULE — `tests/build-holds-menu.test.ts`)
-- **Timing lives in the live loop, never the reducer**: the reducer records an acknowledgement with a
-  sequence number (`BuildState.ack`) and `src/view/build-live.ts` shows it from the frame that first
-  sees it. Still frames carry none. (RULE — `tests/build-menu.test.ts`, `tests/build-card.test.ts`)
+  shown "with what they need"). Pressing it is refused in the notice — "Garrison is locked: it needs a Barracks
+  standing." A building opens the round after what it needs is placed, once it stands. (RULE —
+  `tests/build-holds.test.ts`)
+- **Timing lives in the live loop, never the reducer**: the reducer records what happened with a sequence number
+  (`BuildState.refusedTry`, the notice's answer) and `src/view/build-live.ts` times it from the frame that first sees
+  it. Still frames carry none. (RULE — `tests/build-motion.test.ts`, `tests/build-card.test.ts`)
 
 ## Moving in lists
 
-**List movement** is the map cursor's movement applied to rows, in every list — the Build Phase menu,
+**List movement** is the map cursor's movement applied to rows, in every list — the context popups,
 the Nexus Pulse popup, the game menu, Settings, the export, the Controls page, the Activity logs window, the
 title screen's menu.
 
@@ -326,88 +318,72 @@ title screen's menu.
   (RULE — `tests/build-lists.test.ts`, `tests/title-menu-list.test.ts`)
 - **Shift+Up/Down, PageUp/PageDown and Home/End go to the first or last row.**
   (RULE — `tests/build-lists.test.ts`)
-- **Rows that are not choices are skipped**: blank lines, the credits line, section headings.
-  (RULE — `tests/build-all-settings.test.ts`, `tests/build-menu.test.ts`)
+- **Rows that are not choices are skipped**: blank lines, rules, section headings.
+  (RULE — `tests/build-all-settings.test.ts`, `tests/build-lists.test.ts`)
 
-## The side panel
+## The info panel
 
-### The Build Phase menu
+The info panel is always a card (*The screen*, *Cards*); what used to be a menu beside the map is the card's quick
+actions and the context popups.
 
-- **One list**: `[e] Explore Map`, `[n] Nexus Pulse` (picks waiting as `(1)` in the hotkey colour), then **the
-  credits line** — the blank line before the buildings, what is left to spend right-aligned in the cost
-  column after the map's own resource symbol in the deposit's colour (`◆ 130`; `* 130` in ASCII) — every
-  building in catalog order with its cost, and `[s] Start Battle Round` on the panel's last line.
-  (RULE — `tests/build-menu.test.ts`)
-- **Letters above the buildings, digits for them**, so no digit moves when an entry is added. No group
-  headings until a real game needs them; if they return, one digit sequence runs through them. A row the
-  panel has no room for is neither drawn nor clickable. The order lives in `menuEntries`
-  (`src/build/state.ts`). (RULE for the room — `tests/build-menu.test.ts`)
-- **No help text in the panel**: what a row does is the bottom line's to say.
-  (RULE — `tests/build-start.test.ts`)
-- ***The raid in the panel*** (a named pattern: the owner's "reading the enemy intent is very important
-  for basic ui/ux interaction"): the free rows between the buildings and Start Battle Round say what the coming
-  round brings, under when it comes (`AS THE ROUND STARTS`, `7 SECONDS IN`): each group's count and where
-  from (a compass point from the Nexus, as the map is drawn: a row weighs as two columns, `inColumns`), its kinds, and what it targets first (`targets your
-  Barracks`). They are information, not rows: nothing to highlight or click. Short of room they drop the
-  kinds, then whole groups (`+2 more`), and a count is never split from its kind. Drawn with the menu,
-  so it fades when a card covers it. (Waits with Story: was RULE — the retired raid-view test.)
-- ***Your troops' target*** (waits with Story, as the raid's panel does; a named pattern; the owner: "predictable where your troops are moving"): under
-  the raid, in the player's colour, `YOUR TROOPS` / `10 head for the line` — how many, those standing as the
-  round starts and those its buildings' waves will bring, then the place by the level's name for it. Where,
-  never the way. On the map its four corners are marked, dim in the player's colour (`+` in ASCII), on open
-  ground only, under the raid's trail. Never at the cost of a whole raid group: short of room the raid's
-  groups drop their kinds first, then the troops' lines go. Not during a battle, not on a committed plan.
-  (was RULE — the retired raid-view test, the retired intent test, retired with Story)
+- **No help text in the panel**: what can be done is the card's quick actions; what just happened is the notice's.
+  (RULE — `tests/build-card.test.ts`)
+- ***The raid in the panel*** (waits with Story: was RULE — the retired raid-view test; a named pattern: the owner's
+  "reading the enemy intent is very important for basic ui/ux interaction"): what the coming round brings, under when
+  it comes (`AS THE ROUND STARTS`, `7 SECONDS IN`): each group's count and where from (a compass point from the Nexus,
+  as the map is drawn: a row weighs as two columns, `inColumns`), its kinds, and what it targets first (`targets your
+  Barracks`). Information, not rows: nothing to highlight or click. Short of room it drops the kinds, then whole
+  groups (`+2 more`), and a count is never split from its kind. When it returns it needs a place on the card.
+- ***Your troops' target*** (waits with Story, as the raid's panel does; a named pattern; the owner: "predictable where
+  your troops are moving"): `YOUR TROOPS` / `10 head for the line` — how many, those standing as the round starts and
+  those its buildings' waves will bring, then the place by the level's name for it. Where, never the way. On the map
+  its four corners are marked, dim in the player's colour (`+` in ASCII), on open ground only, under the raid's trail.
+  Not during a battle, not on a committed plan. (was RULE — the retired raid-view and intent tests, retired with Story)
 - ***Spectating*** (a named pattern; the owner, 2026-11-12: "Both sides computer-controlled gives a special spectator
   UI: only explore the map and start the next round"): with no player at the screen (`BuildContext.spectating`), the
-  menu is only `[e] Explore Map` and `[s] Start next round` — no Nexus Pulse row, no credits line, no buildings — and
-  Up and Down step over the missing rows. `n` says the scripts pick their own powers. Start begins the round at once,
-  with no Battle Round screen to confirm: both scripts' plans are revealed and it plays. (RULE —
-  `tests/setup-screen.test.ts`)
-- **The action that ends the phase is the last row** (`startRow`); it opens the Battle Round screen. A Nexus
-  power still waiting holds nothing back — for now the pick is optional (the owner: "it's easier for testing
-  if I can just start a round") — so the row is never dim; its hint asks whether to start without one, and the
-  Battle Round screen says in one quiet line that a power is still waiting. With the Nexus pick Experiment on
-  required, the row is refused until a power is kept: "Pick a Nexus power first: [n]." (RULE —
-  `tests/build-start.test.ts`, `tests/build-nexus.test.ts`, `tests/nexus-draft.test.ts`)
-- ***The Nexus Pulse in its popup*** (`[n]`): titled `NEXUS PULSE`, it reads `PICK ONE - or start without`, then the hand dealt this round — three
+  cursor only looks — no build popup, no Nexus Pulse, no credits — and every card's one quick action is
+  `[s] Start next round`. `n` says the scripts pick their own powers. Start begins the round at once: both scripts'
+  build actions are revealed and it plays. (RULE — `tests/setup-screen.test.ts`)
+- **Start Battle ends the phase**: a quick action on every ground card and the Nexus's, and the last row but one of
+  every context popup (`[s] Start Battle`, then `[x] Close`). It makes the cursor the rally point (*The rally point*).
+  A Nexus power still waiting holds nothing back — for now the pick is optional (the owner: "it's easier for testing
+  if I can just start a round") — so it is never dim. With the Nexus pick Experiment on required, it is refused until
+  a power is kept: "Pick a Nexus power first: [n]." (RULE — `tests/build-start.test.ts`, `tests/build-nexus.test.ts`,
+  `tests/nexus-draft.test.ts`)
+- ***The Nexus Pulse in its popup*** (`[n]`, from anywhere: the cursor glides to the Nexus and the popup opens when it
+  lands): titled `NEXUS PULSE`, it reads `PICK ONE - or start without`, then the hand dealt this round — three
   powers, each its name under its digit with its rarity in a quiet word at the end of the row (`common`,
   `uncommon`, `rare`, `legendary`) — or, for a card another Nexus slipped in, whose it is (`Ravel`, Averno's
   leak) — and its one line under that; then War Chest under the next digit, with no
   rarity — and `ACTIVE`, every power kept this mission still in force, this round's pick among them once made (War
   Chest's credits and Reserve Callup's troopers are spent in the round they are kept; an upgrade kept is listed in
-  its power's place, `Drill Schedule II` and not `Drill Schedule` beside it), or "None yet." A pick closes the popup
-  and takes effect at once: the menu gains the building a permit adds under the next digit, a card says what
-  changed (a Barracks's `WAVES 4 at 5s, 15s`, her aura "within range 8"), units called up show arriving beside the
-  Nexus, and `[n] Nexus Pulse` says how many are active. A round after the first opens on the bottom line's "The
-  Nexus Pulse deals a new hand: [n]." When the Pulse brought the Commander back, or could not yet, its popup opens
-  on `COMMANDER` and says so first (`Vasse restored beside the Nexus.`, or `Vasse is out; back for round 3.`). (RULE — `tests/build-nexus.test.ts`, `tests/nexus-draft.test.ts`,
-  `tests/commander-screen.test.ts`)
+  its power's place, `Drill Schedule II` and not `Drill Schedule` beside it), or "None yet." The Nexus's card lists the
+  same `ACTIVE` powers. A pick closes the popup and takes effect at once: the build popup gains the building a permit
+  adds under the next digit, a card says what changed (a Barracks's `WAVES 4 at 5s, 15s`, her aura "within range 8"),
+  and units called up show arriving beside the Nexus. A round after the first opens on the notice's "The Nexus Pulse
+  deals a new hand: [n]." When the Pulse brought the Commander back, or could not yet, its popup opens on `COMMANDER`
+  and says so first (`Vasse restored beside the Nexus.`, or `Vasse is out; back for round 3.`). (RULE —
+  `tests/build-nexus.test.ts`, `tests/nexus-draft.test.ts`, `tests/commander-screen.test.ts`)
 
 ### Cards
 
-- **A card replaces the menu while something has the map's attention**: Explore Map's describes what is
-  under the cursor as it moves; a building's describes the building being placed.
-  (RULE — `tests/build-card.test.ts`)
-- **Its header is the row that opened it**, moved to the panel's top line and drawn active with its own
-  hotkey — `[e] Explore Map  >`, `[1] Barracks  >` — over a separator (`-` or `─`). **That hotkey
-  cancels**, as Esc, `x` and a click on the panel do. No credits line on a card.
+- **The card says what is under the cursor as it moves**, or, while a building is armed, the building being placed.
+  It opens on the panel's first line with its icon; no header row, no credits line (the top bar has them).
   (RULE — `tests/build-card.test.ts`)
 - **A card is four parts, as data: a title, a subtitle, a description and its numbers.** The icon is the
   thing's own glyphs, or a bare tile's; the title sits beside it with the subtitle under it — one short line
   on what the thing is for; the description is two or three plain sentences with a little more detail, wrapped
-  under the icon; then the numbers as label/value rows, one row each — cost where the menu sells it, health,
+  under the icon; then the numbers as label/value rows, one row each — cost where the build popup sells it, health,
   size, attack and range, the wave a building spawns (`WAVE 4 troopers at 5s`, or `WAVES 4 at 5s, 15s, 25s` for
   several), the building's build range (one number, see *A range on a card*; `6 (next round)` for one being
-  placed or planned, which gives none until it stands; `cut off` in Explore Map for a standing one cut off from
-  the Nexus), `ON ROOF 6 of yours` on a standing building whose roof survivors stand on, or a bare tile's
+  placed or planned, which gives none until it stands; `cut off` for a standing one cut off from the Nexus), `ON ROOF 6 of yours` on a standing building whose roof survivors stand on, or a bare tile's
   position. A survivor home on its own side's building is drawn on its roof on the Build Phase map; one under a
   planned building or the other side's is not drawn. **No status
   line**: planned, standing or about to be placed is plain from the rest of the screen. The words are written
   with the content (`src/content/cards.ts`), not in the view, and sized to the panel at 80 × 24. **Panel text
   never cuts a word**; if the words are too long, shorten them. One function draws every card
-  (`drawCardBody`): that is where a later round would change the look for placing a building (where the title
-  repeats the header), for exploring in the Build Phase, or for exploring during a Battle Round. (RULE for the four
+  (`drawCardBody`): that is where a later round would change the look for placing a building, for looking round
+  the map in the Build Phase, or for looking during a Battle Round. (RULE for the four
   parts and the fit — `tests/build-card.test.ts`)
 - ***A range on a card*** (a named pattern; a row counts two columns in every distance, [`battlefield.md`](battlefield.md)):
   **every range a card states is one number, the range across**, as strategy games say a range — an attack's,
@@ -424,43 +400,23 @@ title screen's menu.
 - It appears with the **card reveal** (see *Motion and transitions*). A larger ASCII-art card waits for content that has
   one, and live numbers wait for the Battle Round's view.
 
-### A selection holds the menu
+### An armed building holds the keyboard
 
-While a building is being placed it stays the selection until placed or cancelled: another building's
-digit, `e` and `s` (and `p`) are refused — the header flickers and the bottom line says to place it or
-cancel it first, naming the keys. Its own digit, Esc and `x` cancel it. Popups (the Nexus Pulse, the
-game menu, Settings, Controls) still open over it and hand it back, still armed, and a popup over a card
-never moves the menu's highlight. So the menu is never workable with a ghost on the map, and never loses
-track of what is armed (`refuseWhileArmed` in `src/build/state.ts`). Explore Map holds nothing: a digit
-while exploring arms from the map, and `n` opens the Nexus Pulse popup.
-(RULE — `tests/build-holds-menu.test.ts`)
+While a building is armed it stays armed until placed or cancelled: another building's digit and Start Battle (`s`,
+`p`) are refused, nothing changes, and the notice says to place it or cancel it first, naming the keys. Its own digit,
+Esc and `x` cancel it. Popups (the Nexus Pulse, the game menu, Settings, Controls) still open over it and hand it
+back, still armed (`refuseWhileArmed` in `src/build/state.ts`). (RULE — `tests/build-holds.test.ts`)
 
-## Hand-offs to the map
+## Where arming puts the cursor
 
-A **hand-off** is a menu row giving the keyboard to the map — a building armed, or Explore Map opened,
-from the menu. It is shown so the eye travels with the keyboard: something flies from the row's own
-place to the cursor, and **the cursor blinks twice** (the pressed look, at its speed) when it lands.
-Keys work at once. Never on the way back, and never for Tab or a click on the map. Reduced motion drops
-the flight and keeps the blink. The reducer records a sequence number (`BuildState.handoff`); the live
-loop times the rest. (RULE — `tests/build-handoff.test.ts`)
-
-- **A building sends the focus arrow** — the owner's "energy ray", in the hotkey colour: from the right end of
-  the row, where the row stood in the menu (it then slides up to be the card's header), straight to the
-  cursor, eased to arrive fast, homing if the cursor moves, its head (`>` or `▶`) pointing the way it
-  flies over a short trail. (RULE — `tests/build-handoff.test.ts`)
-- **Explore Map sends the see-through cursor** — a copy of the map cursor at 80% opacity, gliding from
-  its row to the cursor over whatever it crosses (see *See-through styles*). Exploring only moves the focus, so it sends
-  the cursor itself rather than a ray. (RULE — `tests/build-handoff.test.ts`)
-- **Where the cursor lands** (`armingSpot` in `src/build/state.ts`): where it is, if Enter would take it there
-  — a tile of it inside the build range; else the nearest such spot
-  within reach leaving a free tile around it, else the nearest such spot touching — nearest by the cursor's
-  move, a step up or down costing more than a step sideways, so a run grows to the right (the reach and the
-  cost are tuned values, `armSearchTiles` and `armVerticalCost`). With none in reach, arming steps one right
-  and one down and draws the building as itself rather than as a refusal, until the player moves or tries, and
-  the bottom line says whether nothing fits nearby or nothing in the build range does. **Explore Map opened
-  from the menu uses the same rule for one tile**, landing on clear ground that is easy to follow (or staying
-  put); opened from the map, the cursor stays where the player put it. (RULE — `tests/build-focus.test.ts`,
-  `tests/build-handoff.test.ts`)
+Arming a building — its digit, its row in the build popup, a driver's `arm` — moves the cursor, and the ghost with it,
+to where it can go (`armingSpot` in `src/build/state.ts`): where it is, if Enter would take it there — a tile of it
+inside the build range; else the nearest such spot within reach leaving a free tile around it, else the nearest such
+spot touching — nearest by the cursor's move, a step up or down costing more than a step sideways, so a run grows to
+the right (the reach and the cost are tuned values, `armSearchTiles` and `armVerticalCost`). With none in reach,
+arming steps one right and one down and draws the building as itself rather than as a refusal, until the player moves
+or tries, and the notice says whether nothing fits nearby or nothing in the build range does. The cursor glides there;
+nothing flies from the panel. (RULE — `tests/build-placement.test.ts`, `tests/build-phase.test.ts`)
 
 ## Motion and transitions
 
@@ -473,12 +429,11 @@ loop times the rest. (RULE — `tests/build-handoff.test.ts`)
   holds the destination, the tween is how the screen gets there. The cursor glides across the *view*, so
   it rides along when only the map scrolls; clicks hit-test the drawn camera.
   (RULE — `tests/build-motion.test.ts`, `tests/tween.test.ts`)
-- **The card reveal**, about 400 ms in three beats (a tuned value, the owner's): the other rows fade out; the chosen row, now active,
-  slides up to the header line; the card fades in, its title, subtitle and description typed out in that order, a
-  building's icon playing its going-up frames. Explore Map's card and a card opened from the map by a digit open the
-  same way; from one card straight to another only the last beat plays, so the menu never flashes back between them.
-  Going back is plain: the menu returns with its row lit. The live loop starts it by watching the state become a card
-  (`cardRevealAt` in `src/view/build-live.ts`); the reducer never hears of it. (RULE — `tests/build-card.test.ts`)
+- **The card reveal**, about 400 ms (a tuned value, the owner's): when a building is armed its card types in — the
+  title, subtitle and description in that order — while its icon plays its going-up frames. Arming another building
+  plays it again; the cursor moving, or a popup over the card, does not. Going back is instant. The live loop starts it
+  by watching the armed building change (`cardRevealAt` in `src/view/build-live.ts`); the reducer never hears of it.
+  (RULE — `tests/build-card.test.ts`)
 - **An ambient effect moves slowly and draws less often.** Two never settle: a popup's border breath, and the
   raid's intent trail while no popup is open. While the breath is the only thing moving the screen redraws 20
   times a second instead of 60, and stops the moment the last popup closes; while the trail is, the screen
@@ -492,8 +447,8 @@ loop times the rest. (RULE — `tests/build-handoff.test.ts`)
   flash**. It is drawn at the full frame rate, ends at rest, and hands over to the breath from rest, so
   there is no jump. A highlight, not an alarm: brief, twice, toward the title's colour. Reduced motion
   drops it, and so does monochrome, which has no colour to move. (RULE — `tests/build-breath.test.ts`)
-- **Reduced motion snaps** — camera, cursor, card, flight — keeping only what is not movement, such as a
-  blink. (RULE — `tests/build-motion.test.ts`, `tests/build-card.test.ts`, `tests/build-handoff.test.ts`)
+- **Reduced motion snaps** — camera, cursor, card — keeping only what is not movement.
+  (RULE — `tests/build-motion.test.ts`, `tests/build-card.test.ts`)
 
 ## See-through styles
 
@@ -510,8 +465,8 @@ cell**, as the owner defined it:
   exact at millions of colours, the nearest at 256, the element's plain look in monochrome;
 - **a glyphless write**, so the corruption law holds.
 
-(RULE — `tests/see-through.test.ts`.) Any future see-through element — a travelling highlight, a ghost —
-uses it rather than a new blend.
+(RULE — `tests/see-through.test.ts`.) Nothing uses it since map-first retired the travelling cursor; any future
+see-through element — a travelling highlight, a ghost — uses it rather than a new blend.
 
 ## Popups
 
@@ -524,12 +479,9 @@ uses it rather than a new blend.
 - **Unmissable**: a solid border in the map edge's weight, the title in it, a one-cell shadow (`:` or
   `░`), centred over the map, drawn last in the chrome band. (RULE — `tests/build-popups.test.ts`)
 - **It holds the keyboard and the mouse** until it closes; keys it does not use do nothing. **Nothing
-  opens a popup but the player**, except the dialog, which a round with a scene opens itself (*The dialog*). (RULE — `tests/build-popups.test.ts`, `tests/build-holds-menu.test.ts`, `tests/dialog.test.ts`)
-- **A choice closes its popup**: a Nexus pick returns the player to where they were; the bottom line
-  and the menu say what it did. (RULE — `tests/build-nexus.test.ts`)
-- **A popup that belongs to a menu row keeps that row active behind it** (Nexus Pulse, Battle Round); one that
-  belongs to none (game menu, Settings, export, Controls, Activity logs) leaves the menu unlit.
-  (RULE — `tests/build-menu.test.ts`)
+  opens a popup but the player**, except the dialog, which a round with a scene opens itself (*The dialog*). (RULE — `tests/build-popups.test.ts`, `tests/build-holds.test.ts`, `tests/dialog.test.ts`)
+- **A choice closes its popup**: a Nexus pick returns the player to where they were; the notice and the card say
+  what it did. (RULE — `tests/build-nexus.test.ts`)
 - **A confirmation is a screen, not a question**: its title says what is about to happen (`Battle
   Round 1`), its body announces it — data a mission can write per round (`BuildContext.roundText`), one
   sentence to a line — and its one row is the action, highlighted: `[s] Start`. Going back is Esc.
@@ -564,7 +516,7 @@ uses it rather than a new blend.
 - **What the highlighted row is for sits under the list**, below a rule, in a fixed number of lines so
   the popup keeps its height (a `rule` row, then a `note` row). (RULE — `tests/build-popups.test.ts`)
 - **A setting row** is its name and its value between `<` and `>` at the right. Left and Right change it
-  (Enter/Space is Right); a choice comes round, a number stops at its ends, and the bottom line says
+  (Enter/Space is Right); a choice comes round, a number stops at its ends, and the notice says
   every change. By mouse the value box's left half is Left and its right half Right, wide enough for a
   finger (`settingColumns`). A popup with long values may widen the box, never so far that a name loses
   its first eight columns. (RULE — `tests/build-popups.test.ts`, `tests/build-settings.test.ts`,
@@ -584,8 +536,8 @@ uses it rather than a new blend.
   section and what its rows are ("saved", "experiments", or "saved and experiments"); headings and blank
   lines scroll with the list and are never rows, so Up and Down step over them and the title's count
   counts only rows the keyboard can be on. A new setting goes in the section a player would look for it
-  in; a new section is one line in the list of sections. A change that needs a restart says so on the
-  bottom line and, once, in a message when Settings closes with it still pending (`pendingRestart` in
+  in; a new section is one line in the list of sections. A change that needs a restart says so in the
+  notice and, once, in a message when Settings closes with it still pending (`pendingRestart` in
   `src/build/settings.ts`). (RULE — `tests/build-all-settings.test.ts`, `tests/build-settings.test.ts`, `tests/build-popups.test.ts`)
 - **The export** is text a person pastes and a program reads back: `name = value` lines, changed
   Experiments first with the defaults they replaced, and the build's commit. The adapter, never the
@@ -612,7 +564,7 @@ uses it rather than a new blend.
 ***The dialog*** (a named pattern: the owner's "perhaps a new type of popup at the bottom that shows
 dialogs") is how a mission speaks: a round's scene, one line at a time. (RULE — `tests/dialog.test.ts`)
 
-- **The popup shape, docked at the bottom of the map** rather than centred, so the menu stays readable
+- **The popup shape, docked at the bottom of the map** rather than centred, so the info panel stays readable
   beside it and the map above it shows what the line is about. It keeps one height for every line of a
   scene (3 to 5 rows). The speaker is its title, inverse in their side's colour, with their glyph when
   they stand on the map (`@ VASSE`); the game's own voice has no title.
@@ -622,12 +574,12 @@ dialogs") is how a mission speaks: a round's scene, one line at a time. (RULE �
   a session directly does not, unless it asks.
 - **Read, not chosen from**: Enter, Space or a click anywhere shows the next line; Esc, `x`, a right
   click or `close [esc]` skip the rest; other keys wait, and `q` opens the game menu over it and comes
-  back to the same line. The bottom line names its keys: `Line 1 of 4. [enter] next line, [esc] skips
-  the rest.`
+  back to the same line. Its last row, muted, names its keys: `Line 1 of 4   [enter] next   [esc] skip`, and on
+  the last line `[enter] close` (`dialogHint`). The notice is hidden while it is open.
 - **The camera on whoever is talking**: each line slides the view to its focus (a unit, a group or a
   region), with the Battle Round's own look-at, and lights it (`fx.focus.light`, *Effects*); the map cursor is
-  hidden and the menu unlit while it is open. After the last line, the round is exactly as it opened:
-  the cursor where the round put it, the bottom line the round's own.
+  hidden while it is open. After the last line, the round is exactly as it opened:
+  the cursor where the round put it, the notice the round's own.
 - **Recorded**: every line shown and every skip is an Activity Logs event (the **Intro** filter), so a
   playtest export says whether the intro was read.
 
@@ -638,32 +590,32 @@ retired runs' draft. None is built now; Story's technology choice between missio
 choices as options, a quiet row for one that cannot be taken, Esc and a click outside only saying what to do, and only
 the game menu opening over it. Its design is in the runs' history ([`challenge-runs-design.md`](../history/challenge-runs-design.md)).
 
-### A panel over the menu
+### A panel over the info panel
 
-A popup may dock over the side panel instead of the map, when what it is about is on the map: the Battle Round panel. It runs from the rule under the top bar down to the rule over the bottom bar, its shadow on that rule. Rows that do not fit are left off from the end, so such a panel puts its actions before anything that can be dropped. Esc goes back one panel at a time. (GUIDANCE — `tests/battle-banner.test.ts`)
+A popup may dock over the info panel instead of the map, when what it is about is on the map: the Battle Round panel.
+It runs from the rule under the top bar down to the frame's bottom border. Rows that do not fit are left off from the
+end, so such a panel puts its actions before anything that can be dropped. Esc goes back one panel at a time.
+(GUIDANCE — `tests/battle-banner.test.ts`)
 
 ### The rally point
 
 The rally point is where the troops head and hold; the banner is the flag drawn there (`!`, `⚑` with Unicode symbols).
-Start Battle Round (`s`, or the menu's Start row) sends the focus arrow from its row to the rally point, where it stood
-last or on the round's default, and centres the camera on it. No panel opens.
+Start Battle (`s`, a card's or a popup's Start row) makes the cursor the rally point, where it stood last or on the
+round's default, and the cursor glides there. No panel opens.
 - **The default** in a Skirmish is in front of your base: the **Rally point start** Experiment's share of the way from
   your Nexus to the enemy's (20% by default; 100 is the enemy Nexus), on open ground. Placing it back there keeps it.
-- **The call**: as the focus arrow lands, the movement keys' four arrows stand round the flag, or round the building
-  it is on, each pointing away from it the way its key moves it (`^ v < >`; `▲ ▼ ◀ ▶` with Unicode symbols), bold in the
-  player's colour. Three times the flag lights, then the arrows a moment after it, then both go dark, so the light seems
-  to run outward and asks for the keys. Reduced motion: no flight, the arrows stand still, nothing flashes.
-- **The bottom line** says `[arrows] Set Rally Point. [enter] Start battle.` and names no place. A refused spot (rock,
+- **Drawn as the cursor is** (the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better
+  if it follows the same cursor pattern"): lit while it moves and for a while after, then blinking. Nothing round it.
+- **The notice** says `[arrows] Set Rally Point. [enter] Start battle.` and names no place. A refused spot (rock,
   ground with no footing, no way there from your Nexus round the rock) says only why, and Enter does nothing there.
-- **The reminder**: left unmoved for a second, the arrows flash again, then the line's keys flash (`[      ]` on the off
-  beats), every five seconds, never while the player moves it.
-- **Placing it**: Enter, Space, `s`, the Start row or a second click places it and starts the round. Esc, `x`,
+  The card shows only Start Battle; a click on it places the rally point and starts the round.
+- **Placing it**: Enter, Space, `s`, the card's Start row or a second click places it and starts the round. Esc, `x`,
   Backspace or a right click goes back with nothing changed; the top bar says `back [esc]`. The troops hold it.
 - **On a building** its glyphs hide the flag, so the whole building takes the rally point's look, its glyphs kept.
 - **One line** runs to it from the player's Nexus, in the player's colour, round rock only and straight through every
   building, the player's and the enemy's, standing or planned (`src/match/rally.ts`, shared with the Battle Round's
   arrows).
-- The rally point carries to the next round until moved. (GUIDANCE — `tests/battle-banner.test.ts`)
+- The rally point carries to the next round until moved. (RULE — `tests/battle-banner.test.ts`, `tests/build-start.test.ts`)
 
 ### Between rounds
 
@@ -678,7 +630,7 @@ last or on the round's default, and centres the camera on it. No panel opens.
 - **Fast forward**: once a round has settled (no hit of either side to its end, and the units close to where they end:
   at least half exactly there, the rest within a tile, no more than two within two tiles; checked once an in-game
   second), it plays at the `fastForwardSpeed` tuned value (8x) until its last seconds, the panel saying `Fast forward`
-  beside the speed and the bottom line why and the way back. Any key or click returns it to normal speed for the rest of
+  beside the speed and the notice why and the way back. Any key or click returns it to normal speed for the rest of
   the round, and the key still does its own work; Replay plays it fast again. Never in the fight's first or last
   seconds, the prelude or the result. Presentation only. (GUIDANCE — `tests/fast-forward.test.ts`)
 - **The fight's first seconds** take the same light round the map's border and timer flash as its last.
@@ -691,31 +643,31 @@ last or on the round's default, and centres the camera on it. No panel opens.
   result says it is a replay and `[enter] Build Phase` comes back to the Build Phase as it stood. Dimmed, saying why,
   until a round has ended.
 
-## The bottom line
+## The notice
 
-- **One line: what just happened or why not — and when nothing did, what can be done here.** The last
-  command's answer while it has one; otherwise the hint for where the keyboard is, from one list of
-  situations (`HINTS` in `src/build/help.ts`), so a new situation is one line there.
-  (RULE — `tests/build-help.test.ts`, `tests/build-view.test.ts`)
+- **What just happened, or why not — and nothing when nothing did.** The last command's answer, typed over the map's
+  top-left corner (`NOTICE_CHAR_MS` a character), held a few seconds (`NOTICE_HOLD_MS`), then gone; the cursor going
+  under it hides it. While the cursor is the rally point it says the rally point's two actions and stays; a Battle
+  Round's ending and result stay while they stand. There is no standing hint: the card's quick actions say what can
+  be done (`src/view/notice.ts`). (RULE — `tests/build-help.test.ts`, `tests/build-view.test.ts`)
 - **An answer lapses at the next command that says nothing** (`lapseStatus`); a move is one, so a
   refusal about a tile goes when the cursor leaves it. (RULE — `tests/build-help.test.ts`)
 - **A message is typed** — text, a tone (`neutral`, `success`, `warning`, `danger`, and the quieter `hint`) and
   optionally its tile, never a bare string; tones resolve onto style roles in one place (`src/view/status.ts`), never
-  a colour, so monochrome gets the same message by weight alone. **Arming and opening Explore Map put nothing on the
-  line but their hint.**
-- **A hint is written the way the screen writes keys** (`[enter]`, `[esc]`; arrows as plain words), names the
-  situation in its own words rather than opening with the mode's name in capitals, and never names a key the
-  keyboard adapter does not bind. (RULE — `tests/build-view.test.ts`, `tests/build-help.test.ts`)
+  a colour, so monochrome gets the same message by weight alone. **Arming says nothing**: the card speaks for it.
+- **Keys are written the way the screen writes them** (`[enter]`, `[esc]`, `[arrows]`), and a notice never names a key
+  the keyboard adapter does not bind. (RULE — `tests/build-view.test.ts`)
 - **Say the result and the way back**: `Hatchery placed (credits: 70) - [u] undo`. **A refusal names its
   tile**: affordability comes first, then the build range (a region; with no tile of the building inside it,
   its first tile is named), then the tile's own problem. Buildings may touch: one that makes units sets them on its
-  roof, so no refusal is about room round it. (RULE — `tests/build-help.test.ts`)
+  roof, so no refusal is about room round it. (RULE — `tests/build-help.test.ts`, `tests/build-view.test.ts`)
 - **Looking reads quietly, trying loudly**: a ghost on a tile it cannot use shows a grey block of `x` and
   a plain-toned reason; once the player tries, the same words turn red and bold until the answer lapses.
-  **A command's own answer comes first**, a refusal included; the ghost's reason is what the line says
-  when the last command said nothing. (RULE — `tests/build-help.test.ts`, `tests/build-holds-menu.test.ts`)
-- **During a Battle Round** it says what the battle is doing, unless a popup holds the keyboard. **It fits 80
-  columns**; a narrower bar drops whole words, never half of one. (RULE — `tests/build-help.test.ts`)
+  **A command's own answer comes first**, a refusal included; the ghost's reason is what the notice says
+  when the last command said nothing. (RULE — `tests/build-view.test.ts`, `tests/build-holds.test.ts`)
+- **During a Battle Round** it says only the round's turning points: fast forward while it runs, its ending and its
+  result. **It fits the map**: at most 40 columns a line, wrapped at whole words. (RULE — `tests/build-help.test.ts`,
+  `tests/pulse-screen.test.ts`)
 
 ## The map
 
@@ -726,9 +678,9 @@ last or on the round's default, and centres the camera on it. No panel opens.
 - **A map names its own edge style** (`BuildContext.edgeStyle`, `src/view/edge.ts`): the solid bar (the
   default), half block, heavy or double line, shade, or a fence whose posts scroll with the map; ASCII
   falls back to the solid bar (a shade is `:`, the fence `+---+`). The edge is drawn in its own quiet
-  grey (`chrome.edge`) so the menu and bars stay the loudest lines. (RULE — `tests/build-edge.test.ts`)
-- **The menu's divider is the map's west side**, and a map shorter than the panel closes directly under
-  its own last row. (RULE — `tests/build-focus.test.ts`, `tests/build-edge.test.ts`)
+  grey (`chrome.edge`) so the popups and bars stay the loudest lines. (RULE — `tests/build-edge.test.ts`)
+- **The info panel's divider is the map's west side**, and a map shorter than the panel closes directly under
+  its own last row. (RULE — `tests/build-view.test.ts`, `tests/build-edge.test.ts`)
 - **Moving the cursor: a tap is one tile, a hold keeps the game's pace, and nothing accelerates.** A held
   arrow moves at the game's own steady pace, whatever the keyboard's repeat rate. **Shift is a jump, not a
   speed**, repeating no faster than the eye can see it land; Option+Arrow, PageUp/PageDown and Home/End are
@@ -741,14 +693,14 @@ last or on the round's default, and centres the camera on it. No panel opens.
   hold window counts as holding. Asking for more from a host is always undone on the way out, through the
   one disposer; the reducer sees ordinary moves. (RULE — `tests/key-events.test.ts`,
   `tests/build-motion.test.ts`, `tests/lifecycle-build-phase.test.ts`; how, in [`input.md`](input.md))
-- **Clicks**: a click moves focus and the cursor to the tile, the ghost with it. **A second click on the
+- **Clicks**: a click moves the cursor to the tile, the ghost with it. **A second click on the
   same tile places** (by tile, never screen cell), and **a quick double click places where its first
   click pointed**, even if the view moved (`BuildSession`). A click near an edge scrolls further the
   nearer the edge, armed or not, so clicking with the ghost keeps scrolling.
-  (RULE — `tests/build-focus.test.ts`, `tests/build-motion.test.ts`, `tests/build-phase.test.ts`)
+  (RULE — `tests/build-motion.test.ts`, `tests/build-phase.test.ts`)
 - **Placing**: a planned building is drawn at full strength; undo and remove keep the plan revisable until the
   Battle Round — nothing planned gives build range, so no building ever needs another. A refused try flashes the
-  footprint in the danger colour as the bottom line says why. (RULE for the flash —
+  footprint in the danger colour as the notice says why. (RULE for the flash —
   `tests/build-motion.test.ts`)
 - **What else is on the map**: after a round, every survivor stands where the regroup leaves it — the
   player's own and the enemy's — walking there over the Build Phase's first 10 seconds (reduced motion shows
@@ -756,7 +708,7 @@ last or on the round's default, and centres the camera on it. No panel opens.
   colour. Placement reads where the troops will stand. A structure of the enemy's refuses a placement like the
   player's own; a unit does not, whoever's it is: **a building placed on units pushes them out**, and they walk
   from under it to the nearest free ground as it is placed, pushing those in their way on, so a unit is never
-  drawn over a planned building. (RULE — `tests/kept-front.test.ts`) Explore Map's card reads any of them: its words, whose it is, its health now.
+  drawn over a planned building. (RULE — `tests/kept-front.test.ts`) The card reads any of them under the cursor: its words, whose it is, its health now.
   (RULE — `tests/kept-front.test.ts`)
 - ***The incoming raid*** (waits with Story, 2026-11-26: only a mission foresaw a raid, so no screen draws it now and
   its tests left with PERIMETER; the view code stays for Story's return. A named pattern: the owner's "explore the map and see what is coming", and
@@ -791,7 +743,7 @@ last or on the round's default, and centres the camera on it. No panel opens.
   blend; a building may hang over its edge. **A reach is an outline.** The last tiles a building reaches, as the
   engine measures range, are drawn round its ghost in strokes: `-` and `|` along the footprint's sides, `/` and `\`
   across the corners (`─ │ ╱ ╲` in Unicode). The outline is dim, in the ghost's own look (the hotkey's colour where
-  Enter would place it, grey where it would refuse), moves with the ghost, and in Explore Map and plain navigation is
+  Enter would place it, grey where it would refuse), moves with the ghost, and with nothing armed is
   drawn round what the cursor rests on, in the hotkey's colour: a placed building, or a unit of either side that shoots
   past the tiles touching it (the owner: "exploring a unit should also show thier range"). A unit that fights hand to
   hand shows none, and that absence is what says "ranged". Never in the raid's own colour: the raid's trail draws its
@@ -816,7 +768,7 @@ compositor). What the interface decides:
 
 - **Effects never touch the plan**: the live loop times them from the frame that first drew their cause;
   undo mid-animation removes the building at once. (RULE — `tests/build-placement.test.ts`)
-- **An effect never carries a cue alone**: the settled screen or the bottom line says it too. (RULE —
+- **An effect never carries a cue alone**: the settled screen or the notice says it too. (RULE —
   `tests/effects.test.ts`)
 - **The intro highlight** (`fx.focus.light`): while a dialog line looks at something, a soft light rings
   it on the ground around it, never on it, breathing at the Popup pulse's pace; steady under reduced
@@ -848,7 +800,7 @@ compositor). What the interface decides:
   and a soft light sweeps the border like a lighthouse (colour, never a glyph; in monochrome the timer
   reverses and the border goes bold) — then **cease fire** and the
   **result** (`VICTORY`, `DEFEAT`, `DRAW` or `TIME'S UP`, why, and under **Regroup** how many of yours hold the field) — words first, on
-  the panel and again on the bottom line, colour second. Reduced motion holds the timer lit and the light
+  the panel and again in the notice, colour second. Reduced motion holds the timer lit and the light
   steady. (RULE — `tests/ending.test.ts`, `tests/pulse-screen.test.ts`)
 - **Nothing the player does changes what the battle did**: it was resolved before the first frame, so
   Replay only restarts the clock; centring on the Nexus is the same named command a key sends.
@@ -857,7 +809,7 @@ compositor). What the interface decides:
   `TIME'S UP`, and why — then where the battle stands ("Round 1 of 3 is over. The Nexus stands."), and
   the row where Pause was becomes **`[enter] Next round`**: Enter, Space, `n` or a click open the next
   round's Build Phase on what the last one left — the player's buildings standing, the survivors regrouping where they fought,
-  the credits not spent, a new Nexus power dealt, the cursor on the Nexus, and the bottom line saying how
+  the credits not spent, a new Nexus power dealt, the cursor on the Nexus, and the notice saying how
   the last round went. **Nothing moves on before the result stands**: a key must never skip the ending.
   (The Next round Experiment can begin it on its own a moment after the result instead.) When the battle ends, **its
   end leads**, in the mode's own words (a Skirmish's `BATTLE WON`, its reason, `Same battle again`); a mission's
@@ -869,7 +821,7 @@ compositor). What the interface decides:
   out, the round she is out for and the round she is back for for one who does (`Vasse fell: out for round 2,
   back for round 3.`), only that she fell once there is no next round. **Her return is the Nexus Pulse's act**:
   the round she comes back, the dialog opens on `The Nexus Pulse restores Vasse beside the Nexus.`, looking at
-  her where she stands, the bottom line says `The Nexus Pulse restores Vasse and deals: [n].`, and the Pulse's
+  her where she stands, the notice says `The Nexus Pulse restores Vasse and deals: [n].`, and the Pulse's
   popup says it first. A round a Commander sits out opens on a line saying so, looking at the Nexus. While she is
   out, a Build Phase she sits out and a Battle Round from the moment she falls show her own glyph, dim, on the
   free tile nearest the Nexus: nothing else, no count. Wherever she stands she is drawn **bold at full strength**,
@@ -885,7 +837,7 @@ compositor). What the interface decides:
   speaking already. **She falls**: a small window opens beside where she fell, over the battle, like a comic's
   panel — her name in its border, her portrait, her face going through her army's fall frames, then the whole
   window evaporating, glyph by glyph. A window, like a popup, not an effect: it may cover the map, so it is 9 by 5,
-  about three seconds, and placed where it covers least of the fight. **She is explored**: Explore Map on her lights
+  about three seconds, and placed where it covers least of the fight. **She is looked at**: the cursor on her lights
   a ring round her, as the dialog's focus does, and her card's icon is her portrait. Under reduced motion she is
   there from the start with a still ring, and her window shows her last face, still, without evaporating. Still
   frames show each finished. (RULE — `tests/commander-moments.test.ts`)
@@ -1016,14 +968,14 @@ The project's words are the [glossary](../game-design/glossary.md); these are th
 - **The build is named the same way everywhere it appears** — its commit, with `+changes` for a build
   made from uncommitted edits — on About (`Build: <commit>`), at the top of both exports, and in the
   playtest page's header.
-- **Keys as the rows write them** — `[enter]`, `[esc]`, `[e]` — and arrows, up/down and left/right as
-  plain words. For a way back, the action first, then the key (`back [esc]`).
-- **Names**: the menu's acknowledgement is *pressed* in code (`ack`, `PRESSED_LOOK`) and a *blink* on screen; the
-  building hand-off's traveller is the *focus arrow*; Explore Map's is the *see-through cursor*.
+- **Keys as the rows write them** — `[enter]`, `[esc]`, `[b]`, `[arrows]` — and up/down and left/right as plain
+  words. For a way back, the action first, then the key (`back [esc]`).
+- **Names**: a button held down is *pressed* in code (`PRESSED_LOOK`, `BuildSession.held`) and the *press look* on
+  screen (*Words for effects*).
 - **The battle is the Battle Round, never Pulse, on screen** (the owner, 2026-10-04: "Battle Round is better for the player and
-  UI"): the menu's start row, the start screen, the running screen's lines, the popups and the cards. **The Nexus Pulse**
-  is the moment a round opens and the Nexus deals its hand (the owner, 2026-10-07): the menu row `[n] Nexus Pulse` and the
-  popup it opens. The code still calls the battle step `pulse`, which a player never reads. A mission's cycles are
+  UI"): Start Battle, the running screen's lines, the popups and the cards. **The Nexus Pulse**
+  is the moment a round opens and the Nexus deals its hand (the owner, 2026-10-07): the Nexus's quick action
+  `[n] Nexus Pulse` and the popup it opens. The code still calls the battle step `pulse`, which a player never reads. A mission's cycles are
   **rounds** to the player. The "Popup pulse" Experiment is a breath of light on a popup's border and has nothing to do
   with the Nexus Pulse.
 
