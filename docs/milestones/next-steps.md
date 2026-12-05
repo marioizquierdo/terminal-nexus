@@ -102,6 +102,7 @@ Small, none blocking. What rounds on PERIMETER left unfinished is in
 
 | Item | Why | Size |
 | --- | --- | --- |
+| Rename the code to the glossary's words | Mario wants the code to say what the glossary says, soon after the glossary pull request merges: the list is the glossary's "Code names to rename" (rally area, building layout, the movement states, range, building, battle, round, slots); then delete that section | medium |
 | Battles on the Crossing stall | Since the regroup steps a fighting army back and the alert range pulls armies into the nearest fight, `steady` against `steady` on the Crossing never touches a Nexus in Vasse against Averno (24 battles to round 8, decided on damage). Watch whether a player breaks through; if not, look at what lets an attack carry (from the army groups report) | small to medium |
 | What only missions fed, still in the view | Story stopped (2026-11-26), and nothing draws these now: the raid forecast (its panel, trail and troops' target, `src/view/raid-panel.ts`, `src/view/troops-post.ts`), a mission's verdict on the result (`MISSION COMPLETE`), the round's own words (`BuildContext.roundText`) and named places (`landmarks`), and the word *mission* in the view's types (`MissionRound`, `MissionEnding`, Settings' `mission` section id). Remove them, or keep them for Story's return and say so | small to medium |
 | Map files still declare a `hold` area | Nothing reads it since the rally point replaced the stance; remove it from the map format, the maps and the docs, or give it a job | small |

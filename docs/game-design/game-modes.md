@@ -174,7 +174,7 @@ words](../history/feedback/2026-11-11-game-modes.md)): a battle is too long for 
 
 - **The draft** — three cards weighted by rarity, gated by tier, with a pity offset — is the starting point for Story's
   technology choice between missions.
-- **Building actions** (upgrades, modes, orders), **the kept front** and **the battle banner** are battle mechanics and
+- **Building actions** (upgrades, modes, orders), **armies that stay on the battlefield between rounds** and **the battle banner** are battle mechanics and
   belong to every mode.
 - **The battle on the Build Phase screen** and its result: the Skirmish plays them (`src/cli/skirmish-play.ts`). The
   run's own code (`src/run/`, its draft popup, its summary, the army files' `run` field, `challenge?seed=<n>`,

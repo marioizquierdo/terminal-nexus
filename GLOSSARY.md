@@ -7,40 +7,39 @@ see [Changing this page](#changing-this-page).
 
 ## The round
 
-- **battle** — one battlefield, two sides, rounds until a result: the unit of play (`src/battle/`). The battle engine
-  calls it a **match**. _Avoid_: duel, game (for one battle).
+- **battle** — one battlefield, two sides, rounds until a result: the unit of play (`src/battle/`). A round's fight is
+  always the Battle Round, in full. _Avoid_: duel, game (for one battle).
 - **round** — one Nexus Pulse, one Build Phase and one Battle Round, in that order ("round 2 of 3"). A battle lasts at
-  most its **round limit**. The code counts rounds as `pulseNumber`. _Avoid_: turn.
-- **Nexus Pulse** — the moment a round opens, when the Nexus deals its Commander a **hand** of Nexus powers.
-  _Avoid_: Nexus draft.
+  most its **round limit**. _Avoid_: turn.
+- **Nexus Pulse** — the moment a round opens, when the Nexus deals its Commander a **hand** of Nexus powers. _Avoid_:
+  Nexus draft.
 - **Nexus power** — a named effect with a one-line description, dealt into a hand from the side's **Nexus power pool**
   (never just "pool"). The player may **keep** one, which is then shown as ACTIVE. Choosing from the hand is the
   **draft**.
 - **Build Phase** — the hidden, simultaneous, untimed phase where each side makes its build actions. A game can be saved
   only here. _Avoid_: planning phase, Veil.
 - **build actions** — what a side hands in for a round, blind to the other side: the power it keeps, what it builds and
-  where, its building actions, its formation and its rally point. The code and some screen lines still say `plan`.
-  _Avoid_: plan (in new formats, commands or pages).
-- **Battle Round** — the deterministic battle that ends each round and plays both sides' build actions out:
-  360 ticks (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere. _Avoid_: Pulse,
-  Battle step or wave (for the round's battle).
-- **regroup** — the survivors' rest in the Build Phase's first 10 seconds. Army groups that were fighting step back
-  for 2 seconds, the main army group holds, and reinforcement units head for a larger army group or their own building.
-  Then each army group forms up where it stands. The ground this leaves each side on is **the kept front**. _Avoid_:
-  Recall.
+  where, its building actions, its building layout and its rally point. _Avoid_: plan (in new formats, commands or
+  pages).
+- **Battle Round** — the deterministic battle that ends each round and plays both sides' build actions out: 360 ticks
+  (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere. _Avoid_: Pulse, Battle step
+  or wave (for the round's battle).
+- **regroup** — the survivors' rest in the Build Phase's first 10 seconds. Army groups in combat retreat for 2 seconds,
+  the main army group holds, and stragglers march toward a larger army group or their own building. Then each army group
+  forms up where it stands. _Avoid_: Recall, the kept front.
 - **result** — how a battle ends: `BATTLE WON`, `BATTLE LOST`, `BATTLE DRAWN`, or `<COMMANDER> WINS` when two scripts
   play each other. A Battle Round ends `VICTORY`, `DEFEAT`, `DRAW` or `TIME'S UP`.
 - **goal** — what wins a battle. The only goal built is **Elimination**: destroy the enemy Nexus, or have the healthier
   one after the last round.
 - **score** — who would win, and on what, if the battle ended now: share of Nexus health, then damage dealt.
 - **mode** — what decides which battles are played and what carries between them: **Skirmish** (one battle against a
-  scripted Commander Army, the centre of the game and of its testing), **Story** (a Commander's **missions** in order;
-  a mission exists only inside Story, and Story waits until Skirmish is solid) and **Versus** (later). _Avoid_:
-  campaign, Challenge, run. Rules: [`game-modes.md`](docs/game-design/game-modes.md).
+  scripted Commander Army, the centre of the game and of its testing), **Story** (a Commander's **missions** in order; a
+  mission exists only inside Story, and Story waits until Skirmish is solid) and **Versus** (later). _Avoid_: campaign,
+  Challenge, run. Rules: [`game-modes.md`](docs/game-design/game-modes.md).
 - **setup** — everything chosen before round 1: the map, seed, slots, goal, modifiers, round limit and ticks.
 - **slot** — one side of a Skirmish, `p1` (west) or `p2` (east): its Commander and its **controller** (`player`,
-  `script:<profile>`, later `agent:<profile>`). Battle state calls the two sides **side A** and **side B**. The
-  **opponent** is the controller on the other side, a script profile driving a Commander Army.
+  `script:<profile>`, later `agent:<profile>`). The **opponent** is the controller on the other side, a script profile
+  driving a Commander Army.
 
 ## Armies
 
@@ -50,7 +49,8 @@ Rules: [`commander-armies.md`](docs/game-design/commander-armies.md),
 - **faction** — the people a Commander belongs to, with their Nexus, units and buildings. Citizen and Ravel are built;
   Glitch, Feudal and Alder exist only in the lore.
 - **Nexus** — the pyramid each side defends, which must not fall. It is named for its faction ("the Citizen Nexus"),
-  never given a proper name. In the lore ([`lore.md`](docs/game-design/lore.md)), the **Prime Nexus** at home sends it. _Avoid_: Nexus Proxy.
+  never given a proper name. In the lore ([`lore.md`](docs/game-design/lore.md)), the **Prime Nexus** at home sends it.
+  _Avoid_: Nexus Proxy.
 - **Commander** — the leader a player plays, with their own unit, powers and army: Vasse, Averno and Dob so far. On the
   battlefield a Commander is a lasting `@` (Averno's is `&`). Commanders fall in most battles, and the Nexus Pulse
   **restores** them.
@@ -59,20 +59,22 @@ Rules: [`commander-armies.md`](docs/game-design/commander-armies.md),
   `armies/all` and the faction's army. Mario calls it a *deck*; the word names the package and never means deck rules.
 - **army** — every unit a side has on the battlefield, its Commander included. Not the Commander Army.
 - **building**, **unit** — what a player places, and what a building makes to fight; a Commander is a unit too. A
-  building that makes units is a **producer**. Content ids and the battle engine say *structure*.
+  building that makes units is a **producer**.
 - **wave** — the units a producer makes at once, set down together on its **roof** (its own tiles). Never a round, and
-  never a mission's group.
-- **card** — a building or Nexus power that an army file defines and a mode offers, tagged with its **rarity**,
-  **tier** (1 to 3) and **role**. `Offer` in the code.
+  never the units a Story mission brings on.
+- **card** — a building or Nexus power that an army file defines and a mode offers, tagged with its **rarity**, **tier**
+  (1 to 3) and **role**. `Offer` in the code.
 - **credits** — the one currency. Each round's income follows the **credits curve**, part of the **expected power
   curve** that every army is designed against (`src/armies/curve.ts`).
 - **supply** — the cap on how many units a side may field.
-- **building action** — an upgrade, a mode or an order ("Hold production") given to a standing building. No building
-  has levels.
+- **building layout** — the build action that sets where a side's producers stand: touching (`block`), spread out
+  (`apart`) or where each placement says (`zones`).
+- **building action** — an upgrade, a mode or an order ("Hold production") given to a standing building. No building has
+  levels.
 - **tech tree**, **blueprint**, **Special**, **research**, **upgrade** — what grows an army between rounds. A blueprint
   is what a player may build. Only the tech tree **unlocks**; a Nexus power **adds** ("Adds building: Aid Station").
-- **ability** — something a unit does on its own, of a kind from one table (`src/engine/abilities/`): an aura, a
-  bounty. A Commander's own ability is a **skill**.
+- **ability** — something a unit does on its own, of a kind from one table (`src/engine/abilities/`): an aura, a bounty.
+  A Commander's own ability is a **skill**.
 
 ## The battlefield
 
@@ -82,15 +84,17 @@ Rules: [`battlefield.md`](docs/system-design/battlefield.md).
 - **map** — the ground and its slots, saying where each Nexus stands: the Crossing, the Pocket, or a map file
   (`BattleMap`). On screen, the region that draws the battlefield is also called the map.
 - **tile** — one place on the battlefield, drawn one column wide. A row is two columns tall on screen.
-- **distance** — the columns across plus two for each row up or down, between the nearest tiles of two footprints.
-- **reach** — every tile within a distance, a diamond that looks round on screen; a reach of 1 means touching. A
-  unit's attack reach is its **range**, which a card shows as `RANGE 6` or `melee`.
-- **vision** — how far a unit sees an enemy and turns to fight it: 6 columns and 3 rows unless content says otherwise.
+- **distance** — the shortest measure between two bodies: columns across plus two for each row up or down, between their
+  nearest tiles. A walk round rock is a path, not a distance.
+- **range** — the area a distance covers around a unit or another origin: a diamond that looks round on screen. A range
+  of 1 means touching. The ranges: **attack range** (a card shows it as `RANGE 6` or `melee`), **vision range** (how far
+  a unit sees an enemy and turns to fight it: 6 columns and 3 rows unless content says otherwise), **alert range**,
+  **build range**, and an aura's range. _Avoid_: reach.
+- **build range** — where a new building may go: it needs a tile within the construction radius of the Nexus or of a
+  standing building linked to it.
 - **footprint** — the tiles a body covers. Its **anchor** and **facing** fix where it stands.
 - **rock**, **scrub**, **burning ground** — ground nothing walks through (flyers pass over), ground that costs two
   steps, and a patch a shell set alight, which costs four. Burning ground is state, not an effect.
-- **build range** — where a new building may go: it needs a tile within the construction radius of the Nexus or of a
-  standing building linked to it.
 
 ## Troop movement
 
@@ -98,30 +102,35 @@ Rules: [`movement.md`](docs/system-design/movement.md). **Troop movement** is Ma
 goes, how it forms up and how it fights its way there. _Avoid_: pathfinding.
 
 - **rally point** — where a side's troops head and hold for a Battle Round: a tile, `HOME_NEXUS` or `ENEMY_NEXUS`,
-  placed in the Build Phase. It gives a direction, not a must: the alert range can pull an army group away for a
-  while. Its flag on screen is the **banner**, and the code still says *banner* for the rally point itself. _Avoid_:
-  stance (`hold` is now `HOME_NEXUS`, `attack` is `ENEMY_NEXUS`).
+  placed in the Build Phase. The ground it covers is the **rally area**. It gives a direction, not a must: the alert
+  range can pull an army group away for a while. Its flag on screen is the **banner**. _Avoid_: stance (`hold` is now
+  `HOME_NEXUS`, `attack` is `ENEMY_NEXUS`).
 - **army group** — a side's units that fight and buildings that shoot, chained within 5 tiles of one another (the same
-  reach as an engagement). Workers and buildings that only train are never in one, and each Nexus is a group of its
-  own. Its **centre** is its Commander, or else the unit nearest its middle. Its **front** faces its **nearest enemy
-  army group**, the one with the smallest gap. The **main army group** is the one nearest the side's rally point.
-- **formation** — the order troops march and stand in: the **priority list**, front to back: flankers, melee, ranged;
-  shorter range first; then tank, fighter, support, siege. An army group **forms up** in ranks across the line to its
-  nearest enemy army group. (Build actions also use *formation* for where producers stand; see the table below.)
-- **marching** — walking toward the rally point in formation order. A unit slows to half speed while an ally ahead of
-  it in the priority list is not yet in front of it. An army group has **arrived** when its centre is within 5 tiles
-  of the rally point and it is not **engaged** (no enemy is in a member's vision, and no member is within an enemy's
-  range). It then forms up there.
-- **engaging** — a unit with an enemy in its vision leaves the march to fight. **Re-targeting** is a unit choosing a new
-  enemy: its target fell, or a better one came within reach.
-- **engagement** — both sides fighting in one place, recorded for the round's report. It starts at a first hit, takes
-  in every hit within 5 tiles of one already in it, and ends after 5 seconds with no hit.
-- **fight**, **alert range** — a fight is an enemy striking a side's unit or building. A fight within 12 tiles (the
-  alert range) of any member of an army group, and reachable on foot round the rock, calls the whole group to it.
-  Afterwards the group returns to its rally point.
-- **reinforcement unit** — a unit outside its side's main army group. In the regroup it heads for whichever is nearer:
-  a larger army group, or the building that trained it.
-- **movement state** — **march**, **battle** or **retreat**: every unit is in exactly one (`MoveState`).
+  distance an engagement spans). Workers and buildings that only train are never in one, and each Nexus is an army group
+  of its own. Its **centre** is its Commander, or else the unit nearest its middle. Its **army group front** is the side
+  facing its **nearest enemy army group**, the one with the smallest gap; its back faces away. The **main army group**
+  is the one nearest the side's rally point. Always said in full. _Avoid_: group (alone), squad.
+- **formation** — an army group's ranks, facing its nearest enemy army group, in the order of the **priority list**
+  front to back: flankers, melee, ranged; shorter range first; then tank, fighter, support, siege. Marching troops keep
+  the priority list's order on the way; an army group **forms up** when it moves deliberately into its ranks.
+- **marching** — walking toward the rally point in priority-list order. A unit slows to half speed while an ally ahead
+  of it in the priority list is not yet in front of it. An army group has **arrived** when its centre is within 5 tiles
+  of the rally point and it is not **in combat** (no enemy is in a member's vision range, and no member is within an
+  enemy's attack range). It then forms up there.
+- **combat**, **target** — a unit with an enemy in its vision range leaves the march and engages in combat; the enemy it
+  attacks is its target. **Re-targeting** is choosing a new one: the target fell, or a better one came within attack
+  range. An army group is in combat while any member is.
+- **engagement** — a combat as the round's report records it: it starts at a first hit, takes in every hit within 5
+  tiles of one already in it, and ends after 5 seconds with no hit. _Avoid_: engaged, engaging (say in combat).
+- **attack**, **alert range** — an attack is an enemy hitting a side's unit or building. An attack within the alert
+  range (12 tiles) of any member of an army group, and reachable on foot round the rock, calls the whole army group to
+  it; afterwards it returns to its rally point. _Avoid_: fight (as a term; it stays everyday English).
+- **reinforcements** — units or an army group added to the battlefield: a wave, a returning Commander, a Story mission's
+  arrivals.
+- **straggler** — a unit on its own: an army group of one. In the regroup, a straggler or a small army group marches
+  toward a larger army group, or toward the building that trained it. _Avoid_: reinforcement unit.
+- **movement state** — what a unit is doing: **idle**, **marching**, **in combat**, **retreating** or **forming up**.
+  The general idea only; [`movement.md`](docs/system-design/movement.md) holds the rules.
 - **distance field** — the walking cost from every tile to one goal, shared by every unit going there
   (`src/engine/routing/`).
 
@@ -130,8 +139,8 @@ goes, how it forms up and how it fights its way there. _Avoid_: pathfinding.
 Rules: [`architecture.md`](docs/system-design/architecture.md), [`pulse.md`](docs/system-design/pulse.md).
 
 - **battle engine** — `src/engine/`, the deterministic core. Given a state on a map, content and a seed, it plays a
-  Battle Round tick by tick and records events. It knows no rounds, credits, players or screens, and reads no clock
-  and no `Math.random`. _Avoid_: engine (alone), kernel.
+  Battle Round tick by tick and records events. It knows no rounds, credits, players or screens, and reads no clock and
+  no `Math.random`. _Avoid_: engine (alone), kernel.
 - **the Pulse** — the battle engine's tick loop (`src/engine/pulse/`). Not the Nexus Pulse, and never shown on screen.
 - **rules between rounds** — `src/match/`: they build each Battle Round's **opening** (the state it starts from) out of
   the battle so far: the regroup, banners, returning Commanders, training.
@@ -139,8 +148,8 @@ Rules: [`architecture.md`](docs/system-design/architecture.md), [`pulse.md`](doc
   Only the Pulse changes state.
 - **tick**, **in-game second** — one step of the simulation; 12 ticks make an in-game second. Durations inside the
   simulation are said in these, never in milliseconds.
-- **real time**, **frame** — clock time in milliseconds, used only outside the simulation (playback speed, effects,
-  key timing); one drawing of the screen.
+- **real time**, **frame** — clock time in milliseconds, used only outside the simulation (playback speed, effects, key
+  timing); one drawing of the screen.
 - **seed**, **gameplay stream**, **cosmetic seed** — the number a battle's randomness starts from; the seeded PCG32
   stream the rules draw from; the hash that effects draw from. The last two never touch.
 - **event** — what the battle engine emits as a tick resolves (`entity.died`). An Activity Logs event is a different
@@ -160,12 +169,12 @@ Rules: [`ui-patterns.md`](docs/system-design/ui-patterns.md), [`effects.md`](doc
 - **style role** — what a cell carries in place of a colour (`src/view/roles.ts`). A **reserved colour** means one thing
   only (red: the player's own Nexus is hurt).
 - **effect** — a pure function from presentation time to cells, which never touches state. Its **four families** are
-  animations, particles, shading and tweens, and each needs **three forms**: full, reduced motion and monochrome.
-  **The corruption law**: an effect may recolour a glyph but never replace it.
+  animations, particles, shading and tweens, and each needs **three forms**: full, reduced motion and monochrome. **The
+  corruption law**: an effect may recolour a glyph but never replace it.
 - **Settings**, **Experiment**, **tuned value** — one list, declared in `src/build/all-settings.ts`. An Experiment is a
-  design choice put behind a switch so Mario can feel both answers; it names the question it serves, and once settled
-  it becomes a tuned value (a number set by feel, kept in `src/build/tuning.ts`). A **settings export** is every value
-  as text; `--settings` reads it back.
+  design choice put behind a switch so Mario can feel both answers; it names the question it serves, and once settled it
+  becomes a tuned value (a number set by feel, kept in `src/build/tuning.ts`). A **settings export** is every value as
+  text; `--settings` reads it back.
 - **Activity Logs** — the screen's record of what happened, as declared events (`src/log/`), exported as text. A log
   records; nothing reads it as input.
 - **route** — a place in the game written like a web address without the site (`skirmish?map=pocket`). Rules:
@@ -180,27 +189,27 @@ Rules: [`DEVELOPMENT.md`](DEVELOPMENT.md), [`testing.md`](docs/system-design/tes
 - **the `skirmish` command** — `bin/skirmish.ts`, the game played headless; `--help` is its manual.
 - **save file** — a setup plus the battle as it stands at the start of a Build Phase (`*.save.json`). Every way into a
   Skirmish opens one. The **starter map** (`saves/starter.save.json`) is the one the Build Phase's tests open.
-- **sandbox** — a save whose `start` sets the battlefield up by hand: one Battle Round from that setup, testing one rule,
-  effect, movement or ability (`sandboxes/`). It measures what happens on the battlefield, not who wins. _Avoid_:
+- **sandbox** — a save whose `start` sets the battlefield up by hand: one Battle Round from that setup, testing one
+  rule, effect, movement or ability (`sandboxes/`). It measures what happens on the battlefield, not who wins. _Avoid_:
   testing save, trial, board.
 - **script**, **script profile** — a coded player (`balanced`, `rush`, `turtle`, `reactive`), and one with its options
   (`players/scripts/agro.json`). None plays well.
 - **brief** — what a player reads before a round: battlefield, hand, credits, costs, score and the last round's battle
   reading. A person, a script and a model read the same one.
-- **battle reading** — a fact about a battle, read in one place (`src/battle/reading/`): score, armies and their
-  **army value** (in credits), losses, buildings, **advance** (how far each army moved toward the enemy Nexus),
-  engagements. All readings are public; the Build Phase's credits, hand and build actions are private.
+- **battle reading** — a fact about a battle, read in one place (`src/battle/reading/`): score, armies and their **army
+  value** (in credits), losses, buildings, **advance** (how far each army moved toward the enemy Nexus), engagements.
+  All readings are public; the Build Phase's credits, hand and build actions are private.
 - **ASCII screenshot**, **screenshot** — the battlefield written out as text (`skirmish --show`); an image (PNG) of the
   screen, made by the scripted playtest.
 - **measurement** — the same battles played before and after a change, so the numbers compare (`bin/measure.ts`).
 - **pin** — a test that holds one battle's exact number or hash, so any change that moves it is noticed. A moved pin is
   **re-pinned** with a reason, never loosened (the `remeasure` skill).
-- **unit test**, **verifier** — a check kept in `tests/`, fast, holding one rule at the layer that owns it; and a check a
-  session runs to show its own task works, kept only if it becomes a unit test.
+- **unit test**, **verifier** — a check kept in `tests/`, fast, holding one rule at the layer that owns it; and a check
+  a session runs to show its own task works, kept only if it becomes a unit test.
 - **playtest** — playing a change: Mario at the screen, or an agent pressing keys through the **scripted playtest**
   (`scripts/playtest.mjs`).
-- **milestone**, **step** — one question about the game, small enough to play and judge; and one pull request's worth
-  of it. The **current step** is the one in scope.
+- **milestone**, **step** — one question about the game, small enough to play and judge; and one pull request's worth of
+  it. The **current step** is the one in scope.
 - **feedback round** — one batch of Mario's feedback, logged point by point and worked through. Never a battle's round.
 - **ask** — something waiting on Mario, opening with **Play**, **Watch**, **Decide** or **Do**; at most five.
 - **open question** — a decision only Mario can make, registered with a recommendation.
@@ -213,11 +222,6 @@ Say which job every time.
 
 | Word | One job | The other |
 | --- | --- | --- |
-| battle | a whole fight, rounds until a result | the movement state of a unit fighting what it sees |
-| formation | the order troops march and stand in | how build actions place producers: `block`, `apart`, `zones` |
-| target | the area the battle engine sends a side's troops to | the enemy one unit is fighting |
-| front | where an army group faces (its nearest enemy army group) | the kept front, the ground the regroup leaves |
-| group | an army group | units a Story mission brings on together (also called a raid) |
 | goal | what wins a battle | where one unit's walk ends |
 | route | a place in the game (`skirmish?seed=1`) | a unit's walk round rock and buildings |
 | card | a building or power an army offers | the side panel's description of what is under the cursor |
@@ -226,6 +230,13 @@ Say which job every time.
 | step | a milestone step | a unit's step on the battlefield |
 | pulse | the Nexus Pulse (the player's word) | the Pulse (the engine's tick loop); the "Popup pulse" Experiment is a light effect |
 | skill | a Commander's own ability | an agent skill in `.claude/skills/` |
+
+## Code names to rename
+
+The code still uses older names for these; a rename pull request is queued. Until it lands, read them as the glossary's
+word: `banner` (rally point), `target` (rally area), `plan` (build actions), `formation` in a build file (building
+layout), `structure` (building), `match` (battle), `pulseNumber` (round), side A and B (`p1` and `p2`), `MoveState`'s
+`march`, `battle`, `retreat` (marching, in combat, retreating), *reach* (range).
 
 ## Changing this page
 

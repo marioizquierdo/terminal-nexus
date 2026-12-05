@@ -56,7 +56,7 @@ prototype behind the Battle banner Experiment:
 - [x] **Buildings cancelled between rounds** found and fixed.
 - [x] **The fourth round** ([his words](../history/feedback/2026-11-25-rally-point.md)): the regroup forms on the rally
       point facing the enemy; the troops always march to the rally point; fast forward; the key arrows; 30% start.
-- [ ] The battle scripts place a banner, so a kept front has an answer: a script whose front is beaten holds or falls
+- [ ] The battle scripts place a banner, so the ground an army keeps between rounds has an answer: a script whose front is beaten holds or falls
       back.
 - [ ] **Strategic, measured**: over seeds, a script that plants well beats the same script planting at the default, and
       rush and turtle reach each other's Nexus. A banner that never changes an outcome is decoration, and the step says so.
@@ -107,7 +107,7 @@ ground clashes with Dob's) meets Dob's rush with only the starting troops, and t
       1, 2 and 3 wins, and by how much; how gathered resource and the round's credits combine is settled here (the
       economy milestone's open half).
 - [ ] Two or three ways to keep a battle open, each behind an Experiment and measured over seeds (for example: the side
-      behind earns more, the Nexus fights back harder when hurt, the kept front gives ground). Mario plays the best and
+      behind earns more, the Nexus fights back harder when hurt, an army kept between rounds gives ground). Mario plays the best and
       picks; the question goes to the register with a recommendation.
 - [ ] The opponent's credits measured at a few shares, each script against the others, so the setup screen says plainly
       how much harder each share plays.

@@ -290,7 +290,7 @@ it is GUIDANCE and not built.
 
 ---
 
-### 1.5 A side's target — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
+### 1.5 A side's rally area — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
 
 A side may have a **target**: a rectangle of the map, kept in the state as `targets` and set only by the
 trigger runner, never by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
@@ -322,10 +322,10 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   ground. It is built from the state the tick began with and kept for that tick only.
 - **A route ends where an attack begins.** A unit's goal is every anchor from which its attack reaches its target —
   touching it for a melee unit, within range for a shot or a heal, measured as range is — or from which it stands
-  inside its side's target (`goalsNear`, `goalsInside`): the same tests the attacks step and the hold use, so the three
+  inside its side's rally area (`goalsNear`, `goalsInside`): the same tests the attacks step and the hold use, so the three
   never disagree. A unit with no attack heads for a tile beside its target.
 - **What stands still is a wall; what walks is not.** Who walks this tick is decided from the targets perception
-  chose (`purposeOf`): a unit whose attack does not reach its target yet, or heading for its side's target, or
+  chose (`purposeOf`): a unit whose attack does not reach its target yet, or heading for its side's rally area, or
   fleeing. Every other entity on a layer a body collides with — a building, a unit fighting, a unit at its side's
   target, a unit that cannot move — is a wall to that body's fields. So a crowd round one target spreads to the tiles
   still free round it, and a route goes round a fight rather than queuing behind it. A walker is no wall: it will
@@ -343,7 +343,7 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   enemy's, is never broken: a unit walled off by them walks as near as it can get, as above.
 - **Targeting knows what can be reached.** Once routes are built, a unit that would walk to its target chooses again:
   a melee unit fights the enemy nearest to walk to — by the walk to a tile beside it, then the one it holds, the
-  weakest, a draw — and, heading for its side's target, turns to what is within its vision by range and that it can
+  weakest, a draw — and, heading for its side's rally area, turns to what is within its vision by range and that it can
   walk to without a detour of more than twice its vision (a walk a little longer than vision is no reason to drop an
   enemy at the edge of it); any other unit keeps the nearest by range, shots reaching over rock, but passes over one it
   cannot get within range of for the nearest it can. When it can reach none of what it sees, and breaking a building
@@ -383,8 +383,8 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   marcher more than 6 columns off the line from its side's own Nexus to its goal breaks a tie between equally good steps
   toward the line. A flanker chooses first among the enemies within its reach that are not melee, the nearest it can
   walk to. **An army group that arrives at its rally point forms up there** (the owner, 2026-11-26): centre within 5
-  tiles, nobody engaged, each unit walks to its slot (`src/engine/pulse/formation.ts`) facing the enemy army group
-  nearest the rally point. **A fight within its alert range calls it** (`ALERT_RANGE`, 12; 2026-12-03): an enemy
+  tiles, none in combat, each unit walks to its slot (`src/engine/pulse/formation.ts`) facing the enemy army group
+  nearest the rally point. **An attack within its alert range calls it** (`ALERT_RANGE`, 12; 2026-12-03): an enemy
   striking the side within 12 tiles of any unit of the group, walkable round the rock, becomes the group's goal; with
   none left it marches back.
 - **Slow ground** (`TerrainKind.stepWeight`): a step onto scrub costs twice its length, in credit and in a route, so
@@ -511,7 +511,7 @@ a Commander may be given, proven on a test-only Commander who sits one round out
 
 What is built is that cadence, for the Commanders in `armies/`. A unit is a Commander by a content flag (`commander`) that only the rules between rounds read: the battle engine sees a unit like any other, so she fights and dies by the ordinary rules and nothing in a Pulse brings her back. When she falls, the round loop carries an absence beside the state (whose, which, the round she fell in, the round she is due); as that round begins, after the regroup and before its Build Phase, the Nexus sets her down on the free tile nearest her side's Nexus: a new body at full health. "May replicate" is taken as "does", as the story's third mission reads it ("the next restores her"); a side with no Nexus standing has nowhere to restore her, so her absence goes on until it has one. At a Pulse's end she regroups with her army, in the middle of her rank.
 
-A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within reach and stands with them (a side's target, above). Holding a post waits (posts, in the backlog).
+A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within reach and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
 
 ### 2.2 Structures
 

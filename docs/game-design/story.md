@@ -12,6 +12,9 @@ art are CC BY-SA 4.0. Unmarked statements are GUIDANCE._
 > that return. Where it says "built" or names code (`src/mission/`, `stories/`, the retired mission test), it describes
 > what was built before Story stopped, findable in git history.
 
+> **Words**: a mission's *group* is now called **reinforcements**, and "group" alone means an army group (the
+> [glossary](../../GLOSSARY.md)). This page keeps the old word until Story returns.
+
 ## 1. What Story is
 
 **Story is a Commander's story, played as missions in order.** It teaches the game one mechanic at a time, tells the

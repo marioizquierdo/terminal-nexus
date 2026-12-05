@@ -2,6 +2,9 @@
 
 _A working design for how a mission's opponent arrives and says what it means to do, and where a planner for missions and Skirmish could come from. GUIDANCE and IDEA throughout; nothing here is built beyond what "What is built" says. Mechanical definitions are Apache-2.0; the fiction is CC BY-SA 4.0._
 
+> **Words**: a mission's *group* is now called **reinforcements**, and "group" alone means an army group (the
+> [glossary](../../GLOSSARY.md)). This page keeps the old word until Story returns.
+
 ## 1. What the opponent must do
 
 A mission's opponent has to meet three requirements, and they are one design:
