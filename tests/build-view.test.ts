@@ -565,7 +565,7 @@ test("a panel with room for the card's words still draws them", () => {
   assert.match(roomy.text, /home to it after\./, "the description is cut short")
 })
 
-test("on a small battlefield the ground card's quick actions are drawn whole: Nexus and Start Battle", () => {
+test("on a small battlefield the ground card's quick actions are drawn whole: Back to base and Start Battle", () => {
   // The panel's height is the viewport's, and the viewport shrinks to fit a battlefield smaller than the
   // screen (`isGated` deliberately passes one that fits entirely); every quick action must still be drawn whole.
   for (const [width, height] of [[20, 10], [8, 6]] as const) {
@@ -575,7 +575,8 @@ test("on a small battlefield the ground card's quick actions are drawn whole: Ne
     const build = readyBuildSession({ context, cursor: { x: 2, y: 2 }, viewport: layout.viewport })
     const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
     // Against the divider.
-    for (const action of ["[n] Nexus", "[s] Start Battle"]) {
+    // No base on this battlefield, so the cursor is outside one: Enter's tile popup, Back to base, Start Battle.
+    for (const action of ["[g] Back to base", "[s] Start Battle"]) {
       assert.match(text, new RegExp(`\\| ${action.replace(/[[\]]/g, "\\$&")} +[|+]`), `${width}x${height}: ${action}`)
     }
   }

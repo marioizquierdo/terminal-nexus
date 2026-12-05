@@ -50,6 +50,8 @@ export type BuildCommand =
    * to the player's Nexus. The keyboard goes to the map.
    */
   | Readonly<{ kind: "go-base" }>
+  /** `e`, Enemy Nexus: the cursor goes onto the enemy's Nexus, when the map has one. The keyboard goes to the map. */
+  | Readonly<{ kind: "go-enemy-nexus" }>
   /**
    * A click on a tile. What it does is the reducer's to decide, from what is on screen — so the driver reproduces a
    * click exactly (docs/system-design/input.md). **The first click points, the second selects**: with a popup open it
@@ -133,15 +135,16 @@ export type BuildCommand =
    *  and the Battle Round starts at once — or, where troops could not get, refused, saying why beside it. */
   | Readonly<{ kind: "banner-place" }>
   /**
-   * Up/Down inside a popup's list: move its highlight `delta` rows (negative is up),
-   * **stopping at either end** — no list comes round (the owner: "should not
-   * rotate ... if I keep down pressed, it should quickly move to the bottom and stay there"). A tap is
+   * Up/Down inside a popup's list: move its highlight `delta` rows (negative is up). **A tap at either end comes
+   * round** (`wrap`: the owner, 2026-12-05, "Pressing up from the top option on the modal should go to the bottom
+   * (cycle), so it is easy to always find the close option"); **a held key stops there** (the owner, earlier:
+   * "if I keep down pressed, it should quickly move to the bottom and stay there"). A tap is
    * one row; how far a held arrow goes is the input path's decision, the map cursor's own ramp
    * (`src/build/motion.ts`), and arrives here as an ordinary distance. `jump` is the fast move — Shift,
    * Option, PageUp/PageDown, Home/End — which goes all the way: to the first row for a negative
    * `delta`, the last for a positive one.
    */
-  | Readonly<{ kind: "highlight"; delta: number; jump?: boolean }>
+  | Readonly<{ kind: "highlight"; delta: number; jump?: boolean; wrap?: boolean }>
   /** Enter/Space in a popup with no row to press (the Nexus Pulse once the pick is made): the reducer says why. */
   | Readonly<{ kind: "activate" }>
   /** `n`, or the Nexus quick action: the cursor goes to the Nexus and the Nexus Pulse opens. */
@@ -284,6 +287,11 @@ export type Popup =
   | "banner-place"
   | "building-actions"
   | "build"
+  | "tile"
+
+/** The popups beside the cursor — a tile's choices, which leave the map and the cursor in sight — as against the modal
+ *  ones in the middle of the screen. */
+export const CONTEXT_POPUPS: ReadonlySet<Popup> = new Set<Popup>(["build", "building-actions", "tile"])
 
 /**
  * Where a line of dialog looks, on this round's map: the tile the camera centres on, and the focus's own

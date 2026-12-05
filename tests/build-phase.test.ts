@@ -28,6 +28,7 @@ import { BuildSession } from "../src/view/build-session.ts"
 import type { BuildSessionOptions } from "../src/view/build-session.ts"
 import { anchorForCursor, applyBuildCommand, createBuildState, legalityAt, nexusTile, remaining, spent } from "../src/build/state.ts"
 import { popupSpec } from "../src/build/popup.ts"
+import { enemyNexusTile } from "../src/build/banner.ts"
 import { cardText } from "../src/build/card.ts"
 import type { BuildCommand, PlannedPlacement } from "../src/build/types.ts"
 import { fitViewport, marginForView } from "../src/build/camera.ts"
@@ -726,6 +727,45 @@ test("a refusal's message clears once the cursor leaves the tile it was about", 
   assert.match(build.state.status.text, /Turret placed/)
   build.dispatch({ kind: "move-cursor", dx: 1, dy: 0 })
   assert.equal(build.state.status.text, "", "an answer outlived the next command, which said nothing")
+})
+
+test("Enter on a tile away from the base opens the tile popup: Back to base, Enemy Nexus, Start Battle, Close", () => {
+  // The owner, 2026-12-05: "When pressing enter on a tile, I want to see the modal opening. If I am far from build
+  // area, the option should be go to base and go to enemy nexus".
+  const context = testBase()
+  const enemy = enemyNexusTile(context)
+  assert.ok(enemy !== null)
+  const layout = buildLayout(MINIMUM, context.terrain)
+  const far = { x: 50, y: 20 }
+  const open = (): BuildSession => {
+    const build = readyBuildSession({ context, cursor: far, viewport: layout.viewport })
+    build.handleData(ENTER, layout)
+    return build
+  }
+  const build = open()
+  assert.equal(build.state.popup, "tile")
+  assert.deepEqual(build.state.cursor, far, "Enter moved the cursor")
+  const spec = popupSpec(context, build.state)
+  const options = (spec?.rows ?? []).flatMap((row) => (row.kind === "option" ? [`[${row.hotkey}] ${row.label}`] : []))
+  assert.deepEqual(options, ["[g] Back to base", "[e] Enemy Nexus", "[s] Start Battle", "[x] Close"])
+  assert.equal(spec?.dock, "cursor", "the tile popup sits beside the cursor")
+  // Its first row is Enter's: Back to base, the popup closed.
+  build.handleData(ENTER, layout)
+  assert.equal(build.state.popup, null)
+  assert.notDeepEqual(build.state.cursor, far)
+  // `e`, in it or on the map, goes onto the enemy's Nexus.
+  const toEnemy = open()
+  toEnemy.handleData("e", layout)
+  assert.equal(toEnemy.state.popup, null)
+  assert.deepEqual(toEnemy.state.cursor, enemy)
+  const fromMap = readyBuildSession({ context, cursor: far, viewport: layout.viewport })
+  fromMap.handleData("e", layout)
+  assert.deepEqual(fromMap.state.cursor, enemy)
+  // Back closes it where it is.
+  const back = open()
+  back.handleData("x", layout)
+  assert.equal(back.state.popup, null)
+  assert.deepEqual(back.state.cursor, far)
 })
 
 test("keyboard: g is Back to base — from far away into the base, and from there onto the Nexus", () => {

@@ -383,6 +383,24 @@ test("a release sends nothing, and a letter's release is not a second press; Ctr
   assert.equal(quitting.quits(), 1, "Ctrl+C in the protocol's form did not quit")
 })
 
+test("Back by its key acts on the way down: Esc, x and Backspace close a popup on their press, and the release does nothing", () => {
+  // The owner, 2026-12-05: "When the modal is opened, pressing esc (or x or back) should close immediately (it's a
+  // hotkey, not a move to the option)". Every other key's button still waits for its release.
+  for (const key of [ESC, "x", String.fromCharCode(127)]) {
+    const side = exploring()
+    side.build.setKeyReleases(true)
+    side.build.handleData("b", side.layout)
+    assert.equal(side.build.state.popup, "build")
+    side.build.handleData(encodeKeyEvent(key, "press"), side.layout, { now: 100 })
+    assert.equal(side.build.state.popup, null, `${JSON.stringify(key)} waited for its release`)
+    assert.notEqual(side.build.pressedLook(100)?.until, null, "Back was held down as a button, to wait for its release")
+    side.build.handleData(encodeKeyEvent(key, "repeat"), side.layout, { now: 130 })
+    side.build.handleData(encodeKeyEvent(key, "release"), side.layout, { now: 160 })
+    assert.equal(side.build.state.popup, null, "the release or a repeat went back again")
+    assert.equal(side.build.state.popupUnder.length, 0)
+  }
+})
+
 test("Shift+Arrow jumps; held, it jumps again at most once per jump repeat, and a fresh press always jumps", () => {
   const side = exploring(testBase(), { x: 0, y: 13 })
   timed(side, [[SHIFT_RIGHT, 0]])
@@ -737,7 +755,11 @@ test("a lone Esc at the end of a read waits for the rest of a key, then counts a
   // The rest of Option+Up, split after its two ESCs: one key.
   assert.deepEqual(reader.feed(`${ESC}${ESC}`, 0, 50), [])
   assert.deepEqual(reader.feed("[A", 5, 50), [`${ESC}${ESC}[A`])
-  // Too late: Esc, then what came.
+  // Read late, but before the flush — a busy frame kept the loop from reading it: still one key, never Esc and then
+  // the rest (the owner, 2026-12-05: "if I press the arrow keys, the main menu is opened"). The timer is the deadline.
+  assert.deepEqual(reader.feed(ESC, 0, 50), [])
+  assert.deepEqual(reader.feed("[A", 200, 50), [UP])
+  // Esc, then a letter: two keys, however soon.
   assert.deepEqual(reader.feed(ESC, 0, 50), [])
   assert.deepEqual(reader.feed("1", 80, 50), [ESC, "1"])
   // A half-arrived mouse report is held the same way.

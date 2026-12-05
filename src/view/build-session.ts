@@ -926,6 +926,15 @@ export class BuildSession {
       return
     }
     const label = BuildSession.keyLabel(key)
+    // Back by its key acts on the way down (the owner, 2026-12-05: "pressing esc ... should close immediately (it's a
+    // hotkey, not a move to the option)"); its release then finds nothing held. A click on Close still waits for the
+    // button to come up, as every click does.
+    if (command.kind === "cancel" || command.kind === "back") {
+      if (phase === "repeat" && marked) return
+      this.flashed = { command, label, until: (now ?? 0) + BUTTON_FLASH_MS }
+      this.press(command)
+      return
+    }
     // Releases reported: held, drawn pressed, sent on the release. A repeat while held changes nothing.
     // Only a press the terminal marked as one: its release will come. A key in the old form never says when it is up.
     if (phase === "press" && marked) {
@@ -976,6 +985,7 @@ export class BuildSession {
         : {
             moveTiles: (cursor: CursorKey) => move(cursor),
             listRows: (direction: -1 | 1) => move({ dx: 0, dy: direction, jump: false }, listTuning(tuning)),
+            listTap: () => this.motion.move?.kind === "tap",
           }),
     })
     if (command !== null && !moved) this.motion.reset()

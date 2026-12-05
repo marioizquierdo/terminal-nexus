@@ -51,7 +51,7 @@ function sideways(key: string): -1 | 0 | 1 {
  * Up/Down in a list — the menu, or any popup's — as the command it is, or `null`: a plain arrow's rows
  * (one, or the input path's motion rules — `KeyboardContext.listRows`: taps counted, a hold on the
  * game's cadence), and the fast move — Shift, Option, PageUp/PageDown, Home/End — as a jump to that
- * end. Every list stops at its ends rather than wrapping, because a wrapped list hides where it ends; the keys are the title menu's too
+ * end. A tap at a popup's end comes round to the other (Close is one Up from the top); a held key stops at the end. The keys are the title menu's too
  * (`src/terminal/list-keys.ts`). A held key's repeat that came before its cadence allows a move is no rows,
  * and no command: Up and Down mean nothing else here, so `null` is exactly "nothing".
  */
@@ -60,7 +60,10 @@ function listCommand(key: string, context: KeyboardContext): BuildCommand | null
   if (list === null) return null
   if (list.jump) return { kind: "highlight", delta: list.direction, jump: true }
   const rows = context.listRows?.(list.direction) ?? 1
-  return rows === 0 ? null : { kind: "highlight", delta: list.direction * rows }
+  if (rows === 0) return null
+  // A tap comes round at the list's ends; a held key's rows stop there.
+  const tap = context.listTap?.() ?? true
+  return { kind: "highlight", delta: list.direction * rows, ...(tap ? { wrap: true } : {}) }
 }
 
 export type KeyboardContext = Readonly<{
@@ -94,6 +97,9 @@ export type KeyboardContext = Readonly<{
   /** How many rows a plain Up or Down moves a list, the same way: the motion rules when timed (0 sends
    *  nothing), else one. */
   listRows?: (direction: -1 | 1) => number
+  /** Whether the Up or Down just sized by `listRows` was a tap, not a held key's run: a tap comes round at a list's
+   *  ends. Absent: every key is a tap. */
+  listTap?: () => boolean
 }>
 
 function digitIndex(key: string): number | null {
@@ -221,6 +227,8 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   const choices = rows.filter((row) => row.kind === "option" || row.kind === "setting").length
   if (spec?.scroll !== undefined || choices > 1) {
     const list = listCommand(key, context)
+    // A list of choices comes round at its ends; a page that scrolls (the Controls page, the export, the logs) stops.
+    if (list?.kind === "highlight" && spec?.scroll !== undefined) return { kind: "highlight", delta: list.delta, ...(list.jump === true ? { jump: true } : {}) }
     if (list !== null) return list
   }
   const on = highlightedChoice(rows)
@@ -283,8 +291,9 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   // order.
   if (BUILDING_ACTION_KEYS.has(key)) return { kind: "building-action", key }
   if (key === "n") return { kind: "open-nexus-powers" }
-  // `g`: Back to base — into the base from outside it, to the Nexus from inside it.
+  // `g`: Back to base — into the base from outside it, to the Nexus from inside it. `e`: onto the enemy's Nexus.
   if (key === "g") return { kind: "go-base" }
+  if (key === "e") return { kind: "go-enemy-nexus" }
   // `d`: Settings, opened at its Experiments.
   if (key === "d") return { kind: "open-settings", section: "experiments" }
   // `?` opens the Controls and hotkeys page from the game — a shortcut the page itself names.

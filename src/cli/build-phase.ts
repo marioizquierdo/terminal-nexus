@@ -343,6 +343,8 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
   const reader = new KeyReader()
   let frameTimer: ReturnType<typeof setTimeout> | null = null
   let escapeTimer: ReturnType<typeof setTimeout> | null = null
+  /** How many reads the loop has taken: a flush waits behind any read that comes first. */
+  let reads = 0
 
   function scheduleFrame(busyUntil: number | null, now: number, frameMs?: number): void {
     if (frameTimer !== null) clearTimeout(frameTimer)
@@ -483,6 +485,7 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
     if (leaving) return
     const now = clock()
     const timeout = TUNING.escTimeoutMs
+    reads += 1
     if (escapeTimer !== null) clearTimeout(escapeTimer)
     escapeTimer = null
     handleKeys(reader.feed(chunkText(data), now, timeout), now)
@@ -490,11 +493,17 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
     // when nothing comes, it is a key of its own.
     const deadline = reader.deadline(timeout)
     if (deadline !== null) {
+      const read = reads
       escapeTimer = setTimeout(() => {
         escapeTimer = null
-        if (leaving) return
-        handleKeys(reader.flush(), clock())
-        render()
+        // Input already waiting is read first: a timer that fires late, after a busy frame, comes before the read in
+        // the event loop, and flushing then would split an arrow that had arrived in time. `setImmediate` runs after
+        // the loop's reads; a read in between has taken the tail, and a new tail has its own timer.
+        setImmediate(() => {
+          if (leaving || reads !== read) return
+          handleKeys(reader.flush(), clock())
+          render()
+        })
       }, Math.max(0, deadline - now))
     }
     render()

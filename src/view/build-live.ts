@@ -71,6 +71,7 @@ import type { Camera } from "../build/camera.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { BuildState } from "../build/state.ts"
 import type { FieldEntity } from "../build/types.ts"
+import { CONTEXT_POPUPS } from "../build/types.ts"
 import { REGROUP_TICKS } from "../match/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 import type { Tuning } from "../build/tuning.ts"
@@ -577,7 +578,7 @@ export class BuildAnimation {
       else if (now < typedAt + NOTICE_HOLD_MS) wake(typedAt + NOTICE_HOLD_MS)
     }
     // Only while the cursor is drawn: hidden under a modal popup and on a committed plan, its blink needs no frame.
-    const cursorDrawn = !state.committed && (state.popup === null || state.popup === "build" || state.popup === "building-actions")
+    const cursorDrawn = !state.committed && (state.popup === null || CONTEXT_POPUPS.has(state.popup))
     if (options.reducedMotion !== true && cursorDrawn) wake(now + cursorNextChangeMs(idleMs))
     // The Nexus's shine while a power waits: a short burst every few seconds.
     let nexusShine: Readonly<{ elapsedMs: number }> | undefined

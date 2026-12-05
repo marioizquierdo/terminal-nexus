@@ -110,6 +110,7 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "1 2 3 ...", text: "arm a building to place" },
         { keys: "n", text: "go to the Nexus Pulse" },
         { keys: "g", text: "back to base" },
+        { keys: "e", text: "the enemy Nexus" },
         { keys: "s", text: "Start Battle Round (or p)" },
         { keys: "u", text: "undo the last building" },
         { keys: "z c v f", text: "a building's actions" },

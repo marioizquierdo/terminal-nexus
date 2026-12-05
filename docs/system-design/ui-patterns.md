@@ -18,7 +18,8 @@ Work these in order; each step ends on a condition you can check.
    end names what Esc does there; a popup that must be answered says so in three places (the top bar offers
    no close, the notice says what to do, Esc says it again instead of closing). *Done when* `x x x`
    from the deepest state lands on the map at rest (`tests/build-cancel.test.ts`).
-4. **Make every list a list.** It stops at its ends; a tap is one row and a hold keeps the game's pace; Shift,
+4. **Make every list a list.** A tap at a list of choices' end comes round; a held key, and a page that scrolls, stop
+   there; a tap is one row and a hold keeps the game's pace; Shift,
    PageUp/PageDown and Home/End jump to the ends. *Done when* the list uses the one classifier
    (`src/terminal/list-keys.ts`) and a test holds the ends.
 5. **Say where the player is and what happens next.** The card's quick actions say what can be done where the
@@ -139,7 +140,10 @@ keys and clicks.
   at a time: on the map, or in the open popup, never both;
 - **pressed** — its key or the mouse button is down on it. **It acts on release**, and only if the release is still on
   it. A terminal that cannot report a key's release acts on the press and shows the pressed look for a flash
-  (`BUTTON_FLASH_MS`).
+  (`BUTTON_FLASH_MS`); one that can is asked to (the kitty keyboard protocol: kitty, Ghostty, WezTerm, foot,
+  Alacritty; the *Key releases* Experiment). **Back by its key acts on the press** (the owner, 2026-12-05: "it's a
+  hotkey, not a move to the option"): Esc, Backspace and `x` close at once, and their release does nothing. A click on
+  Close still waits for the button to come up. (RULE — `tests/build-motion.test.ts`)
 
 Two states belong to things in the game, not to buttons: **armed** — a building picked and waiting to be placed, its
 **ghost** at the cursor; and **followed** — during the Battle Round, a unit the cursor rides until the next Move (not
@@ -172,7 +176,12 @@ its left near the map's right edge. It opens and closes at once, with no motion.
   `[x] Close` is always last.
 - Open ground in the base: the **build popup** — every building with its cost (dim when it cannot be afforded), then the
   rule, Start Battle, Close. A building of the player's: the **building popup** — its actions, the rule, Delete while it
-  is only planned, Start Battle, Close. The Nexus opens the **Nexus Pulse**, a modal popup that ends the same way.
+  is only planned, Start Battle, Close (opened even with no action this round). The Nexus opens the **Nexus Pulse**, a
+  modal popup that ends the same way.
+- Any other tile — ground outside the base, rock, a unit, the enemy's — the **tile popup**, titled with the card's
+  title: where to go from here, `[g] Back to base` and `[e] Enemy Nexus`, then the rule, Start Battle, Close. **Select
+  always opens a popup**; it never moves the cursor by itself (the owner, 2026-12-05: "pressing enter should open the
+  modal, not move back"). More places to go belong here. (RULE — `tests/build-phase.test.ts`)
 - **One place on screen for each action**: while a context popup is open the card leaves out the quick action that
   opened it and every action the popup also offers; what the popup does not offer stays (`[n] Nexus` beside the build
   popup).
@@ -182,15 +191,15 @@ its left near the map's right edge. It opens and closes at once, with no motion.
 | Under the cursor | Quick actions (the first is Select's) |
 | --- | --- |
 | Open ground in the base | `[b] Build`, `[n] Nexus`, `[s] Start Battle` |
-| Open ground outside the base | `[g] Back to base`, `[n] Nexus`, `[s] Start Battle` |
+| Ground outside the base, rock | `[enter] Go to...` (the tile popup), `[g] Back to base`, `[s] Start Battle` |
 | The player's Nexus | `[n] Nexus Pulse`, `[s] Start Battle` |
 | A building of the player's | `[enter] Actions`, then its own actions under their keys |
 | An armed building's ghost | `[enter] Place`, `[esc] Cancel` |
-| A unit, an enemy, rock | none: the card is all there is |
+| A unit, the enemy's | `[enter] Go to...`: the card's numbers take the room |
 
 - **`n` goes to the Nexus from anywhere**: the cursor glides there and the Nexus Pulse opens when it lands (the view holds
   the popup back until then). **`g` is Back to base**: from outside the base, to the nearest open ground inside it; from
-  inside, to the Nexus.
+  inside, to the Nexus. **`e` is Enemy Nexus**: onto the enemy's Nexus, the view following.
 - **After a placement the cursor steps outward**: to the nearest spot the same building fits in the base, and between
   spots alike, the one toward the enemy's Nexus.
 
@@ -308,9 +317,11 @@ contract):
 the Nexus Pulse popup, the game menu, Settings, the export, the Controls page, the Activity logs window, the
 title screen's menu.
 
-- **No wrapping**: a list stops at its first and last row; holding Down arrives at the bottom and stays.
-  Up on the first row and Down on the last do nothing, without a flicker — a held key would otherwise
-  flicker at every repeat. (RULE — `tests/build-lists.test.ts`)
+- **A tap comes round, a hold stops**: in a list of choices (a context popup, the Nexus Pulse, the game menu), Up on
+  the first row goes to the last, so Close is one Up away, and Down on the last goes to the first (the owner,
+  2026-12-05). A held key runs to the end and stays there, without a flicker at each repeat ("if I keep down pressed,
+  it should quickly move to the bottom and stay there"). A page that scrolls (Settings, the export, the Controls page,
+  the Activity logs) stops at its ends. (RULE — `tests/build-lists.test.ts`)
 - **A first tap is one row; taps and holds move a list exactly as they move the map cursor** (see *The
   map*): every tap one row, a held arrow keeping the game's pace, clamped at the ends; the map's arrow step never applies. The
   title screen's menu stops and jumps but does not count or keep a pace: its loop reads no clock. One

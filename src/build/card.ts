@@ -63,6 +63,8 @@ const NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus Pulse", command: {
 const GO_NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus", command: { kind: "open-nexus-powers" } }
 /** On ground outside the base: the cursor goes back into it. */
 const BASE_ACTION: CardAction = { hotkey: "g", label: "Back to base", command: { kind: "go-base" } }
+/** Enter on a tile with nothing to build: the tile popup, where to go from here (Back to base, Enemy Nexus). */
+const GO_ACTION: CardAction = { hotkey: "enter", label: "Go to...", command: { kind: "select" } }
 const withActions = (card: Card, actions: readonly CardAction[]): Card => ({ ...card, actions })
 
 /** A thing's words, or — for content nobody has written a card for yet — its short name and nothing
@@ -115,18 +117,24 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
     if (structure.planned) return rangeSays(card, nextRound)
     return linkedHere(context, state, structure) ? card : rangeSays(card, cutOff)
   }
+  // Anything else — a unit, rock, ground outside the base — offers Enter's tile popup first (where to go from here).
+  // A unit's card has its numbers to show, so it offers Enter's alone.
+  const elsewhere = (card: Card, unit = false): Card =>
+    state.committed ? card
+    : state.popup === "banner-place" ? withActions(card, [startAction(context)])
+    : context.spectating === true ? withActions(card, [WATCH_START_ACTION])
+    : withActions(card, unit ? [GO_ACTION] : [GO_ACTION, BASE_ACTION, START_ACTION])
   const field = (context.field ?? []).find((entity) => covers(context, entity, state.cursor))
-  if (field !== undefined) return fieldCard(context, field, state)
+  if (field !== undefined) return elsewhere(fieldCard(context, field, state), true)
   const incoming = (context.incoming ?? []).find((entity) => covers(context, entity, state.cursor))
-  if (incoming !== undefined) return incomingCard(context, incoming, state)
+  if (incoming !== undefined) return elsewhere(incomingCard(context, incoming, state), true)
   const ground = groundCard(context, state.cursor)
-  // Open ground: Build (Enter's), then Start Battle. Rock and the like: nothing to do.
-  const open = !state.committed && openGroundNear(context, state.planned, state.cursor, 0).x === state.cursor.x && openGroundNear(context, state.planned, state.cursor, 0).y === state.cursor.y
-  // Inside the base: Build (Enter's), the Nexus, Start Battle. Outside it Back to base takes Build's place.
-  const first = nearBase(context, state, state.cursor) ? BUILD_ACTION : BASE_ACTION
-  if (!open) return ground
+  const open = openGroundNear(context, state.planned, state.cursor, 0).x === state.cursor.x && openGroundNear(context, state.planned, state.cursor, 0).y === state.cursor.y
+  // Open ground inside the base: Build (Enter's), the Nexus, Start Battle.
+  if (!open || !nearBase(context, state, state.cursor)) return elsewhere(ground)
+  if (state.committed) return ground
   if (state.popup === "banner-place") return withActions(ground, [startAction(context)])
-  return withActions(ground, context.spectating === true ? [WATCH_START_ACTION] : [first, GO_NEXUS_ACTION, START_ACTION])
+  return withActions(ground, context.spectating === true ? [WATCH_START_ACTION] : [BUILD_ACTION, GO_NEXUS_ACTION, START_ACTION])
 }
 
 /** While the cursor is the rally point the one quick action is Start — placing it where it stands and starting the round,

@@ -284,6 +284,10 @@ export class BuildDriver {
       const regroup = pulse === undefined ? regrouping.at(build.round.field, clock.now, build.state.settings.reducedMotion) : null
       const room = pulse === undefined ? rooming.at(build.state.planned, clock.now, build.state.settings.reducedMotion) : []
       const banner = bannering.at(build.state, clock.now, build.state.settings.reducedMotion)
+      // A button held down (a `/press` step), drawn pressed as the live screen draws it. Not the flash after a key in
+      // the old form, which lasts a moment live and would otherwise sit in every picture.
+      const look = build.pressedLook(clock.now)
+      const pressed = look?.until === null ? look : null
       return composeBuildFrame(
         {
           // This round's: what stands on the map changes from round to round.
@@ -298,6 +302,7 @@ export class BuildDriver {
           ...(regroup === null ? {} : { regroup }),
           ...(room.length === 0 ? {} : { room }),
           ...(banner.pulseMs === undefined ? {} : { banner }),
+          ...(pressed === null ? {} : { pressed: { command: pressed.command, label: pressed.label } }),
         },
         build.state.settings.colors,
       )

@@ -74,7 +74,8 @@ import type {
   BannerStance,
   PlantedBanner,
 } from "./types.ts"
-import { bannerSpot, capitalised, currentBanner, defaultBanner } from "./banner.ts"
+import { CONTEXT_POPUPS } from "./types.ts"
+import { bannerSpot, capitalised, currentBanner, defaultBanner, enemyNexusTile } from "./banner.ts"
 
 /** Everything about the screen that never changes while it is open. Split from the state proper so
  *  the reducer's signature says plainly which half a command can move. */
@@ -1409,24 +1410,30 @@ function openBuild(context: BuildContext, state: BuildState): BuildState {
 }
 
 /**
- * Map-first: Enter on the tile under the cursor gives the keyboard to the panel, which offers what can be
- * done there. Open ground opens the list of buildings at once, on the last building placed (or the first);
- * the player's Nexus is the Nexus Pulse; a building of the player's, its actions; anything else, nothing.
+ * Map-first: Enter on the tile under the cursor opens a popup beside it with what can be done there (the owner,
+ * 2026-12-05: "pressing enter should open the modal, not move back"). Open ground in the base opens the build popup;
+ * the player's Nexus is the Nexus Pulse; a building of the player's, its actions; any other tile — ground outside the
+ * base, rock, a unit, the enemy's — the tile popup: Back to base, Enemy Nexus, Start Battle and Close.
  */
 function selectTile(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null || state.committed) return state
   const structure = structureAtTile(context, state.planned, state.cursor)
   if (structure !== null) {
     if (nexusUnder(context, state.planned, state.cursor)) return context.spectating === true ? refuseSpectating(state) : openNexus(state)
-    // A building of the player's: its actions in a popup beside it, the first one highlighted.
-    if (tileActions(context, state).length === 0) return { ...state, status: status("Nothing to do with it this round.", "warning") }
+    // A building of the player's: its actions in a popup beside it, the first one highlighted — with none this round,
+    // the popup still opens, with Start Battle and Close.
     return pushPopup(state, "building-actions", 0)
   }
-  // A unit or anything else that is not ground: nothing to do; its card is already showing.
-  if (!openGround(context, state.planned, state.cursor) && !armingSpot(context, state.planned, ONE_TILE, state.cursor).found) return state
-  // Outside the base, Enter is the panel's first action there: Back to base.
-  if (!nearBase(context, state, state.cursor)) return goBase(context, state)
-  return openBuild(context, state)
+  const ground = openGround(context, state.planned, state.cursor) || armingSpot(context, state.planned, ONE_TILE, state.cursor).found
+  if (ground && nearBase(context, state, state.cursor)) return openBuild(context, state)
+  // Watching two scripts there is nowhere to go but the map itself: the arrows look around.
+  if (context.spectating === true) return state
+  return pushPopup(state, "tile", 0)
+}
+
+/** The tile popup's rows above its line, in order: Back to base, then Enemy Nexus when the map has one. */
+export function tileGoRows(context: BuildContext): readonly ("base" | "enemy")[] {
+  return enemyNexusTile(context) === null ? ["base"] : ["base", "enemy"]
 }
 
 /** Select on the map — Enter, Space, or a second click on the cursor's tile: places what is armed, or opens what the
@@ -1438,11 +1445,22 @@ function select(context: BuildContext, state: BuildState): BuildState {
 /** Back to base: from outside it, to the nearest open ground inside; from inside it, to the Nexus. A popup holds the
  *  keyboard. */
 function goBase(context: BuildContext, state: BuildState): BuildState {
-  if (state.popup !== null) return state
+  // From the tile popup its row closes it first; any other popup holds the keyboard.
+  const from = state.popup === "tile" ? closePopups(state) : state
+  if (from.popup !== null) return state
   const nexus = nexusTile(context)
-  const target = nearBase(context, state, state.cursor) ? nexus : (nearestInBase(context, state, state.cursor) ?? nexus)
+  const target = nearBase(context, from, from.cursor) ? nexus : (nearestInBase(context, from, from.cursor) ?? nexus)
   if (target === null) return state
-  return withCursor(context, { ...state, status: NO_STATUS }, target)
+  return withCursor(context, { ...from, status: NO_STATUS }, target)
+}
+
+/** Enemy Nexus: the cursor onto the enemy's Nexus, the view following — from the map, or the tile popup's row. */
+function goEnemyNexus(context: BuildContext, state: BuildState): BuildState {
+  const from = state.popup === "tile" ? closePopups(state) : state
+  if (from.popup !== null) return state
+  const target = enemyNexusTile(context)
+  if (target === null) return state
+  return withCursor(context, { ...from, status: NO_STATUS }, target)
 }
 
 /**
@@ -1747,6 +1765,9 @@ function popupRowCount(context: BuildContext, state: BuildState): number {
       return tileActions(context, state).length + 2
     case "build":
       return buildRowCount(context)
+    case "tile":
+      // Where to go, then Start Battle and Close.
+      return tileGoRows(context).length + 2
     default:
       return 0
   }
@@ -1829,6 +1850,9 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
   switch (command.kind) {
     case "go-base":
       return goBase(context, state)
+
+    case "go-enemy-nexus":
+      return goEnemyNexus(context, state)
 
     case "dismiss":
       return dismissPopup(state)
@@ -1930,7 +1954,7 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       // is there: the rally point placed where it stands, and the round started.
       if (state.popup === "banner-place") return bannerPlace(context, state)
       // From a popup's own Start Battle row.
-      return openBattleRound(context, state.popup === "nexus-powers" || state.popup === "build" || state.popup === "building-actions" ? closePopups(state) : state)
+      return openBattleRound(context, state.popup === "nexus-powers" || (state.popup !== null && CONTEXT_POPUPS.has(state.popup)) ? closePopups(state) : state)
 
     case "banner-place":
       return bannerPlace(context, state)
@@ -1954,12 +1978,10 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       }
 
     case "highlight": {
-      // Every list stops at its ends — no list comes round — and the fast move goes all the way to one.
-      // Up at the top and Down at the bottom do nothing at all, not
-      // even a flicker: holding a key down "should quickly move to the bottom and stay there", and a
-      // flicker at every auto-repeat would read as something happening. A popup's window follows its
-      // highlight (`src/build/popup.ts`).
-      const step = (index: number, count: number): number => stepListIndex(index, count, command.delta, command.jump === true)
+      // A tap past an end comes round (`wrap`), so Close is one Up from the top; a held key stops at the end — holding
+      // a key down "should quickly move to the bottom and stay there" — with no flicker at each auto-repeat. The fast
+      // move goes all the way to one end. A popup's window follows its highlight (`src/build/popup.ts`).
+      const step = (index: number, count: number): number => stepListIndex(index, count, command.delta, command.jump === true, command.wrap === true)
       if (state.popup === null) return state
       return { ...state, popupHighlight: step(state.popupHighlight, popupRowCount(context, state)) }
     }

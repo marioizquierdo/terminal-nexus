@@ -265,6 +265,17 @@ and the words and patterns written down, to review against the glossary he is wr
 panel hides only the opener and what the popup repeats, and a click on a panel row reads the row it lands on. The
 next sections are this round's proposals, not built.
 
+**The owner's notes on the pull request, 2026-12-05** ([the log](../history/feedback/2026-12-05-map-first-pr.md)):
+
+- [x] Enter on a tile always opens a popup: away from the base, the tile popup (Back to base, Enemy Nexus); `e` goes
+  to the enemy's Nexus.
+- [x] Esc, `x` and Backspace close a popup on the key's press, not its release.
+- [x] An arrow read late is never split into Esc (it opened the game menu).
+- [x] A tap at a list of choices' end comes round; a held key stops at the end.
+- [ ] The pressed look for keys: built where the terminal reports releases; which terminal he plays in is his to say.
+- [ ] Fast forward: still plays where a round settles; a note from a round that should have sped up would show why
+  his did not.
+
 ## What a player does in a Build Phase
 
 Each use, and how the map-first controls serve it today; a gap is marked **gap**, with the proposal after it.

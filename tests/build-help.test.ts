@@ -356,7 +356,7 @@ test("one group has no keys: THE GROUND says rows count double, for range and mo
   assert.match(passage, /^rows count double: a row up or down is 2 tiles of range or movement, so range 6 reaches 3 rows up and down$/)
   // On the page at 80 x 24, scrolled to it: each line whole, in the column the keys' words are in.
   const side = buildSide()
-  keys(side, "?", ...Array.from({ length: 12 }, () => DOWN))
+  keys(side, "?", ...Array.from({ length: 13 }, () => DOWN))
   const screen = screenText(side)
   for (const entry of page.find((section) => section.heading === "THE GROUND")?.lines ?? []) {
     assert.ok(screen.includes(` ${entry.text} `), `"${entry.text}" is not drawn whole`)

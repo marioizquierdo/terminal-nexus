@@ -41,7 +41,8 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, structureAtTile, tileActions } from "./state.ts"
+import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, structureAtTile, tileActions, tileGoRows } from "./state.ts"
+import { currentCard } from "./card.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
 export type PopupRow =
@@ -537,6 +538,10 @@ function commanderRows(context: BuildContext): PopupRow[] {
 
 /** The last two rows of every popup beside the cursor, under its line: Start Battle, then Close. `first` is
  *  Start Battle's place among the popup's options. */
+/** The tile popup's places to go, each under the key that goes there from the map too. */
+const BASE_ROW = { hotkey: "g", label: "Back to base", command: { kind: "go-base" } } as const
+const ENEMY_ROW = { hotkey: "e", label: "Enemy Nexus", command: { kind: "go-enemy-nexus" } } as const
+
 function closingRows(state: BuildState, first: number): PopupRow[] {
   return [
     { kind: "option", hotkey: START_KEY, label: "Start Battle", command: { kind: "open-battle-round" }, highlighted: state.popupHighlight === first },
@@ -629,6 +634,28 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
           ...(own.length > 0 ? [{ kind: "rule" } as PopupRow] : []),
           ...extra.map((row, index) => option(row, own.length + index)),
           ...closingRows(state, actions.length),
+        ],
+      }
+    }
+    case "tile": {
+      // A tile with nothing to build on it: where the cursor can go from here, then Start Battle and Close. The title
+      // is the card's, so the popup says which tile it is about.
+      const go = tileGoRows(context)
+      return {
+        title: currentCard(context, state)?.title ?? "Here",
+        dock: "cursor",
+        near: state.cursor,
+        width: 30,
+        rows: [
+          ...go.map(
+            (where, index): PopupRow => ({
+              kind: "option",
+              ...(where === "base" ? BASE_ROW : ENEMY_ROW),
+              highlighted: state.popupHighlight === index,
+            }),
+          ),
+          { kind: "rule" },
+          ...closingRows(state, go.length),
         ],
       }
     }

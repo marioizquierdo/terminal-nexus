@@ -12,6 +12,7 @@ import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
 import { TUNING } from "../build/tuning.ts"
 import type { PlannedPlacement, RaidForecast } from "../build/types.ts"
+import { CONTEXT_POPUPS } from "../build/types.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { put } from "./draw.ts"
@@ -557,7 +558,7 @@ export function drawCursor(cells: BandCell[], input: BuildCompositionInput): voi
   // The cursor is the one "you are here": hidden under a modal popup, shown beside a context popup.
   // A committed plan hides the cursor, except while a Pulse is on screen: there it is how the player looks
   // around the map, the arrows moving it and the view following.
-  const beside = state.popup === "build" || state.popup === "building-actions"
+  const beside = state.popup !== null && CONTEXT_POPUPS.has(state.popup)
   if ((state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return
   // Map-first: steady while it moves and for a while after, then it blinks like a terminal's cursor.
   if (!cursorShown(input.cursorIdle?.elapsedMs)) return

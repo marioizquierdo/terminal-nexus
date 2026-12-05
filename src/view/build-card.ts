@@ -21,6 +21,7 @@ import { rightAlign, drawHighlightBar, rowParts, PRESSED_LOOK } from "./build-ro
 import { isPressed } from "./pressed.ts"
 import { popupSpec } from "../build/popup.ts"
 import type { BuildCommand } from "../build/types.ts"
+import { CONTEXT_POPUPS } from "../build/types.ts"
 
 /**
  * The card changing, as the live loop times it: `elapsedMs` into a reveal `lengthMs` long (the tuned `cardRevealMs`).
@@ -230,7 +231,7 @@ function drawCardBody(
  *  any whose command is one of the popup's rows. Actions the popup does not offer (`[n] Nexus` beside Build) stay. */
 function inOpenPopup(input: BuildCompositionInput, card: Card, index: number): boolean {
   const { popup } = input.state
-  if (popup !== "build" && popup !== "building-actions" && popup !== "nexus-powers") return false
+  if (popup === null || (!CONTEXT_POPUPS.has(popup) && popup !== "nexus-powers")) return false
   if (index === 0) return true
   const action = card.actions?.[index]
   const spec = popupSpec(input.context, input.state)
