@@ -1,34 +1,28 @@
-// How the Build Phase documents itself since the owner's menu playtest (2026-09-30): one
-// row at the bottom of the screen — the last command's answer, and otherwise a hint for where the
-// keyboard is — and a Controls and hotkeys page in the game menu. Driven through the real session (raw
-// keys and clicks into the adapters) where an adapter is what is being claimed, and through commands
-// where the reducer is.
+// How the Build Phase documents itself: the notice over the map's top-left corner — the last command's answer, typed
+// out and gone a few seconds after — the card and the popups beside the cursor, which say what can be done, and a
+// Controls and hotkeys page in the game menu. Driven through the real session (raw keys and clicks into the adapters)
+// where an adapter is what is being claimed, and through commands where the reducer is.
 
 import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
 import { isGated } from "../src/build/camera.ts"
-import { CONTROLS_KEYS_WIDTH, CONTROLS_TITLE, HINTS, bottomLine, controlsLineCount, controlsPage, hint, hintSituation } from "../src/build/help.ts"
-import type { HintSituation } from "../src/build/help.ts"
+import { CONTROLS_KEYS_WIDTH, CONTROLS_TITLE, commandAnswer, controlsLineCount, controlsPage } from "../src/build/help.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
 import { MOUSE_WHEEL_DOWN } from "../src/build/mouse.ts"
-import { CONTROLS_DESCRIPTION, GAME_MENU_ROWS, restartMessage } from "../src/build/settings.ts"
-import type { BuildState } from "../src/build/state.ts"
-import { NEXUS_ENTRY, armedPreview } from "../src/build/state.ts"
+import { CONTROLS_DESCRIPTION, GAME_MENU_ROWS } from "../src/build/settings.ts"
+import { armedPreview } from "../src/build/state.ts"
 import { defaultValue } from "../src/build/all-settings.ts"
 import { cellAt } from "../src/view/frame.ts"
 import { statusStyle } from "../src/view/status.ts"
 import {
-  BACKSPACE,
   DOWN,
   ENTER,
   ESC,
   MAXIMUM,
   MINIMUM,
-  PAGE_DOWN,
   ROOMY,
-  TAB,
   UP,
   WIDE,
   noticeText,
@@ -47,53 +41,62 @@ import { DEFENCE, at, play } from "./pulse-helpers.ts"
 
 const SIZES = [MINIMUM, MAXIMUM, WIDE, ROOMY]
 
-/** What the bottom row says, as a typed message: the answer or the hint. */
-function line(side: Side) {
-  return bottomLine(side.context, side.build.state, armedPreview(side.context, side.build.state))
+/** What the notice says now, as a typed message: the last command's answer, or the armed ghost's refusal. */
+function answer(side: Side) {
+  return commandAnswer(side.build.state, armedPreview(side.context, side.build.state))
 }
 
 /** A command that says nothing and changes nothing: whatever the last command answered lapses. */
 function silence(side: Side): void {
-  side.build.dispatch({ kind: "focus", target: side.build.state.focus })
+  side.build.dispatch({ kind: "move-cursor", dx: 0, dy: 0 })
 }
 
-// --- One row ---------------------------------------------------------------------------------------
+// --- The frame -------------------------------------------------------------------------------------
 
-test("the bottom bar is one row, and 80 x 24 shows 49 x 18 tiles of battlefield; the floor stays 80 x 24", () => {
-  // The owner (2026-09-30): "The bottom of the UI currently uses 3 rows. We have to reduce
-  // that to 1 row." The rule under the battlefield and one line; the two rows saved go to the battlefield.
+test("the top bar and the frame take four rows, so 80 x 24 shows 49 x 20 tiles of battlefield; the floor stays 80 x 24", () => {
+  // The owner's map-first playtest (2026-12-04): "Remove the status bar at the bottom." Its rows went to the battlefield.
   const side = buildSide()
   const { layout } = side
-  assert.deepEqual(layout.viewport, { width: 49, height: 18 })
+  assert.deepEqual(layout.viewport, { width: 49, height: 20 })
   const lines = screenText(side).split("\n")
   assert.equal(lines.length, 24)
-  assert.equal(layout.footerRow, lines.length - 2, "the one line is not directly above the frame's bottom border")
-  assert.match(lines[23] as string, /^\+-+\+$/, "the frame's border closes directly under the one line")
+  assert.equal(layout.mapBox.bottom, lines.length - 1, "the battlefield does not run down to the frame's bottom border")
+  assert.match(lines[23] as string, /^\+[-+]+\+$/, "the frame's border closes directly under the battlefield")
   // The floor does not move with it: 80 x 23 is still below it.
   assert.equal(isGated({ columns: 80, rows: 24 }, side.context.terrain), false)
   assert.equal(isGated({ columns: 80, rows: 23 }, side.context.terrain), true)
 })
 
-test("the bottom line shows a command's answer, and after a command that says nothing, the hint", () => {
+// --- The notice ------------------------------------------------------------------------------------
+
+test("the notice shows a command's answer over the map's corner, and after a command that says nothing, nothing", () => {
   const side = buildSide()
   keys(side, "1", ENTER)
   assert.equal(noticeText(side), "Barracks placed (credits: 60) - [u] undo")
-  assert.equal(line(side).tone, "success")
-  keys(side, DOWN) // says nothing: the answer lapses
+  assert.equal(answer(side).tone, "success")
+  const row = screenText(side).split("\n")[side.layout.origin.row] ?? ""
+  assert.ok(row.slice(side.layout.origin.column + 1).startsWith("Barracks placed"), "the answer is not over the map's top-left corner")
+  silence(side)
   assert.equal(side.build.state.status.text, "")
-  assert.equal(noticeText(side), "Hatchery - Spawns swarmers. Costs 30. [enter] to place one.")
-  assert.equal(line(side).tone, "hint")
-  // The hint reads quieter than any answer.
+  assert.equal(noticeText(side), "")
+  // A hint reads quieter than any answer.
   assert.equal(statusStyle("hint").role, "chrome.muted")
-  assert.equal(cellAt(compose(side), side.layout.offset.column + 2, side.layout.footerRow).style.fgRole, "chrome.muted")
 })
 
 test("the answers players rely on still show right after their command, and lapse at the next silent one", () => {
+  /** The Barracks placed, then deleted from its popup: the cursor onto it, Select, `[d] Delete`. */
+  const deleted = (side: Side): void => {
+    keys(side, "1", ENTER)
+    const barracks = side.build.state.planned[0]
+    assert.ok(barracks !== undefined)
+    side.build.dispatch({ kind: "look-at", x: barracks.anchor.x, y: barracks.anchor.y })
+    keys(side, ENTER, "d")
+  }
   const cases: ReadonlyArray<readonly [name: string, drive: (side: Side) => void, text: RegExp, tone?: string]> = [
     ["a placement", (side) => keys(side, "1", ENTER), /^Barracks placed \(credits: 60\) - \[u\] undo$/, "success"],
     ["a pick", (side) => keys(side, "n", "1"), new RegExp(`^${testBase().nexusDraft[0]!.name} picked\\.$`), "success"],
     ["undo", (side) => keys(side, "1", ENTER, "u"), /^Barracks undone, 40 refunded\.$/],
-    ["remove", (side) => keys(side, TAB, "1", ENTER, BACKSPACE), /^Barracks removed, 40 refunded\.$/],
+    ["delete", deleted, /^Barracks removed, 40 refunded\.$/],
     ["cancel", (side) => keys(side, "1", ESC), /^Cancelled\.$/],
     ["restart", (side) => keys(side, ESC, "r"), /^Build Phase restarted with these settings\.$/],
     ["a key refused while a building is armed", (side) => keys(side, "1", "s"), /^Place the Barracks or cancel it first: \[1\] or \[esc\]\.$/, "warning"],
@@ -101,122 +104,28 @@ test("the answers players rely on still show right after their command, and laps
   for (const [name, drive, text, tone] of cases) {
     const side = buildSide()
     drive(side)
-    assert.match(line(side).text, text, name)
+    assert.match(answer(side).text, text, name)
     assert.match(noticeText(side), text, `${name}: not drawn`)
-    assert.equal(line(side).tone, tone, `${name}: its tone`)
+    assert.equal(answer(side).tone, tone, `${name}: its tone`)
     silence(side)
     assert.equal(side.build.state.status.text, "", `${name}: outlived a command that said nothing`)
-    assert.equal(line(side).tone, "hint", `${name}: the hint did not come back`)
   }
 })
 
 test("a refused placement is said in red with its tile, then — lapsed — quietly, while the ghost still sits there", () => {
   const side = buildSide()
-  keys(side, TAB, "1") // on the map: the Barracks armed where the cursor is
+  keys(side, "1") // the Barracks armed
   side.build.dispatch({ kind: "look-at", x: STARTER_START_CURSOR.x, y: STARTER_START_CURSOR.y }) // onto the Nexus
   keys(side, ENTER)
-  const tried = line(side)
+  const tried = answer(side)
   assert.match(tried.text, /^Cannot build here: the Citizen Nexus is here at \d+,\d+\.$/)
   assert.equal(tried.tone, "danger")
   assert.deepEqual(side.build.state.status.tile, side.build.state.cursor)
   assert.match(noticeText(side), /^Cannot build here: the Citizen Nexus is here/)
   silence(side)
-  const looking = line(side)
-  assert.equal(looking.text, tried.text, "the ghost still sits on a refused tile, so the line still says why")
+  const looking = answer(side)
+  assert.equal(looking.text, tried.text, "the ghost still sits on a refused tile, so the notice still says why")
   assert.equal(looking.tone, undefined, "a lapsed attempt reads as looking, not trying")
-})
-
-// --- A hint for every situation --------------------------------------------------------------------
-
-/** A state in the situation, and what its hint says. Every situation `hint` lists is here — a
- *  `Record` over the type, so a new situation without a case here does not compile. A drive that
- *  returns a state stands for one no key reaches today. */
-type Drive = (side: Side) => BuildState | void
-const SITUATIONS: Readonly<Record<HintSituation, readonly (readonly [drive: Drive, says: RegExp])[]>> = {
-  "nexus-powers": [
-    [(side) => keys(side, "n"), /^Pick one: up\/down and \[enter\], or its number\. \[esc\] closes without a pick\.$/],
-    [(side) => keys(side, "n", "1", "n"), /^The Nexus powers you have\. \[esc\] closes\.$/],
-  ],
-  "game-menu": [[(side) => keys(side, ESC), /^Up\/down and \[enter\] choose, or press a row's key\. \[esc\] back to the game\.$/]],
-  settings: [
-    [(side) => keys(side, "d"), /^Left\/right change a value, \[e\] exports them all\. \[esc\] closes\.$/],
-    [(side) => keys(side, ESC, "s"), /^Left\/right change a value, \[e\] exports them all\. \[esc\] goes back\.$/],
-  ],
-  export: [[(side) => keys(side, "d", "e"), /^Paste this into the pull request\. Up\/down scroll\. \[esc\] goes back\.$/]],
-  message: [
-    [
-      // No Experiment needs a restart today, so the message is put up by hand, as the popups tests do.
-      (side) => ({ ...side.build.state, popup: "message", message: restartMessage(["Opens on"]) }),
-      /^Read it, then \[esc\] or a click outside closes it\.$/,
-    ],
-  ],
-  controls: [
-    [(side) => keys(side, "?"), /^Every key and click, by where you are\. Up\/down scroll\. \[esc\] closes\.$/],
-    [(side) => keys(side, ESC, "c"), /^Every key and click, by where you are\. Up\/down scroll\. \[esc\] goes back\.$/],
-  ],
-  "activity-logs": [
-    [(side) => keys(side, ESC, "a"), /^Left\/right change the filter, \[e\] exports, up\/down read\. \[esc\] goes back\.$/],
-    [(side) => side.build.run([{ kind: "open-activity-logs" }]), /^Left\/right change the filter, \[e\] exports, up\/down read\. \[esc\] closes\.$/],
-  ],
-  // The starter map's opening lines, its first and last: these sessions play no scenes, so the dialog is put up by
-  // hand on the round's own scene (tests/dialog.test.ts plays it).
-  dialog: [
-    [(side) => ({ ...side.build.state, popup: "dialog", dialog: { line: 0, cursor: side.build.state.cursor, camera: side.build.state.camera } }), /^Line 1 of 2\. \[enter\] next line, \[esc\] skips the rest\.$/],
-    [(side) => ({ ...side.build.state, popup: "dialog", dialog: { line: 1, cursor: side.build.state.cursor, camera: side.build.state.camera } }), /^Line 2 of 2\. \[enter\] or \[esc\] closes it\.$/],
-  ],
-  // Save game is put up by hand, as the dialog is: these sessions are on a story mission, where it is dimmed (it opens on
-  // a Skirmish: tests/skirmish-play.test.ts).
-  "save-game": [[(side) => ({ ...side.build.state, popup: "save-game" }), /^Type a name, \[enter\] saves\. \[esc\] back to the menu\.$/]],
-  note: [[(side) => keys(side, "!"), /^Type what you noticed, \[enter\] saves the note with this moment\. \[esc\] back\.$/]],
-  // Moving the rally point, put up by hand as the dialog is: these sessions play with its Experiment off.
-  // A Nexus power left unpicked holds nothing back: Start makes the cursor the rally point, and the line says the two
-  // actions, no place named (the owner, 2026-11-26).
-  "banner-place": [
-    [(side) => keys(side, "s"), /^\[arrows\] Set Rally Point\. \[enter\] Start battle\.$/],
-    [(side) => keys(side, "n", "1", "s", `${ESC}[C`), /^\[arrows\] Set Rally Point\. \[enter\] Start battle\.$/],
-  ],
-  committed: [[(side) => keys(side, "n", "1", "s", "s"), /^The plan is locked in\. \[esc\] opens the menu\.$/]],
-  "menu-mouse": [
-    [
-      (side) => side.build.run([{ kind: "click-menu", entry: NEXUS_ENTRY }, { kind: "cancel" }]),
-      /^Click a row or press its key - or use up\/down and \[enter\]\.$/,
-    ],
-  ],
-  "menu-explore": [[() => {}, /^Explore Map: look around and read what is on each tile\. \[enter\] opens it\.$/]],
-  "menu-nexus": [
-    [(side) => keys(side, DOWN), /^Nexus Pulse: a power is waiting to be picked\. \[enter\] opens it\.$/],
-    [(side) => keys(side, "n", "1", DOWN, UP), /^Nexus Pulse: read the powers you have\. \[enter\] opens it\.$/],
-  ],
-  "menu-building": [
-    [(side) => keys(side, DOWN, DOWN), /^Barracks - Trains troopers\. Costs 40\. \[enter\] to place one\.$/],
-    [(side) => keys(side, "1", ENTER, "1", ENTER, UP, DOWN), /^Barracks - Trains troopers\. Costs 40, only 20 left\.$/],
-  ],
-  "menu-start": [
-    [(side) => keys(side, PAGE_DOWN), /^Start Battle Round 1 without a Nexus power\? \[n\] picks one, \[enter\] begins\.$/],
-    [(side) => keys(side, "n", "1", PAGE_DOWN), /^Start Battle Round 1: place the rally point, then fight\. \[enter\] to begin\.$/],
-  ],
-  placing: [[(side) => keys(side, "2"), /^Place the Hatchery: arrows move, \[enter\] places, \[2\] or \[esc\] cancels\.$/]],
-  explore: [[(side) => keys(side, "e"), /^Explore Map: arrows move, the panel shows what is here\. \[esc\] goes back\.$/]],
-  "explore-planned": [[(side) => keys(side, TAB, "1", ENTER, "e"), /^Planned Barracks: \[bksp\] removes it, \[u\] undoes the last, \[esc\] back\.$/]],
-  map: [[(side) => keys(side, TAB), /^Arrows move the cursor, \[enter\] explores here, a number selects a building\.$/]],
-}
-
-test("a hint for every situation the hint list names, each one line that fits the 80-column floor", () => {
-  assert.equal(buildSide().layout.footerLimit, 76, "the bottom line's room at the 80-column floor")
-  const situations = Object.keys(HINTS) as HintSituation[]
-  assert.deepEqual([...situations].sort(), (Object.keys(SITUATIONS) as HintSituation[]).sort())
-  for (const situation of situations) {
-    for (const [drive, says] of SITUATIONS[situation]) {
-      const side = buildSide()
-      const state = drive(side) ?? side.build.state
-      assert.equal(hintSituation(side.context, state), situation)
-      const text = hint(side.context, state)
-      assert.match(text.text, says, situation)
-      assert.equal(text.tone, "hint")
-      assert.equal(text.tile, undefined, "a hint is never about a tile")
-      assert.ok(text.text.length <= side.layout.footerLimit, `${situation}: "${text.text}" is ${text.text.length} long`)
-    }
-  }
 })
 
 // --- The Controls and hotkeys page -------------------------------------------------------------------
@@ -252,11 +161,11 @@ test("the Controls page opens from the game menu by c, by Enter on its row and b
   }
   const text = screenText(byKey)
   assert.match(text, new RegExp(CONTROLS_TITLE))
-  assert.match(text, /THE MENU/)
+  assert.match(text, /THE MAP/)
   assert.match(text, /close \[esc\]/)
 
-  // `?` from the game, from either focus, and while a plan is committed — never from inside another popup.
-  for (const before of [[], [TAB], ["1"], ["n", "1", "s", "s"]]) {
+  // `?` from the game, at rest, placing, and while a plan is committed — never from inside another popup.
+  for (const before of [[], ["1"], ["n", "1", "s", "s"]]) {
     const side = buildSide()
     keys(side, ...before, "?")
     assert.equal(side.build.state.popup, "controls", `${JSON.stringify(before)} then ? did not open it`)
@@ -282,7 +191,6 @@ test("Esc goes back to the game menu on its Controls row, or to the game after ?
   const fromGame = buildSide()
   keys(fromGame, "?", ESC)
   assert.equal(fromGame.build.state.popup, null)
-  assert.equal(fromGame.build.state.focus, "menu")
 
   for (const close of ["c", "?", ENTER, " ", "x"]) {
     const side = buildSide()
@@ -302,7 +210,7 @@ test("Esc goes back to the game menu on its Controls row, or to the game after ?
   assert.equal(outside.build.state.armed, null)
   // Keys it has no use for do nothing underneath it.
   const held = buildSide()
-  keys(held, "?", "1", "u", "n", "e", TAB)
+  keys(held, "?", "1", "u", "n", "b")
   assert.equal(held.build.state.popup, "controls")
   assert.equal(held.build.state.armed, null)
   assert.equal(held.quits(), 0)
@@ -350,7 +258,7 @@ test("the page is one table: every situation, every line fits at the floor, and 
   const sections = controlsPage()
   assert.deepEqual(
     sections.map((section) => section.heading),
-    ["THE MENU", "THE MAP", "THE GROUND", "PLACING A BUILDING", "EXPLORE MAP", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
+    ["THE MAP", "THE GROUND", "PLACING A BUILDING", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
   )
   for (const size of SIZES) {
     const side = buildSide({ terminal: size })
@@ -371,14 +279,14 @@ test("the page is one table: every situation, every line fits at the floor, and 
   const jump = `jump ${defaultValue("jumpStep")} across, ${defaultValue("jumpStepDown")} up/down`
   assert.ok(sections.some((section) => section.lines.some((entry) => entry.text === jump)))
   const side = buildSide()
-  keys(side, "?", ...Array.from({ length: 10 }, () => DOWN))
+  keys(side, "?")
   assert.ok(screenText(side).includes(jump), `"${jump}" is not on the page`)
   // ...as it is now: changed in Settings, the page says the new distance.
   const moved = buildSide()
   moved.build.dispatch({ kind: "setting-adjust", field: "jumpStep", step: 1 })
   const now = moved.build.state.experiments.jumpStep
   assert.notEqual(now, defaultValue("jumpStep"))
-  keys(moved, "?", ...Array.from({ length: 10 }, () => DOWN))
+  keys(moved, "?")
   assert.ok(screenText(moved).includes(`jump ${now} across`), "the page still says the default jump")
 })
 
@@ -400,7 +308,7 @@ test("the page says what the arrows and Shift do in the build being played: the 
   // And the open page follows Settings.
   const side = buildSide()
   side.build.dispatch({ kind: "setting-adjust", field: "tapStep", step: 1 })
-  keys(side, "?", ...Array.from({ length: 10 }, () => DOWN))
+  keys(side, "?")
   assert.ok(screenText(side).includes("move 2 tiles; hold repeats"), "the page still says one tile")
 })
 
@@ -408,28 +316,26 @@ test("the page names only keys the adapters bind, and every command key they bin
   const page = controlsPage()
   const keysOf = (heading: string): string[] => page.find((section) => section.heading === heading)?.lines.map((entry) => entry.keys) ?? []
   const text = page.flatMap((section) => section.lines.map((entry) => `${entry.keys} ${entry.text}`)).join("\n")
-  // The letters the menu and "anywhere" name are commands from the menu, and from the map.
-  for (const focus of ["menu", "map"] as const) {
-    for (const key of [...keysOf("THE MENU"), ...keysOf("ANYWHERE")].filter((entry) => entry.length === 1)) {
-      assert.notEqual(buildKeyboardCommand(key, { itemCount: 3, armed: false, focus }), null, `${key} is on the page but not bound (${focus})`)
-    }
+  // The letters the map and "anywhere" name are commands on the map.
+  for (const key of [...keysOf("THE MAP"), ...keysOf("ANYWHERE")].filter((entry) => entry.length === 1)) {
+    assert.notEqual(buildKeyboardCommand(key, { itemCount: 3, armed: false }), null, `${key} is on the page but not bound`)
   }
   // The Pulse's keys, while a Pulse is on screen.
   for (const key of [" ", "[", "]", ".", ",", "r"]) {
-    assert.equal(buildKeyboardCommand(key, { itemCount: 3, armed: false, focus: "map", pulse: true })?.kind, "pulse", JSON.stringify(key))
+    assert.equal(buildKeyboardCommand(key, { itemCount: 3, armed: false, pulse: true })?.kind, "pulse", JSON.stringify(key))
   }
   assert.match(text, /space pause or resume/)
   assert.match(text, /\[ and \] slower, faster/)
   assert.match(text, /\. and , step a frame, a tick/)
   // Every command letter the keyboard adapter answers on the Build Phase screen is named somewhere.
-  const bound = ["e", "n", "s", "p", "u", "q", "d", "?", "x"].filter(
-    (key) => buildKeyboardCommand(key, { itemCount: 3, armed: false, focus: "menu" }) !== null,
+  const bound = ["b", "n", "g", "s", "p", "u", "q", "d", "?", "x"].filter(
+    (key) => buildKeyboardCommand(key, { itemCount: 3, armed: false }) !== null,
   )
   for (const key of bound) {
     assert.ok(new RegExp(`(^|[\\s/(])${key.replace("?", "\\?")}([\\s/)]|$)`, "m").test(text), `${key} is bound but not on the page`)
   }
-  // And the fast move's modifier-free forms, which the bottom line never names.
-  for (const name of ["shift+arrow", "option+arrow", "pgup/pgdn", "home/end", "bksp/delete", "tab", "ctrl+c", "wheel", "right click"]) {
+  // And the fast move's modifier-free forms, which nothing else on screen names.
+  for (const name of ["shift+arrow", "option+arrow", "pgup/pgdn", "home/end", "bksp/delete", "ctrl+c", "wheel", "right click"]) {
     assert.ok(text.includes(name), `${name} is not on the page`)
   }
 })
@@ -450,7 +356,7 @@ test("one group has no keys: THE GROUND says rows count double, for range and mo
   assert.match(passage, /^rows count double: a row up or down is 2 tiles of range or movement, so range 6 reaches 3 rows up and down$/)
   // On the page at 80 x 24, scrolled to it: each line whole, in the column the keys' words are in.
   const side = buildSide()
-  keys(side, "?", ...Array.from({ length: 20 }, () => DOWN))
+  keys(side, "?", ...Array.from({ length: 12 }, () => DOWN))
   const screen = screenText(side)
   for (const entry of page.find((section) => section.heading === "THE GROUND")?.lines ?? []) {
     assert.ok(screen.includes(` ${entry.text} `), `"${entry.text}" is not drawn whole`)
@@ -458,11 +364,19 @@ test("one group has no keys: THE GROUND says rows count double, for range and mo
   assert.match(screen, /THE GROUND/)
 })
 
-test("the Controls page says what Esc and x do on the menu, how placing is cancelled, and how lists move", () => {
+test("the Controls page says the controller's four actions, where Back stops, how placing is cancelled, and how lists move", () => {
   const page = controlsPage()
   const section = (heading: string) => page.find((entry) => entry.heading === heading)?.lines ?? []
-  assert.deepEqual(section("THE MENU").find((line) => line.keys === "esc"), { keys: "esc", text: "the game menu" })
-  assert.match(section("THE MENU").find((line) => line.keys === "x")?.text ?? "", /^nothing/)
+  const map = (keys: string) => section("THE MAP").find((line) => line.keys === keys)?.text ?? ""
+  // Move, Select, Back — and every shortcut its own line.
+  assert.match(map("arrows"), /^move/)
+  assert.match(map("enter/space"), /^select/)
+  assert.match(map("bksp/delete/x"), /^back; stops at the map$/)
+  assert.equal(map("esc"), "back, then the game menu")
+  const mouse = (keys: string) => section("THE MOUSE").find((line) => line.keys === keys)?.text ?? ""
+  assert.match(mouse("click a tile"), /^point at it/)
+  assert.match(mouse("click again"), /^select it/)
+  assert.match(mouse("click a [key]"), /^do it at once/)
   assert.ok(section("PLACING A BUILDING").some((line) => line.keys === "its own key"))
   assert.ok(section("PLACING A BUILDING").some((line) => /place or cancel first/.test(line.text)))
   assert.deepEqual(
@@ -473,21 +387,18 @@ test("the Controls page says what Esc and x do on the menu, how placing is cance
     section("ANY LIST").map((line) => line.keys),
     ["up/down", "hold up/down", "shift+up/down", "pgup/home", "pgdn/end"],
   )
-  assert.match(section("ANYWHERE").find((line) => line.keys === "x")?.text ?? "", /stops at the menu/)
+  assert.match(section("ANYWHERE").find((line) => line.keys === "x")?.text ?? "", /stops at the map/)
   assert.match(section("THE MOUSE").find((line) => line.keys === "right click")?.text ?? "", /like x/)
 })
 
 // --- The Battle Round ----------------------------------------------------------------------------------
 
-test("during a Battle Round the one row is the Pulse's own line, and a popup over it says its own", () => {
+test("during a Battle Round ? opens the Controls page over it, and Esc goes back to the fight", () => {
   const played = play({ plan: DEFENCE })
   at(played, 0)
-  assert.equal(noticeText(played), "Battle Round - 5 of yours against 7 of the raid.")
-  assert.equal(played.layout.viewport.height, 18)
   played.build.handleData("?", played.layout)
   assert.equal(played.build.state.popup, "controls")
-  assert.equal(noticeText(played), "Every key and click, by where you are. Up/down scroll. [esc] closes.")
   played.build.handleData(ESC, played.layout, { now: 10 })
   assert.equal(played.build.state.popup, null)
-  assert.match(noticeText(played), /^Battle Round - /)
+  assert.ok(played.build.pulse !== null)
 })
