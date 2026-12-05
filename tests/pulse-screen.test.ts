@@ -23,7 +23,8 @@ import { COLOR_DEPTHS } from "../src/view/index.ts"
 import { BEAM_PERIOD_MS, TIMER_HALF_PERIOD_MS, openingEndMs } from "../src/view/ending.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import { feedNames } from "../src/view/pulse-scene.ts"
-import { ESC } from "./build-helpers.ts"
+import { wrapWords } from "../src/view/draw.ts"
+import { ESC, noticeText } from "./build-helpers.ts"
 import { isColourCode, sgrCodes } from "./helpers.ts"
 import { DEFENCE, MINIMUM, at, atHome, click, frameOf, newSession, play, prepare, screenText } from "./pulse-helpers.ts"
 import type { Played } from "./pulse-helpers.ts"
@@ -59,11 +60,10 @@ const lightCells = (frame: ReadonlyCellFrame, layout: BuildLayout) => {
   )
 }
 
-test("answering yes turns the screen into the Battle Round, with the keyboard on the map", () => {
+test("answering yes turns the screen into the Battle Round", () => {
   const played = victorious()
   const { state } = played.build
   assert.equal(state.committed, true)
-  assert.equal(state.focus, "map", "the keyboard is not on the map, so the arrows would move a menu highlight")
   assert.equal(state.armed, null)
   const text = screenText(played)
   assert.match(text, /TERMINAL NEXUS battle round/)
@@ -73,8 +73,8 @@ test("answering yes turns the screen into the Battle Round, with the keyboard on
   assert.match(text, /RAID {3}7 \[#+\]/)
   assert.match(text, /\[space\] Pause/)
   assert.match(text, /\[r\] Replay/)
-  // The bottom bar's one line is the Pulse's own; its keys are on the Controls page.
-  assert.match(text, /\| Battle Round - 5 of yours against 7 of the raid\. +\|/)
+  // The notice keeps quiet while the fight runs: it speaks at its turning points; its keys are on the Controls page.
+  assert.doesNotMatch(text, /Battle Round - 5 of yours against 7 of the raid/)
   assert.match(text, /menu \[esc\]/)
   // The Build Phase's menu is gone: nothing left to build, nothing to pick, no credits.
   assert.doesNotMatch(text, /\[1\] Barracks|\* \d|\[e\] Explore Map/)
@@ -109,7 +109,6 @@ test("the view is centred on the player's Nexus when the Pulse starts, wherever 
   const session = newSession()
   prepare(session.build)
   session.build.run([
-    { kind: "focus", target: "map" },
     { kind: "move-cursor", dx: 40, dy: 14 },
     { kind: "move-cursor", dx: 20, dy: 10 },
   ])
@@ -162,7 +161,7 @@ test("the ending says what is happening in words at every moment: the last secon
   // Where the mission stands, and the way on: the round is over, the Nexus stands, and the row
   // where Pause was goes to the next round.
   assert.match(home, /Round 1 of 2 is over\. The/)
-  assert.match(home, /Round 1 of 2 over - victory\. Enter: Build Phase 2\./)
+  assert.equal(noticeText(played), "Round 1 of 2 over - victory. Enter: Build Phase 2.")
   assert.match(home, /\[enter\] Next round/)
   assert.doesNotMatch(home, /\[space\] Pause/)
   assert.doesNotMatch(home, /Esc, then Restart/)
@@ -224,17 +223,17 @@ test("a lost Pulse and a timed-out one say so plainly, and a round with nobody o
 })
 
 test("at 80x24 the result's words are never cut off, whichever way the Pulse ended", () => {
-  // The status line is one row, 76 characters wide; the panel's text is 27 columns and its prose keeps the
-  // last one clear, so nothing touches the divider. A result that ran off the edge would be one nobody could read.
+  // The notice over the map wraps at 40 columns and is drawn whole; the panel's text is 27 columns and its prose keeps
+  // the last one clear, so nothing touches the divider. A result that ran off the edge would be one nobody could read.
   const openings = [{}, { plan: DEFENCE }, { raid: "none" }, { crew: "none" }, { raid: "heavy" }, { plan: [DEFENCE[0]!] }] as const
   for (const opening of openings) {
     const played = play(opening)
     atHome(played)
     const lines = screenText(played).split("\n")
     const name = JSON.stringify(opening)
-    const statusRows = lines.filter((line) => /^\| (Round \d of \d over|MISSION (COMPLETE|FAILED)) - /.test(line))
-    assert.equal(statusRows.length, 1, `${name}: the status line is missing`)
-    assert.match(statusRows[0]!, /(Build Phase \d|fell|held)\. +\|$/, `${name}: the status line is cut off: ${statusRows[0]}`)
+    const notice = noticeText(played)
+    assert.match(notice, /^(Round \d of \d over|MISSION (COMPLETE|FAILED)) - .*(Build Phase \d|fell|held)\.$/, `${name}: the result's line is missing`)
+    for (const line of wrapWords(notice, 40)) assert.ok(lines.some((row) => row.includes(line)), `${name}: the notice is cut off at "${line}"`)
     const first = lines.findIndex((line) => /^\| (VICTORY|DEFEAT|DRAW|TIME'S UP|MISSION COMPLETE|MISSION FAILED) +[|+]/.test(line))
     const last = lines.findIndex((line) => line.includes("[r] Replay"))
     assert.ok(first >= 0 && last > first, `${name}: the result panel is not on screen`)
@@ -413,7 +412,7 @@ test("the playback keys pause, slow, speed, step and replay the Pulse — and on
   assert.equal(pulse.timeMs, 2000)
   key(" ", 2000)
   assert.equal(pulse.paused, true)
-  assert.match(screenText(played), /Paused\. /)
+  // The panel's row says it; the notice keeps to the fight's turning points.
   assert.match(screenText(played), /\[space\] Resume/)
   at(played, 9000)
   assert.equal(pulse.timeMs, 2000, "a paused Pulse moved on")
@@ -630,7 +629,7 @@ test("starting over from the game menu is a fresh Build Phase with the Experimen
   assert.equal(played.build.pulse, null, "the Pulse outlived the Build Phase it came from")
   assert.deepEqual(played.build.state.planned, [])
   assert.equal(played.build.state.experiments.keyReleases, "off", "restarting lost an Experiment")
-  assert.match(screenText(played), /\[1\] Barracks/, "the Build Phase's menu is not back")
+  assert.match(screenText(played), /\[b\] Build/, "the Build Phase's card is not back")
   prepare(played.build)
   played.build.run([{ kind: "open-battle-round" }, { kind: "start-pulse" }])
   assert.ok(played.build.pulse !== null && played.build.pulse !== first, "a new Pulse did not start")

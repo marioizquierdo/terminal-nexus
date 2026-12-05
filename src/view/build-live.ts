@@ -561,21 +561,25 @@ export class BuildAnimation {
       const next = now - raidTrail.elapsedMs + nextTrailChange(raidTrail.elapsedMs, blends(options.colors))
       slowUntil = slowUntil === null ? next : Math.min(slowUntil, next)
     }
-    // Map-first's clocks. The notice: typed, then held (`src/view/notice.ts`). A dialog hides it, so under one it has
-    // no clock and asks for no frame: its line is typed out once the dialog closes, when it can be read.
-    const noticeHidden = state.popup === "dialog"
-    if (noticeHidden) this.seenStatus = null
-    else if (this.seenStatus?.status !== state.status) this.seenStatus = { status: state.status, at: now }
-    const notice = { elapsedMs: this.seenStatus === null ? 0 : now - this.seenStatus.at }
-    const noticeEnd = this.seenStatus === null ? now : this.seenStatus.at + state.status.text.length * NOTICE_CHAR_MS + NOTICE_HOLD_MS
-    if (state.status.text !== "" && now < noticeEnd) ends.push(Math.min(noticeEnd, now + 1000))
-    // The cursor's idle pulse: from its last move, the next change of its blink.
+    // Map-first's clocks. The cursor's idle pulse: from its last move, the next change of its blink.
     const cursorKey = `${state.cursor.x},${state.cursor.y},${state.popup},${state.armed},${state.committed}`
     if (this.seenCursor?.key !== cursorKey) this.seenCursor = { key: cursorKey, at: now }
     const idleMs = now - this.seenCursor.at
     const cursorIdle = { elapsedMs: idleMs }
     const wake = (at: number): void => {
       slowUntil = slowUntil === null ? at : Math.min(slowUntil, at)
+    }
+    // The notice (`src/view/notice.ts`): every frame while it types, then one frame when its hold ends and it goes —
+    // nothing changes while it is held. A dialog hides it, so under one it has no clock and asks for no frame: its line
+    // is typed out once the dialog closes, when it can be read.
+    const noticeHidden = state.popup === "dialog"
+    if (noticeHidden) this.seenStatus = null
+    else if (this.seenStatus?.status !== state.status) this.seenStatus = { status: state.status, at: now }
+    const notice = { elapsedMs: this.seenStatus === null ? 0 : now - this.seenStatus.at }
+    if (this.seenStatus !== null && state.status.text !== "") {
+      const typedAt = this.seenStatus.at + state.status.text.length * NOTICE_CHAR_MS
+      if (now < typedAt) ends.push(typedAt)
+      else if (now < typedAt + NOTICE_HOLD_MS) wake(typedAt + NOTICE_HOLD_MS)
     }
     // Only while the cursor is drawn: hidden under a modal popup and on a committed plan, its blink needs no frame.
     const cursorDrawn = !state.committed && (state.popup === null || state.popup === "build" || state.popup === "building-actions")

@@ -259,7 +259,7 @@ export function panelCells(side: Pick<Side, "layout">, frame: ReadonlyCellFrame,
 }
 
 /** What the notice over the map says now (`noticeLine`), or "" with nothing on show. */
-export function noticeText(side: Side): string {
+export function noticeText(side: Pick<Side, "build" | "layout">): string {
   const pulse = side.build.pulseFrame()
   const input = { context: side.build.round, state: side.build.state, layout: side.layout, ...(pulse === undefined ? {} : { pulse }) }
   return noticeLine(input, armedPreview(side.build.round, side.build.state))?.line.text ?? ""
