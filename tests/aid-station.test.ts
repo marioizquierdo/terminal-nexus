@@ -9,7 +9,6 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { currentCard } from "../src/build/card.ts"
 import type { BuildContext } from "../src/build/state.ts"
-import { CARD_FIRST_ROW, menuFloor } from "../src/build/layout.ts"
 import { buildTimeline } from "../src/cli/timeline.ts"
 import { CONTENT_ART, PLACEMENT_ART } from "../src/content/art.ts"
 import { CARD_TEXT } from "../src/content/cards.ts"
@@ -398,7 +397,7 @@ function withAidStation(): BuildContext {
   return { ...context, catalog: [...context.catalog, { hotkey, contentId: AID, label: CARD_TEXT[AID]?.title ?? AID, cost: 25 }] }
 }
 
-test("the Aid Station's card fits the panel whole — its subtitle on one line, its description never cut, every number above the floor — at 80x24 and 104x32, in ASCII and Unicode", () => {
+test("the Aid Station's card fits the panel whole — its subtitle on one line, its description never cut, its quick actions still on the panel — at 80x24 and 104x32, in ASCII and Unicode", () => {
   for (const terminal of [MINIMUM, MAXIMUM]) {
     for (const pack of ["ascii", "unicode"] as const) {
       const where = `${terminal.columns}x${terminal.rows}, ${pack}`
@@ -409,9 +408,9 @@ test("the Aid Station's card fits the panel whole — its subtitle on one line, 
       assert.ok(card !== null && card.icon.kind === "entity" && card.icon.contentId === AID, `${where}: the Aid Station's card is not showing`)
       assert.equal(card.title, "Aid Station")
       const lines = panelLines(side, compose(side, { glyphPack: pack }))
-      assert.match(lines[CARD_FIRST_ROW] as string, /^\+ +Aid Station/, `${where}: the icon and title`)
-      assert.equal(lines[CARD_FIRST_ROW + 1]?.trim().endsWith(card.subtitle), true, `${where}: the subtitle is not on one line under the title`)
-      const body = lines.slice(CARD_FIRST_ROW + 2).map((line) => line.trim()).filter((line) => line !== "")
+      assert.match(lines[0] as string, /^\+ +Aid Station/, `${where}: the icon and title`)
+      assert.equal(lines[1]?.trim().endsWith(card.subtitle), true, `${where}: the subtitle is not on one line under the title`)
+      const body = lines.slice(2).map((line) => line.trim()).filter((line) => line !== "")
       assert.ok(body.join(" ").startsWith(card.description), `${where}: the description is cut`)
       for (const stat of card.stats) {
         assert.ok(body.some((line) => line.startsWith(stat.label) && line.endsWith(stat.value)), `${where}: ${stat.label} is missing`)
@@ -419,10 +418,8 @@ test("the Aid Station's card fits the panel whole — its subtitle on one line, 
       for (const label of ["COST", "HEALTH", "SIZE", "RANGE", "BUILD RANGE"]) {
         assert.ok(card.stats.some((stat) => stat.label === label), `${where}: no ${label} row`)
       }
-      const top = side.layout.panelRow
-      for (let row = menuFloor(side.layout) + 1; row <= side.layout.panelLastRow; row += 1) {
-        assert.equal(lines[row - top]?.trim(), "", `${where}: the card runs into row ${row}`)
-      }
+      // Its quick actions close the card, on the panel's own rows.
+      assert.ok(body.includes("[esc] Cancel"), `${where}: the card runs past the panel`)
     }
   }
 })

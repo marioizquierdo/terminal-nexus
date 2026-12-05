@@ -7,6 +7,9 @@
 // No terminal and no clock of its own: the title screens are `TitleScreens` (`src/cli/title-screens.ts`), the very
 // screens the game's menu loop draws, and the saves Load game lists, the profiles and the seed's clock are handed in.
 
+import { commandAnswer, rallyPointLine } from "../build/help.ts"
+import { bannerSpot } from "../build/banner.ts"
+import { armedPreview } from "../build/state.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
 import type { Experiments } from "../build/experiments.ts"
 import type { LevelDestination, TitlePlace } from "../cli/route.ts"
@@ -74,9 +77,8 @@ export type GameFrame = Readonly<{
   title?: string
   settings: Settings
   moveKind: string | null
-  /** The frame row the bottom line is on, on a Build Phase; on the title menu, what the summary says instead. */
-  footerRow: number | null
-  /** On the title menu: the screen, its highlighted row and its notice, in a line. */
+  /** What the step left on screen, in a line: on a Build Phase the notice or the popup open; on the title menu, the
+   *  screen, its highlighted row and its notice. */
   summary?: string
 }>
 
@@ -165,10 +167,14 @@ export function runGamePlaytest(options: GamePlaytestOptions): GamePlaytest {
     if (screens !== null) {
       const row = screens.list.items[screens.list.highlighted]
       const summary = `${screens.screen.padEnd(10)} on ${row === undefined ? "-" : `[${row.hotkey}] ${row.label.replace(/\s+/gu, " ")}`}${screens.notice === null ? "" : `  | ${screens.notice}`}`
-      return { index, label, bytes, screen: "title", frame: screens.frame(), state: null, title: screens.screen, settings, moveKind, footerRow: null, summary }
+      return { index, label, bytes, screen: "title", frame: screens.frame(), state: null, title: screens.screen, settings, moveKind, summary }
     }
     const driver = build as unknown as BuildDriver
-    return { index, label, bytes, screen: "build", frame: driver.compose(), state: driver.build.state, settings: driver.build.state.settings, moveKind, footerRow: driver.layout.footerRow }
+    // The summary is the notice over the map, or what the popup open is.
+    const state = driver.build.state
+    const answer = state.popup === "banner-place" ? rallyPointLine(bannerSpot(driver.build.round, state, state.cursor)) : commandAnswer(state, armedPreview(driver.build.round, state)).text
+    const summary = `${state.popup === null ? "" : `[${state.popup}] `}${answer === "" ? "(no notice)" : answer}`
+    return { index, label, bytes, screen: "build", frame: driver.compose(), state, settings: state.settings, moveKind, summary }
   }
 
   const frames: GameFrame[] = [frameNow(0, "start", "")]

@@ -2,7 +2,7 @@
 // keys' byte spellings — measured, because a terminal can silently break Shift+Arrow — are one table
 // shared with every list (`src/terminal/list-keys.ts`): the fast move has a modifier-free fallback,
 // PageUp/PageDown and Home/End, and the Option/Meta forms a Mac sends. The Controls and hotkeys page
-// (`src/build/help.ts`) lists every one of them; the bottom line never did, on the owner's own call:
+// (`src/build/help.ts`) lists every one of them; the notice never did, on the owner's own call:
 // "leave pgup/home keys out, people will figure that out just fine".
 
 import { ACTION_KEYS, ORDERS } from "../armies/actions.ts"
@@ -12,7 +12,7 @@ import type { PlaybackControl } from "../terminal/playback.ts"
 import { START_KEY } from "./layout.ts"
 import { DEFAULT_MOVE_TUNING, pressTiles } from "./motion.ts"
 import type { PopupRow, PopupSpec } from "./popup.ts"
-import type { BuildCommand, Focus, Popup } from "./types.ts"
+import type {BuildCommand, Popup} from "./types.ts"
 
 export { cursorKeyOf } from "../terminal/list-keys.ts"
 export type { CursorKey } from "../terminal/list-keys.ts"
@@ -33,8 +33,6 @@ const PULSE_KEYS: Readonly<Record<string, PlaybackControl>> = {
   r: "restart",
 }
 
-const TAB = "\t"
-
 /** The key a Skirmish's result goes back to the setup screen by: `m`, for the menu it is on. */
 export const SETUP_KEY = "m"
 
@@ -53,7 +51,7 @@ function sideways(key: string): -1 | 0 | 1 {
  * Up/Down in a list — the menu, or any popup's — as the command it is, or `null`: a plain arrow's rows
  * (one, or the input path's motion rules — `KeyboardContext.listRows`: taps counted, a hold on the
  * game's cadence), and the fast move — Shift, Option, PageUp/PageDown, Home/End — as a jump to that
- * end. Every list stops at its ends rather than wrapping, because a wrapped list hides where it ends; the keys are the title menu's too
+ * end. A tap at a popup's end comes round to the other (Close is one Up from the top); a held key stops at the end. The keys are the title menu's too
  * (`src/terminal/list-keys.ts`). A held key's repeat that came before its cadence allows a move is no rows,
  * and no command: Up and Down mean nothing else here, so `null` is exactly "nothing".
  */
@@ -62,18 +60,17 @@ function listCommand(key: string, context: KeyboardContext): BuildCommand | null
   if (list === null) return null
   if (list.jump) return { kind: "highlight", delta: list.direction, jump: true }
   const rows = context.listRows?.(list.direction) ?? 1
-  return rows === 0 ? null : { kind: "highlight", delta: list.direction * rows }
+  if (rows === 0) return null
+  // A tap comes round at the list's ends; a held key's rows stop there.
+  const tap = context.listTap?.() ?? true
+  return { kind: "highlight", delta: list.direction * rows, ...(tap ? { wrap: true } : {}) }
 }
 
 export type KeyboardContext = Readonly<{
-  /** How many build-menu rows there are, so a digit past the end of the list means nothing
-   *  rather than arming something that is not on screen. */
+  /** How many buildings the catalog has, so a digit past its end means nothing. */
   itemCount: number
-  /** Whether a structure is armed: on the battlefield, Enter/Space then places rather than opening Explore Map. */
+  /** Whether a building is armed. */
   armed: boolean
-  /** Which half of the screen arrows and Enter/Space belong to. Defaults to the battlefield, the
-   *  meaning every key had before focus existed. */
-  focus?: Focus
   /** The popup that is open, if any. A popup holds the keyboard: only its own keys reach it, and
    *  nothing underneath answers a key until it closes. */
   popup?: Popup | null
@@ -100,6 +97,9 @@ export type KeyboardContext = Readonly<{
   /** How many rows a plain Up or Down moves a list, the same way: the motion rules when timed (0 sends
    *  nothing), else one. */
   listRows?: (direction: -1 | 1) => number
+  /** Whether the Up or Down just sized by `listRows` was a tap, not a held key's run: a tap comes round at a list's
+   *  ends. Absent: every key is a tap. */
+  listTap?: () => boolean
 }>
 
 function digitIndex(key: string): number | null {
@@ -107,15 +107,14 @@ function digitIndex(key: string): number | null {
   return key === "0" ? 9 : Number(key) - 1
 }
 
-/**
- * Esc and `x` walk back the same way, one level at a time — with one difference, on the menu with
- * nothing open: Esc opens the game menu, and `x` does nothing (the owner: "Menu
- * should only open with 'esc', but not with 'x'. I think this is the only exception to the rule of esc
- * and x are the same"). So `x x x` always lands on the menu and stays there.
- */
+/** Back, by its keys: Esc is `cancel`, the others `back` (the owner, 2026-12-05: Backspace and Delete "will not open
+ *  the menu"). */
 function backCommand(key: string): BuildCommand | null {
+  // Back, the controller action: Esc, `x`, Backspace and Delete each go back one step. Only Esc goes on to the game
+  // menu once nothing is left to go back from (`cancel`); the others stop at the map (`back`), so pressing them over
+  // and over is always safe.
   if (key === ESC) return { kind: "cancel" }
-  if (key === "x") return { kind: "back" }
+  if (key === "x" || REMOVE_KEYS.has(key)) return { kind: "back" }
   return null
 }
 
@@ -210,11 +209,10 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   // over it, as from anywhere; every other key waits for the scene to be over.
   if (popup === "dialog") return PLACE_KEYS.has(key) ? { kind: "dialog-next" } : key === "q" ? { kind: "open-game-menu" } : null
   // Moving the rally point: the cursor keys move it as they move the cursor; Enter, Space and `s` — Start again —
-  // place it and start the Battle Round. Backspace goes back to the Build Phase, as Esc and `x` above do (the owner:
+  // place it and start the Battle Round. Backspace goes back to the Build Phase with Back above (the owner:
   // "Canceling (esc/backspace) ... should go back to the build mode"). It draws no box, so the map stays the map.
   if (popup === "banner-place") {
     if (PLACE_KEYS.has(key) || key === START_KEY) return { kind: "banner-place" }
-    if (REMOVE_KEYS.has(key)) return { kind: "cancel" }
     const move = cursorMove(key, context)
     if (move !== null) return move
   }
@@ -229,6 +227,8 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   const choices = rows.filter((row) => row.kind === "option" || row.kind === "setting").length
   if (spec?.scroll !== undefined || choices > 1) {
     const list = listCommand(key, context)
+    // A list of choices comes round at its ends; a page that scrolls (the Controls page, the export, the logs) stops.
+    if (list?.kind === "highlight" && spec?.scroll !== undefined) return { kind: "highlight", delta: list.delta, ...(list.jump === true ? { jump: true } : {}) }
     if (list !== null) return list
   }
   const on = highlightedChoice(rows)
@@ -255,13 +255,9 @@ function cursorMove(key: string, context: KeyboardContext): BuildCommand | null 
 }
 
 /**
- * One already-split raw key to one command, or `null` when the key means nothing here.
- *
- * **A key means one thing per screen** (the first convention in docs/system-design/input.md): arrows and Enter/Space
- * follow focus — the menu, or the map in its modes (`mapMode`), where Enter places, or opens Explore
- * Map in plain navigation — while digits always address their row, and letters always name their
- * command, whichever half has focus. Backspace always sends `remove`, which the menu refuses with a
- * flicker, since the map cursor it would remove under is hidden there.
+ * One already-split raw key to one command, or `null` when the key means nothing here. **A key means one thing per
+ * screen** (docs/system-design/ui-patterns.md, "The controller"): the arrows are Move, Enter and Space are Select, Esc,
+ * Backspace, Delete and `x` are Back, and a shown hotkey is its shortcut. An open popup holds the keyboard.
  */
 export function buildKeyboardCommand(key: string, context: KeyboardContext): BuildCommand | null {
   // Ctrl+C always quits outright; `q` opens the game menu first, so a stray press cannot lose a plan.
@@ -270,12 +266,11 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   if (popup !== null) {
     return popupCommand(key, popup, context)
   }
-  const focus = context.focus ?? "map"
   // `!` opens the note from anywhere, a Battle Round included.
   if (key === NOTE_KEY) return { kind: "open-note" }
 
-  // A Battle Round on screen takes its own playback keys first: Space pauses it rather than opening
-  // Explore Map, and `r` watches it again. Everything else — the arrows that look around the map, Esc,
+  // A Battle Round on screen takes its own playback keys first: Space pauses it rather than selecting,
+  // and `r` watches it again. Everything else — the arrows that look around the map, Esc,
   // `q`, `d` — is still the screen's.
   if (context.pulse === true) {
     // Once the result stands, Enter, Space and `n` go on — to the next round, or the mission again.
@@ -286,21 +281,19 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
     if (control !== undefined) return { kind: "pulse", control }
   }
 
-  // Esc and `x` walk back a stack the reducer knows: placing or Explore Map to where it began, the map
-  // to the menu, disarming — and then, on the menu, Esc opens the game menu while `x` stops.
+  // Back walks back a stack the reducer knows: a placement cancelled, then — Esc only — the game menu.
   const back = backCommand(key)
   if (back !== null) return back
   if (key === "q") return { kind: "open-game-menu" }
-  if (key === TAB) return { kind: "focus", target: focus === "map" ? "menu" : "map" }
   if (key === "u") return { kind: "undo" }
-  // A building's actions, on the building Explore Map is on, each listed on its card under its key: `z` its order
+  // A building's actions, on the building under the cursor, each listed on its card under its key: `z` its order
   // (Hold production; not `h`, which is an arrow, h j k l), `c` `v` `b` `f` its upgrades and modes in its card's
   // order.
   if (BUILDING_ACTION_KEYS.has(key)) return { kind: "building-action", key }
   if (key === "n") return { kind: "open-nexus-powers" }
-  if (key === "e") return { kind: "explore" }
-  // `g`: go to the player's Nexus, from either focus.
-  if (key === "g") return { kind: "go-nexus" }
+  // `g`: Back to base — into the base from outside it, to the Nexus from inside it. `e`: onto the enemy's Nexus.
+  if (key === "g") return { kind: "go-base" }
+  if (key === "e") return { kind: "go-enemy-nexus" }
   // `d`: Settings, opened at its Experiments.
   if (key === "d") return { kind: "open-settings", section: "experiments" }
   // `?` opens the Controls and hotkeys page from the game — a shortcut the page itself names.
@@ -308,26 +301,13 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   // `s` is the Start Battle Round row's key; `p`, its first key, is kept as another way to press it.
   if (key === START_KEY || key === "p") return { kind: "open-battle-round" }
 
-  if (focus === "menu") {
-    // Up and Down walk the menu and stop at its ends; the fast move jumps to its first or last row.
-    const list = listCommand(key, context)
-    if (list !== null) return list
-    // Left/Right have nothing to do on the menu: the row flickers so the player sees where the keys
-    // went, and the keyboard stays on the menu.
-    if (sideways(key) !== 0) return { kind: "refuse-row" }
-    if (PLACE_KEYS.has(key)) return { kind: "activate" }
-  } else {
-    if (PLACE_KEYS.has(key)) return context.armed ? { kind: "place" } : { kind: "open-explore" }
-    const move = cursorMove(key, context)
-    if (move !== null) return move
-  }
-  // Backspace removes what is planned under the map cursor — from the menu too, where the reducer
-  // refuses it with the row's flicker, since the cursor is hidden there.
-  if (REMOVE_KEYS.has(key)) return { kind: "remove" }
+  // Select and Move, the controller's own actions on the map.
+  if (PLACE_KEYS.has(key)) return { kind: "select" }
+  const move = cursorMove(key, context)
+  if (move !== null) return move
 
-  // Digits always address the list, and never mean anything else on this screen — the first
-  // convention in docs/system-design/input.md, "no modes". `0` is the tenth row, not the zeroth. A digit arms its row from
-  // either focus.
+  // Digits always arm the catalog's buildings, and never mean anything else on this screen. `0` is the tenth, not the
+  // zeroth.
   const index = digitIndex(key)
   if (index !== null) return index < context.itemCount ? { kind: "arm", index } : null
 

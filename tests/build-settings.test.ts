@@ -68,7 +68,7 @@ function screen(side: SettingsSide): string {
 
 // --- The game menu -----------------------------------------------------------------------------------
 
-test("Esc on the menu, q anywhere, and the top bar's menu [esc] all open the game menu: Settings, Controls, Activity logs, Restart, Quit", () => {
+test("Esc on the map, q anywhere, and the top bar's menu [esc] all open the game menu: Settings, Controls, Activity logs, Restart, Quit", () => {
   for (const open of [[ESC], ["q"]]) {
     const side = session()
     keys(side, ...open)
@@ -79,18 +79,17 @@ test("Esc on the menu, q anywhere, and the top bar's menu [esc] all open the gam
     assert.match(text, /\[c\] Controls and hotkeys/)
     assert.match(text, /\[r\] Restart/)
     assert.match(text, /\[q\] Quit/)
-    // The bottom line says how to work it, where the key help listed its keys.
-    assert.match(text, /Up\/down and \[enter\] choose, or press a row's key\. \[esc\] back to the game\./)
   }
   const clicked = session()
   clickEscLabel(clicked)
   assert.equal(clicked.build.state.popup, "game-menu")
-  // From the map, Esc walks back to the menu first; a committed Build Phase opens the game menu too.
-  const terrain = session()
-  keys(terrain, "e", ESC)
-  assert.equal(terrain.build.state.popup, null)
-  keys(terrain, ESC)
-  assert.equal(terrain.build.state.popup, "game-menu")
+  // Placing, Esc stops placing first; a committed Build Phase opens the game menu too.
+  const placing = session()
+  keys(placing, "1", ESC)
+  assert.equal(placing.build.state.popup, null)
+  assert.equal(placing.build.state.armed, null)
+  keys(placing, ESC)
+  assert.equal(placing.build.state.popup, "game-menu")
   const committed = session()
   keys(committed, "n", "1", "p", "s", ESC)
   assert.equal(committed.build.state.popup, "game-menu")
@@ -324,13 +323,12 @@ test("reading is forgiving: unknown names and bad values are skipped, one at a t
   const renamed = parseSettingsExport("battleRoundPulseMs=3000", base)
   assert.deepEqual(renamed.applied, ["popupPulseMs"])
   assert.equal(parseSettingsExport("popupPulseMs=3000", base).snapshot.experiments.popupPulseMs, renamed.snapshot.experiments.popupPulseMs)
-  // The flash Experiments of the rally point session: "Battle Round flash" is the rally call's beat now, and reads from
-  // its old name; "Flash strength" has nothing left to strengthen, and is skipped without a word.
-  const flash = parseSettingsExport("popupFlashMs=300 popupFlashPeak=95", base)
-  assert.deepEqual(flash.applied, ["rallyFlashMs"])
-  assert.equal(flash.snapshot.experiments.rallyFlashMs, 300)
+  // The flash Experiments of the rally point session, all three retired: "Battle Round flash", its later name "Rally
+  // point flash" and "Flash strength" have nothing left to flash, and are skipped without a word.
+  const flash = parseSettingsExport("popupFlashMs=300 rallyFlashMs=300 popupFlashPeak=95", base)
+  assert.deepEqual(flash.applied, [])
   assert.deepEqual(flash.ignored, [])
-  assert.deepEqual(flash.settled, ["popupFlashPeak"])
+  assert.deepEqual(flash.settled, ["popupFlashMs", "rallyFlashMs", "popupFlashPeak"])
   // Nothing readable at all is the base, unchanged.
   assert.deepEqual(parseSettingsExport("", base).snapshot, base)
   assert.deepEqual(parseSettingsExport("= = # nothing", base).snapshot, base)
@@ -410,14 +408,13 @@ const OWNER_EXPORT_2026_09_30_THIRD = [
   "raid = heavy  # Raid",
 ].join("\n")
 
-test("the owner's third export is this build: the focus arrow and card reveal are tuned values, the placeholder Pulse retired", () => {
+test("the owner's third export is this build: the card reveal is a tuned value, the focus arrow and the placeholder Pulse retired", () => {
   const base: SettingsSnapshot = { settings: DEFAULT_SETTINGS, experiments: defaultExperiments() }
   const result = parseSettingsExport(OWNER_EXPORT_2026_09_30_THIRD, base)
   assert.deepEqual(result.ignored, [])
   // The raid and the crew were his placeholder Pulse's; PERIMETER's raid is the mission's data now,
   // so an export that names them reads without a complaint, and they change nothing.
   assert.deepEqual(result.settled, ["focusArrowMs", "cardRevealMs", "crew", "raid"])
-  assert.equal(TUNING.focusArrowMs, 250)
   assert.equal(TUNING.cardRevealMs, 400)
   // The hold window is the one value that differs on purpose: his words that day asked to try 200 with
   // the tap-counting ramp ("I would try holdWindowMs = 200ms"); his export still had 250 from the old one.
@@ -454,8 +451,10 @@ test("the owner's export of 2026-09-30 is this build: its settled numbers are th
     assert.equal(defaultValue(name), Number(value), `${name} is not his ${value}`)
     checked += 1
   }
-  // Sixteen since the walk home went with Recall (2026-10-26): his walk time (`endWalkMs`) is retired, skipped quietly.
-  assert.equal(checked, 16, "every number of his that is still a setting was compared")
+  // Thirteen: his walk time (`endWalkMs`) went with Recall (2026-10-26), and the menu's row flashes and the cursor's blink
+  // (`pressedFlashMs`, `refusedFlashMs`, `cursorBlinks`) with the menu (map-first); each is skipped quietly.
+  assert.equal(checked, 13, "every number of his that is still a setting was compared")
+  for (const retired of ["pressedFlashMs", "refusedFlashMs", "cursorBlinks", "focusArrowMs"]) assert.ok(!(retired in TUNING) && SETTLED_EXPERIMENTS.has(retired), retired)
   assert.ok(!("endWalkMs" in TUNING) && SETTLED_EXPERIMENTS.has("endWalkMs"), "endWalkMs")
   for (const retired of ["holdStep", "fastStep", "rampMs"]) assert.ok(!(retired in TUNING) && SETTLED_EXPERIMENTS.has(retired), retired)
   // And each default is a value its Experiment's list holds, so Left/Right step from it exactly.

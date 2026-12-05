@@ -11,7 +11,8 @@ import type { StyleRole } from "./roles.ts"
 import { chromeGlyph } from "./theme.ts"
 import type { GlyphPack } from "./theme.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { HIGHLIGHT_BAR, drawHighlightBar, rowParts } from "./build-menu.ts"
+import { HIGHLIGHT_BAR, PRESSED_LOOK, drawHighlightBar, rowParts } from "./build-rows.ts"
+import { isPressed } from "./pressed.ts"
 
 // --- The popup border's effect ------------------------------------------------------------------------
 //
@@ -153,7 +154,7 @@ export function popupBorderStyle(border: PopupBorder | undefined): Pick<CellStyl
 export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
   const spec = popupSpec(input.context, input.state)
   if (spec === null) return
-  const placed = placePopup(input.layout, spec)
+  const placed = placePopup(input.layout, spec, input.state.camera)
   const band = BANDS.chrome
   const { box, textColumn, textLimit } = placed
 
@@ -223,8 +224,9 @@ export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack:
           text(cells, band, textColumn + 4, row, entry.description ?? "", "chrome.muted", { limit: textLimit - 4 })
           break
         }
-        const bar = entry.highlighted === true ? HIGHLIGHT_BAR : null
-        if (bar !== null) drawHighlightBar(cells, textColumn, row, textLimit)
+        const pressed = isPressed(input, entry.command, entry.hotkey, entry.highlighted === true)
+        const bar = pressed ? PRESSED_LOOK : entry.highlighted === true ? HIGHLIGHT_BAR : null
+        if (bar !== null) drawHighlightBar(cells, textColumn, row, textLimit, bar)
         const part = rowParts(cells, row, bar)
         const hotkey = `[${entry.hotkey}]`
         const tag = entry.tag ?? ""

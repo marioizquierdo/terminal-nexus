@@ -53,7 +53,7 @@ export function openingLines(setup: SaveSetup, profiles?: Profiles): string[] {
   // Both sides scripts: a battle to watch, each side's way of playing said.
   if (controllerKind(setup.slots.p1.controller) !== "player" && controllerKind(setup.slots.p2.controller) !== "player") {
     return [
-      `A Skirmish on ${mapNameOf(setup.map)}, seed ${setup.seed}: ${player} against ${opponent}, both played by scripts. Watch: Explore Map looks around, [s] starts each round.`,
+      `A Skirmish on ${mapNameOf(setup.map)}, seed ${setup.seed}: ${player} against ${opponent}, both played by scripts. Watch: the arrows look around the map, [s] starts each round.`,
       `${player}'s army ${controllerWords(setup, "p1", profiles)}.`,
       `${opponent}'s army ${controllerWords(setup, "p2", profiles)}.`,
     ]

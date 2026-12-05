@@ -58,7 +58,7 @@ import {
   TAB,
   WIDE,
   activityLog,
-  bottomLineText,
+  noticeText,
   clickCell,
   clickEscLabel,
   compose,
@@ -170,8 +170,10 @@ test("a round with a scene opens on the dialog when the session plays scenes: Va
   assert.match(text, / @ VASSE /)
   assert.match(text, /By the book\. The new book\./)
   assert.match(text, /close \[esc\]/)
-  assert.equal(bottomLineText(side), "Line 1 of 4. [enter] next line, [esc] skips the rest.")
-  // A session a test builds without scenes opens on the menu, as the screen always has.
+  // The dialog says what can be done itself, on a quiet last row; the notice keeps out of its way.
+  assert.match(text, /Line 1 of 4 +\[enter\] next +\[esc\] skip/)
+  assert.equal(noticeText(side), "")
+  // A session a test builds without scenes opens on the map, as the screen always has.
   const plain = sceneSide({ scenes: false })
   assert.equal(plain.build.state.popup, null)
   assert.equal(plain.build.round.scene, undefined)
@@ -187,12 +189,12 @@ test("Enter, Space and a click anywhere read on, line by line; after the last th
   assert.equal(byKeys.build.state.dialog?.line, 2)
   keys(byKeys, ENTER)
   assert.equal(byKeys.build.state.dialog?.line, 3)
-  assert.equal(bottomLineText(byKeys), "Line 4 of 4. [enter] or [esc] closes it.")
+  assert.match(screenText(byKeys), /Line 4 of 4 +\[enter\] close/)
   keys(byKeys, ENTER)
   assert.equal(byKeys.build.state.popup, null)
   assert.equal(byKeys.build.state.dialog, null)
 
-  // The mouse: on the dialog, on the map, on the menu, on the bottom line — each reads on, so a stray click
+  // The mouse: on the dialog, on the map, on the panel, on the panel's last row — each reads on, so a stray click
   // never skips the scene.
   const byMouse = sceneSide()
   const { layout } = byMouse
@@ -200,8 +202,8 @@ test("Enter, Space and a click anywhere read on, line by line; after the last th
   const targets: readonly (readonly [string, number, number])[] = [
     ["the dialog", box.left + 4, box.top + 1],
     ["the map", layout.origin.column + 3, layout.origin.row + 2],
-    ["the menu", layout.panelColumn + 2, layout.panelRow + 3],
-    ["the bottom line", layout.panelColumn + 4, layout.footerRow],
+    ["the panel", layout.panelColumn + 2, layout.panelRow + 3],
+    ["the panel's last row", layout.panelColumn + 4, layout.panelLastRow],
   ]
   for (const [index, [where, column, row]] of targets.entries()) {
     clickCell(byMouse, column, row)
@@ -213,12 +215,12 @@ test("Enter, Space and a click anywhere read on, line by line; after the last th
   const placed = dialogBox(sceneSide())
   assert.deepEqual(popupHitAt(placed, box.left + 4, box.top + 1), { kind: "command", command: { kind: "dialog-next" } })
   const fresh = sceneSide()
-  const outside = buildMouseCommand({ button: MOUSE_LEFT, column: layout.origin.column + 3, row: layout.origin.row + 2, press: true }, fresh.build.state.camera, layout, STARTER_CATALOG, {
+  const outside = buildMouseCommand({ button: MOUSE_LEFT, column: layout.origin.column + 3, row: layout.origin.row + 2, press: true }, fresh.build.state.camera, layout, {
     popup: placed,
     escLabel: escLabel(fresh.build.state),
   })
   assert.deepEqual(outside, { kind: "dialog-next" })
-  fresh.build.run([{ kind: "click-tile", x: 30, y: 20 }, { kind: "click-menu", entry: 2 }])
+  fresh.build.run([{ kind: "click-tile", x: 30, y: 20 }, { kind: "click-tile", x: 12, y: 4 }])
   assert.equal(fresh.build.state.dialog?.line, 2)
 })
 
@@ -279,35 +281,36 @@ test("each line takes the camera to what it looks at: Vasse, the enemy by his Ne
   }
   // The enemy is far from the base: the view really moved, and came back.
   assert.notDeepEqual(centreOn(scene[1]?.focus?.tile ?? { x: 0, y: 0 }, side.layout.viewport, terrain), centreOn(vasse.anchor, side.layout.viewport, terrain))
-  assert.deepEqual(side.build.state.cursor, STARTER_START_CURSOR)
+  // And the cursor is back where a session without scenes opens it.
+  assert.deepEqual(side.build.state.cursor, sceneSide({ scenes: false }).build.state.cursor)
 })
 
-test("while it is open the dialog holds the keyboard: nothing reaches the plan, the menu is unlit and the cursor hidden", () => {
+test("while it is open the dialog holds the keyboard: nothing reaches the plan, and the cursor is hidden", () => {
   const side = sceneSide()
   const before = side.build.state
-  for (const key of ["1", "2", "n", "e", "s", "p", "u", "d", "?", TAB, DOWN, BACKSPACE]) {
+  for (const key of ["1", "2", "n", "e", "s", "p", "u", "d", "?", TAB, DOWN]) {
     keys(side, key)
     assert.deepEqual(side.build.state, before, `${JSON.stringify(key)} reached past the dialog`)
   }
   // The keyboard adapter's word for each.
-  const context = { itemCount: 3, armed: false, focus: "menu" as const, popup: "dialog" as const }
+  const context = { itemCount: 3, armed: false, popup: "dialog" as const }
   assert.deepEqual(buildKeyboardCommand(ENTER, context), { kind: "dialog-next" })
   assert.deepEqual(buildKeyboardCommand(SPACE, context), { kind: "dialog-next" })
   assert.deepEqual(buildKeyboardCommand(ESC, context), { kind: "cancel" })
   assert.deepEqual(buildKeyboardCommand("x", context), { kind: "back" })
+  assert.deepEqual(buildKeyboardCommand(BACKSPACE, context), { kind: "back" })
   assert.deepEqual(buildKeyboardCommand("q", context), { kind: "open-game-menu" })
   for (const key of ["1", "n", "e", "s", "d", "?", "u"]) assert.equal(buildKeyboardCommand(key, context), null, key)
 
-  // The menu's bar is dark while the dialog has the keyboard, and lights on Explore Map once it closes.
-  const frame = compose(side, {}, "truecolor")
-  const exploreRow = side.layout.panelRow
-  assert.ok(panelCells(side, frame, exploreRow).every((cell) => cell.style.inverse !== true), "the menu is lit under the dialog")
   // No cursor where the line looks (her tile), only her own glyph.
+  const frame = compose(side, {}, "truecolor")
   const her = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
   assert.equal(cellAt(frame, her.x, her.y).glyph, "@")
   assert.notEqual(cellAt(frame, her.x, her.y).style.inverse, true, "the map cursor is drawn under the dialog")
+  // Once it closes the cursor is drawn again, where the round opens it.
   keys(side, ESC)
-  assert.ok(panelCells(side, compose(side, {}, "truecolor"), exploreRow).some((cell) => cell.style.inverse === true), "the menu did not light again")
+  const back = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
+  assert.equal(cellAt(compose(side, {}, "truecolor"), back.x, back.y).style.inverse, true, "the map cursor did not come back")
 })
 
 test("q opens the game menu over the dialog, and going back from it comes back to the same line", () => {
@@ -531,7 +534,7 @@ test("the round after she falls opens on her return, one line in the game's own 
   assert.ok(lit.some((cell) => cell.style.seeThrough?.role === "fx.flash"), "no light around what the line looks at")
   keys(side, ENTER)
   assert.equal(side.build.state.popup, null)
-  assert.match(bottomLineText(side), /^Round 2: [\w' ]+\. The Nexus Pulse deals a new hand: \[n\]\.$/)
+  assert.match(noticeText(side), /^Round 2: [\w' ]+\. The Nexus Pulse deals a new hand: \[n\]\.$/)
   // Without scenes, the same round opens straight on the menu.
   const plain = fixtureSide(false)
   playRound(plain)
@@ -594,8 +597,8 @@ test("the Activity Logs say which lines were shown and where the rest was skippe
 })
 
 test("the scripted playtest plays scenes as the game does: a script runs as before after one Esc", () => {
-  // The starter map's round opens on its two lines; Esc skips them, and the menu's third row down is the Turret.
-  const run = runBuildPlaytest({ steps: parseKeyScript("Esc Down*3 Space*4") })
+  // The starter map's round opens on its two lines; Esc skips them, and `2` arms the Turret, placed twice.
+  const run = runBuildPlaytest({ steps: parseKeyScript("Esc 2 Space Right*3 2 Space") })
   assert.equal(run.frames[0]?.state.popup, "dialog")
   assert.equal(run.frames[1]?.state.popup, null)
   const last = run.frames[run.frames.length - 1]
@@ -649,10 +652,10 @@ test("the game opens the starter map on its opening lines, and Enter reads on", 
   })
   await sleep(40)
   assert.match(stdout.written, /A Skirmish on The starter map, seed 1:/)
-  assert.match(stdout.written, /Line 1 of 2\./)
+  assert.match(stdout.written, /Line 1 of 2 /)
   stdin.emit("data", Buffer.from(ENTER))
   await sleep(40)
-  assert.match(stdout.written, /Line 2 of 2\./)
+  assert.match(stdout.written, /Line 2 of 2 /)
   stdin.emit("data", Buffer.from(CTRL_C))
   assert.equal(await session, 0)
   assert.deepEqual(exits, [0])

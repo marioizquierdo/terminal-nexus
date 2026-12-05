@@ -63,8 +63,11 @@ const SETTLED_CHOICES = [
  *  fast step and ramp time (2 tiles a repeat, then 4), replaced by counting taps and a hold cadence (the
  *  owner reported the old ramp felt wrong); `holdFirstStep`, a held arrow's step, which is the arrow's
  *  own step now (`tapStep`); and `endWalkMs`, the walk home at a Battle Round's end, gone with Recall (the
- *  survivors regroup in the Build Phase). An old export may still name them (the first three were Experiments once). */
-const RETIRED_TUNING = ["holdStep", "fastStep", "rampMs", "holdFirstStep", "endWalkMs"] as const
+ *  survivors regroup in the Build Phase); and the menu's own timings, gone with the menu when the map became the screen
+ *  (map-first): `focusArrowMs`, the arrow that flew from a menu row to the map, `pressedFlashMs` and `refusedFlashMs`,
+ *  a menu row's flash, and `cursorBlinks`, the cursor's blink when that arrow landed. An old export may still name them
+ *  (the first three were Experiments once). */
+const RETIRED_TUNING = ["holdStep", "fastStep", "rampMs", "holdFirstStep", "endWalkMs", "focusArrowMs", "pressedFlashMs", "refusedFlashMs", "cursorBlinks"] as const
 
 /** Experiments retired because what they chose became data, or because the rule they tuned is gone: the placeholder Pulse's Raid and Your units,
  *  replaced by PERIMETER's raid and starting squads (`armies/vasse/army.json`); and the Barracks's pace — how
@@ -87,6 +90,10 @@ const RETIRED_EXPERIMENTS = [
   // The popup border's opening flash strength: no popup opens with a flash any more (`POPUP_OPENINGS`), so nothing
   // read it; the flash's length stayed as the rally call's (`rallyFlashMs`).
   "popupFlashPeak",
+  // The rally call's flash, and its first name (the Battle Round screen's flash): map-first draws the rally point as
+  // the cursor is, with no call to flash (the owner, 2026-12-04).
+  "rallyFlashMs",
+  "popupFlashMs",
 ] as const
 
 /**
@@ -112,6 +119,4 @@ export const SETTLED_EXPERIMENTS: ReadonlySet<string> = new Set<string>([
 export const RENAMED_SETTINGS: Readonly<Record<string, SettingName>> = {
   battleRoundPulseMs: "popupPulseMs",
   capability: "colors",
-  // The Battle Round flash became the rally call's beat when the Battle Round screen's opening went.
-  popupFlashMs: "rallyFlashMs",
 }

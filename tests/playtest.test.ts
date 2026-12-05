@@ -37,23 +37,23 @@ test("an unknown key name fails loudly instead of becoming some other key", () =
   assert.throws(() => parseKeyScript("Down Dwn"), /unknown key "Dwn"/)
 })
 
-test("the owner's menu flow — Down three times, then Space four times — plans two hatcheries", () => {
-  // Nexus, Explore, Barracks, Hatchery: the menu gained an Explore entry under Nexus (2026-09-27).
-  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Down*3 Space*4") })
-  assert.equal(run.frames.length, 8, "the opening screen plus one frame per key")
+test("Select three times plans a building — the build popup, the first building armed, placed — and again", () => {
+  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*3 Enter*3") })
+  assert.equal(run.frames.length, 7, "the opening screen plus one frame per key")
   const states = run.frames.map((frame) => frame.state)
-  // Arming from the menu moves focus to the battlefield; placing sends it back to the menu.
+  // Enter on open ground opens the build popup; Enter in it arms its highlighted building (the first); Enter on the
+  // map places what is armed, and the cursor steps on to fresh ground for the next.
   assert.deepEqual(
-    states.map((state) => state.focus),
-    ["menu", "menu", "menu", "menu", "map", "menu", "map", "menu"],
+    states.map((state) => state.popup ?? (state.armed === null ? "map" : "placing")),
+    ["map", "build", "placing", "map", "build", "placing", "map"],
   )
   assert.deepEqual(
     states.map((state) => state.planned.length),
-    [0, 0, 0, 0, 0, 1, 1, 2],
+    [0, 0, 0, 1, 1, 1, 2],
   )
-  const final = frameToText(run.frames[7]!.frame)
-  assert.match(final, /Hatchery placed \(credits: 40\) - \[u\] undo/)
-  assert.match(final, /\* 40[|+]/)
+  const final = frameToText(run.frames[6]!.frame)
+  assert.match(final, /Barracks placed \(credits: 20\) - \[u\] undo/)
+  assert.match(final, /\* 20 /)
   assert.equal(run.ended, null)
 })
 

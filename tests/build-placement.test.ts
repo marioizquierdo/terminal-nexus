@@ -21,6 +21,7 @@ import { foresee } from "../src/cli/starter.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import type { BuildCompositionInput } from "../src/view/build.ts"
 import { BuildAnimation, livePresentation } from "../src/view/build-live.ts"
+import { NO_STATUS } from "../src/build/status.ts"
 import { cellAt, frameToAnsi, frameToText } from "../src/view/frame.ts"
 import type { ReadonlyCellFrame } from "../src/view/frame.ts"
 import { paintOps } from "../src/view/backends/canvas.ts"
@@ -33,9 +34,20 @@ import { rgbFor, sgrFor } from "./color-helpers.ts"
 /** The placement's numbers as the game plays them. */
 const FLAGS = TUNING
 const BARRACKS = "structure.citizen.barracks"
-/** Arm the Barracks from the menu (the cursor opens on the Nexus, so arming finds the nearest good
- *  spot beside it) and place it with Space. */
-const PLACE_BARRACKS = "n 1 Down Space Space"
+/** The Nexus power picked, then the Barracks armed with its hotkey and placed with Space where the cursor opens,
+ *  on open ground beside the Nexus. */
+const PLACE_BARRACKS = "n 1 1 Space"
+/** The same, armed and not yet placed. */
+const ARMED = "n 1 1"
+/** The Barracks just placed, deleted: the cursor onto it (arming put it beside the Nexus, up and left of where the
+ *  cursor stands), Select for its popup, and `[d] Delete`. */
+const DELETE_BARRACKS = `${PLACE_BARRACKS} Up*3 Left Enter d`
+
+/** A state with no answer on show, so the notice's own clock is out of the way of the one measured. */
+const quiet = (state: BuildState): BuildState => ({ ...state, status: NO_STATUS })
+
+/** Whether the live loop asks for no more full-rate frames: nothing at all, or only the cursor's slow blink. */
+const settled = (live: Readonly<{ busyUntil: number | null; frameMs?: number }>): boolean => live.busyUntil === null || live.frameMs !== undefined
 
 function placed(keys = PLACE_BARRACKS): { run: BuildPlaytest; state: BuildState } {
   const run = runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript(keys) })
@@ -279,13 +291,13 @@ test("a placement is one play on its track: its frames, then light and sparks as
 })
 
 test("the live loop stops when the track settles, whether or not it knows the footprint", () => {
-  const { run, state: before } = placed("n 1 Down*2 Space")
+  const { run, state: before } = placed(ARMED)
   const { state: after } = placed()
   const footprintOf = (contentId: string) => run.context.registry.get(contentId).footprint
   for (const options of [{}, { footprintOf }]) {
     const animation = new BuildAnimation()
-    animation.frame(before, 0, options)
-    const first = animation.frame(after, 1_000, options)
+    animation.frame(quiet(before), 0, options)
+    const first = animation.frame(quiet(after), 1_000, options)
     assert.equal(first.busyUntil, 1_000 + placementTiming(false).totalMs)
   }
 })
@@ -293,23 +305,23 @@ test("the live loop stops when the track settles, whether or not it knows the fo
 // --- The live loop's clock -------------------------------------------------------------------------
 
 test("the live loop times each placement from the frame that first drew it, and stops when it settles", () => {
-  const { state: before } = placed("n 1 Down Space")
+  const { state: before } = placed(ARMED)
   const { state: after } = placed()
   const placement = lastPlacement(after)
   const animation = new BuildAnimation()
-  assert.equal(animation.frame(before, 0).placing, undefined)
-  const first = animation.frame(after, 1_000)
+  assert.equal(animation.frame(quiet(before), 0).placing, undefined)
+  const first = animation.frame(quiet(after), 1_000)
   assert.deepEqual(first.placing, [{ ordinal: placement.ordinal, elapsedMs: 0 }])
   const total = placementTiming(false).totalMs
-  assert.equal(first.busyUntil !== null && first.busyUntil >= 1_000 + total, true)
-  assert.deepEqual(animation.frame(after, 1_300).placing, [{ ordinal: placement.ordinal, elapsedMs: 300 }])
-  const done = animation.frame(after, 1_000 + total)
+  assert.equal(first.busyUntil, 1_000 + total)
+  assert.deepEqual(animation.frame(quiet(after), 1_300).placing, [{ ordinal: placement.ordinal, elapsedMs: 300 }])
+  const done = animation.frame(quiet(after), 1_000 + total)
   assert.equal(done.placing, undefined)
-  assert.equal(done.busyUntil, null)
+  assert.ok(settled(done), "full-rate frames outlived the placement")
 })
 
 test("a live loop given other timings hands them to the view, which draws the placement as the loop timed it", () => {
-  const { state: before } = placed("n 1 Down Space")
+  const { state: before } = placed(ARMED)
   const { run, state: after } = placed()
   const placement = lastPlacement(after)
   const slow = { ...TUNING, placeFramesMs: TUNING.placeFramesMs * 4 }
@@ -335,8 +347,8 @@ test("whatever is already planned when the screen first draws is not animated", 
   assert.equal(live.placing, undefined)
 })
 
-test("undo, Backspace, or another placement mid-animation is correct at once: no ghost glyphs", () => {
-  const { run, state: armed } = placed("n 1 Down Space")
+test("undo, Delete, or another placement mid-animation is correct at once: no ghost glyphs", () => {
+  const { run, state: armed } = placed(ARMED)
   const { state: one } = placed()
   const first = lastPlacement(one)
   const animation = new BuildAnimation()
@@ -344,7 +356,7 @@ test("undo, Backspace, or another placement mid-animation is correct at once: no
   animation.frame(one, 100)
 
   // Another placement while the first is still going up: two clocks, each its own time.
-  const { state: two } = placed(`${PLACE_BARRACKS} Down Space Space`)
+  const { state: two } = placed(`${PLACE_BARRACKS} Right*3 1 Space`)
   const second = lastPlacement(two)
   assert.notEqual(second.ordinal, first.ordinal)
   const both = animation.frame(two, 250)
@@ -368,7 +380,7 @@ test("undo, Backspace, or another placement mid-animation is correct at once: no
   const stale = compose(run, undone, { placing: [{ ordinal: second.ordinal, elapsedMs: 10 }] })
   assert.equal(frameToText(stale), frameToText(compose(run, undone)))
 
-  // Removing the first too (Backspace): nothing animates, nothing is left.
+  // Removing the first too (Delete): nothing animates, nothing is left.
   const empty: BuildState = { ...undone, planned: [] }
   assert.equal(animation.frame(empty, 320).placing, undefined)
   // Put back later, it starts over rather than resuming.
@@ -383,26 +395,25 @@ function sparkCells(frame: ReadonlyCellFrame): number {
   return frame.cells.filter((cell) => cell.style.fgRole === "fx.critical" || cell.style.fgRole === "fx.debris").length
 }
 
-test("undo and Backspace both throw the placement's sparks where the building stood, timed from the first frame without it", () => {
+test("undo and Delete both throw the placement's sparks where the building stood, timed from the first frame without it", () => {
   const { run, state: one } = placed()
   const placement = lastPlacement(one)
   const glow = placementTiming(false).glowMs
   for (const [how, keys] of [
     ["undo", `${PLACE_BARRACKS} u`],
-    // Tab gives the map back in plain navigation, the cursor still on the building just placed.
-    ["Backspace", `${PLACE_BARRACKS} Tab Bksp`],
+    ["Delete", DELETE_BARRACKS],
   ] as const) {
     const { state: gone } = placed(keys)
     assert.equal(gone.planned.length, 0, `${how} did not remove it`)
     const animation = new BuildAnimation()
-    animation.frame(one, 0) // already planned when the screen first drew: not animating
-    const first = animation.frame(gone, 1_000)
+    animation.frame(quiet(one), 0) // already planned when the screen first drew: not animating
+    const first = animation.frame(quiet(gone), 1_000)
     assert.deepEqual(first.removing, [{ ...placement, elapsedMs: 0 }], `${how}: no sparks`)
     assert.equal(first.busyUntil, 1_000 + glow)
-    assert.deepEqual(animation.frame(gone, 1_100).removing, [{ ...placement, elapsedMs: 100 }])
-    const done = animation.frame(gone, 1_000 + glow)
+    assert.deepEqual(animation.frame(quiet(gone), 1_100).removing, [{ ...placement, elapsedMs: 100 }])
+    const done = animation.frame(quiet(gone), 1_000 + glow)
     assert.equal(done.removing, undefined, `${how}: the sparks outlived the glow`)
-    assert.equal(done.busyUntil, null)
+    assert.ok(settled(done), `${how}: full-rate frames outlived the sparks`)
   }
   // Drawn: sparks around the empty footprint, and nothing at all once they settle — the still frame.
   const { state: gone } = placed(`${PLACE_BARRACKS} u`)
@@ -442,13 +453,13 @@ test("removal sparks under reduced motion are a still mark", () => {
 test("the plan is identical with the placement effects played or reduced, the removal's sparks included", () => {
   // Reduced motion on — the player's own setting, the fourth in Settings — then the same Barracks placed
   // and undone.
-  const reduced = placed("n 1 Esc s Down*3 Right Esc Esc Down Space Space")
+  const reduced = placed("n 1 Esc s Down*3 Right Esc Esc 1 Space")
   const plain = placed()
   assert.equal(reduced.state.settings.reducedMotion, true)
   assert.deepEqual(reduced.state.planned, plain.state.planned)
   assert.equal(reduced.state.cursor.x, plain.state.cursor.x)
   assert.equal(reduced.state.cursor.y, plain.state.cursor.y)
-  const reducedUndone = placed("n 1 Esc s Down*3 Right Esc Esc Down Space Space u")
+  const reducedUndone = placed("n 1 Esc s Down*3 Right Esc Esc 1 Space u")
   const plainUndone = placed(`${PLACE_BARRACKS} u`)
   assert.deepEqual(reducedUndone.state.planned, plainUndone.state.planned)
 })
@@ -466,15 +477,18 @@ test("every colour depth draws the same glyphs and styles mid-animation; only th
 
 test("keyboard and mouse placements animate identically", () => {
   const keyboard = placed("n 1 1 Enter")
-  const cursor = keyboard.state.cursor
+  // The mouse points at the tile the keyboard placed on — where arming put the cursor, which moves on after a
+  // placement — then clicks it again to select.
+  const cursor = placed(ARMED).state.cursor
   const mouse = placed(`n 1 1 click:${cursor.x},${cursor.y} click:${cursor.x},${cursor.y}`)
   assert.deepEqual(mouse.state.planned, keyboard.state.planned)
   const ordinal = lastPlacement(keyboard.state).ordinal
   for (const t of [0, 250, 500]) {
     const placing = [{ ordinal, elapsedMs: t }]
-    // Where the keyboard is afterwards (and so the cursor) is how each got there, not what was built.
-    const a = compose(keyboard.run, { ...keyboard.state, focus: "menu" }, { placing })
-    const b = compose(mouse.run, { ...mouse.state, focus: "menu" }, { placing })
+    // Where the cursor goes on to afterwards — and the next ghost with it — is how each got there, not what was
+    // built: both drawn with the keyboard's.
+    const a = compose(keyboard.run, keyboard.state, { placing })
+    const b = compose(mouse.run, { ...mouse.state, cursor: keyboard.state.cursor }, { placing })
     // The building and three tiles around it, wherever each view has them: the clicks may have
     // moved the camera, and the status line says how each got there.
     const anchor = lastPlacement(keyboard.state).anchor
@@ -532,7 +546,7 @@ test("with three buildings going up at once, the Build Phase still draws well in
   // per-frame cost. (The many sparks and the rainbow this once measured were settled away, 2026-09-30.) The
   // live loop asks for a frame every 16 ms; the budget asserted is that p95 stays under it, and the
   // measurement is what the report records.
-  const run = runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript(`${PLACE_BARRACKS} Down Space Space Down Space Space`), columns: 104, rows: 32 })
+  const run = runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript(`${PLACE_BARRACKS} Right*3 2 Space Right*3 3 Space`), columns: 104, rows: 32 })
   const state = run.frames[run.frames.length - 1]!.state
   assert.equal(state.planned.length, 3)
   // No raid is foreseen in a Skirmish; a trail still costs its share where one is drawn (an empty one here).

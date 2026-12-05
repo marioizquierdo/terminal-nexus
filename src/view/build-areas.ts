@@ -20,8 +20,8 @@
 //   reach of 6 is 13 tiles wide and 7 tall, as wide as it is tall on screen), drawn as a ring of strokes round it —
 //   `-` and `|` where the ring runs straight along the footprint, `/` and `\` where it runs diagonally. It follows
 //   the ghost while the building is armed, in the ghost's own look (its colour when Enter would place it, grey
-//   when not), and is drawn for a building already placed while the cursor rests on it — and, in Explore Map
-//   and plain navigation, for a unit of either side that shoots past the tiles touching it (the owner, round 5:
+//   when not), and is drawn for a building already placed while the cursor rests on it — and, with the map at rest,
+//   for a unit of either side that shoots past the tiles touching it (the owner, round 5:
 //   "exploring a unit should also show thier range"), in the same hotkey colour; a unit that fights hand to hand
 //   shows none, which is what makes a ranged one read as ranged.
 //   Only open ground takes a stroke: a ring yields to everything drawn on the map, the raid's trail included,
@@ -32,14 +32,12 @@
 // drawn while a popup holds the keyboard, once the plan is committed, or while a Pulse plays.
 
 import { footprintBox, tilesOf } from "../engine/geometry/coords.ts"
-import { tilesWithin } from "../engine/geometry/reach.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"
 import { outlineWithin } from "./reach-outline.ts"
-import { setting } from "../build/all-settings.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
-import { buildRange, buildingsOn, mapMode, structureAtTile } from "../build/state.ts"
+import { OUTSIDE_BASE, buildRange, isPlacing, structureAtTile } from "../build/state.ts"
 import type { Territory } from "../build/territory.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
@@ -59,11 +57,14 @@ const BUILD_RANGE_ROLE: StyleRole = "chrome.edge"
 /** The light on the build range's ground, where colours blend. */
 const BUILD_RANGE_LIGHT: CellStyle = { seeThrough: { role: BUILD_RANGE_ROLE, alpha: BUILD_RANGE_WASH } }
 
-/** The build range when the map shows it — while a building is armed, the keyboard on the map and no popup over
- *  it — and `null` otherwise. */
+/** The build range when the map shows it — while a building is armed with no popup over it, while the list of
+ *  buildings is open, and while the answer is that the cursor is outside the base — and `null` otherwise. */
 export function shownBuildRange(input: BuildCompositionInput): Territory | null {
   const { context, state } = input
-  if (mapMode(state) !== "placing" || state.popup !== null || input.pulse !== undefined) return null
+  if (input.pulse !== undefined) return null
+  const placing = isPlacing(state) && state.popup === null
+  const outside = state.popup === null && state.status.text === OUTSIDE_BASE
+  if (!placing && !outside && state.popup !== "build") return null
   return buildRange(context, state)
 }
 
@@ -149,7 +150,7 @@ type Reaching = Readonly<{ anchor: Coord; footprint: Footprint; radius: number; 
 /**
  * ***A building's reach***: the outline round the armed building's ghost — moving with it, glide included
  * (`shift`), in the ghost's look: the hotkey's colour when Enter would place it, grey when not — or, with nothing
- * armed and the map looked at (Explore Map, plain navigation), round what is under the cursor, in the hotkey's
+ * armed (the map at rest), round what is under the cursor, in the hotkey's
  * colour (`EXPLORED_REACH`): a building, standing or planned, or a unit of either side that shoots past the
  * tiles touching it (`unitReachOf`). Measured as the battle engine measures range (`reachOutline`). Dim, in the
  * `highlights` band, on open ground only: a tile with anything on it, rock and
@@ -166,7 +167,7 @@ export function drawReach(
 ): void {
   const { context, state, layout } = input
   // The cursor's own conditions: a committed plan's map shows no cursor, so nothing rests on a building there.
-  if (state.focus !== "map" || state.popup !== null || state.committed || input.pulse !== undefined) return
+  if (state.popup !== null || state.committed || input.pulse !== undefined) return
   const reaching = reachingNow(context, input, preview, shift)
   if (reaching === null) return
   const range = visibleRange(state.camera, state.viewport)
@@ -204,8 +205,7 @@ function reachingNow(context: BuildContext, input: BuildCompositionInput, previe
       role: preview.refusal === null ? "chrome.hotkey" : "chrome.muted",
     }
   }
-  const mode = mapMode(state)
-  if (mode !== "explore" && mode !== "plain") return null
+  if (isPlacing(state)) return null
   const cursor = input.cursor ?? state.cursor
   const under = structureAtTile(context, state.planned, cursor)
   if (under !== null) {

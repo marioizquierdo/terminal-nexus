@@ -31,7 +31,7 @@ headless with scripts on either side.
 | **Setup** | The map, the seed, the slots, the goal, the modifiers, the round limit and the Battle Round's ticks: everything chosen before round 1 (the settings text travels beside it) |
 | **Save file** | A setup, and the battle as it stands at the opening of a Build Phase (`*.save.json`) |
 | **Sandbox** | A save whose `start` sets the battlefield up by hand: one Battle Round of the battle engine from that battlefield, both slots planning nothing. A rule, a unit, a kind of ground or a showcase, in `sandboxes/` |
-| **Spectating** | A battle with no `player:` slot: the Build Phase has nothing to build, only Explore Map and Start next round |
+| **Spectating** | A battle with no `player:` slot: the Build Phase has nothing to build, only the cursor and its cards, and Start next round |
 
 The code's word for the two-sided battle stays *battle* (as the engine's word for a battle is *match*); a person reads
 *Skirmish*.

@@ -838,3 +838,22 @@ When PERIMETER left, the Build Phase tests lost their standing Barracks and thei
 Skirmish round in one fixture (`tests/starter-fixture.ts`) took about 140 failures to 40, and what remained were tests
 that really did depend on the mission; those got Skirmish fixtures of their own. Reach for the fixture before
 rewriting coordinates.
+
+### A failed assert inside a live-session test hangs the whole file
+
+In the map-first test rewrite (2026-12-05), a Build Phase test that drives a live session with timers stopped at its
+first failing assert and left the session's timer running, so `node --test` never finished the file and printed
+nothing. Run a file that hangs with `--test-reporter=tap` into a file and read it: the failure is there before the hang.
+
+### Buttons act on release, so a raw click is a press and a release
+
+A quick action or a popup row fires when the button comes up, not when it goes down. A test or a playtest script that
+sends only the press sees nothing happen, and a terminal's key repeat of the held button must not send it early. The
+session had that last bug, and only a test that sent a repeat between press and release found it. The playtest's
+`click:` step takes a tile and sends both halves.
+
+### A visual removed from the screen can leave its clock running
+
+The rally point's call (four arrows round it) was taken off the screen, but its timing was still asked for every frame,
+so the live loop kept drawing at the full rate while nothing moved. A frame-rate test (`busyUntil`) caught it. When a
+visual goes, remove its clock and its Experiment in the same change, and check that an idle screen goes quiet.

@@ -12,6 +12,7 @@ import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
 import { EXPERIMENT_FIELDS, defaultExperiments } from "../src/build/experiments.ts"
 import { TUNING } from "../src/build/tuning.ts"
+import { NOTICE_CHAR_MS } from "../src/view/notice.ts"
 import { PROCESS_HOST } from "../src/cli/lifecycle.ts"
 import { runBuildPhase } from "../src/cli/build-phase.ts"
 import { parseKeyScript } from "../src/playtest/keys.ts"
@@ -69,6 +70,9 @@ class FakeStdin extends EventEmitter {
  *  after it. */
 const AFTER_ESC_TIMEOUT_MS = TUNING.escTimeoutMs + 100
 
+/** How long the notice takes to type `text` out, letter by letter, and a frame more (`src/view/notice.ts`). */
+const typed = (text: string): number => text.length * NOTICE_CHAR_MS + 50
+
 async function starterSession(
   end: (stdin: FakeStdin, stdout: FakeStdout) => void,
   settleMs = 30,
@@ -104,7 +108,7 @@ test("launching enters the alternate screen, raw mode, and turns mouse reporting
   assert.ok(stdout.written.includes(`${ESC}[?25l`), "never hid the cursor")
   assert.equal(stdin.raw, true, "never entered raw mode")
   assert.ok(stdout.written.includes(MOUSE_REPORTING_ON), "never turned mouse reporting on")
-  assert.ok(stdout.written.includes("Explore Map"), "never drew a first frame")
+  assert.ok(stdout.written.includes("Open ground"), "never drew a first frame")
 })
 
 test("q then q, an interrupt byte, and Esc then q all reach the one disposer", async () => {
@@ -141,24 +145,22 @@ test("Esc with something armed disarms instead of leaving", async () => {
   const { stdout, exits } = await starterSession((input) => {
     input.emit("data", Buffer.from("1"))
     input.emit("data", Buffer.from(ESC))
-  }, AFTER_ESC_TIMEOUT_MS)
+  }, AFTER_ESC_TIMEOUT_MS + typed("Cancelled."))
   assert.deepEqual(exits, [], "Esc quit while a structure was armed")
-  assert.ok(stdout.lastWrite.includes("Cancelled"), "Esc did not disarm")
+  assert.ok(stdout.lastWrite.includes("Cancelled."), "Esc did not disarm")
 })
 
 test("a lone Esc waits a moment for the rest of a key: Esc then [A in the next read is one Up arrow", async () => {
   // An arrow split across two reads (a slow link) used to arrive as Esc and then two stray
   // characters. Within the timeout the two reads are joined and are the one key they always were.
   const { stdout, exits } = await starterSession((input) => {
-    input.emit("data", Buffer.from("e")) // explore, so the arrow moves the map cursor
     input.emit("data", Buffer.from(ESC))
     input.emit("data", Buffer.from("[A"))
   }, AFTER_ESC_TIMEOUT_MS + TUNING.cardRevealMs) // and the card's reveal, typed out
   assert.deepEqual(exits, [])
-  // Explore Map put the cursor on clear ground, a free column right of the Nexus (21,10), and the arrow moved it up one tile: the Explore Map card names the tile. Read from everything
-  // written, since the hand-off to the map may still be redrawing only the cells it changes.
-  assert.match(stdout.written, /Open ground/, "the cursor is not on open ground")
-  assert.match(stdout.written, /21,9/, "the split arrow did not move the cursor up one tile")
+  // The starter save opens the cursor on open ground beside the Nexus (19,9), and the arrow moved it up one tile: the card names the tile.
+  assert.match(stdout.lastWrite, /Open ground/, "the cursor is not on open ground")
+  assert.match(stdout.lastWrite, /TILE +19,8/, "the split arrow did not move the cursor up one tile")
 })
 
 test("a right click never leaves the screen", async () => {
@@ -180,23 +182,27 @@ test("SIGINT and SIGTERM reach the same disposer", async () => {
 })
 
 test("below the floor the screen gates, and resizing back above it restores the battlefield", async () => {
+  let restored = 0
   const { stdout } = await starterSession((input, output) => {
     output.columns = 79
     output.emit("resize")
     assert.ok(output.lastWrite.includes("TERMINAL TOO SMALL"), "79 columns did not gate")
     assert.ok(
-      !output.lastWrite.includes("Explore Map"),
+      !output.lastWrite.includes("Open ground"),
       "the gated frame still drew the Build Phase behind it",
     )
     // Keys do nothing while gated — there is no screen to act on.
     input.emit("data", Buffer.from("1"))
     assert.ok(output.lastWrite.includes("TERMINAL TOO SMALL"), "a key redrew past the gate")
     output.columns = 80
+    restored = output.written.length
     output.emit("resize")
   })
-  assert.ok(stdout.lastWrite.includes("Explore Map"), "resizing back did not restore the screen")
+  // Everything written since the resize back: the cursor's blink may have redrawn a few cells after it.
+  const after = stdout.written.slice(restored)
+  assert.ok(after.includes("Open ground"), "resizing back did not restore the screen")
   // The frame's top border is as wide as the composition, 31 columns plus the viewport's 49 tiles.
-  assert.ok(stdout.lastWrite.includes(BORDER_AT_80), "the viewport did not come back")
+  assert.ok(after.includes(BORDER_AT_80), "the viewport did not come back")
 })
 
 /** The top border's run of dashes at 80 columns (a 49-tile viewport) and at 104 (the maximum, 72).
@@ -233,12 +239,15 @@ test("--keys opens the Build Phase already in the state those keys reach, then h
     exit: (code) => {
       exits.push(code)
     },
-    startKeys: parseKeyScript("n 1 1 Enter"),
+    // A power picked, a Barracks placed, and the Nexus popup opened again to show the power active.
+    startKeys: parseKeyScript("n 1 1 Enter n"),
     ...AT_TEST_BATTLE,
   })
   await new Promise((resolve) => setTimeout(resolve, 30))
-  assert.ok(stdout.written.includes("Barracks placed"), "the start keys did not place the Barracks")
-  assert.ok(stdout.written.includes("1 active"), "the start keys did not pick the power")
+  // eslint-disable-next-line no-control-regex
+  const plain = stdout.lastWrite.replace(/\u001b\[[0-9;?]*[A-Za-z]/gu, "")
+  assert.match(plain, /\* 60 /, "the start keys did not place the Barracks: its 40 credits are not spent")
+  assert.match(plain, /ACTIVE[^]*Reserve Callup/, "the start keys did not pick the power")
   // The keyboard is the player's now: Ctrl+C still leaves through the one disposer.
   stdin.emit("data", Buffer.from([3]))
   await new Promise((resolve) => setTimeout(resolve, 30))
@@ -262,7 +271,7 @@ test("--keys that cannot be delivered stops there and says why when the screen c
   })
   await new Promise((resolve) => setTimeout(resolve, 30))
   assert.ok(!stdout.written.includes("1 active"), "a step after the failed one ran")
-  assert.ok(stdout.written.includes("Explore Map"), "the screen did not open")
+  assert.ok(stdout.written.includes("Open ground"), "the screen did not open")
   stdin.emit("data", Buffer.from([3]))
   await session
   assert.ok(reported.some((text) => text.includes("--keys stopped early") && text.includes("95,39")), reported.join(""))
@@ -329,9 +338,11 @@ test("the live loop plays a Battle Round on its own clock: timer, last seconds, 
   // Esc, then Restart: the Build Phase again, fresh.
   stdin.emit("data", Buffer.from(ESC))
   await sleep(AFTER_ESC_TIMEOUT_MS)
+  const restart = stdout.written.length
   stdin.emit("data", Buffer.from("r"))
   await sleep(80)
-  assert.match(stdout.lastWrite, /Explore Map/, "restarting did not bring the Build Phase back")
+  // Everything written since Restart: the cursor's blink may already have redrawn a few cells.
+  assert.match(stdout.written.slice(restart), /Start Battle/, "restarting did not bring the Build Phase back")
   assert.doesNotMatch(stdout.lastWrite, /VICTORY/)
 
   stdin.emit("data", Buffer.from([3]))

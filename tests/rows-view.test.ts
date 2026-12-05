@@ -1,7 +1,7 @@
 // What the screen draws by the one rule of distance (tests/rows.test.ts): a tile is one column wide and a row about
 // two columns tall, so a reach the rules count as wide as it is tall is as wide as it is tall on screen. The build
 // range and a building's reach are the rules' own answers drawn; her voice's "near" is
-// her aura's reach; and the raid's trail and the raid panel's bearing read a slope the way the screen shows it.
+// her aura's reach; and the raid's trail reads a slope the way the screen shows it.
 
 import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
@@ -27,7 +27,6 @@ import { LOOK_AHEAD, trailGlyph, trailMarks } from "../src/view/build-map.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import type { Cell, ReadonlyCellFrame } from "../src/view/frame.ts"
 import { speakerOf, voiceMoments } from "../src/view/pulse-voice.ts"
-import { bearing } from "../src/view/raid-panel.ts"
 import { CHROME_GLYPHS } from "../src/view/theme.ts"
 import { ENTER, MAXIMUM, MINIMUM, WIDE, buildSide, compose, keys } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
@@ -85,8 +84,8 @@ test("a tile is drawn one column wide at every size the game is played at", () =
     assert.equal(tileAtCell(layout, camera, layout.origin.column + layout.viewport.width, layout.origin.row), null)
     assert.equal(layout.composition.width, 2 + 29 + layout.viewport.width, `${terminal.columns} columns`)
   }
-  // At 80 x 24, 49 tiles across and 18 rows; at 128 columns, 72 across.
-  assert.deepEqual(buildLayout(MINIMUM, terrain).viewport, { width: 49, height: 18 })
+  // At 80 x 24, 49 tiles across and 20 rows (no bottom bar); at 128 columns, 72 across.
+  assert.deepEqual(buildLayout(MINIMUM, terrain).viewport, { width: 49, height: 20 })
   assert.equal(buildLayout(WIDE, terrain).viewport.width, 72)
   // The scripted playtest at 128 columns: the Nexus is three columns, `[=]`, not spread over six.
   const wide = runBuildPlaytest({ scenes: false, steps: [], columns: WIDE.columns, rows: WIDE.rows })
@@ -246,18 +245,6 @@ test("the build range reaches six columns and three rows from a standing buildin
 
 // --- Slopes, as the screen shows them -----------------------------------------------------------------------
 
-test("the raid panel's bearing reads a row as two columns: ten across and fifteen up is north, PERIMETER's ridge is north-east", () => {
-  const nexus = { x: 18, y: 10 }
-  // Twenty-three across and nine up, eighteen columns' worth.
-  assert.equal(bearing(nexus, { x: 41, y: 1 }), "north-east")
-  // Ten across and fifteen up, thirty columns' worth: steeply up the screen.
-  assert.equal(bearing(nexus, { x: 28, y: -5 }), "north")
-  // Twenty across and five down, ten columns' worth: south-east, past the line between it and east.
-  assert.equal(bearing(nexus, { x: 38, y: 15 }), "south-east")
-  // Twenty across and two down, four columns' worth: east.
-  assert.equal(bearing(nexus, { x: 38, y: 12 }), "east")
-})
-
 /** A glyph's own way on screen, in column widths with y down: an arrowhead along a row or a column, and a stroke
  *  corner to corner of a cell one column wide and a row tall (both its ways). */
 const GLYPH_WAYS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
@@ -327,6 +314,8 @@ test("a trail down the screen's diagonal is one stroke, not an arrow turning as 
 
 test("arming a Turret at the Nexus finds room three columns east before two rows north: the cursor's search counts a row as two tiles", () => {
   const side = buildSide({ cursor: STARTER_START_CURSOR })
+  // The Build Phase opens beside the Nexus; the cursor is put back on it.
+  moveTo(side, STARTER_START_CURSOR)
   keys(side, "3")
   assert.deepEqual(side.build.state.cursor, { x: 21, y: 10 })
 })

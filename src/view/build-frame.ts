@@ -1,24 +1,20 @@
 // The Build Phase's frame: the lines that close the map into a rectangle of its own and carry the
-// "more map this way" signal as their weight, and the two bars — the top bar (the title, where the
-// player is, what Esc does) and the bottom line.
+// "more map this way" signal as their weight, and the top bar (the title, where the player is, what Esc
+// does).
 
+import { isPressed } from "./pressed.ts"
+import { drawTopBarCredits } from "./build-rows.ts"
 import { edgeMarkers } from "../build/camera.ts"
-import { RALLY_KEYS, RALLY_POINT_LINE, bottomLine } from "../build/help.ts"
 import { ESC_KEY, escLabelSpan, escLabel } from "../build/layout.ts"
-import { wrapWords } from "./draw.ts"
-import type { ArmedPreview } from "../build/state.ts"
 import type { BandCell } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { put, text } from "./draw.ts"
-import { pulseStatus, pulseSubtitle } from "./pulse-scene.ts"
+import { pulseSubtitle } from "./pulse-scene.ts"
 import { chromeGlyph } from "./theme.ts"
 import type { GlyphPack } from "./theme.ts"
-import { statusStyle } from "./status.ts"
 import type { ArmWeight, Arms, EdgePlace } from "./edge.ts"
 import { edgeCell } from "./edge.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import type { RallyCall } from "./banner-marks.ts"
-import type { StyleRole } from "./roles.ts"
 
 /** Which of a frame cell's four neighbours a line continues into. */
 type Joins = { n: boolean; s: boolean; e: boolean; w: boolean }
@@ -37,9 +33,9 @@ function lineGlyph(pack: GlyphPack, { n, s, e, w }: Joins): string {
 }
 
 /**
- * The frame: an outer border, a rule under the top bar and another over the bottom bar (both the
- * whole width), and the divider between the side panel and the map, which runs only between
- * those two rules so both bars run the whole width (`docs/system-design/presentation.md`). Together they close the
+ * The frame: an outer border, a rule under the top bar (the whole width), and the divider between the
+ * info panel and the map, which runs from that rule down to the bottom border so the top bar runs the
+ * whole width (`docs/system-design/presentation.md`). Together they close the
  * map into **a rectangle of its own** — the owner's 2026-09-26 playtest could not tell where the
  * battlefield ended, because two blank header rows sat between its top edge and the nearest line, and the
  * footer sat against its bottom edge with no line at all.
@@ -52,7 +48,7 @@ function lineGlyph(pack: GlyphPack, { n, s, e, w }: Joins): string {
  * colour, each style the same weight on all four sides (`src/view/edge.ts` draws them). The menu's
  * divider **is** the battlefield's west side, one shared column, plain beside the menu's rules and a
  * light or map-edge side beside the battlefield's rows.
- * Everything else — the outer border, the rules where they cross the side panel — never scrolls and
+ * Everything else — the outer border, the rules where they cross the info panel — never scrolls and
  * is drawn plain.
  */
 export function drawChrome(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
@@ -88,11 +84,10 @@ export function drawChrome(cells: BandCell[], input: BuildCompositionInput, pack
   horizontalLine(box.top, left, right)
   horizontalLine(layout.paneBottom, left, right)
   // A battlefield shorter than the pane still closes directly under its last row (`battlefield.md`), across
-  // the map alone — the panel beside it runs on down to the bottom bar.
+  // the map alone — the panel beside it runs on down to the bottom border.
   if (box.bottom < layout.paneBottom) horizontalLine(box.bottom, box.left, box.right)
-  // The divider runs only between the two rules, so the top bar and the bottom bar each run the
-  // whole width: at 80 columns the map is 49 columns, and the bottom bar's contextual line is
-  // longer than that.
+  // The divider runs from the rule under the top bar to the bottom border, so the top bar runs the whole
+  // width: at 80 columns the map is 49 columns, and the top bar's line is longer than that.
   verticalLine(layout.dividerColumn, box.top, layout.paneBottom)
 
   const markers = edgeMarkers(state.camera, state.viewport, context.terrain)
@@ -170,14 +165,10 @@ export function drawChrome(cells: BandCell[], input: BuildCompositionInput, pack
 }
 
 /**
- * The top bar — the game's title, where the player is, and what Esc does — and the bottom bar's one
- * line: **the contextual line**, the last command's answer while it has one and
- * otherwise a hint for where the keyboard is (`bottomLine`, `src/build/help.ts`), or, while a Nexus
- * Pulse plays with no popup over it, what the Pulse is doing. Every key is on the Controls and hotkeys
- * page, not here. While the cursor is the rally point the line is its two actions (`RALLY_POINT_LINE`), the keys in
- * the hotkey look, `[arrows]` blanked on the reminder's off beats (`drawRallyLine`).
+ * The top bar: the game's title, where the player is, the credits while a plan is open, and what Esc does. A command's
+ * answer is the notice over the map (`src/view/notice.ts`).
  */
-export function drawTopBarAndBottomLine(cells: BandCell[], input: BuildCompositionInput, preview: ArmedPreview | null, pack: GlyphPack): void {
+export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
   const { context, state, layout } = input
   const band = BANDS.chrome
   const left = layout.offset.column + 2
@@ -200,52 +191,18 @@ export function drawTopBarAndBottomLine(cells: BandCell[], input: BuildCompositi
   // The subtitle stops a space short of the Esc label. On a bar too narrow for it (a small map's), the round
   // goes before the "build phase" words, and a subtitle that still does not fit is left off, never run into
   // the label.
-  const room = (escText === "" ? limit : hint.from - left - 1) - 15
+  // Map-first: the credits and the supply on the top bar, before the Esc label, while a Build Phase is planned.
+  const creditsFrom = input.pulse === undefined && !state.committed ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
+  const room = (escText === "" ? limit : creditsFrom - left - 1) - 15
   const shorter = round === undefined || input.pulse !== undefined ? [subtitle] : [subtitle, `${stage}round ${round.number} of ${round.of}`, `round ${round.number}/${round.of}`]
   const fitted = shorter.find((candidate) => candidate.length <= room)
   if (fitted !== undefined) text(cells, band, left + 15, headerRow, fitted, "chrome.muted", { limit: room })
   const name = escText.slice(0, escText.length - ESC_KEY.length)
   // A popup that cannot be closed (none now; the retired runs' draft was one) offers no Esc at all.
   if (escText !== "") {
-    text(cells, band, hint.from, hint.row, name, "chrome.muted")
-    text(cells, band, hint.from + name.length, hint.row, ESC_KEY, "chrome.hotkey", { bold: true })
-  }
-
-  // The contextual line. A popup over a Pulse holds the keyboard, so its answer or hint is what the
-  // line says; otherwise the Pulse says what it is doing.
-  const pulse = state.popup !== null ? undefined : input.pulse
-  const shown = pulse === undefined ? bottomLine(context, state, preview) : pulseStatus(pulse)
-  const style = statusStyle(shown.tone)
-  const lineRoom = layout.footerLimit
-  // Whole words only: on a bar narrower than the line (a battlefield smaller than the view) the words that do
-  // not fit are left off, never cut in half.
-  const line = shown.text.length <= lineRoom ? shown.text : (wrapWords(shown.text, lineRoom)[0] ?? "")
-  if (pulse === undefined && state.popup === "banner-place" && shown.text === RALLY_POINT_LINE) {
-    drawRallyLine(cells, left, layout.footerRow, line, lineRoom, style.role, input.banner?.call)
-    return
-  }
-  text(cells, band, left, layout.footerRow, line, style.role, {
-    ...(style.bold === undefined ? {} : { bold: style.bold }),
-    limit: lineRoom,
-  })
-}
-
-/**
- * **The rally point's line** (the owner, 2026-11-26: "[arrows] Set Rally Point. [enter] Start battle."): its words in
- * the line's own look and each bracketed key in the hotkey look, as a menu row writes its key. The reminder flashes the
- * keys part three times (F330: "[arrows] Set Rally Point." => "[      ] Set Rally Point."): inverse on its beats,
- * blank between the brackets off them (`RallyCall`, `src/view/banner-marks.ts`).
- */
-function drawRallyLine(cells: BandCell[], left: number, row: number, line: string, room: number, role: StyleRole, call: RallyCall | undefined): void {
-  let column = left
-  for (const part of line.split(/(\[[^\]]*\])/u)) {
-    if (part === "") continue
-    const limit = left + room - column
-    if (limit <= 0) return
-    const key = part.startsWith("[") && part.endsWith("]")
-    if (!key) text(cells, BANDS.chrome, column, row, part, role, { limit })
-    else if (part === RALLY_KEYS && call?.keysBlank === true) text(cells, BANDS.chrome, column, row, `[${" ".repeat(part.length - 2)}]`, "chrome.hotkey", { bold: true, limit })
-    else text(cells, BANDS.chrome, column, row, part, "chrome.hotkey", { bold: true, ...(part === RALLY_KEYS && call?.keysLit === true ? { inverse: true } : {}), limit })
-    column += part.length
+    const pressed = isPressed(input, { kind: "cancel" }, "esc")
+    text(cells, band, hint.from, hint.row, name, pressed ? "chrome.hotkey" : "chrome.muted", pressed ? { inverse: true, bold: true, underline: true } : {})
+    text(cells, band, hint.from + name.length, hint.row, ESC_KEY, "chrome.hotkey", { bold: true, ...(pressed ? { inverse: true, underline: true } : {}) })
   }
 }
+

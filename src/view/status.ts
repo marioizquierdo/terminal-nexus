@@ -1,4 +1,4 @@
-// Resolves the tone of a message on the bottom line onto the style attributes the renderer already
+// Resolves the tone of a message in the notice onto the style attributes the renderer already
 // has — the only place `src/build/status.ts`'s view-agnostic vocabulary meets a `StyleRole`. Reuses two existing roles
 // (`chrome.value`, `notice.gate`) rather than adding new palette entries for two tones nobody has a
 // concrete look for yet (`effects.md`'s own preference: extract a framework after two real uses,

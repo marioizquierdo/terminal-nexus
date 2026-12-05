@@ -1,24 +1,22 @@
 // The Build Phase's mouse adapter. Per docs/system-design/input.md, mouse geometry lives only here: a click
 // arrives as a terminal cell, is converted to a tile through the layout, and leaves as a command
-// naming a tile or a menu row. Nothing downstream learns a cell coordinate.
+// naming a tile or a quick action's own command. Nothing downstream learns a cell coordinate.
 //
 // SGR parsing is `src/title-menu/mouse.ts`'s, reused rather than rewritten. What this adds is the two
 // gestures a flat menu has no use for: the wheel, and the right button.
 
 import type { BuildLayout } from "./layout.ts"
-import { ESC_KEY, alternativeRow, setupRow, escLabelAt, inPanelColumns, menuEntryAt, nextRoundRow, pulseControlAt, tileAtCell } from "./layout.ts"
+import { ESC_KEY, alternativeRow, setupRow, escLabelAt, inPanelColumns, nextRoundRow, pulseControlAt, tileAtCell } from "./layout.ts"
 import type { PlacedPopup } from "./popup.ts"
 import { popupHitAt } from "./popup.ts"
 import type { Camera } from "./camera.ts"
-import type { BuildCommand, ConstructItem } from "./types.ts"
+import type { BuildCommand } from "./types.ts"
 
-/** What is on screen beyond the layout: the open popup, placed, since it holds the mouse; the menu
- *  entry whose card — Explore Map's, or the building being placed (`cardEntry`) — is drawn where the
- *  menu usually is, if one is; and the top bar's Esc label as drawn (`escLabel`), whose width is its
- *  click target — "close [esc]" with a popup open, "menu [esc]" otherwise, when not given. */
+/** What is on screen beyond the layout: the open popup, placed, since it holds the mouse; and the top bar's Esc label
+ *  as drawn (`escLabel`), whose width is its click target — "close [esc]" with a popup open, "menu [esc]" otherwise,
+ *  when not given. */
 export type MouseUiState = Readonly<{
   popup?: PlacedPopup
-  card?: number | null
   escLabel?: string
   /** A Battle Round is on screen: its panel's control rows are click targets, and nothing else
    *  on the panel is. */
@@ -29,8 +27,8 @@ export type MouseUiState = Readonly<{
   pulseAlternative?: boolean
   /** That result offers the setup screen: a click on its row goes there. */
   pulseSetup?: boolean
-  /** The card's action rows, each the frame row it is drawn on and the command its key sends (a building's
-   *  actions, Explore Map's card): a click on one is that action. */
+  /** The card's quick actions, each the frame row it is drawn on and the command its key sends: a click on one is that
+   *  action. */
   actions?: readonly Readonly<{ row: number; command: BuildCommand }>[]
 }>
 
@@ -88,31 +86,22 @@ export function buildMouseCommand(
   event: MouseEvent,
   camera: Camera,
   layout: BuildLayout,
-  catalog: readonly ConstructItem[],
   ui: MouseUiState = {},
 ): BuildCommand | null {
   if (!event.press) return null
-  // "Mouse: right click — Esc. The RTS convention for cancel." It walks back as `x` does: one level,
-  // whatever is open — and on the menu it does nothing, since a stray right click should never open a
-  // menu (as `x` no longer opens the game menu). The top bar's
-  // `menu [esc]` is Esc itself, and opens it.
+  // A right click is Back as Backspace is: one step, whatever is open, and on the map with nothing open it does nothing,
+  // since a stray right click should never open a menu. The top bar's `menu [esc]` is Esc itself, and opens it.
   if (event.button === MOUSE_RIGHT) return { kind: "back" }
 
-  // What the click lands on underneath any popup — a menu row or a tile — named as the reducer's own
-  // click commands, which decide what a click means from what is on screen.
+  // What the click lands on underneath any popup — a quick action or a tile — named as the reducer's own commands,
+  // which decide what a click means from what is on screen.
   const underneath = (): BuildCommand | null => {
-    // A card — Explore Map's, or the building being placed — covers the menu below its
-    // header row, so the whole panel is one target: a click on the card's own row, its header. Sent as
-    // the menu click it is, so a driver's `click-menu` while a card shows means exactly the same.
-    if (ui.card !== undefined && ui.card !== null && inPanel(layout, event.column, event.row)) {
-      // A building's action on the card is a button: a click on its row is its key.
+    // The info panel: a quick action is a button, and a click on its row is its shortcut; anywhere else on the panel a
+    // click points at nothing.
+    if (inPanel(layout, event.column, event.row)) {
       const action = ui.actions?.find((each) => each.row === event.row)
-      if (action !== undefined) return action.command
-      return { kind: "click-menu", entry: ui.card }
+      return action === undefined ? null : action.command
     }
-    // The Pulse's panel has no menu: a click there is not a menu row.
-    const entry = ui.pulse === true ? null : menuEntryAt(layout, catalog, event.column, event.row)
-    if (entry !== null) return { kind: "click-menu", entry }
     const tile = tileAtCell(layout, camera, event.column, event.row)
     if (tile !== null) return { kind: "click-tile", x: tile.x, y: tile.y }
     return null
@@ -125,7 +114,7 @@ export function buildMouseCommand(
   if (event.button === MOUSE_LEFT && escLabelAt(layout, escText, event.column, event.row)) return { kind: "cancel" }
 
   // An open popup holds the mouse. Inside it, a click is one of its options or its scroll bar; outside
-  // it, the click closes it and brings focus to wherever it landed, and does nothing more (a click that missed the popup
+  // it, the click closes it, and does nothing more (a click that missed the popup
   // once looked like a broken mouse).
   if (ui.popup !== undefined) {
     // The wheel walks a popup's list, which scrolls Settings' and the export's — Up and
@@ -136,8 +125,12 @@ export function buildMouseCommand(
     const hit = popupHitAt(ui.popup, event.column, event.row)
     if (hit.kind === "command") return hit.command
     // The dialog reads on wherever the click lands, so a stray one never skips the scene; any other popup
-    // closes, and the click moves focus to where it landed.
-    if (hit.kind === "outside") return ui.popup.spec.click ?? underneath() ?? { kind: "cancel" }
+    // closes, and nothing more — on the map the cursor also moves to where the click landed.
+    if (hit.kind === "outside") {
+      if (ui.popup.spec.click !== undefined) return ui.popup.spec.click
+      const tile = tileAtCell(layout, camera, event.column, event.row)
+      return tile === null ? { kind: "dismiss" } : { kind: "click-tile", x: tile.x, y: tile.y }
+    }
     return null
   }
 
@@ -160,11 +153,10 @@ export function buildMouseCommand(
     if (control !== null) return { kind: "pulse", control }
     if (inPanel(layout, event.column, event.row)) return null
   }
-  // A click on a card goes back, as Esc does (`underneath`).
   return underneath()
 }
 
-/** Whether a frame cell is on the side panel — its full width, from its first row to its last. */
+/** Whether a frame cell is on the info panel — its full width, from its first row to its last. */
 function inPanel(layout: BuildLayout, column: number, row: number): boolean {
   return inPanelColumns(layout, column) && row >= layout.panelRow && row <= layout.panelLastRow
 }

@@ -15,8 +15,8 @@
 // **The experiment tier is how an agent asks the owner a question during a demo** (the feedback loop is
 // described in `docs/system-design/ui-patterns.md`). Unsure whether a flash should last 220 ms or
 // 300, or whether a new behaviour should exist at all? Add an `experiment` defaulting to the
-// recommended answer, with a question he can read in Settings ("How long each flash lasts…"), and ask in
-// the pull request: "press `d`, set Rally point flash to 300 ms, tell me which you prefer, and paste
+// recommended answer, with a question he can read in Settings ("How long one breath of a popup's border lasts…"), and ask in
+// the pull request: "press `d`, set Popup pulse to 3000 ms, tell me which you prefer, and paste
 // the export". His export comes back as `name = value` lines; `--settings "<text>"` replays what he
 // had; his value becomes the default and the tier becomes `tuned`. The Activity Logs
 // (`src/log/activity.ts`) are the same idea for "what happened?".
@@ -249,13 +249,9 @@ export const ALL_SETTINGS = {
    *  cursor only a few tiles to the right". */
   armVerticalCost: { tier: "tuned", unit: "tiles", default: 2 },
 
-  // --- Hand-offs and cards -------------------------------------------------------------------------
+  // --- Cards --------------------------------------------------------------------------------------------
 
-  /** How long the focus arrow (a building) or the see-through cursor (Explore Map) takes to fly from a
-   *  menu row to the map cursor; the owner's settings export (180 before). */
-  focusArrowMs: { tier: "tuned", default: 250 },
-  /** How long the menu takes to turn into a card: the other rows fade, the chosen row slides up, the card
-   *  types in; the owner's settings export (150 before). */
+  /** How long the card of a building just armed takes to type in; the owner's settings export (150 before). */
   cardRevealMs: { tier: "tuned", default: 400 },
 
   // --- Effects --------------------------------------------------------------------------------------
@@ -271,20 +267,6 @@ export const ALL_SETTINGS = {
     question: "How long one slow breath of every popup's border takes, lighter then darker. Off: a still border.",
     values: [0, 1200, 2000, 3000, 4000],
     default: 2000,
-  },
-  /** How long each of the three flashes lasts when the rally point is called (the banner lit, its arrows a moment
-   *  behind, then the bottom line's keys); 0 is no flash. It began as the length of the Battle Round screen's two
-   *  opening flashes, from the owner's note "an initial double flash pulse, with more contrast range, that works as a
-   *  highlight"; that screen went with the stance, and the beat stayed with the call. An old export's `popupFlashMs`
-   *  reads as this (`RENAMED_SETTINGS`, `src/build/tuning.ts`); its `popupFlashPeak` ("Flash strength", how far a popup's
-   *  opening flash brightened the border) went with the last popup that flashed. */
-  rallyFlashMs: {
-    tier: "experiment",
-    section: "effects",
-    label: "Rally point flash",
-    question: "How long each of the three flashes lasts when the rally point is called: flag, arrows, keys. Off: lit, never flashing.",
-    values: [0, 150, 220, 300, 400],
-    default: 220,
   },
   /** Where the view stands while the prelude reveals the enemy's new buildings (`PulsePresenter.due`): on them, since
    *  the owner's "the first thing to show ... is the enemy buildings or units that appear", or where it was, on your
@@ -311,17 +293,9 @@ export const ALL_SETTINGS = {
 
   // --- Acknowledgements ----------------------------------------------------------------------------
 
-  /** How long a menu row flashes when it is chosen, and each "on" of the cursor's blink; a first
-   *  guess the owner kept. */
-  pressedFlashMs: { tier: "tuned", default: 90 },
-  /** How long a row flickers when a key reaches it but does nothing; the owner's settings export. */
-  refusedFlashMs: { tier: "tuned", default: 90 },
   /** How long the building under the cursor flashes when a placement there is refused; the owner's
    *  settings export. */
   refusedCursorMs: { tier: "tuned", default: 150 },
-  /** How many times the cursor blinks when the focus arrow lands; the owner's "blink twice in quick
-   *  succession". */
-  cursorBlinks: { tier: "tuned", unit: "taps", default: 2 },
 
   // --- A building going up -------------------------------------------------------------------------
 

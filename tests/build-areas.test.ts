@@ -23,7 +23,7 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { cellAt, frameToAnsi, frameToText, offendingGlyph } from "../src/view/frame.ts"
 import type { Cell, ReadonlyCellFrame } from "../src/view/frame.ts"
 import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
-import { ENTER, ESC, MINIMUM, TAB, WIDE, buildSide, compose, keys } from "./build-helpers.ts"
+import { ENTER, ESC, MINIMUM, WIDE, buildSide, compose, keys } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 import { isColourCode, sgrCodes } from "./helpers.ts"
 
@@ -142,11 +142,10 @@ test("a building with no reach draws none, and a placed Turret shows its reach w
     frame.cells.filter((cell) => ["-", "|", "/", "\\"].includes(cell.glyph) && cell.style.fgRole === "chrome.hotkey" && cell.style.dim === true).length
   assert.equal(strokes(barracks), 0)
   keys(side, ESC)
-  // A Turret planned, then Explore Map over it: its outline; on open ground beside it, none.
+  // A Turret planned, then the cursor on it: its outline; on open ground beside it, none.
   keys(side, "3", "\r")
   const turret = side.build.state.planned[0]
   assert.ok(turret !== undefined)
-  keys(side, "e")
   moveTo(side, turret.anchor)
   assert.ok(strokes(compose(side)) >= 16, "the placed Turret's reach is not drawn under the cursor")
   moveTo(side, openNear(side, turret.anchor))
@@ -198,8 +197,8 @@ test("while a building is armed, the build range is the dotted ground, lit where
       assert.ok(marks.includes(now) || ["-", "|", "/", "\\"].includes(now), `${x},${y} drew ${now}`)
     }
   }
-  // Explore Map and the menu draw none of it.
-  keys(side, ESC, "e")
+  // With nothing armed the map draws none of it.
+  keys(side, ESC)
   assert.equal(at(side, compose(side), inside).glyph, " ")
 })
 
@@ -227,7 +226,7 @@ const STROKES = ["-", "|", "/", "\\"]
 const strokesIn = (frame: ReadonlyCellFrame, role: string): number =>
   frame.cells.filter((cell) => STROKES.includes(cell.glyph) && cell.style.fgRole === role && cell.style.dim === true).length
 
-test("exploring a unit that shoots past the tiles touching it shows its reach; one that fights hand to hand shows none", () => {
+test("the cursor on a unit that shoots past the tiles touching it shows its reach; one that fights hand to hand shows none", () => {
   assert.equal(unitReachOf(FIXTURE_REGISTRY.get("unit.citizen.marksman")), 6)
   assert.equal(unitReachOf(FIXTURE_REGISTRY.get("unit.ravel.slinger")), 4)
   assert.equal(unitReachOf(FIXTURE_REGISTRY.get("unit.citizen.trooper")), null)
@@ -239,7 +238,6 @@ test("exploring a unit that shoots past the tiles touching it shows its reach; o
   const marksman = squad.find((entity) => entity.contentId === "unit.citizen.marksman")
   const trooper = squad.find((entity) => entity.contentId === "unit.citizen.trooper")
   assert.ok(marksman !== undefined && trooper !== undefined)
-  keys(side, "e")
   moveTo(side, marksman.anchor)
   const ranged = compose(side)
   let drawn = 0
@@ -255,10 +253,6 @@ test("exploring a unit that shoots past the tiles touching it shows its reach; o
   assert.equal(strokesIn(ranged, "chrome.hotkey"), drawn, "a stroke was drawn off the outline")
   moveTo(side, trooper.anchor)
   assert.equal(strokesIn(compose(side), "chrome.hotkey"), 0, "a trooper, who fights hand to hand, showed a reach")
-  // In plain navigation too, where a building's reach shows under the cursor.
-  keys(side, ESC, TAB)
-  moveTo(side, marksman.anchor)
-  assert.equal(strokesIn(compose(side), "chrome.hotkey"), drawn)
 
   // The enemy's: Dob Hunter's army arriving by his Nexus brings slingers. Their reach is drawn in the same colour.
   const third = buildSide({ cursor: STARTER_START_CURSOR, context: testBase() })
@@ -268,7 +262,6 @@ test("exploring a unit that shoots past the tiles touching it shows its reach; o
   const slinger = coming.filter((entity) => entity.contentId === "unit.ravel.slinger").sort((a, b) => ringOf(b.anchor).length - ringOf(a.anchor).length)[0]
   const raider = coming.find((entity) => entity.contentId === "unit.ravel.runner")
   assert.ok(slinger !== undefined && raider !== undefined, "the enemy brings no slinger and no runner")
-  keys(third, "e")
   moveTo(third, slinger.anchor)
   const theirs = compose(third)
   const ring = ringOf(slinger.anchor)

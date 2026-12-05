@@ -16,26 +16,15 @@
 //     when only the camera moves — the cursor dragging it at the margin — the cursor rides along with
 //     the slide, and a gliding cursor can never be drawn outside the view it is gliding across. The
 //     armed preview and the refused flash move with it;
-//   - **a menu row flashes** "pressed" or flickers "refused", for `pressedFlashMs` or
-//     `refusedFlashMs`;
 //   - **the cursor flashes** where a placement was just tried and refused, for
 //     `refusedCursorMs`;
 //   - **a building goes up**: each planned placement plays its frames, light and sparks
 //     for `placeFramesMs` and `placeGlowMs`, timed from the frame that first drew it;
 //   - **a building comes down**: one that leaves the plan — undone, or removed with
 //     Backspace/Delete — throws the same sparks where it stood, timed from the first frame without it;
-//   - **a hand-off flies, and the cursor blinks**: when a menu row hands the keyboard
-//     to the map (`BuildState.handoff`), the focus arrow — or, from Explore Map's row, the see-through
-//     cursor — flies from the row to the cursor for the "Focus arrow" Experiment's milliseconds,
-//     and when it lands the cursor blinks `cursorBlinks` times in the pressed flash's look and at its
-//     speed. Keys work throughout; it all stops the moment the keyboard leaves the map, a popup opens or
-//     the plan is committed. One flight, two travellers: which one flies is the view's to draw;
-//   - **the menu turns into a card**: whenever the panel goes from the menu to a card —
-//     Explore Map opened, a building armed from the menu or with a digit on the map — or from one card
-//     to another armed building, the view plays the "Card reveal" Experiment's transition (the other
-//     rows fade, the chosen row slides up to the header, the card types in). The reducer never hears
-//     of it: this loop watches the state turn into a card the way it watches the plan grow. Closing a
-//     card is instant;
+//   - **the card reveal**: whenever a building is armed — from the build popup or with a digit — its card types in
+//     over the "Card reveal" Experiment's length (`cardRevealAt`). The reducer never hears of it: this loop
+//     watches what is armed the way it watches the plan grow. Going back to the hover card is instant;
 //   - **a popup's border moves**: timed from the frame that first showed the popup
 //     — any popup, and again whenever another replaces it — its border plays the popup's **opening**
 //     if it has one (`POPUP_OPENINGS`: none today, since the Battle Round screen went; `popupFlash`), drawn
@@ -75,16 +64,19 @@
 // drawn cursor never reaches input: a click names a tile, and a second click on the tile the cursor
 // is heading for places there even mid-glide.
 
+import { NOTICE_CHAR_MS, NOTICE_HOLD_MS } from "./notice.ts"
+import { cursorNextChangeMs } from "./cursor-pulse.ts"
+import { SHINE_EVERY_MS, SHINE_MS } from "./nexus-shine.ts"
 import type { Camera } from "../build/camera.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { BuildState } from "../build/state.ts"
 import type { FieldEntity } from "../build/types.ts"
+import { CONTEXT_POPUPS } from "../build/types.ts"
 import { REGROUP_TICKS } from "../match/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
-import { cardEntry } from "../build/state.ts"
 import type { Tuning } from "../build/tuning.ts"
 import { TUNING } from "../build/tuning.ts"
-import type { BuildCompositionInput, CardReveal, RowAck } from "./build.ts"
+import type { BuildCompositionInput, CardReveal } from "./build.ts"
 import type { PopupBorder, PopupFlash } from "./build-popup.ts"
 import { POPUP_FLASH, POPUP_OPENINGS, openingLengthMs } from "./build-popup.ts"
 import type { ColorDepth } from "./roles.ts"
@@ -95,8 +87,6 @@ import { scheduleTrack, trackBusyAt } from "./animation.ts"
 import type { Point, Tween } from "./tween.ts"
 import { retarget, samePoint, still, tileAt, tweenActive, tweenEnd } from "./tween.ts"
 import { nextTrailChange } from "./build-map.ts"
-import type { RallyCall } from "./banner-marks.ts"
-import { rallyCallAt, rallyCallTiming } from "./banner-marks.ts"
 
 /**
  * What a live frame hands the composer — the fields of `BuildCompositionInput` that depend on time, and
@@ -107,13 +97,14 @@ export type LivePresentation = Pick<
   BuildCompositionInput,
   | "camera"
   | "cursor"
-  | "ack"
   | "refusedTry"
   | "placing"
   | "removing"
   | "placementTuning"
-  | "handoffFlight"
-  | "cursorBlink"
+  | "notice"
+  | "cursorIdle"
+  | "nexusShine"
+  | "popupHeld"
   | "cardReveal"
   | "popupBorder"
   | "dialogLight"
@@ -163,52 +154,17 @@ export function popupBorderEffect(
 }
 
 /**
- * The card reveal `elapsedMs` after the panel turned into a card, or `null` once it is over (or never
- * plays: its tuned length 0, or reduced motion). `fromMenu` says what the panel showed before: the menu,
- * whose rows fade and whose chosen row slides up, or another card, which gives way at once.
+ * The card reveal `elapsedMs` after a building was armed, or `null` once it is over (or never plays: its tuned
+ * length 0, or reduced motion).
  */
 export function cardRevealAt(
   tuning: Pick<Tuning, "cardRevealMs">,
   reducedMotion: boolean,
   elapsedMs: number,
-  fromMenu: boolean,
 ): CardReveal | null {
   const lengthMs = reducedMotion ? 0 : Math.max(0, tuning.cardRevealMs)
   if (lengthMs <= 0 || elapsedMs < 0 || elapsedMs >= lengthMs) return null
-  return { elapsedMs, lengthMs, fromMenu }
-}
-
-/**
- * When a menu row hands the keyboard to the map: its flight — the focus arrow, or the
- * see-through cursor — lasts `flightMs`, then the cursor blinks `blinks` times — each blink "on" for
- * `pulseMs` (the pressed flash's own duration, so it has the menu's speed), with an "off" gap of
- * `pulseMs` between two — and everything is over at `endMs`, counted from the hand-off. Under reduced
- * motion nothing flies and the blink plays at once; with the flight off it plays at once too; with no
- * blinks, or a pressed flash of 0, there is none.
- */
-export type HandoffSchedule = Readonly<{ flightMs: number; pulseMs: number; blinks: number; endMs: number }>
-
-/** What the hand-off is timed from: the "Focus arrow" Experiment (which times both travellers' flight),
- *  and the pressed flash and the blink count, which are tuned values. */
-export type HandoffTiming = Readonly<{ focusArrowMs: number; pressedFlashMs: number; cursorBlinks: number }>
-
-export function handoffSchedule(timing: HandoffTiming, reducedMotion: boolean): HandoffSchedule {
-  const flightMs = reducedMotion ? 0 : Math.max(0, timing.focusArrowMs)
-  const pulseMs = Math.max(0, timing.pressedFlashMs)
-  const blinks = pulseMs > 0 ? Math.max(0, timing.cursorBlinks) : 0
-  return { flightMs, pulseMs, blinks, endMs: flightMs + (blinks > 0 ? (2 * blinks - 1) * pulseMs : 0) }
-}
-
-/** What the hand-off shows `elapsedMs` after it: the flight's progress while it flies, and whether the
- *  cursor is in a blink's "on" half. A pure function of the time, like every effect. */
-export function handoffAt(
-  schedule: HandoffSchedule,
-  elapsedMs: number,
-): Readonly<{ flight: number | null; blink: boolean }> {
-  if (elapsedMs < 0 || elapsedMs >= schedule.endMs) return { flight: null, blink: false }
-  if (elapsedMs < schedule.flightMs) return { flight: elapsedMs / schedule.flightMs, blink: false }
-  const phase = Math.floor((elapsedMs - schedule.flightMs) / schedule.pulseMs)
-  return { flight: null, blink: phase % 2 === 0 }
+  return { elapsedMs, lengthMs }
 }
 
 /** How to time a frame beyond what the state says: whether motion is reduced — the live screen passes
@@ -236,6 +192,10 @@ export type LiveOptions = Readonly<{
   /** This round's survivors, when they regroup as it opens (`BuildContext.field`, its walks): their regroup plays from
    *  the first frame that shows them, and frames are asked for until it has played (`RegroupClock`). Absent: none. */
   regroupOf?: readonly FieldEntity[]
+  /** A Nexus power waits to be picked: the Nexus shines now and then (`src/view/nexus-shine.ts`). */
+  nexusWaiting?: boolean
+  /** When a button's pressed flash ends: a frame then, to draw it back up. */
+  pressedUntil?: number
 }>
 
 /** How long after a building is planned the units it stands on may still be walking out from under it, at most: the
@@ -335,12 +295,8 @@ export type LiveTuning = Pick<
   Tuning,
   | "easeMs"
   | "cursorGlideMs"
-  | "focusArrowMs"
   | "cardRevealMs"
-  | "pressedFlashMs"
-  | "refusedFlashMs"
   | "refusedCursorMs"
-  | "cursorBlinks"
   | "placeFramesMs"
   | "placeGlowMs"
   | "placeSparks"
@@ -357,16 +313,10 @@ export class BuildAnimation {
   private ease: Tween<Camera> | null = null
   /** The cursor's place in the view — its tile less the camera's — on its way somewhere. */
   private glide: Tween<Point> | null = null
-  private seenAck: Readonly<{ seq: number; at: number }> | null = null
   private seenRefusal: Readonly<{ seq: number; at: number }> | null = null
-  /** The last hand-off seen, when it was first seen, and whether it has been cut short — the
-   *  keyboard left the map, a popup opened, the plan was committed — after which it never resumes. */
-  private seenHandoff: Readonly<{ seq: number; at: number; stopped: boolean }> | null = null
-  /** The menu entry whose card the panel showed at the last frame (`cardEntry`, `null` for the menu),
-   *  when it turned into it, and whether the menu was there before it. `at` is `null` for a card
-   *  already showing when the screen first drew, which never plays a reveal — like a placement already
-   *  planned then. */
-  private seenCard: Readonly<{ entry: number | null; at: number | null; fromMenu: boolean }> | null = null
+  /** What was armed at the last frame (`null`: nothing, the hover card) and when it was armed — what the card reveal
+   *  is timed from. `at` is `null` for what was armed when the screen first drew, which plays no reveal. */
+  private seenArmed: Readonly<{ armed: number | null; at: number | null }> | null = null
   /** The popup open at the last frame and the first frame that showed it — what its border's opening and
    *  breath are timed from — or `null` with none open, so a popup opened again, or another
    *  replacing it, starts again from its opening. Watched, not recorded: the reducer never hears of it. */
@@ -400,6 +350,12 @@ export class BuildAnimation {
   private readonly trail = new TrailClock()
   /** The battle banner's pulse and planting. */
   private readonly bannerClock = new BannerClock()
+  /** When the answer on show first showed, for the notice's typing and hold. */
+  private seenStatus: Readonly<{ status: BuildState["status"]; at: number }> | null = null
+  /** When the cursor last moved (or what it stands for changed), for its idle pulse. */
+  private seenCursor: Readonly<{ key: string; at: number }> | null = null
+  /** When the Nexus started waiting for a pick, for its shine. */
+  private shineFrom: number | null = null
 
   constructor(tuning: LiveTuning = TUNING) {
     this.tuning = tuning
@@ -511,17 +467,6 @@ export class BuildAnimation {
       if (tween !== null && tweenActive(tween, now)) ends.push(tweenEnd(tween))
     }
 
-    let ack: RowAck | undefined
-    if (state.ack !== null) {
-      const { seq, kind, entry } = state.ack
-      if (this.seenAck?.seq !== seq) this.seenAck = { seq, at: now }
-      const end = this.seenAck.at + (kind === "pressed" ? this.tuning.pressedFlashMs : this.tuning.refusedFlashMs)
-      if (now < end) {
-        ack = { kind, entry }
-        ends.push(end)
-      }
-    }
-
     let refusedTry = false
     const refused = state.refusedTry
     if (refused !== null) {
@@ -537,37 +482,16 @@ export class BuildAnimation {
     const { placing, removing, until } = this.placementsAt(state, now, options)
     if (until !== null) ends.push(until)
 
-    let handoffFlight: Readonly<{ progress: number }> | undefined
-    let cursorBlink = false
-    const handoff = state.handoff
-    if (handoff !== null) {
-      if (this.seenHandoff?.seq !== handoff.seq) this.seenHandoff = { seq: handoff.seq, at: now, stopped: false }
-      const onMap = state.focus === "map" && state.popup === null && !state.committed
-      if (!onMap) this.seenHandoff = { ...this.seenHandoff, stopped: true }
-      if (!this.seenHandoff.stopped) {
-        const { focusArrowMs, pressedFlashMs, cursorBlinks } = this.tuning
-        const timing = { focusArrowMs, pressedFlashMs, cursorBlinks }
-        const schedule = handoffSchedule(timing, options.reducedMotion === true)
-        const look = handoffAt(schedule, now - this.seenHandoff.at)
-        if (look.flight !== null) handoffFlight = { progress: look.flight }
-        cursorBlink = look.blink
-        const end = this.seenHandoff.at + schedule.endMs
-        if (now < end) ends.push(end)
-      }
-    }
-
-    // The menu turning into a card. Watched, not recorded: the card's entry changes the frame the
-    // state first shows a new card, and the reveal plays from that frame. Closing a card is instant.
-    const entry = cardEntry(state)
-    if (this.seenCard === null) this.seenCard = { entry, at: null, fromMenu: entry === null }
-    else if (this.seenCard.entry !== entry) this.seenCard = { entry, at: now, fromMenu: this.seenCard.entry === null }
+    // The card reveal, as a building is armed. Watched, not recorded; going back to the hover card is instant.
+    if (this.seenArmed === null) this.seenArmed = { armed: state.armed, at: null }
+    else if (this.seenArmed.armed !== state.armed) this.seenArmed = { armed: state.armed, at: now }
     let cardReveal: CardReveal | undefined
-    const card = this.seenCard
-    if (card.entry !== null && card.at !== null) {
-      const reveal = cardRevealAt(this.tuning, options.reducedMotion === true, now - card.at, card.fromMenu)
+    const armedAt = this.seenArmed.at
+    if (state.armed !== null && armedAt !== null) {
+      const reveal = cardRevealAt(this.tuning, options.reducedMotion === true, now - armedAt)
       if (reveal !== null) {
         cardReveal = reveal
-        ends.push(card.at + reveal.lengthMs)
+        ends.push(armedAt + reveal.lengthMs)
       }
     }
 
@@ -623,13 +547,9 @@ export class BuildAnimation {
     // The raid's trail, timed from the first frame that drew it moving. It never settles either, so it asks for
     // a frame only when it next looks different — never every frame — and none at all while it holds still.
     const raidTrail = this.trail.at(state, now, options)
-    // The rally point: the focus arrow's flight to it and each group of flashes every frame until they end; between
-    // them its pulse, which never settles, at the breath's pace — which also catches the reminder's start.
-    const bannerNow = this.bannerClock.at(state, now, options.reducedMotion === true, this.tuning.focusArrowMs)
-    if (bannerNow.until !== null) ends.push(bannerNow.until)
-    if (bannerNow.pulseMs !== undefined) breathing = true
-    const { until: _bannerUntil, ...banner } = bannerNow
-    if (bannerNow.call?.flight !== null && bannerNow.call?.flight !== undefined) handoffFlight = { progress: bannerNow.call.flight }
+    // The rally point being moved: its march line's arrows move on, never settling, at the breath's pace.
+    const banner = this.bannerClock.at(state, now, options.reducedMotion === true)
+    if (banner.pulseMs !== undefined) breathing = true
     // The slow things moving — a breath, the trail — and the first frame either needs: the timer's pace while
     // nothing faster is moving, whose own ends keep it at every frame until they pass.
     let slowUntil: number | null = breathing ? now + BREATH_FRAME_MS : null
@@ -637,23 +557,61 @@ export class BuildAnimation {
       const next = now - raidTrail.elapsedMs + nextTrailChange(raidTrail.elapsedMs, blends(options.colors))
       slowUntil = slowUntil === null ? next : Math.min(slowUntil, next)
     }
+    // Map-first's clocks. The cursor's idle pulse: from its last move, the next change of its blink.
+    const cursorKey = `${state.cursor.x},${state.cursor.y},${state.popup},${state.armed},${state.committed}`
+    if (this.seenCursor?.key !== cursorKey) this.seenCursor = { key: cursorKey, at: now }
+    const idleMs = now - this.seenCursor.at
+    const cursorIdle = { elapsedMs: idleMs }
+    const wake = (at: number): void => {
+      slowUntil = slowUntil === null ? at : Math.min(slowUntil, at)
+    }
+    // The notice (`src/view/notice.ts`): every frame while it types, then one frame when its hold ends and it goes —
+    // nothing changes while it is held. A dialog hides it, so under one it has no clock and asks for no frame: its line
+    // is typed out once the dialog closes, when it can be read.
+    const noticeHidden = state.popup === "dialog"
+    if (noticeHidden) this.seenStatus = null
+    else if (this.seenStatus?.status !== state.status) this.seenStatus = { status: state.status, at: now }
+    const notice = { elapsedMs: this.seenStatus === null ? 0 : now - this.seenStatus.at }
+    if (this.seenStatus !== null && state.status.text !== "") {
+      const typedAt = this.seenStatus.at + state.status.text.length * NOTICE_CHAR_MS
+      if (now < typedAt) ends.push(typedAt)
+      else if (now < typedAt + NOTICE_HOLD_MS) wake(typedAt + NOTICE_HOLD_MS)
+    }
+    // Only while the cursor is drawn: hidden under a modal popup and on a committed plan, its blink needs no frame.
+    const cursorDrawn = !state.committed && (state.popup === null || CONTEXT_POPUPS.has(state.popup))
+    if (options.reducedMotion !== true && cursorDrawn) wake(now + cursorNextChangeMs(idleMs))
+    // The Nexus's shine while a power waits: a short burst every few seconds.
+    let nexusShine: Readonly<{ elapsedMs: number }> | undefined
+    if (options.nexusWaiting === true && !state.committed && options.reducedMotion !== true) {
+      this.shineFrom ??= now
+      const elapsedMs = now - this.shineFrom
+      nexusShine = { elapsedMs }
+      const into = elapsedMs % SHINE_EVERY_MS
+      wake(into < SHINE_MS ? now + BREATH_FRAME_MS : now + (SHINE_EVERY_MS - into))
+    } else this.shineFrom = null
+    if (options.pressedUntil !== undefined && now < options.pressedUntil) ends.push(options.pressedUntil)
+    // A popup a quick action opened somewhere else (`n` from open ground): held back until the cursor's glide there lands.
+    const glideEnd = this.glide === null ? now : this.glide.startMs + this.glide.durationMs
+    const popupHeld = state.popup === "nexus-powers" && glideEnd > now
+    if (popupHeld) ends.push(glideEnd)
     const slowOnly = slowUntil !== null && ends.length === 0
 
     return {
       camera,
       cursor,
-      ...(ack === undefined ? {} : { ack }),
       ...(refusedTry ? { refusedTry } : {}),
       ...(placing.length === 0 ? {} : { placing }),
       ...(removing.length === 0 ? {} : { removing }),
       ...(placing.length === 0 && removing.length === 0 ? {} : { placementTuning: this.placementTuning }),
-      ...(handoffFlight === undefined ? {} : { handoffFlight }),
-      ...(cursorBlink ? { cursorBlink } : {}),
+      notice,
+      cursorIdle,
+      ...(nexusShine === undefined ? {} : { nexusShine }),
+      ...(popupHeld ? { popupHeld } : {}),
       ...(cardReveal === undefined ? {} : { cardReveal }),
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),
       ...(raidTrail === null ? {} : { raidTrail }),
-      ...(banner.call === undefined ? {} : { banner }),
+      ...(banner.pulseMs === undefined ? {} : { banner }),
       ...(roundElapsed === undefined ? {} : { roundElapsed }),
       ...(regroup === null ? {} : { regroup }),
       ...(room.length === 0 ? {} : { room }),
@@ -664,38 +622,19 @@ export class BuildAnimation {
 }
 
 /**
- * **The rally point's clock**: from the first frame that showed the cursor as the rally point (Start Battle Round), and
- * from the last frame its tile changed — the two times the call and the reminder are a pure function of
- * (`rallyCallAt`, `src/view/banner-marks.ts`): the focus arrow's flight to it, the four arrows and three flashes as it
- * lands, the reminder a second after it last moved and every five seconds; its pulse and its march line moving
- * between them. `until` is when the flight or the flash group under way ends, for the frame timer. Under reduced motion
- * the call is the arrows standing still, and nothing else runs: no pulse, nothing to time.
+ * **The rally point's clock**: from the first frame that showed the cursor as the rally point (Start Battle), how long
+ * it has been — its march line's arrows move on it. Under reduced motion nothing runs: nothing to time.
  */
 export class BannerClock {
   private shownAt: number | null = null
-  private moved: Readonly<{ at: number; tile: Coord }> | null = null
 
-  at(
-    state: BuildState,
-    now: number,
-    reducedMotion: boolean,
-    focusArrowMs: number = TUNING.focusArrowMs,
-  ): Readonly<{ pulseMs?: number; call?: RallyCall; until: number | null }> {
+  at(state: BuildState, now: number, reducedMotion: boolean): Readonly<{ pulseMs?: number }> {
     if (state.popup !== "banner-place") {
       this.shownAt = null
-      this.moved = null
-      return { until: null }
+      return {}
     }
-    if (this.shownAt === null) this.shownAt = now
-    if (this.moved === null || this.moved.tile.x !== state.cursor.x || this.moved.tile.y !== state.cursor.y) {
-      // The first frame is no move: the rally point arrived there, the player did not move it.
-      this.moved = { at: this.moved === null ? this.shownAt : now, tile: state.cursor }
-    }
-    const timing = rallyCallTiming(focusArrowMs, state.experiments.rallyFlashMs, reducedMotion)
-    const call = rallyCallAt(timing, now - this.shownAt, now - this.moved.at)
-    if (reducedMotion) return { call, until: null }
-    const until = call.flight !== null ? this.shownAt + timing.flightMs : call.groupEndsMs === null ? null : this.shownAt + call.groupEndsMs
-    return { pulseMs: now - this.shownAt, call, until }
+    this.shownAt ??= now
+    return reducedMotion ? {} : { pulseMs: now - this.shownAt }
   }
 }
 

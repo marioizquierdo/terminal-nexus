@@ -73,6 +73,12 @@ function enemyNexus(context: Ctx): Structure | undefined {
   return structuresOf(context, { planned: [] }).find((structure) => structure.player === "B" && context.registry.get(structure.contentId).nexus === true)
 }
 
+/** The tile the cursor goes to for the enemy's Nexus (its centre), or `null` when the map has none. */
+export function enemyNexusTile(context: Ctx): Coord | null {
+  const nexus = enemyNexus(context)
+  return nexus === undefined ? null : centreOf(context, nexus)
+}
+
 function ownNexus(context: Ctx): Structure | undefined {
   return structuresOf(context, { planned: [] }).find((structure) => structure.player === "A" && context.registry.get(structure.contentId).nexus === true)
 }
