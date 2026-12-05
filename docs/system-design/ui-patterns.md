@@ -539,7 +539,8 @@ uses it rather than a new blend.
   Only the border moves, never the title, text or shadow. A popup can also have an **opening** that plays
   once from the moment it opens, then gives way to the breath from rest (*Motion and transitions*); which
   popup has which is a table in the view (`POPUP_OPENINGS`). Today none has one (the Battle Round screen's
-  **double flash** went with the screen; the rally call's three flashes are the "Rally point flash" Experiment's).
+  **double flash** went with the screen, and the rally call's three flashes with map-first, which draws the rally
+  point as the cursor is).
   Everything is still under reduced motion and in monochrome. (RULE — `tests/build-breath.test.ts`)
 - **A message is a popup with nothing to choose**: a title and wrapped text, closed only by Esc, `x`, a
   right click or a click outside, over whatever was open. For a warning to read once and act on later

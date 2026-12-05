@@ -158,6 +158,14 @@ export function clickPanelRow(side: Side, row: number): void {
   clickCell(side, side.layout.panelColumn + 3, row)
 }
 
+/** The frame row of the info panel whose text starts with `prefix` — a quick action such as "[s] Start Battle" — or -1. */
+export function panelRowWith(side: Side, prefix: string): number {
+  const { layout } = side
+  return screenText(side)
+    .split("\n")
+    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).startsWith(prefix))
+}
+
 /** A right click on the map, somewhere in the middle of the view. */
 export function rightClickMap(side: Side): void {
   const { camera } = side.build.state

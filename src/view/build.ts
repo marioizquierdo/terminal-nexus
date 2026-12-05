@@ -38,7 +38,6 @@ import type { PopupBorder } from "./build-popup.ts"
 import { drawPopup } from "./build-popup.ts"
 import { drawDialog } from "./build-dialog.ts"
 import { drawBanner } from "./banner-marks.ts"
-import type { RallyCall } from "./banner-marks.ts"
 
 // What tests and scripts import from here, wherever it now lives.
 export type { CardReveal } from "./build-card.ts"
@@ -149,12 +148,10 @@ export type BuildCompositionInput = Readonly<{
    */
   room?: readonly Readonly<{ ordinal: number; elapsedMs: number }>[]
   /**
-   * **The rally point's clock** (`BannerClock`, `src/view/build-live.ts`): how long ago it became the cursor — its pulse
-   * and its march line's arrows moving — and what its call shows now (`rallyCallAt`, `src/view/banner-marks.ts`): the
-   * four arrows, a flash. Absent — every still frame — it is drawn on the beat, its four
-   * arrows standing, its line still; under reduced motion `pulseMs` is absent and the call is the arrows alone.
+   * **The rally point's clock** (`BannerClock`, `src/view/build-live.ts`): how long ago it became the cursor — its march
+   * line's arrows move on it. Absent — every still frame, reduced motion — its line stands still.
    */
-  banner?: Readonly<{ pulseMs?: number; call?: RallyCall }>
+  banner?: Readonly<{ pulseMs?: number }>
   /** Draw no Commander on the map this frame: she is still to appear (`commanderHidden`). Set by the composer. */
   commanderHidden?: boolean
 }>

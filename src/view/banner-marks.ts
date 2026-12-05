@@ -13,20 +13,12 @@
 // - **The march line** runs from the player's Nexus to it (`bannerLines`, `src/build/banner.ts`) — one line, none
 //   from the Commander: the raid trail's arrows (`trailMarks`), in the player's colour, moving toward it on the same
 //   clock. Only on open plain ground, never over a glyph, like the raid's trail.
-// - **The call** (the owner, 2026-11-26: "send the cursor as usual (same effect as when starting a building) and when it
-//   arrives, show four directional arrows around the banner, and flash the banner and the arrows together (3 quick
-//   flashes should be enough)"; once played, F336: "arrows that represent the moevement keys, pointing outwards so it
-//   seems that is asking for pressing the keys. The could flash with a delay fromt the banner so they visually create
-//   movement"): as the cursor lands on it, **the movement keys' four arrows** stand round the banner, each pointing away from it the way its key
-//   moves it — `^` above, `v` below, `<` left, `>` right (`▲ ▼ ◀ ▶` in the Unicode pack, the arrow keys' own look) —
-//   bold, in the player's colour. Three times: the banner lights, the arrows light a beat behind it (`CALL_ARROW_LAG`),
-//   so the light seems to run outward, then both go dark. On the ground-items band, under anything standing there.
-// - **The reminder** (F330: "If the user doesn't move the arrow for a second, display and flash the directional arrows
-//   again ... Do this every 5 seconds"): a second after the call, or after the last move, the same three flashes,
-//   banner then arrows; again every five seconds.
+// - **Moving it** (map-first; the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better
+//   if it follows the same cursor pattern"): it is drawn as the cursor is — steady while it moves and for a while after,
+//   then blinking (`src/view/cursor-pulse.ts`). The four arrows and the three flashes that once called the eye to it, and
+//   their reminder, went with that.
 //
-// Every look is a pure function of two times — since it became the cursor and since it last moved (`rallyCallAt`).
-// Reduced motion: the four arrows stand still the whole time, the banner held lit, nothing flashes.
+// Reduced motion: the flag steady, its line still.
 
 import { cursorShown } from "./cursor-pulse.ts"
 import { inBounds } from "../engine/geometry/coords.ts"
@@ -37,96 +29,15 @@ import { bannerLines, structureTilesAt } from "../build/banner.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { chromeGlyph, playerRole } from "./theme.ts"
-import type { ChromePart, GlyphPack } from "./theme.ts"
+import type { GlyphPack } from "./theme.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import { inView, takenTiles, trailGlyph, trailMarks } from "./build-map.ts"
-import { POPUP_FLASH } from "./build-popup.ts"
 
 /** How long one beat of the banner's pulse lasts while it is the cursor: on for a beat, off for a beat. */
 export const BANNER_BEAT_MS = 500
 
 /** How far toward the background the march line is drawn where colour allows. */
 const LINE_FADE = 0.15
-
-/** How far behind the banner the call's four arrows light, as a share of one flash's length: half a flash, so the
- *  banner is lit alone a moment, then the arrows round it — the light moving outward (F336). */
-export const CALL_ARROW_LAG = 0.5
-
-/** How many flashes a call plays: the owner's "3 quick flashes". */
-export const CALL_FLASHES = 3
-
-/** How long the rally point must stand unmoved before the reminder plays, and how often it plays again while it does. */
-export const REMIND_AFTER_MS = 1000
-export const REMIND_EVERY_MS = 5000
-
-/** The call's timings: each flash's on and off beats (the "Rally point flash" Experiment's length, the popup flash's gap), how long the
- *  arrows light after the banner (`lagMs`), and whether motion is reduced. */
-export type RallyCallTiming = Readonly<{ flashMs: number; lagMs: number; gapMs: number; reducedMotion: boolean }>
-
-export function rallyCallTiming(flashMs: number, reducedMotion: boolean): RallyCallTiming {
-  return {
-    // The flash off (0) keeps the arrows still for the length the default flash would take: shown, never flashing.
-    flashMs: flashMs > 0 ? flashMs : POPUP_FLASH.flashMs,
-    lagMs: flashMs > 0 ? Math.round(flashMs * CALL_ARROW_LAG) : 0,
-    gapMs: flashMs > 0 ? POPUP_FLASH.gapMs : 0,
-    reducedMotion,
-  }
-}
-
-/** One flash, from the banner lighting to the next flash: the banner's beat, the arrows' lag behind it, the gap. */
-export function flashPeriodMs(timing: RallyCallTiming): number {
-  return timing.lagMs + timing.flashMs + timing.gapMs
-}
-
-/** How long three flashes take: three periods, less the last gap. */
-export function flashGroupMs(timing: RallyCallTiming): number {
-  return CALL_FLASHES * flashPeriodMs(timing) - timing.gapMs
-}
-
-/** When the first call ends, from the moment the rally point became the cursor: three flashes. */
-export function callEndMs(timing: RallyCallTiming): number {
-  return flashGroupMs(timing)
-}
-
-/**
- * What the call shows at one instant: whether the four arrows show, whether the banner is lit by a flash (`null`: no
- * flash — its ordinary pulse), and when the next flash group ends on the same clock (`null` outside one): the live loop draws
- * every frame until then.
- */
-export type RallyCall = Readonly<{ arrows: boolean; lit: boolean | null; groupEndsMs: number | null }>
-
-const QUIET: RallyCall = { arrows: false, lit: null, groupEndsMs: null }
-
-/** What `localMs` into a flash group lights: the banner on its beat, the arrows on the same beat `lagMs` later. */
-function flashAt(timing: RallyCallTiming, localMs: number): Readonly<{ lit: boolean; arrows: boolean }> {
-  const into = localMs % flashPeriodMs(timing)
-  return { lit: into < timing.flashMs, arrows: into >= timing.lagMs && into < timing.lagMs + timing.flashMs }
-}
-
-/**
- * **The call and the reminder at one instant**, `shownMs` after the rally point became the cursor and `movedMs` after it
- * last moved (`movedMs >= shownMs`: never moved). A pure function of the two times:
- *
- *   0 ............ callEnd ...... quiet + 1 s ......... + group ...... + 5 s ...
- *   | 3 flashes |   still   | 3 flashes again   |  still   | again ...
- *
- * where each flash lights the banner, then the arrows `lagMs` behind it, then neither; and `quiet` is the later of the call's end and the last move. Reduced motion: the arrows always, nothing else.
- */
-export function rallyCallAt(timing: RallyCallTiming, shownMs: number, movedMs: number): RallyCall {
-  if (timing.reducedMotion) return { ...QUIET, arrows: true }
-  if (shownMs < 0) return QUIET
-  const group = flashGroupMs(timing)
-  const callEnd = callEndMs(timing)
-  if (shownMs < callEnd) {
-    return { ...QUIET, ...flashAt(timing, shownMs), groupEndsMs: callEnd }
-  }
-  const quiet = Math.max(callEnd, shownMs - Math.max(0, movedMs))
-  const idle = shownMs - quiet
-  if (idle < REMIND_AFTER_MS) return QUIET
-  const into = (idle - REMIND_AFTER_MS) % REMIND_EVERY_MS
-  const groupStart = shownMs - into
-  return into < group ? { ...QUIET, ...flashAt(timing, into), groupEndsMs: groupStart + group } : QUIET
-}
 
 /** The rally point's place for the state on screen — or `null` with nothing to draw. */
 function bannerShown(input: BuildCompositionInput): Readonly<{ tile: Coord; moving: boolean }> | null {
@@ -140,26 +51,7 @@ function bannerShown(input: BuildCompositionInput): Readonly<{ tile: Coord; movi
   return { tile: state.banner.tile, moving: false }
 }
 
-/** The four arrows round what the rally point stands on — a building's whole footprint, or its one tile — one each
- *  side, at its middle, pointing away from it: the movement key that moves it that way. */
-export function callArrows(around: readonly Coord[]): readonly Readonly<{ tile: Coord; part: ChromePart }>[] {
-  const xs = around.map((tile) => tile.x)
-  const ys = around.map((tile) => tile.y)
-  const left = Math.min(...xs)
-  const right = Math.max(...xs)
-  const top = Math.min(...ys)
-  const bottom = Math.max(...ys)
-  const midX = Math.floor((left + right) / 2)
-  const midY = Math.floor((top + bottom) / 2)
-  return [
-    { tile: { x: left - 1, y: midY }, part: "pointLeft" },
-    { tile: { x: right + 1, y: midY }, part: "pointRight" },
-    { tile: { x: midX, y: top - 1 }, part: "pointUp" },
-    { tile: { x: midX, y: bottom + 1 }, part: "pointDown" },
-  ]
-}
-
-/** The rally point, its line and its call, for this frame. */
+/** The rally point and its line, for this frame. */
 export function drawBanner(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
   const shown = bannerShown(input)
   if (shown === null) return

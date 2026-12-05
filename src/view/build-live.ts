@@ -86,8 +86,6 @@ import { scheduleTrack, trackBusyAt } from "./animation.ts"
 import type { Point, Tween } from "./tween.ts"
 import { retarget, samePoint, still, tileAt, tweenActive, tweenEnd } from "./tween.ts"
 import { nextTrailChange } from "./build-map.ts"
-import type { RallyCall } from "./banner-marks.ts"
-import { rallyCallAt, rallyCallTiming } from "./banner-marks.ts"
 
 /**
  * What a live frame hands the composer — the fields of `BuildCompositionInput` that depend on time, and
@@ -548,12 +546,9 @@ export class BuildAnimation {
     // The raid's trail, timed from the first frame that drew it moving. It never settles either, so it asks for
     // a frame only when it next looks different — never every frame — and none at all while it holds still.
     const raidTrail = this.trail.at(state, now, options)
-    // The rally point: each group of flashes every frame until they end; between
-    // them its pulse, which never settles, at the breath's pace — which also catches the reminder's start.
-    const bannerNow = this.bannerClock.at(state, now, options.reducedMotion === true)
-    if (bannerNow.until !== null) ends.push(bannerNow.until)
-    if (bannerNow.pulseMs !== undefined) breathing = true
-    const { until: _bannerUntil, ...banner } = bannerNow
+    // The rally point being moved: its march line's arrows move on, never settling, at the breath's pace.
+    const banner = this.bannerClock.at(state, now, options.reducedMotion === true)
+    if (banner.pulseMs !== undefined) breathing = true
     // The slow things moving — a breath, the trail — and the first frame either needs: the timer's pace while
     // nothing faster is moving, whose own ends keep it at every frame until they pass.
     let slowUntil: number | null = breathing ? now + BREATH_FRAME_MS : null
@@ -615,7 +610,7 @@ export class BuildAnimation {
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),
       ...(raidTrail === null ? {} : { raidTrail }),
-      ...(banner.call === undefined ? {} : { banner }),
+      ...(banner.pulseMs === undefined ? {} : { banner }),
       ...(roundElapsed === undefined ? {} : { roundElapsed }),
       ...(regroup === null ? {} : { regroup }),
       ...(room.length === 0 ? {} : { room }),
@@ -626,36 +621,19 @@ export class BuildAnimation {
 }
 
 /**
- * **The rally point's clock**: from the first frame that showed the cursor as the rally point (Start Battle Round), and
- * from the last frame its tile changed — the two times the call and the reminder are a pure function of
- * (`rallyCallAt`, `src/view/banner-marks.ts`): the four arrows and three flashes as it lands, the reminder a second after it last moved and every five seconds; its pulse and its march line moving
- * between them. `until` is when the flash group under way ends, for the frame timer. Under reduced motion
- * the call is the arrows standing still, and nothing else runs: no pulse, nothing to time.
+ * **The rally point's clock**: from the first frame that showed the cursor as the rally point (Start Battle), how long
+ * it has been — its march line's arrows move on it. Under reduced motion nothing runs: nothing to time.
  */
 export class BannerClock {
   private shownAt: number | null = null
-  private moved: Readonly<{ at: number; tile: Coord }> | null = null
 
-  at(
-    state: BuildState,
-    now: number,
-    reducedMotion: boolean,
-  ): Readonly<{ pulseMs?: number; call?: RallyCall; until: number | null }> {
+  at(state: BuildState, now: number, reducedMotion: boolean): Readonly<{ pulseMs?: number }> {
     if (state.popup !== "banner-place") {
       this.shownAt = null
-      this.moved = null
-      return { until: null }
+      return {}
     }
-    if (this.shownAt === null) this.shownAt = now
-    if (this.moved === null || this.moved.tile.x !== state.cursor.x || this.moved.tile.y !== state.cursor.y) {
-      // The first frame is no move: the rally point arrived there, the player did not move it.
-      this.moved = { at: this.moved === null ? this.shownAt : now, tile: state.cursor }
-    }
-    const timing = rallyCallTiming(state.experiments.rallyFlashMs, reducedMotion)
-    const call = rallyCallAt(timing, now - this.shownAt, now - this.moved.at)
-    if (reducedMotion) return { call, until: null }
-    const until = call.groupEndsMs === null ? null : this.shownAt + call.groupEndsMs
-    return { pulseMs: now - this.shownAt, call, until }
+    this.shownAt ??= now
+    return reducedMotion ? {} : { pulseMs: now - this.shownAt }
   }
 }
 

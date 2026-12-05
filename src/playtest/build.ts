@@ -267,7 +267,7 @@ export class BuildDriver {
     const trail = new TrailClock()
     const regrouping = new RegroupClock()
     const rooming = new RoomClock()
-    // The rally point's call, its reminder and its pulse, on the script's clock too: `wait~MS` steps show them.
+    // The rally point's clock, on the script's clock too: `wait~MS` steps show its march line moving.
     const bannering = new BannerClock()
     // Drawn with the settings the script has reached: a step that changes the colour depth or the
     // symbols in Settings shows the change, as the live screen does.
@@ -283,7 +283,7 @@ export class BuildDriver {
       const raidTrail = trail.at(build.state, clock.now, { reducedMotion: build.state.settings.reducedMotion, raidTrail: inView })
       const regroup = pulse === undefined ? regrouping.at(build.round.field, clock.now, build.state.settings.reducedMotion) : null
       const room = pulse === undefined ? rooming.at(build.state.planned, clock.now, build.state.settings.reducedMotion) : []
-      const { until: _until, ...banner } = bannering.at(build.state, clock.now, build.state.settings.reducedMotion)
+      const banner = bannering.at(build.state, clock.now, build.state.settings.reducedMotion)
       return composeBuildFrame(
         {
           // This round's: what stands on the map changes from round to round.
@@ -297,7 +297,7 @@ export class BuildDriver {
           ...(raidTrail === null ? {} : { raidTrail }),
           ...(regroup === null ? {} : { regroup }),
           ...(room.length === 0 ? {} : { room }),
-          ...(banner.call === undefined ? {} : { banner }),
+          ...(banner.pulseMs === undefined ? {} : { banner }),
         },
         build.state.settings.colors,
       )

@@ -102,7 +102,6 @@ test("d opens Settings at its Experiments: every flag and its value", () => {
       "holdWindowMs",
       "keyReleases",
       "popupPulseMs",
-      "rallyFlashMs",
       "preludeCamera",
       "nextRound",
       "buildRange",
@@ -113,7 +112,7 @@ test("d opens Settings at its Experiments: every flag and its value", () => {
   )
   assert.deepEqual(
     EXPERIMENT_FIELDS.map((spec) => spec.section),
-    [...Array.from({ length: 7 }, () => "keyboard"), "effects", "effects", "effects", ...Array.from({ length: 5 }, () => "mission")],
+    [...Array.from({ length: 7 }, () => "keyboard"), "effects", "effects", ...Array.from({ length: 5 }, () => "mission")],
   )
   // The highlighted row's question is shown.
   assert.ok(text.includes("How many tiles an arrow moves the cursor"), "the first row's question is not shown")
