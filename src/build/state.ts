@@ -943,7 +943,7 @@ export function legalityAt(
  * Affordability is not a tile question and is left out: an unaffordable row is refused before it is
  * armed (`armItem`).
  *
- * **Over a footprint, not a building** (the owner: "Explore Map should use the
+ * **Over a footprint, not a building** (the owner: "Explore Map should use the (stale-ok: his words)
  * same smart cursor placement as then placing a building ... it's guaranteed to have high contrast
  * with the background"): arming passes the building's footprint; asking whether a tile is open ground passes one
  * tile (`ONE_TILE`, `openGround`), by exactly the same rule.

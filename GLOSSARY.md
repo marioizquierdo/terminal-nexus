@@ -157,15 +157,31 @@ Rules: [`architecture.md`](docs/system-design/architecture.md), [`pulse.md`](doc
 
 ## The screen
 
-Rules: [`ui-patterns.md`](docs/system-design/ui-patterns.md), [`effects.md`](docs/system-design/effects.md).
+Rules: [`ui-patterns.md`](docs/system-design/ui-patterns.md), [`effects.md`](docs/system-design/effects.md). The
+screen's own words (Back to base, list movement, the effect words such as glide and shine) are defined there, and
+where ui-patterns and this page disagree, ui-patterns wins.
 
 - **named command** — an action with a name. The keyboard, the mouse and a scripted **driver** are three adapters that
   send the same commands.
+- **controller actions** — the four things any input does: **Move** (the arrows, or a first click, which points),
+  **Select** (Enter or Space, or a click on what is already pointed at: it opens a popup), **Back** (Esc, Backspace,
+  `x`; only Esc goes on to the game menu) and **Shortcut** (a hotkey). Each is a named command.
 - **row**, **hotkey** — one line of a list, and its key shown as `[x]`. A hotkey that is not shown does not exist.
-- **top bar**, **side panel**, **map**, **bottom line** — the four regions of the screen.
-- **title menu**, **menu**, **build menu**, **game menu**, **popup** — the first screen; the Build Phase's side panel,
-  with **the credits line** above the buildings; the buildings that can be placed this round; what Esc opens in the
-  Build Phase; a one-shape overlay (a **message** when there is nothing to choose). _Avoid_: construct menu.
+- **hovered**, **pressed**, **armed** — what the pointer is over; a button held down; a building being placed, which
+  holds the keyboard. _Avoid_: placing (as a mode).
+- **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, the round, credits and supply, and what Esc does;
+  the panel that always shows one card; the battlefield, at rest when nothing is armed or open (it has no modes); a
+  command's answer, typed over the map's top-left corner for a few seconds. _Avoid_: side panel, bottom line, bottom
+  bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as where the
+  keyboard is).
+- **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
+  description, numbers), and a button at its bottom; Enter takes the first.
+- **popup** — a one-shape overlay, ending with `[s] Start Battle` and `[x] Close`. A **context popup** opens beside the
+  cursor with a tile's choices (the **build popup**, the **building popup**, the **tile popup**); a **modal popup**
+  opens in the middle; the **game menu** is the modal popup Esc opens; a **message** has nothing to choose. **Highlight**
+  is a popup's chosen row.
+- **title menu**, **build menu** — the first screen; the buildings that can be placed this round. _Avoid_: construct
+  menu.
 - **style role** — what a cell carries in place of a colour (`src/view/roles.ts`). A **reserved colour** means one thing
   only (red: the player's own Nexus is hurt).
 - **effect** — a pure function from presentation time to cells, which never touches state. Its **four families** are
@@ -224,7 +240,7 @@ Say which job every time.
 | --- | --- | --- |
 | goal | what wins a battle | where one unit's walk ends |
 | route | a place in the game (`skirmish?seed=1`) | a unit's walk round rock and buildings |
-| card | a building or power an army offers | the side panel's description of what is under the cursor |
+| card | a building or power an army offers | what the info panel shows for the thing under the cursor |
 | map | the ground (the Crossing, a map file) | the screen region that draws the battlefield |
 | round | a Nexus Pulse, a Build Phase and a Battle Round | a feedback round |
 | step | a milestone step | a unit's step on the battlefield |

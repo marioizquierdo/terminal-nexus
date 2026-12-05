@@ -379,7 +379,7 @@ actions and the context popups.
 ### Cards
 
 - **The card says what is under the cursor as it moves**, or, while a building is armed, the building being placed.
-  It opens on the panel's first line with its icon; no header row, no credits line (the top bar has them).
+  It opens on the panel's first line with its icon; no header row, no credits (the top bar has them).
   (RULE — `tests/build-card.test.ts`)
 - **A card is four parts, as data: a title, a subtitle, a description and its numbers.** The icon is the
   thing's own glyphs, or a bare tile's; the title sits beside it with the subtitle under it — one short line

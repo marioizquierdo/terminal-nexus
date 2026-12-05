@@ -34,7 +34,7 @@ displaying.
 - **The presentation half of the trigger model.** A cutscene is a trigger's `focus`, `card` and `say`
   actions, riding on the events Milestone 6's simulation half emits. `focus` moves the camera through
   the ordinary cursor-driven scroll. `card` is the character's portrait card (face tableau, name,
-  faction glyph role), drawn in the side panel or the `chrome` band; it is the same card inspection
+  faction glyph role), drawn in the info panel or the `chrome` band; it is the same card inspection
   shows for that character on the battlefield. `say` is the attributed line beneath it. In Mario's words:
   "focusing on a character, showing their face/card and displaying some text while they talk."
   PERIMETER's intro is the first use: cards and lines, then a scripted Battle Round in which the raid arrives

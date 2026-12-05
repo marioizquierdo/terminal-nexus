@@ -48,11 +48,11 @@ site (`--help` lists them). The playable part is a Skirmish's **Build Phase**, h
 
 - A map bigger than the screen, in a closed rectangle whose sides show where there is more map. The
   cursor scrolls the view, and the view slides.
-- A menu on the left that runs the screen: Explore Map, the Nexus Pulse (the hand of Nexus powers
-  dealt as the round opens), a budget, a list of buildings with their costs, and Start Battle Round. A card replaces the menu while you explore a tile or
-  place a building. Keyboard, mouse and a scripted driver all send the same commands.
+- The map comes first: the cursor lives on it, the info panel shows the card of whatever is under it, and Enter
+  opens a popup of what can be done there (build here, a building's actions, back to base). Credits and supply are in
+  the top bar. Keyboard, mouse and a scripted driver all send the same commands.
 - Buildings are placed at the cursor with a short build animation and sparks. A refused placement
-  says why and names its tile on the bottom line.
+  says why in a notice over the map.
 - A Nexus power to keep from the hand, three a round, each saying how rare it is (for now a round may start
   without one), then **Start Battle Round**.
 - **Settings** (Esc, then `s`) holds the player's own saved settings and, below them, **Experiments**:

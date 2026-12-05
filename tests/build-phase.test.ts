@@ -303,7 +303,7 @@ test("mouse: a right click goes back, disarming", () => {
   assert.equal(build.state.armed, null)
 })
 
-test("mouse: a click on the side panel is not a click on the battlefield", () => {
+test("mouse: a click on the info panel is not a click on the battlefield", () => {
   const { build, layout } = session()
   const cursorBefore = { ...build.state.cursor }
   // The card's blank line under its subtitle, inside the panel: neither a quick action nor a tile.
@@ -551,7 +551,7 @@ test("a placement that cannot be afforded is refused, and changes nothing at all
   build.handleData("1", layout)
   assert.match(build.state.status.text, /costs 40, \d+ left/)
   assert.equal(build.state.armed, null)
-  // Enter after it has nothing armed to place (on the map it opens Explore Map instead).
+  // Enter after it has nothing armed to place (on the map it opens the tile's popup instead).
   build.handleData("\r", layout)
   assert.equal(build.state.planned.length, before.planned.length, "it was planned anyway")
   assert.equal(remaining(context, build.state), left, "the budget moved on a refused placement")
@@ -721,7 +721,7 @@ test("a refusal's message clears once the cursor leaves the tile it was about", 
   assert.doesNotMatch(build.state.status.text, /Cannot build here/)
 
   // A message about the last action, rather than about a tile, is the answer of that action: since
-  // the bottom bar became one contextual line (owner, 2026-09-30) it lapses at the next
+  // the old bottom row became one contextual line (owner, 2026-09-30) it lapses at the next
   // command that says nothing — a cursor move included — and the hint takes its place.
   build.dispatch({ kind: "place" })
   assert.match(build.state.status.text, /Turret placed/)

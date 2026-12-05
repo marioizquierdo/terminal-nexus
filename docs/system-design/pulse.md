@@ -644,7 +644,7 @@ Depot 8 more). A unit takes its `supplyCost` places (1 when it says nothing; a p
 building whose next unit would take its side past its supply keeps the unit owed and waits, so once an army is full
 a new unit comes only as an old one falls. Units a mission or a Nexus power sets down are never held back, and count
 once they stand. A side whose buildings give none has no cap, so every sandbox from before supply resolves as it
-did. The Build Phase shows it on the credits line, `units 5/12`: the places the round starts with, of what the
+did. The Build Phase shows it in the top bar, `units 5/12`: the places the round starts with, of what the
 buildings give, a planned Supply Depot counted, since it stands when the Battle Round begins.
 
 **A building held this round sends no wave** (RULE — `src/match/opening.ts`, `tests/building-actions.test.ts`): a

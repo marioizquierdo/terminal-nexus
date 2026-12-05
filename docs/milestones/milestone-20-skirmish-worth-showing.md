@@ -71,8 +71,8 @@ enemy plays new and how they're plotting to counter your build." The plans stay 
       seconds and said in one line: its new buildings and upgrades, its Nexus power, its banner and stance.
 - [ ] **After the battle**: in the next Build Phase the enemy's base stands as it is, its new things still marked until
       the player has looked, and the panel says in a line or two what changed on its side (built, lost, its army now).
-      Explore Map's card on any enemy structure says when it was built; `g` again jumps on to the enemy Nexus.
-- [ ] **During the battle**: pointing at a unit shows its card, as Explore Map does in the Build Phase. Playback stays
+      The card of any enemy structure says when it was built; `g` again jumps on to the enemy Nexus.
+- [ ] **During the battle**: pointing at a unit shows its card, as the cursor does in the Build Phase. Playback stays
       read-only.
 - [ ] Measured by eye: a playtest at 80 × 24 and at the largest size reads the reveal without pausing. A Nexus power
       of the `reveal` kind ([`commander-armies.md`](../game-design/commander-armies.md)) is checked against this view, so

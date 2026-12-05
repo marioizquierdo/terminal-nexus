@@ -213,6 +213,12 @@ retired_terms=(
   'grid watch'
   'the engine tool'
   'compose\.ts'
+  # The map-first screen's retired words (docs/history/retired-words.md).
+  '\bside panel'
+  'Explore Map'
+  'plain navigation'
+  'credits line'
+  'bottom bar'
 )
 
 # Scan for one pattern; extra arguments go to grep (e.g. -i). Prints the surviving hits. GLOSSARY.md is skipped: its

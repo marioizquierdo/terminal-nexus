@@ -53,7 +53,7 @@ function toResult(side: BuildSide): void {
   assert.equal(pulse.phase(), "home")
 }
 
-/** The side panel's words, its lines joined, so a sentence the panel wrapped reads as one. */
+/** The info panel's words, its lines joined, so a sentence the panel wrapped reads as one. */
 function panelText(side: BuildSide): string {
   return screenText(side)
     .split("\n")

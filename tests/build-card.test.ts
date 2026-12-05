@@ -1,7 +1,7 @@
 // Cards (docs/system-design/ui-patterns.md, "Cards" and "Motion and transitions"). The panel is always a card: what is
 // under the cursor — open ground, the Nexus, a building standing or planned, a unit the round brings — or the building
 // being placed. It opens on the panel's first line with its icon, title and subtitle, then its description, its numbers
-// and its quick actions, each under its key; it carries no credits line (the top bar has them). Arming a building
+// and its quick actions, each under its key; it carries no credits (the top bar has them). Arming a building
 // reveals its card — the words typed, the icon going up — which the live loop times (`BuildAnimation`, driven here with a
 // clock the test holds) and the view draws at an instant (`composeBuildFrame`). No length is hardcoded: each is read from
 // the tuned value.

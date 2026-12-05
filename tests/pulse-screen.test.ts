@@ -77,7 +77,7 @@ test("answering yes turns the screen into the Battle Round", () => {
   assert.doesNotMatch(text, /Battle Round - 5 of yours against 7 of the raid/)
   assert.match(text, /menu \[esc\]/)
   // The Build Phase's menu is gone: nothing left to build, nothing to pick, no credits.
-  assert.doesNotMatch(text, /\[1\] Barracks|\* \d|\[e\] Explore Map/)
+  assert.doesNotMatch(text, /\[1\] Barracks|\* \d|\[e\] Explore Map/) // stale-ok: the retired row must stay gone
 })
 
 test("the feed calls a thing what its card calls it: a turret, a swarmer, never the name its content id carries", () => {

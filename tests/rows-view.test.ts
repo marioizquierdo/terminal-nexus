@@ -84,7 +84,7 @@ test("a tile is drawn one column wide at every size the game is played at", () =
     assert.equal(tileAtCell(layout, camera, layout.origin.column + layout.viewport.width, layout.origin.row), null)
     assert.equal(layout.composition.width, 2 + 29 + layout.viewport.width, `${terminal.columns} columns`)
   }
-  // At 80 x 24, 49 tiles across and 20 rows (no bottom bar); at 128 columns, 72 across.
+  // At 80 x 24, 49 tiles across and 20 rows (no bottom row); at 128 columns, 72 across.
   assert.deepEqual(buildLayout(MINIMUM, terrain).viewport, { width: 49, height: 20 })
   assert.equal(buildLayout(WIDE, terrain).viewport.width, 72)
   // The scripted playtest at 128 columns: the Nexus is three columns, `[=]`, not spread over six.

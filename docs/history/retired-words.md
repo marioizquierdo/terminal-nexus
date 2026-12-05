@@ -31,3 +31,14 @@ _History: the words retired before the glossary moved to [`GLOSSARY.md`](../../G
 | `sandboxes.md` | `skirmish-saves.md` (a battlefield set up by hand), `testing.md` | A sandbox is a save; testing is one page | <!-- stale-ok -->
 | `--capability`, `CapabilityMode` | `--colors`, `ColorDepth` | One name for the colour depth everywhere |
 | `--tile-width` | nothing | A tile is one column at every size |
+| bottom line, bottom bar | the notice | The map-first screen (2026-12-05): a command's answer is typed over the map's top-left corner for a few seconds |
+| side panel | the info panel | It always shows one card |
+| Explore Map, plain navigation, the map's three modes | the map at rest | The map has no modes; the card follows the cursor |
+| menu (the Build Phase's side panel), the credits line | nothing: credits and supply are in the top bar | The menu went with the map-first screen |
+| focus, highlight bar (as where the keyboard is) | nothing; **highlight** only for a popup's row | There is no menu to hold the keyboard |
+| focus arrow, see-through cursor, hand-off | nothing: retired effects and flows | `seeThrough` survives only as a style |
+| rally point's call, the Rally point flash Experiment | nothing | Retired with the Experiment |
+| fight (as a defined term), engaged, engaging | attack, in combat | The glossary's grill (2026-12-05) |
+| reinforcement unit | straggler | Reinforcements are units added to the battlefield |
+| the kept front, front (alone) | army group front, or say where the regroup leaves the armies | The glossary's grill |
+| reach | range | One word for the area round a unit |
