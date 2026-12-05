@@ -10,7 +10,7 @@
 // on them sends, and at most one run of rows that scrolls. `popupSpec` derives it from the state;
 // `placePopup` puts it on the frame; `popupHitAt` answers what a click at a frame cell means. The
 // composer draws from the same placed spec the mouse adapter hit-tests against, so a click can never
-// land on a row the frame did not draw there — the same guarantee `layout.ts` gives the side panel.
+// land on a row the frame did not draw there — the same guarantee `layout.ts` gives the info panel.
 //
 // **Esc is not in a popup**: the top bar's right end says what Esc does — "close [esc]"
 // while a popup is open — and is its click target, so a popup's own border carries only its title and,
@@ -20,7 +20,9 @@ import { wrapWords } from "../terminal/wrap-words.ts"
 import type { Section } from "./all-settings.ts"
 import { SECTIONS, SHOWN_SETTINGS, setting, shownSetting } from "./all-settings.ts"
 import type { BuildLayout } from "./layout.ts"
-import { START_KEY } from "./layout.ts"
+import { START_KEY, cellForTile } from "./layout.ts"
+import type { Camera } from "./camera.ts"
+import type { Coord } from "../engine/geometry/types.ts"
 import { CONTROLS_TITLE, controlsPage } from "./help.ts"
 import { ACTIVITY_DESCRIPTION, CONTROLS_DESCRIPTION, GAME_MENU_ROWS, RESTART_DESCRIPTION, SAVE_DESCRIPTION, SETTINGS_ROWS, sectionOfRow } from "./settings.ts"
 import { ACTIVITY_FILTERS } from "../log/activity.ts"
@@ -39,7 +41,8 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, exportText, nexusPowers, pendingPicks, saveRefusal } from "./state.ts"
+import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, structureAtTile, tileActions, tileGoRows } from "./state.ts"
+import { currentCard } from "./card.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
 export type PopupRow =
@@ -133,9 +136,14 @@ export type PopupSpec = Readonly<{
   rows: readonly PopupRow[]
   scroll?: PopupScroll
   valueWidth?: number
-  /** `bottom`: at the bottom of the map (the dialog). `panel`: over the side panel, where the menu is, leaving the
+  /** `bottom`: at the bottom of the map (the dialog). `panel`: over the info panel, where the menu is, leaving the
    *  map clear to look at (the battle banner's panels). */
-  dock?: "bottom" | "panel"
+  dock?: "bottom" | "panel" | "cursor"
+  /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
+   *  too near, then left of it. */
+  near?: Coord
+  /** A narrower box than the usual, for a short list. */
+  width?: number
   click?: BuildCommand
 }>
 
@@ -436,11 +444,17 @@ export function speakerTitle(line: DialogLine): string {
   return line.speaker === null ? "" : line.speaker.toUpperCase()
 }
 
+/** The dialog's last row, quiet: which line this is and the keys that go on — a popup says what can be done. */
+export function dialogHint(line: number, of: number): string {
+  return line < of ? `Line ${line} of ${of}   [enter] next   [esc] skip` : `Line ${line} of ${of}   [enter] close`
+}
+
 /**
  * **The dialog**: the line on screen, under its speaker's name, wrapped in as many lines as the scene's
  * longest line takes — so the box keeps its height as it reads on — docked at the bottom of the map, where
- * it sits under what it talks about. Nothing to choose: Enter, Space or a click anywhere reads on, and
- * Esc skips the rest, as it closes every popup. `null` with no line to show.
+ * it sits under what it talks about, and under it the line count and its keys (`dialogHint`). Nothing to
+ * choose: Enter, Space or a click anywhere reads on, and Esc skips the rest, as it closes every popup. `null`
+ * with no line to show.
  */
 export function dialogSpec(context: BuildContext, state: BuildState): PopupSpec | null {
   const scene = context.scene ?? []
@@ -448,7 +462,10 @@ export function dialogSpec(context: BuildContext, state: BuildState): PopupSpec 
   if (line === undefined) return null
   return {
     title: speakerTitle(line),
-    rows: [{ kind: "note", text: line.text, room: scene.map((each) => each.text) }],
+    rows: [
+      { kind: "note", text: line.text, room: scene.map((each) => each.text) },
+      { kind: "text", text: dialogHint((state.dialog?.line ?? 0) + 1, scene.length), muted: true },
+    ],
     dock: "bottom",
     click: { kind: "dialog-next" },
   }
@@ -519,6 +536,19 @@ function commanderRows(context: BuildContext): PopupRow[] {
   return rows.length === 0 ? [] : [{ kind: "heading", text: "COMMANDER" }, ...rows, { kind: "blank" }]
 }
 
+/** The last two rows of every popup beside the cursor, under its line: Start Battle, then Close. `first` is
+ *  Start Battle's place among the popup's options. */
+/** The tile popup's places to go, each under the key that goes there from the map too. */
+const BASE_ROW = { hotkey: "g", label: "Back to base", command: { kind: "go-base" } } as const
+const ENEMY_ROW = { hotkey: "e", label: "Enemy Nexus", command: { kind: "go-enemy-nexus" } } as const
+
+function closingRows(state: BuildState, first: number): PopupRow[] {
+  return [
+    { kind: "option", hotkey: START_KEY, label: "Start Battle", command: { kind: "open-battle-round" }, highlighted: state.popupHighlight === first },
+    { kind: "option", hotkey: "x", label: "Close", command: { kind: "cancel" }, highlighted: state.popupHighlight === first + 1 },
+  ]
+}
+
 /** The popup the state has open, as data, or `null`. */
 export function popupSpec(context: BuildContext, state: BuildState): PopupSpec | null {
   switch (state.popup) {
@@ -546,6 +576,8 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       } else {
         rows.push({ kind: "heading", text: "PICK" }, { kind: "text", text: "Nothing waiting.", muted: true })
       }
+      // Map-first: below a line, Start Battle and Close, as in every popup beside the cursor.
+      rows.push({ kind: "blank" }, ...closingRows(state, powers.pending.length))
       rows.push({ kind: "blank" }, { kind: "heading", text: "ACTIVE" })
       if (powers.active.length === 0) rows.push({ kind: "text", text: "None yet.", muted: true })
       for (const option of powers.active) {
@@ -572,9 +604,85 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       return saveGameSpec(context, state)
     case "note":
       return noteSpec(context, state)
-    // Moving the rally point draws no box: the menu stays, and its words are beside it on the map
-    // (`src/view/banner-marks.ts`) and on the bottom line.
+    // Moving the rally point draws no box: the card stays, and its words are beside it on the map
+    // (`src/view/banner-marks.ts`) and in the notice.
     case "banner-place":
+      return null
+    case "building-actions": {
+      const structure = structureAtTile(context, state.planned, state.cursor)
+      const name = structure === null ? "Building" : displayName(context, structure.contentId)
+      // Its own actions first; Delete, the one that undoes, below the line with Start Battle and Close.
+      const actions = tileActions(context, state)
+      const own = actions.filter((row) => row.command.kind !== "remove")
+      const extra = actions.filter((row) => row.command.kind === "remove")
+      const option = (row: (typeof actions)[number], index: number): PopupRow => ({
+        kind: "option",
+        hotkey: row.hotkey,
+        label: row.label,
+        command: row.command,
+        highlighted: state.popupHighlight === index,
+        ...(row.value === undefined ? {} : { tag: row.value }),
+        ...(row.refusal === undefined ? {} : { muted: true }),
+      })
+      return {
+        title: name,
+        dock: "cursor",
+        near: state.cursor,
+        width: 30,
+        rows: [
+          ...own.map((row, index) => option(row, index)),
+          ...(own.length > 0 ? [{ kind: "rule" } as PopupRow] : []),
+          ...extra.map((row, index) => option(row, own.length + index)),
+          ...closingRows(state, actions.length),
+        ],
+      }
+    }
+    case "tile": {
+      // A tile with nothing to build on it: where the cursor can go from here, then Start Battle and Close. The title
+      // is the card's, so the popup says which tile it is about.
+      const go = tileGoRows(context)
+      return {
+        title: currentCard(context, state)?.title ?? "Here",
+        dock: "cursor",
+        near: state.cursor,
+        width: 30,
+        rows: [
+          ...go.map(
+            (where, index): PopupRow => ({
+              kind: "option",
+              ...(where === "base" ? BASE_ROW : ENEMY_ROW),
+              highlighted: state.popupHighlight === index,
+            }),
+          ),
+          { kind: "rule" },
+          ...closingRows(state, go.length),
+        ],
+      }
+    }
+    case "build": {
+      const left = remaining(context, state)
+      return {
+        title: "Build",
+        dock: "cursor",
+        near: state.cursor,
+        width: 30,
+        rows: [
+          ...context.catalog.map(
+            (item, index): PopupRow => ({
+              kind: "option",
+              hotkey: item.hotkey,
+              label: item.label,
+              command: { kind: "arm", index },
+              highlighted: state.popupHighlight === index,
+              tag: String(item.cost),
+              ...(item.cost > left || missingFor(context, item).length > 0 ? { muted: true } : {}),
+            }),
+          ),
+          { kind: "rule" },
+          ...closingRows(state, context.catalog.length),
+        ],
+      }
+    }
     default:
       return null
   }
@@ -653,12 +761,12 @@ function scrollBarFor(column: number, top: number, bottom: number, window: Scrol
   return { column, top, bottom, thumbTop: top + 1 + start, thumbBottom: top + start + size }
 }
 
-export function placePopup(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
+export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera): PlacedPopup {
   const paneWidth = layout.mapBox.right - layout.mapBox.left - 1
   const paneHeight = layout.paneBottom - layout.mapBox.top - 1
-  // Over the side panel: the frame's left border to the divider, from the rule under the top bar down.
+  // Over the info panel: the frame's left border to the divider, from the rule under the top bar down.
   const overPanel = spec.dock === "panel"
-  const width = overPanel ? layout.dividerColumn - layout.offset.column + 1 : Math.min(POPUP_WIDTH, Math.max(24, paneWidth - 3))
+  const width = overPanel ? layout.dividerColumn - layout.offset.column + 1 : Math.min(spec.width ?? POPUP_WIDTH, Math.max(24, paneWidth - 3))
   const textLimit = width - 4
   const allLines = spec.rows.reduce((count, row) => count + linesOf(row, textLimit).length, 0)
   // The border, the rows, a blank row of padding, the border, and a row of shadow must fit the battlefield
@@ -679,12 +787,23 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
   const fill = scroll?.fill === true ? Math.max(0, room - lines) : 0
   // Border, the rows, a blank row of padding, border — or, docked, the rows straight between the borders.
   const docked = spec.dock === "bottom"
-  // Over the panel it never runs past the rule over the bottom bar, its shadow on that rule: rows that would are left
+  // Over the panel it never runs past the frame's bottom border, its shadow on that border: rows that would are left
   // off, so a panel puts what must show first.
   const height = overPanel ? Math.min(lines + fill + 3, layout.paneBottom - layout.mapBox.top) : lines + fill + (docked ? 2 : 3)
-  const left = overPanel ? layout.offset.column : layout.mapBox.left + 1 + Math.floor((paneWidth - width - 1) / 2)
-  // Docked at the bottom of the map, its shadow on the map's last row and the bottom line clear below it.
-  const top = overPanel
+  // Beside the cursor (map-first): to its right, one column clear of it, or to its left when the map's right edge is
+  // too near; its first row level with the cursor, moved up as far as it must to fit the pane.
+  const at = spec.dock === "cursor" && spec.near !== undefined && camera !== undefined ? cellForTile(layout, camera, spec.near) : null
+  const besideLeft =
+    at === null
+      ? null
+      : at.x + 2 + width + 1 <= layout.mapBox.right
+        ? at.x + 2
+        : Math.max(layout.mapBox.left + 1, at.x - 2 - width)
+  const left = besideLeft ?? (overPanel ? layout.offset.column : layout.mapBox.left + 1 + Math.floor((paneWidth - width - 1) / 2))
+  // Docked at the bottom of the map, its shadow on the map's last row and the bottom border clear below it.
+  const top = at !== null
+    ? Math.max(layout.mapBox.top + 1, Math.min(at.y - 1, layout.paneBottom - 1 - height))
+    : overPanel
     ? layout.mapBox.top
     : docked
     ? Math.max(layout.mapBox.top + 1, layout.paneBottom - 1 - height)

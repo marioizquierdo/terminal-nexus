@@ -1,21 +1,9 @@
-// The rally point (the challenge runs, step 11G; made simpler after the owner played it, 2026-11-25 and 2026-11-26):
-// Start Battle Round sends the cursor to the rally point at once, with no panel and no stance; the bottom line says the
-// two actions, "[arrows] Set Rally Point. [enter] Start battle.", and nothing is written on the map; four arrows round
-// it and three flashes call the eye there, and again a second after it was last moved, every five seconds, the keys on
-// the bottom line flashing after them; Enter places it and starts the Battle Round; Esc, `x` and Backspace give the
-// Build Phase back as it was. And the Battle Round sends the troops there, and they hold it.
-
-// Measurements held here (written before the change):
-//   - the call (F336, the movement keys' arrows pointing outward, lit after the banner): Start's focus arrow flies for
-//     the "Focus arrow" milliseconds (250), then 3 flashes, each the banner lit for the Rally point flash's beat
-//     (220 ms), the four arrows lit for as long half a beat (110 ms) behind it, then 90 ms dark: a flash every
-//     110 + 220 + 90 = 420 ms, over at 250 + 3 x 420 - 90 = 1420 ms after Start; the arrows never light before the
-//     banner in a flash, and stay lit after it goes dark; each arrow stands on the side its key moves the rally
-//     point to, pointing that way (`^` above, `v` below, `<` left, `>` right; `▲ ▼ ◀ ▶` in Unicode), bold;
-//   - the reminder: 1000 ms after the call ends or the rally point last moved, 3 flashes of banner and arrows, then 3 of the
-//     bottom line's keys (blank on the 2 off beats between them); again every 5000 ms while it stands unmoved; never
-//     while it keeps moving;
-//   - reduced motion: no flight, the four arrows standing, nothing flashing, no frame asked for.
+// The rally point (the challenge runs, step 11G; made simpler after the owner played it, 2026-11-25 and 2026-11-26, and
+// again with map-first controls, 2026-12-04): Start Battle sends the cursor to the rally point at once, with no panel
+// and no stance; the notice says the two actions, "[arrows] Set Rally Point. [enter] Start battle.", and nothing else
+// is written on the map; it is drawn as the cursor is, lit while it moves and blinking once it rests; Enter places it
+// and starts the Battle Round; Esc, `x` and Backspace give the Build Phase back as it was. And the Battle Round sends the
+// troops there, and they hold it.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
@@ -33,20 +21,15 @@ import type { SaveFile } from "../src/skirmish/save.ts"
 import type { MatchState } from "../src/engine/state/types.ts"
 import starterSave from "../saves/starter.save.json" with { type: "json" }
 import type { RallyOrder } from "../src/match/index.ts"
-import { bottomLineText, buildSide, clickPanelRow, clickTile, compose, keys, screenText } from "./build-helpers.ts"
+import { noticeText, buildSide, clickPanelRow, clickTile, compose, keys, panelRowWith, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 import { popupSpec } from "../src/build/popup.ts"
-import { startRow } from "../src/build/layout.ts"
 import { cellForTile } from "../src/build/layout.ts"
 import { visibleRange } from "../src/build/camera.ts"
 import { frameToText, cellAt } from "../src/view/frame.ts"
 import { BannerClock } from "../src/view/build-live.ts"
-import type { RallyCall, RallyCallTiming } from "../src/view/banner-marks.ts"
-import { CALL_FLASHES, REMIND_AFTER_MS, REMIND_EVERY_MS, callArrows, callEndMs, flashGroupMs, keysGroupMs, rallyCallAt, rallyCallTiming } from "../src/view/banner-marks.ts"
-import { RALLY_POINT_LINE, bottomLine, rallyPointLine } from "../src/build/help.ts"
+import { RALLY_POINT_LINE, rallyPointLine } from "../src/build/help.ts"
 import { chromeGlyph } from "../src/view/theme.ts"
-import { TUNING } from "../src/build/tuning.ts"
-import { defaultExperiments } from "../src/build/experiments.ts"
 
 const ENTER = "\r"
 const RIGHT = "\u001b[C"
@@ -65,7 +48,7 @@ function rock(context: BuildContext): Coord {
   return { x: index % context.terrain.width, y: Math.floor(index / context.terrain.width) }
 }
 
-test("Start Battle Round makes the cursor the rally point at once: no panel, no stance, the menu kept, the bottom line saying it all", () => {
+test("Start Battle makes the cursor the rally point at once: no panel, no stance, the card's Start kept, the notice saying it all", () => {
   const side = bannerSide()
   keys(side, "s")
   const { state } = side.build
@@ -76,12 +59,17 @@ test("Start Battle Round makes the cursor the rally point at once: no panel, no 
   assert.equal(banner.name, "ground in front of your base")
   assert.deepEqual(state.cursor, banner.tile, "the cursor did not go to the rally point")
   const text = screenText(side)
-  assert.match(text, /\[s\] Start Battle Round/, "the menu is not kept")
+  assert.match(text, /\[s\] Start Battle/, "the card's Start is not kept")
   for (const gone of ["Change Target", "Stance", "Aggressive", "Defensive"]) assert.ok(!text.includes(gone), gone)
-  // No words on the map; the bottom line says the two actions and names no place (the owner, 2026-11-26).
-  assert.equal(bottomLineText(side), "[arrows] Set Rally Point. [enter] Start battle.")
-  const above = text.split("\n").slice(0, side.layout.footerRow).join("\n")
-  assert.doesNotMatch(above, /rally point|\[enter\]/i, "words are drawn on the map")
+  // No words on the map but the notice, which says the two actions and names no place (the owner, 2026-11-26).
+  assert.equal(noticeText(side), "[arrows] Set Rally Point. [enter] Start battle.")
+  const { origin, viewport } = side.layout
+  const map = text
+    .split("\n")
+    .slice(origin.row + 1, origin.row + viewport.height)
+    .map((row) => row.slice(origin.column, origin.column + viewport.width))
+    .join("\n")
+  assert.doesNotMatch(map, /rally point|\[enter\]/i, "words are drawn on the map")
 })
 
 test("Enter places it and starts the Battle Round, holding it by default", () => {
@@ -116,21 +104,19 @@ test("Esc, x, Backspace and a right click go back with nothing changed: the curs
     assert.deepEqual(after.planned, before.planned)
     assert.deepEqual(after.cursor, before.cursor)
     assert.deepEqual(after.camera, before.camera)
-    assert.equal(after.focus, before.focus)
   }
 })
 
-test("the rally point cannot go where troops cannot: rock is refused on the bottom line, and nothing starts", () => {
+test("the rally point cannot go where troops cannot: rock is refused in the notice, and nothing starts", () => {
   const side = bannerSide()
   const at = rock(side.build.round)
   const refusal = bannerSpot(side.build.round, side.build.state, at).refusal
   assert.ok(refusal !== null)
   keys(side, "s")
   side.build.dispatch({ kind: "click-tile", x: at.x, y: at.y })
-  // Looking at it, the bottom line says why, as a warning; trying it says it again, in red.
+  // Looking at it, the notice says why; trying it says it again, in red.
   assert.equal(refusal, "Rock: no troops can stand there.")
-  assert.equal(bottomLineText(side), "Rock: no troops can stand there.")
-  assert.equal(bottomLine(side.build.round, side.build.state, null).tone, "warning")
+  assert.equal(noticeText(side), "Rock: no troops can stand there.")
   side.build.dispatch({ kind: "click-tile", x: at.x, y: at.y })
   assert.equal(side.build.state.popup, "banner-place", "placed on rock")
   assert.equal(side.build.state.committed, false)
@@ -138,7 +124,7 @@ test("the rally point cannot go where troops cannot: rock is refused on the bott
   assert.equal(side.build.state.status.text, "Rock: no troops can stand there.")
 })
 
-test("keys, clicks, the menu's Start row and a driver place the same rally point and start the round", () => {
+test("keys, clicks, the card's Start row and a driver place the same rally point and start the round", () => {
   const byKeys = bannerSide()
   keys(byKeys, "s", RIGHT, RIGHT, RIGHT, ENTER)
   const tile = byKeys.build.state.banner?.tile as Coord
@@ -152,7 +138,7 @@ test("keys, clicks, the menu's Start row and a driver place the same rally point
   const byStartRow = bannerSide()
   keys(byStartRow, "s")
   clickTile(byStartRow, tile)
-  clickPanelRow(byStartRow, startRow(byStartRow.layout))
+  clickPanelRow(byStartRow, panelRowWith(byStartRow, "[s] Start Battle"))
 
   const bySecondS = bannerSide()
   keys(bySecondS, "s", RIGHT, RIGHT, RIGHT, "s")
@@ -207,7 +193,7 @@ test("the march line goes round rock only: buildings planned across its way chan
   assert.ok(bannerSpot(round, state, rock(round)).refusal !== null)
 })
 
-test("a rally point on a building is seen: the building lit, its glyphs kept, and the bottom line naming it", () => {
+test("a rally point on a building is seen: the building lit, its glyphs kept, and the notice naming no place", () => {
   const side = bannerSide()
   keys(side, "s")
   const nexus = side.build.round.standing.find((structure) => side.build.round.registry.get(structure.contentId).nexus === true)
@@ -218,7 +204,7 @@ test("a rally point on a building is seen: the building lit, its glyphs kept, an
   const name = bannerSpot(side.build.round, side.build.state, nexus.anchor).name
   assert.equal(name, "your Nexus")
   const frame = compose(side, {}, "truecolor")
-  assert.equal(bottomLineText(side), RALLY_POINT_LINE, "the line names the place")
+  assert.equal(noticeText(side), RALLY_POINT_LINE, "the line names the place")
   // The same frame with the rally point elsewhere: the building's glyphs are the same, and now unlit.
   const away = compose(side, { state: { ...side.build.state, popup: null } }, "truecolor")
   const range = visibleRange(side.build.state.camera, side.build.state.viewport)
@@ -230,165 +216,41 @@ test("a rally point on a building is seen: the building lit, its glyphs kept, an
   }
 })
 
-// --- The call and the reminder (F326, F330) -------------------------------------------------------------
+// --- Moving it: drawn as the cursor is ---------------------------------------------------------------------
 
-/** The call's timing as the game plays it: the tuned flight, the Rally point flash Experiment's beat. */
-const TIMING: RallyCallTiming = rallyCallTiming(TUNING.focusArrowMs, defaultExperiments().rallyFlashMs, false)
-
-/** How many times `on` turns true over `[from, to)`, a millisecond at a time — a count of flashes. */
-function flashes(from: number, to: number, on: (ms: number) => boolean): number {
-  let count = 0
-  let was = false
-  for (let ms = from; ms < to; ms += 1) {
-    const now = on(ms)
-    if (now && !was) count += 1
-    was = now
-  }
-  return count
-}
-
-/** The call never moved: the rally point standing where Start put it. */
-const still = (ms: number): RallyCall => rallyCallAt(TIMING, ms, ms)
-
-test("the call: Start's focus arrow flies to the rally point, then three flashes, the banner lit first and the arrows after it", () => {
-  assert.equal(TIMING.flightMs, 250)
-  assert.equal(TIMING.lagMs, 110)
-  assert.equal(callEndMs(TIMING), 1420, "the call is not 250 ms of flight and three flashes of 110 + 220 + 90 ms, less the last gap")
-  // The flight: progress from 0 to 1, nothing else.
-  assert.deepEqual(still(0), { flight: 0, arrows: false, lit: null, keysBlank: false, keysLit: false, groupEndsMs: null })
-  assert.equal(still(125).flight, 0.5)
-  // Three flashes of each.
-  assert.equal(flashes(0, callEndMs(TIMING), (ms) => still(ms).arrows), CALL_FLASHES)
-  assert.equal(flashes(0, callEndMs(TIMING), (ms) => still(ms).lit === true), CALL_FLASHES)
-  // Outward: in every flash the banner lights before the arrows, and the arrows stay after it goes dark.
-  let bannerOnAt = -1
-  for (let ms = TIMING.flightMs; ms < callEndMs(TIMING); ms += 1) {
-    const now = still(ms)
-    const before = still(ms - 1)
-    if (now.lit === true && before.lit !== true) bannerOnAt = ms
-    if (now.arrows && !before.arrows) assert.equal(ms - bannerOnAt, TIMING.lagMs, `${ms} ms: the arrows did not light half a beat after the banner`)
-    if (now.arrows) assert.ok(bannerOnAt >= 0, `${ms} ms: the arrows lit before the banner`)
-  }
-  // The second count: the beats are where the flash's numbers put them.
-  assert.deepEqual([still(250).lit, still(250).arrows], [true, false], "the banner alone first")
-  assert.deepEqual([still(250 + 110).lit, still(250 + 110).arrows], [true, true], "then both")
-  assert.deepEqual([still(250 + 220).lit, still(250 + 220).arrows], [false, true], "then the arrows alone")
-  assert.deepEqual([still(250 + 330).lit, still(250 + 330).arrows], [false, false], "then dark")
-  assert.deepEqual([still(250 + 420).lit, still(250 + 420).arrows], [true, false], "the second flash")
-  // Then still, and nothing on the bottom line.
-  for (let ms = callEndMs(TIMING); ms < callEndMs(TIMING) + REMIND_AFTER_MS; ms += 10) assert.deepEqual(still(ms), still(callEndMs(TIMING)), `${ms} ms`)
-  assert.equal(still(callEndMs(TIMING)).arrows, false)
-})
-
-test("the reminder: a second unmoved, the arrows flash three times, then the bottom line's keys three times; again every five seconds", () => {
-  assert.equal(REMIND_AFTER_MS, 1000)
-  assert.equal(REMIND_EVERY_MS, 5000)
-  const group = flashGroupMs(TIMING)
-  assert.equal(group, 1170)
-  const keysGroup = keysGroupMs(TIMING)
-  assert.equal(keysGroup, 840, "the keys flash at the plain beat: 220 on, 90 off")
-  const first = callEndMs(TIMING) + REMIND_AFTER_MS
-  for (const start of [first, first + REMIND_EVERY_MS, first + 2 * REMIND_EVERY_MS]) {
-    assert.equal(flashes(start - 200, start + group, (ms) => still(ms).arrows), CALL_FLASHES, `${start} ms: the arrows`)
-    assert.equal(flashes(start, start + group, (ms) => still(ms).keysLit || still(ms).keysBlank), 0, `${start} ms: the keys flashed with the arrows`)
-    assert.equal(flashes(start + group, start + group + keysGroup, (ms) => still(ms).keysLit), CALL_FLASHES, `${start} ms: the keys`)
-    // Blank on the two off beats between the three flashes.
-    assert.equal(flashes(start + group, start + group + keysGroup, (ms) => still(ms).keysBlank), CALL_FLASHES - 1, `${start} ms: the blanks`)
-    assert.equal(flashes(start + group, start + group + keysGroup, (ms) => still(ms).arrows), 0, `${start} ms: the arrows with the keys`)
-    // Then nothing until the next.
-    for (let ms: number = start + group + keysGroup; ms < start + REMIND_EVERY_MS; ms += 25) assert.deepEqual(still(ms), still(start + group + keysGroup), `${ms} ms`)
-  }
-  // Moved at 1.5 s, before the first reminder: it waits a second from the move.
-  const moved = (ms: number): RallyCall => rallyCallAt(TIMING, ms, ms < 1500 ? ms : ms - 1500)
-  assert.equal(moved(first + 10).arrows, false, "the reminder came though it had just moved")
-  assert.equal(moved(2510).lit, true, "no reminder a second after the move")
-  assert.equal(moved(2510 + TIMING.lagMs).arrows, true, "no arrows in the reminder")
-  // Moving every half second, never.
-  const busy = (ms: number): RallyCall => rallyCallAt(TIMING, ms, ms < callEndMs(TIMING) ? ms : ms % 500)
-  assert.equal(flashes(callEndMs(TIMING), 20_000, (ms) => busy(ms).arrows || busy(ms).keysLit), 0, "a reminder while it moved")
-})
-
-test("reduced motion: no flight, the four arrows standing still, nothing flashing, and no frame asked for", () => {
-  const timing = rallyCallTiming(TUNING.focusArrowMs, defaultExperiments().rallyFlashMs, true)
-  for (const ms of [0, 100, 1000, 2500, 7000]) assert.deepEqual(rallyCallAt(timing, ms, ms), { flight: null, arrows: true, lit: null, keysBlank: false, keysLit: false, groupEndsMs: null })
-  const side = bannerSide()
-  keys(side, "s")
-  const clock = new BannerClock()
-  const at = clock.at(side.build.state, 1000, true)
-  assert.equal(at.until, null)
-  assert.equal(at.pulseMs, undefined)
-})
-
-test("the rally point's clock: from the frame it became the cursor, a move restarting the wait, the frame timer to each group's end", () => {
-  const side = bannerSide()
-  keys(side, "s")
-  const clock = new BannerClock()
-  assert.equal(clock.at(side.build.state, 1000, false).until, 1000 + TIMING.flightMs, "the flight is not drawn every frame")
-  assert.equal(clock.at(side.build.state, 1300, false).until, 1000 + callEndMs(TIMING))
-  assert.equal(clock.at(side.build.state, 1000 + callEndMs(TIMING) + 500, false).until, null)
-  assert.equal(clock.at(side.build.state, 1000 + callEndMs(TIMING) + REMIND_AFTER_MS + 10, false).call?.lit, true, "no reminder")
-  keys(side, RIGHT)
-  const after = 1000 + callEndMs(TIMING) + REMIND_AFTER_MS + 100
-  assert.equal(clock.at(side.build.state, after, false).call?.arrows, false, "a move did not restart the wait")
-  assert.equal(clock.at(side.build.state, after + REMIND_AFTER_MS + 10, false).call?.lit, true)
-  // Gone with the rally point: Esc, and the clock starts over next time.
-  keys(side, ESC)
-  assert.deepEqual(clock.at(side.build.state, after + 5000, false), { until: null })
-})
-
-test("drawn: the movement keys' four arrows round it, pointing outward, bold, under anything standing; the keys blanked on the reminder's off beats", () => {
+test("moving it, the rally point is drawn as the cursor is: lit while it moves, blinking once it rests, with no arrows round it", () => {
+  // The owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better if it follows the same
+  // cursor pattern".
   const side = bannerSide()
   keys(side, "s")
   const tile = side.build.state.cursor
-  const on: RallyCall = { flight: null, arrows: true, lit: true, keysBlank: false, keysLit: false, groupEndsMs: null }
-  const frame = compose(side, { banner: { pulseMs: 400, call: on } }, "truecolor")
-  const around = callArrows([tile])
-  // Each on the side its key moves the rally point to, pointing that way: left of it `<`, right `>`, above `^`, below `v`.
-  assert.deepEqual(around.map((arrow) => [arrow.tile.x - tile.x, arrow.tile.y - tile.y, chromeGlyph("ascii", arrow.part)]), [[-1, 0, "<"], [1, 0, ">"], [0, -1, "^"], [0, 1, "v"]])
-  for (const arrow of around) {
-    const cell = cellForTile(side.layout, side.build.state.camera, arrow.tile)
-    const drawn = cellAt(frame, cell.x, cell.y)
-    assert.equal(drawn.glyph, chromeGlyph("ascii", arrow.part))
-    assert.equal(drawn.style.fade, undefined, "the arrows are faded")
-    assert.equal(drawn.style.bold, true, "the arrows are not bold")
-  }
-  // In Unicode, the arrow keys' own solid triangles, never the thin arrows.
-  assert.deepEqual(callArrows([tile]).map((arrow) => chromeGlyph("unicode", arrow.part)), ["◀", "▶", "▲", "▼"])
-  // Monochrome reads them by weight: bold there too.
-  const mono = compose(side, { banner: { pulseMs: 400, call: on } }, "monochrome")
-  for (const arrow of around) {
-    const cell = cellForTile(side.layout, side.build.state.camera, arrow.tile)
-    assert.equal(cellAt(mono, cell.x, cell.y).style.bold, true, "monochrome: the arrows are not bold")
-  }
-  // Off beat: no arrows.
-  const off = compose(side, { banner: { pulseMs: 400, call: { ...on, arrows: false, lit: false } } }, "truecolor")
-  for (const arrow of around) {
-    const cell = cellForTile(side.layout, side.build.state.camera, arrow.tile)
-    assert.notEqual(cellAt(off, cell.x, cell.y).glyph, chromeGlyph("ascii", arrow.part))
-  }
-  // A still frame (no clock) shows them, so a picture says where the rally point is.
-  assert.match(frameToText(compose(side)), /<!>/)
-  // The keys: blank between the brackets on the off beats, inverse on the beats.
-  const footer = (call: RallyCall): string => frameToText(compose(side, { banner: { pulseMs: 400, call } })).split("\n")[side.layout.footerRow] ?? ""
-  assert.match(footer({ ...on, keysBlank: true }), /\[ {6}\] Set Rally Point\. \[enter\] Start battle\./)
-  assert.match(footer(on), /\[arrows\] Set Rally Point\./)
-  const lit = compose(side, { banner: { pulseMs: 400, call: { ...on, keysLit: true } } }, "truecolor")
-  assert.equal(cellAt(lit, side.layout.offset.column + 3, side.layout.footerRow).style.inverse, true)
-  // The keys in the hotkey look, the words in the line's own.
-  const plain = compose(side, {}, "truecolor")
-  assert.equal(cellAt(plain, side.layout.offset.column + 3, side.layout.footerRow).style.fgRole, "chrome.hotkey")
-  assert.notEqual(cellAt(plain, side.layout.offset.column + 12, side.layout.footerRow).style.fgRole, "chrome.hotkey")
+  const cell = cellForTile(side.layout, side.build.state.camera, tile)
+  const moving = compose(side, { cursorIdle: { elapsedMs: 0 } }, "truecolor")
+  assert.equal(cellAt(moving, cell.x, cell.y).glyph, chromeGlyph("ascii", "banner"))
+  assert.equal(cellAt(moving, cell.x, cell.y).style.inverse, true, "the rally point is not lit while it moves")
+  // Rested: some instant of its blink is off — the same blink as the cursor's.
+  const blinks = [2000, 2200, 2400, 2600, 2800].map((elapsedMs) => cellAt(compose(side, { cursorIdle: { elapsedMs } }, "truecolor"), cell.x, cell.y).style.inverse === true)
+  assert.ok(blinks.includes(false) && blinks.includes(true), `the rested rally point does not blink: ${blinks.join(" ")}`)
+  // Nothing drawn round it.
+  const rows = frameToText(moving).split("\n")
+  const around = [rows[cell.y]?.[cell.x - 1], rows[cell.y]?.[cell.x + 1], rows[cell.y - 1]?.[cell.x], rows[cell.y + 1]?.[cell.x]]
+  for (const glyph of ["<", ">", "^", "v"]) assert.ok(!around.includes(glyph), `an arrow ${glyph} round the rally point`)
 })
 
-test("the flight is drawn: Start's focus arrow crosses from the menu to the rally point", () => {
+test("the rally point's clock runs from the frame it became the cursor, for its march line; gone with it, and still under reduced motion", () => {
   const side = bannerSide()
   keys(side, "s")
-  const flying = compose(side, { handoffFlight: { progress: 0.5 } }, "truecolor")
-  const resting = compose(side, {}, "truecolor")
-  assert.ok(flying.cells.some((cell, index) => cell.style.fgRole === "chrome.hotkey" && resting.cells[index]?.style.fgRole !== "chrome.hotkey"), "no focus arrow")
+  const clock = new BannerClock()
+  assert.deepEqual(clock.at(side.build.state, 1000, false), { pulseMs: 0 })
+  keys(side, RIGHT)
+  assert.deepEqual(clock.at(side.build.state, 1600, false), { pulseMs: 600 }, "a move restarted the line's clock")
+  keys(side, ESC)
+  assert.deepEqual(clock.at(side.build.state, 2000, false), {})
+  keys(side, "s")
+  assert.deepEqual(clock.at(side.build.state, 3000, true), {}, "a clock under reduced motion")
 })
 
-test("the rally point's bottom line is its two actions, or why not, and fits the 80-column floor", () => {
+test("the rally point's notice is its two actions, or why not, and fits the 80-column floor", () => {
   assert.equal(RALLY_POINT_LINE, "[arrows] Set Rally Point. [enter] Start battle.")
   assert.ok(RALLY_POINT_LINE.length <= 76)
   assert.equal(rallyPointLine({ refusal: null }), RALLY_POINT_LINE)

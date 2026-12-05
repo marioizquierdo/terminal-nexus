@@ -66,10 +66,10 @@ export const ACTIVITY_EVENTS = {
   },
   "build.command": {
     defaultLevel: "debug",
-    description: "A command the Build Phase received — from the keyboard, the mouse or a driver — and the bottom line's answer.",
+    description: "A command the Build Phase received — from the keyboard, the mouse or a driver — and the notice's answer to it.",
     props: {
       command: { type: "string", description: "The command's kind: arm, click-tile, highlight, activate, cancel, ..." },
-      answer: { type: "string", description: "What the bottom line said after it, if anything.", optional: true },
+      answer: { type: "string", description: "What the notice said after it, if anything.", optional: true },
     },
   },
   "build.refused": {
@@ -77,7 +77,7 @@ export const ACTIVITY_EVENTS = {
     description: "The Build Phase refused something the player tried, and said why.",
     props: {
       command: { type: "string", description: "The command's kind." },
-      reason: { type: "string", description: "What the bottom line said." },
+      reason: { type: "string", description: "What the notice said." },
       x: { type: "number", description: "The tile it was about, if any: column.", optional: true },
       y: { type: "number", description: "The tile it was about, if any: row.", optional: true },
     },
@@ -128,7 +128,7 @@ export const ACTIVITY_EVENTS = {
     props: {
       name: { type: "string", description: "The name typed." },
       saved: { type: "boolean", description: "Whether the file was written." },
-      answer: { type: "string", description: "What the bottom line said: where it went, or why not." },
+      answer: { type: "string", description: "What the notice said: where it went, or why not." },
       round: { type: "number", description: "The Battle Round whose Build Phase was saved." },
     },
   },
@@ -138,7 +138,7 @@ export const ACTIVITY_EVENTS = {
     props: {
       line: { type: "string", description: "The line typed." },
       saved: { type: "boolean", description: "Whether the note was written." },
-      answer: { type: "string", description: "What the bottom line said: where it went, or why not." },
+      answer: { type: "string", description: "What the notice said: where it went, or why not." },
     },
   },
   "setting.change": {
@@ -207,14 +207,14 @@ export const ACTIVITY_EVENTS = {
   },
   "voice.line": {
     defaultLevel: "info",
-    description: "A Commander said a line during a Battle Round: beside her on the map, or in the side panel while she was out of view.",
+    description: "A Commander said a line during a Battle Round: beside her on the map, or in the info panel while she was out of view.",
     props: {
       speaker: { type: "string", description: "Who said it, by the name the screen gives her: Vasse." },
       round: { type: "number", description: "Which Battle Round." },
       second: { type: "number", description: "When in the round she said it, in seconds from its start, as the feed counts them." },
       moment: { type: "string", description: "What she was answering: round-start, first-contact, raid-arrives, unit-lost, building-lost, badly-hurt, nexus-hit, falls or round-won." },
       line: { type: "string", description: "What she said." },
-      shown: { type: "string", description: "Where it was shown: beside (beside her on the map) or panel (under the side panel's feed, because she was out of view as it began)." },
+      shown: { type: "string", description: "Where it was shown: beside (beside her on the map) or panel (under the info panel's feed, because she was out of view as it began)." },
     },
   },
   "commander.fell": {

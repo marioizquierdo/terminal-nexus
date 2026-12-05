@@ -7,18 +7,20 @@
 // (the only signal: no position readout).
 //
 // This file puts the frame together; each part the design names is drawn in a file of its own: the
-// frame and the two bars (`build-frame.ts`), the map (`build-map.ts`), the menu and its rows
-// (`build-menu.ts`), cards and the card reveal (`build-card.ts`), hand-offs to the map
-// (`build-handoff.ts`) and popups (`build-popup.ts`).
+// frame and the top bar (`build-frame.ts`), the map (`build-map.ts`), rows (`build-rows.ts`), the info panel's card
+// and its reveal (`build-card.ts`), the notice (`notice.ts`) and popups (`build-popup.ts`).
 
+import type { BuildCommand } from "../build/types.ts"
+import { drawNexusShine } from "./nexus-shine.ts"
+import { drawNotice } from "./notice.ts"
 import { commanderHidden, drawAppearance, drawExploredCommander, drawOutInBattle, drawOutInBuild, drawVignette } from "./commander-moments.ts"
 import { footprintCentre } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { Camera } from "../build/camera.ts"
 import type { BuildLayout } from "../build/layout.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
-import { armedPreview, cardShowing } from "../build/state.ts"
-import type { Ack, RaidForecast } from "../build/types.ts"
+import { armedPreview } from "../build/state.ts"
+import type { RaidForecast } from "../build/types.ts"
 import type { BandCell, ReadonlyCellFrame } from "./frame.ts"
 import { BANDS, composeBands } from "./frame.ts"
 import { text } from "./draw.ts"
@@ -28,33 +30,24 @@ import { drawFrameLight, drawPulseEffects, drawPulseEntities, drawPulseFire, dra
 import type { ColorDepth } from "./roles.ts"
 import type { GlyphPack } from "./theme.ts"
 import type { PlacementClock, PlacementTuning, RemovalClock } from "./placement.ts"
-import { drawChrome, drawTopBarAndBottomLine } from "./build-frame.ts"
+import { drawChrome, drawTopBar } from "./build-frame.ts"
 import { animatingPlacements, drawMapTiles, drawEffects, drawPreview, drawCursor, drawRefusedTry, drawRaidIntent } from "./build-map.ts"
-import { drawPanel } from "./build-menu.ts"
 import type { CardReveal } from "./build-card.ts"
 import { drawCard } from "./build-card.ts"
-import { drawHandoff } from "./build-handoff.ts"
 import type { PopupBorder } from "./build-popup.ts"
 import { drawPopup } from "./build-popup.ts"
 import { drawDialog } from "./build-dialog.ts"
 import { drawBanner } from "./banner-marks.ts"
-import type { RallyCall } from "./banner-marks.ts"
 
 // What tests and scripts import from here, wherever it now lives.
-export { ACTIVE_VALUE } from "./build-menu.ts"
-export { CARD_BEATS } from "./build-card.ts"
 export type { CardReveal } from "./build-card.ts"
 export type { PopupBorder, PopupBreath } from "./build-popup.ts"
-export { SEE_THROUGH_TRAIL } from "./build-handoff.ts"
 
 export type BuildCompositionInput = Readonly<{
   context: BuildContext
   state: BuildState
   layout: BuildLayout
   glyphPack?: GlyphPack
-  /** A menu row's brief acknowledgement (`BuildState.ack`), while the live loop is showing it — the
-   *  "pressed" flash or the "refused" flicker. Presentation only; absent in every still frame. */
-  ack?: RowAck
   /**
    * The camera the battlefield is drawn through, while the live loop is sliding the view toward the state's
    * own camera. Presentation only: absent, the state's camera is drawn — every still frame,
@@ -72,22 +65,20 @@ export type BuildCompositionInput = Readonly<{
    *  and refused, while the live loop shows it (for the tuned `refusedCursorMs`). Presentation
    *  only. */
   refusedTry?: boolean
-  /**
-   * A **hand-off's flight** (Mario's idea): a menu row has just handed the keyboard
-   * to the map, and something flies from where the row is on the menu to the cursor — the focus
-   * arrow from a building's row, the see-through cursor from Explore Map's. `progress` runs 0 to
-   * 1, linear in time; the view eases it. The live loop supplies it (the "Focus arrow" Experiment times
-   * both); absent — every still frame — nothing flies.
-   */
-  handoffFlight?: Readonly<{ progress: number }>
-  /** The cursor is in the "on" half of its blink, after the flight lands (the tuned
-   *  `cursorBlinks`): drawn in a menu row's pressed look. Absent — every still frame — the plain cursor. */
-  cursorBlink?: boolean
-  /**
-   * The menu turning into a card (the "Card reveal" Experiment): the
-   * live loop's clock on it, from the frame the panel first became a card. Absent — every still frame —
-   * the finished card, exactly as it stands.
-   */
+  /** The notice's clock (`src/view/notice.ts`): how long the answer on show has been showing. Absent — every still
+   *  frame — the whole line. */
+  notice?: Readonly<{ elapsedMs: number }>
+  /** How long the cursor has stood still, for its pulse (`src/view/cursor-pulse.ts`). Absent — still frames — steady. */
+  cursorIdle?: Readonly<{ elapsedMs: number }>
+  /** The open popup not drawn yet: the cursor is still gliding to what opened it (`n` from open ground). */
+  popupHeld?: boolean
+  /** The Nexus's shine while a power waits to be picked: its clock. Absent — still frames — at rest. */
+  nexusShine?: Readonly<{ elapsedMs: number }>
+  /** The button held down, or just pressed (`BuildSession.pressedLook`): its command and its key's label — `enter`,
+   *  `esc`, a letter — so every row that sends it, or is under that key, is drawn pressed. */
+  pressed?: Readonly<{ command: BuildCommand; label: string }>
+  /** The card of a building just armed typing in (the "Card reveal" Experiment): the live loop's clock on it, from
+   *  the frame it was armed. Absent — every still frame — the finished card. */
   cardReveal?: CardReveal
   /**
    * The open popup's border moving (the "Popup pulse" Experiment): the live loop's clock on it,
@@ -157,19 +148,13 @@ export type BuildCompositionInput = Readonly<{
    */
   room?: readonly Readonly<{ ordinal: number; elapsedMs: number }>[]
   /**
-   * **The rally point's clock** (`BannerClock`, `src/view/build-live.ts`): how long ago it became the cursor — its pulse
-   * and its march line's arrows moving — and what its call shows now (`rallyCallAt`, `src/view/banner-marks.ts`): the
-   * four arrows, a flash, the bottom line's keys blanked. Absent — every still frame — it is drawn on the beat, its four
-   * arrows standing, its line still; under reduced motion `pulseMs` is absent and the call is the arrows alone.
+   * **The rally point's clock** (`BannerClock`, `src/view/build-live.ts`): how long ago it became the cursor — its march
+   * line's arrows move on it. Absent — every still frame, reduced motion — its line stands still.
    */
-  banner?: Readonly<{ pulseMs?: number; call?: RallyCall }>
+  banner?: Readonly<{ pulseMs?: number }>
   /** Draw no Commander on the map this frame: she is still to appear (`commanderHidden`). Set by the composer. */
   commanderHidden?: boolean
 }>
-
-/** A menu row's acknowledgement as the live loop shows it: the state's `ack` without its sequence
- *  number — which row, and whether it was **pressed** or **refused**. */
-export type RowAck = Readonly<Pick<Ack, "kind" | "entry">>
 
 /** The panel once the plan is committed with no Battle Round to show (the session was given no way to
  *  start one, as in a test): what was committed. */
@@ -202,7 +187,7 @@ export function composeBuildFrame(
   const cells: BandCell[] = []
 
   // A Battle Round on screen replaces what the Build Phase drew on the battlefield and in the panel with the fight
-  // and its forces; the frame, the top and bottom bars, the cursor and every popup are the same code.
+  // and its forces; the frame, the top bar, the cursor and every popup are the same code.
   if (input.pulse !== undefined) {
     const view = { camera: input.state.camera, viewport: input.state.viewport, layout: input.layout, terrain: input.context.terrain }
     drawTerrain(cells, view, pack)
@@ -215,15 +200,16 @@ export function composeBuildFrame(
     drawCursor(cells, input)
     drawChrome(cells, input, pack)
     drawFrameLight(cells, input.layout, input.pulse)
-    drawTopBarAndBottomLine(cells, input, null, pack)
+    drawTopBar(cells, input, pack)
     const panel: BandCell[] = []
     drawPulsePanel(panel, input.layout, input.pulse, input.state.pulseNumber)
     for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
-    drawPopup(cells, input, pack)
+    drawNotice(cells, input, null)
+    if (input.popupHeld !== true) drawPopup(cells, input, pack)
     return composeBands(input.layout.frame.width, input.layout.frame.height, cells)
   }
 
-  // What Enter would do at the cursor, derived once and read by the ghost, the bottom line and the
+  // What Select would do at the cursor, derived once and read by the ghost, the notice and the
   // panel alike — the reducer's `place()` acts on the very same derivation.
   const preview = armedPreview(input.context, input.state)
   const animating = animatingPlacements(input)
@@ -233,24 +219,23 @@ export function composeBuildFrame(
   drawExploredCommander(cells, input, colors)
   drawRaidIntent(cells, input, pack)
   drawBanner(cells, input, pack)
+  drawNexusShine(cells, input)
   drawEffects(cells, input, animating, colors)
   drawPreview(cells, input, preview)
   drawCursor(cells, input)
   drawRefusedTry(cells, input, preview)
   drawChrome(cells, input, pack)
-  drawTopBarAndBottomLine(cells, input, preview, pack)
+  drawTopBar(cells, input, pack)
 
-  // The panel shows the menu, or a card — Explore Map's, or the armed building's — or the committed
-  // summary. Clipped to the panel's own rows: on a terminal too short for the whole menu, a row that
-  // does not fit is left off rather than drawn over the rule and the bottom bar.
+  // The info panel: the card of what is under the cursor or of the building armed, or the committed summary. Clipped
+  // to the panel's own rows: on a terminal too short for the whole card, a line that does not fit is left off rather
+  // than drawn over the rule.
   const panel: BandCell[] = []
   if (input.state.committed) drawCommittedPanel(panel, input)
-  else if (cardShowing(input.state)) drawCard(panel, input, pack, colors)
-  else drawPanel(panel, input, pack, colors)
+  else drawCard(panel, input, pack, colors)
   for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
-  // The hand-off crosses from the panel into the map, so it is drawn over both — and under any popup.
-  drawHandoff(cells, input, pack, preview)
-  drawPopup(cells, input, pack)
+  drawNotice(cells, input, preview)
+  if (input.popupHeld !== true) drawPopup(cells, input, pack)
   // The dialog's speaker on its border, and its light on the map.
   drawDialog(cells, input, colors)
   // Her appearance as the round opens: over the map, under nothing but the frame.

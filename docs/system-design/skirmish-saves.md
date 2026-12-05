@@ -26,7 +26,7 @@ Map, slot, controller, script profile, setup, save file, sandbox and goal are in
 | --- | --- |
 | **Agent profile** | A language model's playing style, a Markdown file in `players/agents/` (`curious.md`). Its milestone decides the rest |
 | **Modifier** | A named rule laid over the battle: `fast-rounds`, `double-income`. A playground for experiments; the good ones are kept |
-| **Spectating** | A battle with no `player:` slot: the Build Phase has nothing to build, only Explore Map and Start next round |
+| **Spectating** | A battle with no `player:` slot: the Build Phase has nothing to build, only the cursor and its cards, and Start next round |
 
 A map fixes how many sides a battle has (two today). A controller `player` is a person at the screen or through a
 build file (`player:<name>` names them). The settings text travels beside a setup.

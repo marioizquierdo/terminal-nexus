@@ -182,7 +182,7 @@ export function saveNameOf(position: SkirmishPosition): string {
  * battle's; its hand the one the battle deals it (`handOf`), so the card picked is the card the round keeps; its buildings
  * standing, and everything else on the battlefield as the field, every Commander due back already beside her Nexus — each
  * survivor with the walk that brought it there when `regroup` is the one the last round ended in. The round opens on
- * `scene` and says `opening` on the bottom line.
+ * `scene` and says `opening` in the notice.
  */
 function roundContext(position: SkirmishPosition, previous: Partial<BuildContext>, scene: readonly DialogLine[], opening: string, regroup?: RegroupResult | null): BuildContext {
   const { battle } = position
@@ -579,7 +579,7 @@ export function skirmishLevel(save: SaveFile, source: SkirmishSource = {}, optio
       if (save.state === undefined) return firstRound(setup, previous, [], extras, options.profiles)
       const position: SkirmishPosition = { kind: "skirmish", setup, battle, ...extras }
       const where = battle.result === null ? `round ${battle.round} of ${setup.rounds}` : "the battle over"
-      // The whole of what was loaded in a line of the game's own voice; the bottom line, short enough for 80 columns.
+      // The whole of what was loaded in a line of the game's own voice; the notice, short enough for 80 columns.
       const file = source.file ?? save.name ?? "a save"
       const restored = draft === undefined ? "" : " The plan so far is restored."
       const watching = spectating(setup)

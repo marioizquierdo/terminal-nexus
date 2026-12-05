@@ -362,7 +362,7 @@ function shownAt(rgb: Rgb, colors: Exclude<ColorDepth, "monochrome">): Shown {
 export type RoleTint = Readonly<{ role: StyleRole; amount: number }>
 
 /**
- * A see-through cursor laid over a cell (the Explore Map and hand-off cursor): `role`'s colour at
+ * A see-through write laid over a cell (the intro highlight's ring, the raid's wash): `role`'s colour at
  * `alpha` (0 to 1) over whatever is drawn there. The cell's background becomes `alpha` of the role's
  * colour and `1 - alpha` of what was there — itself 80% the cell's own background and 20% its glyph's
  * colour, the glyph being taken to cover about a fifth of the cell — and the glyph, which stays, is
@@ -371,7 +371,7 @@ export type RoleTint = Readonly<{ role: StyleRole; amount: number }>
  * at truecolor, the nearest colour at 256, and in monochrome the plain inverse cursor (from an alpha
  * of one half up; below it, nothing). Where it shows, the cell's own `dim` is not
  * applied (`resolveCell`). `seeThroughColours`, below, is the one place it becomes colour. Set only by
- * the Explore Map hand-off's travelling cursor so far.
+ * the intro highlight's ring and the raid's wash so far.
  */
 export type SeeThrough = Readonly<{ role: StyleRole; alpha: number }>
 
@@ -466,7 +466,7 @@ function cellColours(cell: Cell, theme: Theme): Readonly<{ glyph: Rgb; fill: Rgb
 }
 
 /**
- * The see-through cursor (`SeeThrough`) resolved at a depth, or `null` where it
+ * A see-through write (`SeeThrough`) resolved at a depth, or `null` where it
  * changes nothing — no see-through style, an alpha of 0, or a low alpha in monochrome, which has no blend. The one
  * place a see-through style becomes colour; `resolveCell` calls it for every renderer.
  *

@@ -1,5 +1,5 @@
-// Moving in lists (docs/system-design/ui-patterns.md, "Moving in lists"): every list in the Build Phase — its menu, the
-// Nexus powers, the game menu, Settings, the export, the Controls page — stops at its first and last
+// Moving in lists (docs/system-design/ui-patterns.md, "Moving in lists"): every list in the Build Phase — the build
+// popup, the Nexus powers, the game menu, Settings, the export, the Controls page — stops at its first and last
 // row without a flicker; Shift+Up/Down, PageUp/PageDown and Home/End go to either end; a tap is one row,
 // and taps and holds move a list by the map cursor's own rules and numbers (taps counted, a hold on the
 // game's cadence). Driven through raw bytes into the
@@ -10,8 +10,8 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { controlsLineCount } from "../src/build/help.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
+import { popupSpec } from "../src/build/popup.ts"
 import { GAME_MENU_ROWS, SETTINGS_EXPORT_ROW } from "../src/build/settings.ts"
-import { NEXUS_ENTRY, menuEntries, startEntry } from "../src/build/state.ts"
 import {
   DOWN,
   END,
@@ -21,7 +21,6 @@ import {
   PAGE_UP,
   SHIFT_DOWN,
   SHIFT_UP,
-  TAB,
   UP,
   buildSide,
   keys,
@@ -29,69 +28,43 @@ import {
   timed,
 } from "./build-helpers.ts"
 
-test("the Build Phase menu stops at both ends, with no flicker, and the fast move jumps to either end", () => {
-  const side = buildSide()
-  const last = menuEntries(side.context).length - 1
-  assert.equal(last, startEntry(side.context.catalog.length))
-  const before = side.build.state.ack
-  keys(side, UP)
-  assert.equal(side.build.state.menuHighlight, 0)
-  assert.equal(side.build.state.ack, before, "Up on the first row flickered")
-  for (const [key, to] of [
-    [SHIFT_DOWN, last],
-    [SHIFT_UP, 0],
-    [PAGE_DOWN, last],
-    [PAGE_UP, 0],
-    [`${ESC}[b`, last], // rxvt's Shift+Down
-    [`${ESC}[7~`, 0], // rxvt's Home
-    [`${ESC}${ESC}[B`, last], // Option+Down
-    [HOME, 0],
-    [END, last],
-    [`${ESC}[1~`, 0], // screen's Home
-    [`${ESC}[4~`, last], // screen's End
-  ] as const) {
-    keys(side, key)
-    assert.equal(side.build.state.menuHighlight, to, JSON.stringify(key))
-  }
-  const atEnd = side.build.state.ack
-  keys(side, DOWN, DOWN, END)
-  assert.equal(side.build.state.menuHighlight, last)
-  assert.equal(side.build.state.ack, atEnd, "Down on the last row flickered")
-  assert.equal(side.build.state.focus, "menu", "a jump left the menu")
-  // After the mouse worked the menu, the first key only shows the highlight — a jump too.
-  const mouse = buildSide()
-  mouse.build.run([{ kind: "click-menu", entry: NEXUS_ENTRY }, { kind: "cancel" }])
-  assert.equal(mouse.build.state.highlightHidden, true)
-  const hidden = mouse.build.state.menuHighlight
-  keys(mouse, END)
-  assert.equal(mouse.build.state.highlightHidden, false)
-  assert.equal(mouse.build.state.menuHighlight, hidden)
-})
-
-test("every popup's list stops at both ends and jumps with the fast move", () => {
-  const cases: readonly (readonly [string, readonly string[], number, number])[] = [
-    // name, how to open it, its first highlight, its last
-    // Three dealt, War Chest beside them.
-    ["the Nexus Pulse", ["n"], 0, 3],
-    ["the game menu", [ESC], 0, GAME_MENU_ROWS.length - 1],
-    ["the Controls page", ["?"], 0, controlsLineCount() - 1],
+test("a tap at a list of choices' end comes round, a page that scrolls stops, and the fast move jumps to an end", () => {
+  // The owner, 2026-12-05: "Pressing up from the top option on the modal should go to the bottom (cycle), so it is
+  // easy to always find the close option."
+  const choices: readonly (readonly [string, readonly string[], number])[] = [
+    // name, how to open it, its last row. Three dealt, War Chest beside them, then Start Battle and Close, which every
+    // popup beside the cursor ends with.
+    ["the Nexus Pulse", ["n"], 5],
+    ["the build popup", ["b"], 5],
+    ["the game menu", [ESC], GAME_MENU_ROWS.length - 1],
   ]
-  for (const [name, open, first, last] of cases) {
+  for (const [name, open, last] of choices) {
     const side = buildSide()
     keys(side, ...open, UP)
-    assert.equal(side.build.state.popupHighlight, first, `${name}: Up on the first row came round`)
+    assert.equal(side.build.state.popupHighlight, last, `${name}: Up on the first row comes round to the last`)
+    keys(side, DOWN)
+    assert.equal(side.build.state.popupHighlight, 0, `${name}: Down on the last row comes round to the first`)
     keys(side, PAGE_DOWN)
     assert.equal(side.build.state.popupHighlight, last, `${name}: PageDown`)
-    keys(side, DOWN)
-    assert.equal(side.build.state.popupHighlight, last, `${name}: Down on the last row came round`)
     keys(side, SHIFT_UP)
-    assert.equal(side.build.state.popupHighlight, first, `${name}: Shift+Up`)
+    assert.equal(side.build.state.popupHighlight, 0, `${name}: Shift+Up`)
     keys(side, END)
     assert.equal(side.build.state.popupHighlight, last, `${name}: End`)
     keys(side, HOME)
-    assert.equal(side.build.state.popupHighlight, first, `${name}: Home`)
+    assert.equal(side.build.state.popupHighlight, 0, `${name}: Home`)
   }
-  // Settings walks its rows in their drawn order: from the first setting, Up stays; End is Export.
+  // The popup beside the cursor: Up from its first row is Close, its last.
+  const build = buildSide()
+  keys(build, "b", UP)
+  const close = placed(build).spec.rows.find((row) => row.kind === "option" && row.highlighted === true)
+  assert.equal(close?.kind === "option" ? close.label : undefined, "Close")
+  // A page that scrolls stops at its ends: the Controls page.
+  const page = buildSide()
+  keys(page, "?", UP)
+  assert.equal(page.build.state.popupHighlight, 0, "the Controls page: Up on the first line stays")
+  keys(page, END, DOWN)
+  assert.equal(page.build.state.popupHighlight, controlsLineCount() - 1, "the Controls page: Down on the last line stays")
+  // Settings walks its rows in their drawn order, and scrolls: from the first setting, Up stays; End is Export.
   const settings = buildSide()
   keys(settings, ESC, "s")
   assert.equal(settings.build.state.popupHighlight, 0)
@@ -130,7 +103,6 @@ test("Up or Down in a list moves exactly as the map cursor does — a tap one ro
   // as neither reaches an end.
   const tiles = (key: string): number => {
     const map = buildSide({ cursor: { x: 30, y: 15 } })
-    keys(map, TAB)
     timed(map, moving(key))
     return Math.abs(map.build.state.cursor.y - 15)
   }
@@ -160,26 +132,22 @@ test("Up or Down in a list moves exactly as the map cursor does — a tap one ro
   assert.equal(tap.build.state.popupHighlight, start + 2, "an untimed tap moved more than one row")
 })
 
-test("holding Down on the Build Phase menu reaches its last row in well under a second and stays there", () => {
-  // `Down Down~180 Down~30*20`, the playtest's held key: a tap, the keyboard's repeat delay, repeats —
-  // one row per step of the game's cadence, whatever the repeat rate.
-  const side = buildSide()
-  const last = menuEntries(side.context).length - 1
-  const sequence: [string, number][] = [[DOWN, 1_000], [DOWN, 1_180]]
-  for (let index = 1; index <= 20; index += 1) sequence.push([DOWN, 1_180 + index * 30])
-  timed(side, sequence)
-  assert.equal(side.build.state.menuHighlight, last)
-  timed(side, Array.from({ length: 10 }, (_, index) => [DOWN, 1_800 + index * 30] as const))
-  assert.equal(side.build.state.menuHighlight, last)
-  assert.equal(side.build.state.focus, "menu")
-  // A jump, or any other key, starts the ramp over: the next Down is a tap again.
-  const reset = buildSide()
-  timed(reset, [[DOWN, 1_000], [DOWN, 1_030], [DOWN, 1_060], [PAGE_UP, 1_090], [DOWN, 1_120]])
-  assert.equal(reset.build.state.menuHighlight, 1)
+test("a held key runs to the list's end and stays there; only a tap comes round", () => {
+  // The owner: "if I keep down pressed, it should quickly move to the bottom and stay there".
+  const held = buildSide()
+  keys(held, "b")
+  timed(held, [[DOWN, 10_000], ...Array.from({ length: 40 }, (_, index) => [DOWN, 10_180 + index * 30] as const)])
+  assert.equal(held.build.state.popupHighlight, 5, "a held Down came round")
+  // Let go, and a fresh tap comes round to the top.
+  timed(held, [[DOWN, 20_000]])
+  assert.equal(held.build.state.popupHighlight, 0)
 })
 
-test("the keyboard adapter sends a list key as a highlight on the menu, and as a cursor move on the map", () => {
-  assert.deepEqual(buildKeyboardCommand(SHIFT_DOWN, { itemCount: 3, armed: false, focus: "menu" }), { kind: "highlight", delta: 1, jump: true })
-  assert.deepEqual(buildKeyboardCommand(HOME, { itemCount: 3, armed: false, focus: "menu" }), { kind: "highlight", delta: -1, jump: true })
-  assert.equal(buildKeyboardCommand(HOME, { itemCount: 3, armed: false, focus: "map" })?.kind, "move-cursor")
+test("the keyboard adapter sends a list key as a highlight in a popup, and as a cursor move on the map", () => {
+  const side = buildSide()
+  keys(side, ESC)
+  const inMenu = { itemCount: 3, armed: false, popup: "game-menu" as const, popupSpec: popupSpec(side.context, side.build.state) }
+  assert.deepEqual(buildKeyboardCommand(SHIFT_DOWN, inMenu), { kind: "highlight", delta: 1, jump: true })
+  assert.deepEqual(buildKeyboardCommand(HOME, inMenu), { kind: "highlight", delta: -1, jump: true })
+  assert.equal(buildKeyboardCommand(HOME, { itemCount: 3, armed: false })?.kind, "move-cursor")
 })

@@ -60,7 +60,7 @@ export type ResolvedPulse = Readonly<{
   /** How the mission stands after this Pulse: which round it was, and whether the mission goes
    *  on or a trigger ended it. Absent for a Pulse with no mission. */
   mission?: MissionRound
-  /** What the Battle Round calls the other side, in its force bar, its bottom line and its result: "raid" unless the
+  /** What the Battle Round calls the other side, in its force bar, its notice and its result: "raid" unless the
    *  mode names it — a Skirmish's "enemy", a Commander's army rather than a raid. */
   enemy?: string
   /** Both sides' names when nobody at the screen plays either (a Skirmish watched, two scripts): the Battle Round then

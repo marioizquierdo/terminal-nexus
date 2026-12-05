@@ -434,7 +434,9 @@ test("a click does what a key does: the export row exports, the filter's value h
 
 test("placing a building records a schema-valid build.placed with its building, its tile and what is left", () => {
   const side = session()
-  keys(side, "1", ENTER)
+  keys(side, "1")
+  const pointed = side.build.state.cursor
+  keys(side, ENTER)
   const placedEntries = side.activity.entries().filter((entry) => entry.event === "build.placed")
   assert.equal(placedEntries.length, 1)
   const entry = placedEntries[0] as LogEntry
@@ -442,7 +444,7 @@ test("placing a building records a schema-valid build.placed with its building, 
   assert.equal(entry.level, "info")
   assert.equal(entry.props["building"], "Barracks")
   // Its tile is the one the cursor pointed at: where the player put it.
-  assert.deepEqual({ x: entry.props["x"], y: entry.props["y"] }, side.build.state.cursor)
+  assert.deepEqual({ x: entry.props["x"], y: entry.props["y"] }, pointed)
   assert.equal(entry.props["credits"], 60)
   // Undone, it is taken off the plan, with the credits back.
   keys(side, "u")
@@ -450,18 +452,19 @@ test("placing a building records a schema-valid build.placed with its building, 
   assert.deepEqual(removed.map((candidate) => [candidate.props["building"], candidate.props["credits"]]), [["Barracks", 100]])
 })
 
-test("a refusal records why, and its tile; every command records the bottom line's answer when it gave one", () => {
+test("a refusal records why, and its tile; every command records the notice's answer when it gave one", () => {
   const side = session()
-  keys(side, TAB, "1")
-  side.build.dispatch({ kind: "look-at", x: STARTER_START_CURSOR.x, y: STARTER_START_CURSOR.y }) // onto the Nexus
+  keys(side, "1")
+  const { cursor } = side.build.state
+  side.build.dispatch({ kind: "move-cursor", dx: STARTER_START_CURSOR.x - cursor.x, dy: STARTER_START_CURSOR.y - cursor.y }) // onto the Nexus
   keys(side, ENTER)
   const refused = side.activity.entries().filter((entry) => entry.event === "build.refused")
   assert.equal(refused.length, 1)
-  assert.equal(refused[0]?.props["command"], "place")
+  assert.equal(refused[0]?.props["command"], "select")
   assert.match(String(refused[0]?.props["reason"]), /^Cannot build here: the Citizen Nexus is here at \d+,\d+\.$/)
   assert.deepEqual({ x: refused[0]?.props["x"], y: refused[0]?.props["y"] }, side.build.state.cursor)
   const command = side.activity.entries().filter((entry) => entry.event === "build.command").at(-1)
-  assert.equal(command?.props["command"], "place")
+  assert.equal(command?.props["command"], "select")
   assert.equal(command?.props["answer"], refused[0]?.props["reason"])
   assert.equal(command?.level, "debug")
   // A row it cannot afford, refused before it is armed: said, without a tile.
@@ -582,9 +585,10 @@ test("a session given no log of its own records into the game's global one", asy
   const { BuildSession } = await import("../src/view/build-session.ts")
   const bare = new BuildSession({ context: testBase(), cursor: STARTER_START_CURSOR, viewport: side.layout.viewport })
   const before = activity.lastSeq
-  bare.dispatch({ kind: "focus", target: "map" } satisfies BuildCommand)
-  assert.equal(activity.lastSeq, before + 1)
-  assert.equal(activity.entries().at(-1)?.event, "build.command")
+  bare.dispatch({ kind: "undo" } satisfies BuildCommand)
+  // The command, and its refusal (there is nothing to undo).
+  const recorded = activity.entries().filter((entry) => entry.seq > before)
+  assert.ok(recorded.some((entry) => entry.event === "build.command"), JSON.stringify(recorded.map((entry) => entry.event)))
 })
 
 // --- A scripted playtest ----------------------------------------------------------------------------

@@ -48,11 +48,10 @@ function placeTurret(side: Side, tile: Coord): void {
   keys(side, ENTER)
 }
 
-/** Backspace on the map, on `tile`: the keyboard taken to the map first, where Backspace removes. */
+/** A planned building removed, on `tile`: the cursor onto it, Select for its popup, and its `[d] Delete`. */
 function removeAt(side: Side, tile: Coord): void {
-  side.build.dispatch({ kind: "focus", target: "map" })
   moveTo(side, tile)
-  keys(side, BACKSPACE)
+  keys(side, ENTER, "d")
 }
 
 /** An open field with a Nexus at its west edge (0,4 to 2,5), rock where `rock` says, and plenty to spend. */

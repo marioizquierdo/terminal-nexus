@@ -165,9 +165,12 @@ export function listKeyOf(key: string): ListKey | null {
  * the fast move (`jump`), at the first row (`delta` negative) or the last. Clamped at both ends: a list
  * never comes round. `0` for an empty list.
  */
-export function stepListIndex(index: number, count: number, delta: number, jump = false): number {
+export function stepListIndex(index: number, count: number, delta: number, jump = false, wrap = false): number {
   if (count <= 0) return 0
   const last = count - 1
   if (jump) return delta < 0 ? 0 : last
+  // A tap past an end comes round to the other; a held key's run stops at the end it reaches.
+  if (wrap && index === 0 && delta < 0) return last
+  if (wrap && index === last && delta > 0) return 0
   return Math.max(0, Math.min(last, index + delta))
 }

@@ -14,7 +14,7 @@ import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
 import { edgeClickCamera, marginForView, shareOfSpan } from "../src/build/camera.ts"
 import { EXPERIMENT_FIELDS, defaultExperiments } from "../src/build/experiments.ts"
-import { cellForTile, menuEntryRow } from "../src/build/layout.ts"
+import { cellForTile } from "../src/build/layout.ts"
 import { DEFAULT_MOVE_TUNING, moveStep, moveTuning } from "../src/build/motion.ts"
 import type { MoveMemory, MoveTuning } from "../src/build/motion.ts"
 import { SETTLED_EXPERIMENTS, TUNING } from "../src/build/tuning.ts"
@@ -25,6 +25,7 @@ import { encodeKeyEvent } from "../src/terminal/key-events.ts"
 import type { KeyPhase } from "../src/terminal/key-events.ts"
 import { MOUSE_LEFT, formatMouseEvent } from "../src/build/mouse.ts"
 import type { BuildContext } from "../src/build/state.ts"
+import { NO_STATUS } from "../src/build/status.ts"
 import { runBuildPhase } from "../src/cli/build-phase.ts"
 import { DEFAULT_LEVEL } from "../src/cli/starter.ts"
 import type { LevelDestination } from "../src/cli/route.ts"
@@ -33,6 +34,7 @@ import type { Coord } from "../src/engine/geometry/types.ts"
 import { parseKeyScript } from "../src/playtest/keys.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
 import { BuildAnimation, FRAME_MS, nextFrameDelay } from "../src/view/build-live.ts"
+import { NOTICE_CHAR_MS } from "../src/view/notice.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import { KeyReader } from "../src/terminal/key-reader.ts"
 import { keysFromChunk } from "../src/terminal/playback.ts"
@@ -47,7 +49,6 @@ import {
   SHIFT_DOWN,
   SHIFT_LEFT,
   SHIFT_RIGHT,
-  TAB,
   UP,
   buildSide,
   clickTile,
@@ -57,12 +58,18 @@ import {
 } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
-/** A Build Phase with the Nexus power picked and the keyboard on the map, in plain navigation. */
+/** A Build Phase with the Nexus power picked and the map at rest, the cursor on `cursor`. */
 function exploring(context: BuildContext = testBase(), cursor: Coord = OPEN_GROUND, terminal = MINIMUM): Side {
   const side = buildSide({ context, cursor, terminal })
   side.build.dispatch({ kind: "pick-nexus", index: 0 })
-  side.build.dispatch({ kind: "focus", target: "map" })
+  side.build.dispatch({ kind: "move-cursor", dx: 0, dy: 0 }) // the pick's answer lapses: the clocks here are the motion's alone
   return side
+}
+
+/** What of a live frame is the motion's: the drawn camera and cursor, and until when the frame timer runs at its full
+ *  rate. A slow wake (`frameMs`: the cursor's blink once it rests) is not motion, so it reads as none. */
+function motionOf(frame: Readonly<{ camera: Coord; cursor: Coord; busyUntil: number | null; frameMs?: number }>): Readonly<{ camera: Coord; cursor: Coord; busyUntil: number | null }> {
+  return { camera: frame.camera, cursor: frame.cursor, busyUntil: frame.frameMs === undefined ? frame.busyUntil : null }
 }
 
 
@@ -267,9 +274,10 @@ test("the arrow's step is how far a tap and each move of a held arrow go, and Sh
   assert.deepEqual(side.build.lastMove, { kind: "jump", tiles: 1 })
   const list = buildSide()
   for (let step = 0; step < 4; step += 1) list.build.dispatch({ kind: "setting-adjust", field: "tapStep", step: 1 })
-  const first = list.build.state.menuHighlight
+  list.build.handleData("b", list.layout) // the build popup, a list beside the cursor
+  const first = list.build.state.popupHighlight
   timed(list, [[DOWN, 0], [DOWN, 500], [DOWN, 1_000]])
-  assert.equal(list.build.state.menuHighlight, first + 3, "a list moved by the map's step")
+  assert.equal(list.build.state.popupHighlight, first + 3, "a list moved by the map's step")
 })
 
 test("a held arrow's pace can be taken off: every repeat the keyboard sends then moves; Shift's pace is its own setting", () => {
@@ -362,12 +370,35 @@ test("a release sends nothing, and a letter's release is not a second press; Ctr
   // `u`'s release after planning nothing: no undo answer, no command at all.
   side.build.handleData(encodeKeyEvent("u", "release"), side.layout, { now: 200 })
   assert.equal(side.build.state, before, "a letter's release was read as a press")
-  // A repeat of a letter is a press again, as a classic terminal's auto-repeat always was.
-  side.build.handleData(encodeKeyEvent("n", "repeat"), side.layout, { now: 300 })
+  // A letter is a button: held while it is down, its repeats one press with it, and sent once, on its release.
+  side.build.handleData(encodeKeyEvent("n", "press"), side.layout, { now: 300 })
+  side.build.handleData(encodeKeyEvent("n", "repeat"), side.layout, { now: 330 })
+  side.build.handleData(encodeKeyEvent("n", "repeat"), side.layout, { now: 360 })
+  assert.equal(side.build.state.popup, null, "the button was sent before its release")
+  side.build.handleData(encodeKeyEvent("n", "release"), side.layout, { now: 400 })
   assert.equal(side.build.state.popup, "nexus-powers")
+  assert.equal(side.build.state.popupUnder.length, 0, "the repeats opened it more than once")
   const quitting = buildSide()
   quitting.build.handleData(`${ESC}[99;5u`, quitting.layout, { now: 0 })
   assert.equal(quitting.quits(), 1, "Ctrl+C in the protocol's form did not quit")
+})
+
+test("Back by its key acts on the way down: Esc, x and Backspace close a popup on their press, and the release does nothing", () => {
+  // The owner, 2026-12-05: "When the modal is opened, pressing esc (or x or back) should close immediately (it's a
+  // hotkey, not a move to the option)". Every other key's button still waits for its release.
+  for (const key of [ESC, "x", String.fromCharCode(127)]) {
+    const side = exploring()
+    side.build.setKeyReleases(true)
+    side.build.handleData("b", side.layout)
+    assert.equal(side.build.state.popup, "build")
+    side.build.handleData(encodeKeyEvent(key, "press"), side.layout, { now: 100 })
+    assert.equal(side.build.state.popup, null, `${JSON.stringify(key)} waited for its release`)
+    assert.notEqual(side.build.pressedLook(100)?.until, null, "Back was held down as a button, to wait for its release")
+    side.build.handleData(encodeKeyEvent(key, "repeat"), side.layout, { now: 130 })
+    side.build.handleData(encodeKeyEvent(key, "release"), side.layout, { now: 160 })
+    assert.equal(side.build.state.popup, null, "the release or a repeat went back again")
+    assert.equal(side.build.state.popupUnder.length, 0)
+  }
 })
 
 test("Shift+Arrow jumps; held, it jumps again at most once per jump repeat, and a fresh press always jumps", () => {
@@ -405,14 +436,14 @@ test("without a clock every arrow is a tap and every Shift+Arrow one jump: drive
   for (let step = 0; step < 3; step += 1) jumps.build.handleData(SHIFT_RIGHT, jumps.layout)
   assert.equal(jumps.build.state.cursor.x, 3 * TUNED.jumpStep)
   // A playtest's untimed steps are a second apart: taps that start over.
-  const untimed = runBuildPlaytest({ scenes: false, steps: parseKeyScript("e Right*10") })
-  // Where Explore Map put the cursor: clear ground beside the Nexus.
-  const start = untimed.frames[1]?.state.cursor.x ?? 0
+  const untimed = runBuildPlaytest({ scenes: false, steps: parseKeyScript("Right*10") })
+  // Where the Build Phase opens the cursor.
+  const start = untimed.frames[0]?.state.cursor.x ?? 0
   assert.equal(untimed.frames.at(-1)?.state.cursor.x, start + 10)
-  assert.deepEqual(untimed.frames.slice(2).map((frame) => frame.moveKind), Array.from({ length: 10 }, () => "tap 1"))
+  assert.deepEqual(untimed.frames.slice(1).map((frame) => frame.moveKind), Array.from({ length: 10 }, () => "tap 1"))
   // `~ms` times them: taps stay one tile however quick, and a hold runs on the cadence (the summary says which).
-  const steady = runBuildPlaytest({ scenes: false, steps: parseKeyScript("e Right Right~350 Right~250") })
-  assert.deepEqual(steady.frames.slice(2).map((frame) => frame.moveKind), ["tap 1", "tap 1", "tap 1"])
+  const steady = runBuildPlaytest({ scenes: false, steps: parseKeyScript("Right Right~350 Right~250") })
+  assert.deepEqual(steady.frames.slice(1).map((frame) => frame.moveKind), ["tap 1", "tap 1", "tap 1"])
   const holding = runBuildPlaytest({ scenes: false, steps: parseKeyScript("e Right Right~180 Right~30*10") })
   const kinds = holding.frames.slice(3).map((frame) => frame.moveKind)
   assert.ok(kinds.includes("hold 1") && kinds.includes("hold 0"), `a held key in a script: ${kinds.join(", ")}`)
@@ -494,25 +525,23 @@ test("armed, a click scrolls like an exploring one, and a quick double click pla
   assert.deepEqual(side.build.state.planned, reference.build.state.planned)
 })
 
-test("a double click on the ghost's own tile places once and leaves the keyboard where the arming began", () => {
-  // Armed from the menu by a click on its row; the ghost sits at the cursor, so the first half of a
-  // double click on it places by the second-click rule. The second half has nothing left to do: it must
-  // not take the keyboard to the map, nor lapse the placement's answer.
+test("a double click on the ghost's own tile places once, and its second half neither opens anything nor lapses the answer", () => {
+  // Armed by its hotkey, the ghost sits at the cursor, so the first half of a double click on it places by the
+  // second-click rule. The second half has nothing left to do.
   const side = exploring(testBase(), { x: 40, y: 20 })
-  side.build.dispatch({ kind: "focus", target: "menu" })
-  const row = menuEntryRow(side.layout, side.context.catalog, { kind: "construct", index: 0 }) as number
-  side.build.handleData(formatMouseEvent(MOUSE_LEFT, side.layout.panelColumn + 1, row + 1), side.layout, { now: 1000 })
+  side.build.handleData("1", side.layout)
   assert.equal(side.build.state.armed, 0)
   const cell = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
   const click = formatMouseEvent(MOUSE_LEFT, cell.x + 1, cell.y + 1)
   side.build.handleData(click, side.layout, { now: 2000 })
   side.build.handleData(click, side.layout, { now: 2150 })
   assert.equal(side.build.state.planned.length, 1)
-  assert.equal(side.build.state.focus, "menu", "the second half of the double click took the keyboard to the map")
+  assert.equal(side.build.state.popup, null, "the second half of the double click opened a popup")
   assert.match(side.build.state.status.text, /Barracks placed/)
-  // Out of the window, the same cell is a fresh click on the map again.
+  // Out of the window, the same cell is a fresh click on the map again: it points there, and places nothing more.
   side.build.handleData(click, side.layout, { now: 2150 + TUNING.doubleClickMs + 1 })
-  assert.equal(side.build.state.focus, "map")
+  assert.equal(side.build.state.planned.length, 1)
+  assert.equal(side.build.state.popup, null)
 })
 
 test("a slow second click on a scrolled spot is a fresh first click, not a place on the wrong tile", () => {
@@ -554,7 +583,7 @@ test("the view slides to a new camera over the ease time, whole tiles at a time,
   const side = exploring(testBase(), { x: 40, y: 20 })
   const animation = new BuildAnimation({ ...TUNING, cursorGlideMs: 0 }) // the camera alone
   const start = side.build.state.camera
-  assert.deepEqual(animation.frame(side.build.state, 0), { camera: start, cursor: side.build.state.cursor, busyUntil: null })
+  assert.deepEqual(motionOf(animation.frame(side.build.state, 0)), { camera: start, cursor: side.build.state.cursor, busyUntil: null })
   side.build.handleData(SHIFT_RIGHT, side.layout)
   const target = side.build.state.camera
   const ease = TUNING.easeMs
@@ -566,13 +595,13 @@ test("the view slides to a new camera over the ease time, whole tiles at a time,
   assert.ok(Number.isInteger(middle.x))
   const end = at(1000 + ease)
   assert.deepEqual(end.camera, target)
-  assert.equal(end.busyUntil, null, "still busy after the slide ended")
+  assert.equal(motionOf(end).busyUntil, null, "still busy after the slide ended")
   // A slide and a glide of no time: a jump, and nothing to animate.
   const jump = exploring(testBase(), { x: 40, y: 20 })
   const still = new BuildAnimation({ ...TUNING, easeMs: 0, cursorGlideMs: 0 })
   still.frame(jump.build.state, 0)
   jump.build.handleData(SHIFT_RIGHT, jump.layout)
-  assert.deepEqual(still.frame(jump.build.state, 1), {
+  assert.deepEqual(motionOf(still.frame(jump.build.state, 1)), {
     camera: jump.build.state.camera,
     cursor: jump.build.state.cursor,
     busyUntil: null,
@@ -595,7 +624,7 @@ test("every camera move slides, the plain arrow at the margin included — only 
   assert.notEqual(slide.busyUntil, null, "a keyboard scroll snapped")
   assert.deepEqual(slide.camera, start, "the keyboard scroll did not start from the drawn view")
   animation.snap(side.build.state, now)
-  assert.deepEqual(animation.frame(side.build.state, now), {
+  assert.deepEqual(motionOf(animation.frame(side.build.state, now)), {
     camera: side.build.state.camera,
     cursor: side.build.state.cursor,
     busyUntil: null,
@@ -622,7 +651,7 @@ test("the cursor glides to its new tile over the glide time; the state is alread
   assert.equal(middle.y, from.y)
   const end = at(1000 + glide)
   assert.deepEqual(end.cursor, to)
-  assert.equal(end.busyUntil, null)
+  assert.equal(motionOf(end).busyUntil, null)
   // A second move mid-glide continues from where the cursor is drawn, not from where it was going.
   side.build.handleData(SHIFT_RIGHT, side.layout)
   const back = animation.frame(side.build.state, 2000)
@@ -654,7 +683,7 @@ test("reduced motion snaps the view and the cursor alike", () => {
   animation.frame(side.build.state, 0, reduced)
   side.build.handleData(SHIFT_RIGHT, side.layout)
   side.build.handleData(SHIFT_DOWN, side.layout)
-  assert.deepEqual(animation.frame(side.build.state, 1, reduced), {
+  assert.deepEqual(motionOf(animation.frame(side.build.state, 1, reduced)), {
     camera: side.build.state.camera,
     cursor: side.build.state.cursor,
     busyUntil: null,
@@ -695,10 +724,11 @@ test("a refused placement flashes the footprint for its tuned time, and moving o
   side.build.handleData("\r", side.layout)
   assert.equal(side.build.state.refusedTry?.seq, 1)
   const animation = new BuildAnimation()
-  const first = animation.frame(side.build.state, 0)
+  // The refusal's answer types in the notice on a clock of its own: here only the flash's is read.
+  const first = animation.frame({ ...side.build.state, status: NO_STATUS }, 0)
   assert.equal(first.refusedTry, true)
   assert.equal(first.busyUntil, TUNING.refusedCursorMs)
-  assert.equal(animation.frame(side.build.state, TUNING.refusedCursorMs).refusedTry, undefined)
+  assert.equal(animation.frame({ ...side.build.state, status: NO_STATUS }, TUNING.refusedCursorMs).refusedTry, undefined)
   // Drawn as a solid block, in monochrome too.
   const frame = compose(side, { refusedTry: true })
   const plain = compose(side)
@@ -725,7 +755,11 @@ test("a lone Esc at the end of a read waits for the rest of a key, then counts a
   // The rest of Option+Up, split after its two ESCs: one key.
   assert.deepEqual(reader.feed(`${ESC}${ESC}`, 0, 50), [])
   assert.deepEqual(reader.feed("[A", 5, 50), [`${ESC}${ESC}[A`])
-  // Too late: Esc, then what came.
+  // Read late, but before the flush — a busy frame kept the loop from reading it: still one key, never Esc and then
+  // the rest (the owner, 2026-12-05: "if I press the arrow keys, the main menu is opened"). The timer is the deadline.
+  assert.deepEqual(reader.feed(ESC, 0, 50), [])
+  assert.deepEqual(reader.feed("[A", 200, 50), [UP])
+  // Esc, then a letter: two keys, however soon.
   assert.deepEqual(reader.feed(ESC, 0, 50), [])
   assert.deepEqual(reader.feed("1", 80, 50), [ESC, "1"])
   // A half-arrived mouse report is held the same way.
@@ -779,7 +813,7 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(
  *  unless a key moved it. */
 const QUIET_ROUND: LevelDestination = { kind: "level", level: { ...DEFAULT_LEVEL, play: { ...DEFAULT_LEVEL.play, foresee: () => [] } }, round: 1 }
 
-test("the live screen redraws on a timer while the view slides, and not at all once it is still", async () => {
+test("the live screen redraws on a timer while the view slides, and once still only at the cursor's slow blink", async () => {
   const stdout = new FakeStdout()
   const stdin = new FakeStdin()
   const session = runBuildPhase({
@@ -793,14 +827,13 @@ test("the live screen redraws on a timer while the view slides, and not at all o
     exit: () => {},
   })
   await wait(40)
-  // Explore Map begun on the map (Tab, then `e`): the row's flash and the card's reveal, and no focus
-  // arrow or cursor blink, which only a menu row handing the keyboard to the map plays.
-  stdin.emit("data", Buffer.from(TAB))
-  stdin.emit("data", Buffer.from("e"))
-  await wait(Math.max(TUNING.pressedFlashMs, TUNING.cardRevealMs) + 100) // both have come and gone
+  // A power picked (the Nexus's shine stops), then a building armed by its hotkey: the pick's answer types in the
+  // notice and the card's reveal plays; then nothing moves but the cursor's blink, a frame every beat at most.
+  for (const key of ["n", "\r", "1"]) stdin.emit("data", Buffer.from(key))
+  await wait(Math.max(TUNING.cardRevealMs, 40 * NOTICE_CHAR_MS) + 100) // both have come and gone
   const idle = stdout.frames
   await wait(120)
-  assert.equal(stdout.frames, idle, "an idle screen kept redrawing")
+  assert.ok(stdout.frames - idle <= 1, `an idle screen kept redrawing: ${stdout.frames - idle} frames in 120 ms`)
   stdin.emit("data", Buffer.from(SHIFT_RIGHT)) // twice: the view slides east
   stdin.emit("data", Buffer.from(SHIFT_RIGHT))
   await wait(300)
@@ -811,7 +844,7 @@ test("the live screen redraws on a timer while the view slides, and not at all o
   assert.ok(moving > 2, `only ${moving} frames while the view slid - the frame timer never ran`)
   const settled = stdout.frames
   await wait(120)
-  assert.equal(stdout.frames, settled, "the frame timer kept running after the slide")
+  assert.ok(stdout.frames - settled <= 1, "the frame timer kept running after the slide")
   stdin.emit("data", Buffer.from([3]))
   await session
 })

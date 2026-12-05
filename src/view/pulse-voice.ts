@@ -24,7 +24,7 @@
 //   - nothing once she has fallen, and nothing in a round she sits out.
 //
 // A line types in, holds long enough to read, and thins out (dim) before it goes; reduced motion shows it whole
-// for as long. It shows beside her on the map, and in the side panel whenever she or her line's place is out of
+// for as long. It shows beside her on the map, and in the info panel whenever she or her line's place is out of
 // view; the scene draws it (`pulse-scene.ts`), and the presenter (`pulse-live.ts`) asks this file what is said
 // when.
 

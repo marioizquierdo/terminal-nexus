@@ -5,7 +5,7 @@
 // player reads live with the content they describe and not in the view that draws them. A card's
 // numbers are not here: they come from the content definition and the catalog (`src/build/card.ts`).
 //
-// Written to the side panel's width at the 80-column floor, where it is narrowest (27 glyphs): a
+// Written to the info panel's width at the 80-column floor, where it is narrowest (27 glyphs): a
 // subtitle sits beside the icon, under the title, and should fit on that one line; a description wraps
 // between words and should leave the card's numbers room above the Start Battle Round row.
 // `tests/build-card.test.ts` draws every card at 80 x 24 and fails if either does not fit.

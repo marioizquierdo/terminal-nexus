@@ -87,7 +87,7 @@ function drawFocusLight(cells: BandCell[], input: BuildCompositionInput, line: D
 }
 
 /** The focus light around `own`, the tiles of what it lights — the ring round each, never on one of them, each tile
- *  lit once, on the map and in the view — at `elapsedMs` into its breath: the dialog's focus, and Explore Map on the
+ *  lit once, on the map and in the view — at `elapsedMs` into its breath: the dialog's focus, and the cursor on the
  *  Commander (`commander-moments.ts`). */
 export function drawLightAround(cells: BandCell[], input: BuildCompositionInput, ownTiles: readonly Coord[], colors: ColorDepth, elapsedMs: number): void {
   const { context, state, layout } = input

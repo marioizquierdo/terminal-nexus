@@ -7,6 +7,7 @@
 // function of the time since the popup opened, drawn at rest in every still frame, still under reduced
 // motion and in monochrome, and the frame timer runs for it only while a popup is open.
 
+import { cursorNextChangeMs } from "../src/view/cursor-pulse.ts"
 import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
@@ -282,7 +283,7 @@ test("every popup breathes in the live loop, from the frame that first shows it,
   }
 })
 
-test("the frame timer stops the frame the last popup closes; a popup opened again, or another over it, starts again", () => {
+test("the border stops the frame the last popup closes, leaving only the cursor's blink; a popup opened again, or another over it, starts again", () => {
   const side = gameMenu()
   const animation = new BuildAnimation()
   animation.frame(side.build.state, 0)
@@ -291,10 +292,16 @@ test("the frame timer stops the frame the last popup closes; a popup opened agai
   assert.equal(side.build.state.popup, null)
   const closed = animation.frame(side.build.state, 1010)
   assert.equal(closed.popupBorder, undefined, "the closed popup still moves")
-  assert.equal(closed.frameMs, undefined)
+  assert.equal(closed.frameMs, cursorNextChangeMs(0), "the slow frames are the cursor's, not the border's")
+  // Back on the map the cursor shows again, and its idle blink is all the timer asks for: the next change of its blink,
+  // timed from the frame the popup closed.
   const settled = animation.frame(side.build.state, 3000)
-  assert.equal(settled.busyUntil, null, "the frame timer kept running after the popup closed")
-  assert.equal(nextFrameDelay(settled.busyUntil, 3000, settled.frameMs), null)
+  assert.equal(settled.busyUntil, 3000 + cursorNextChangeMs(3000 - 1010), "the frame timer runs for more than the cursor's blink")
+  assert.equal(nextFrameDelay(settled.busyUntil, 3000, settled.frameMs), cursorNextChangeMs(3000 - 1010))
+  // Under reduced motion the cursor holds still, and nothing runs at all.
+  const still = new BuildAnimation()
+  still.frame(side.build.state, 0, { reducedMotion: true })
+  assert.equal(still.frame(side.build.state, 3000, { reducedMotion: true }).busyUntil, null)
   // Opened again: the breath again, from rest.
   keys(side, "q")
   assert.equal(side.build.state.popup, "game-menu")

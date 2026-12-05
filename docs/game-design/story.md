@@ -377,7 +377,7 @@ The same content definition should be usable by the game, a preview tool, and ag
 **Scripting an intro.** An intro focuses on a character, shows their face and card, and displays some text while they talk; then enemies spawn, move, and a new round starts. An intro is a trigger list (section 3.1), and it needs exactly four primitives, three of them presentation and one of them the simulation:
 
 - **`focus`** — the camera moves to an entity or a tile, through the same cursor-driven scroll the player uses ([`battlefield.md`](../system-design/battlefield.md)). No second camera, no cinematic mode: the viewer's eye is taken where the player's cursor could go.
-- **`card`** — a character's portrait card: a hand-authored ASCII tableau of the face, the name, the faction's glyph role, drawn in the side panel or as an overlay in the `chrome` band. The same card is what inspection shows for that character during play, so a face learned in the intro is the face met on the battlefield.
+- **`card`** — a character's portrait card: a hand-authored ASCII tableau of the face, the name, the faction's glyph role, drawn in the info panel or as an overlay in the `chrome` band. The same card is what inspection shows for that character during play, so a face learned in the intro is the face met on the battlefield.
 - **`say`** — a line under the card, attributed, advanced by Enter, a click, or the driver — or by a timeout where the mission prefers pace to control. Skip is always available. Built as the dialog at the bottom of the screen, with no card and no timeout yet (section 3.1).
 - **a scripted Battle Round** — `spawn` and `target` run while the player watches enemies arrive and take position; then `startBuild` hands over the first Build Phase.
 

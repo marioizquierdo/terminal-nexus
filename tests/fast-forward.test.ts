@@ -183,16 +183,17 @@ test("played: the settled round runs 8x from its settled tick, 1x through its en
   assert.equal(presenter.resolved.timeline, AT_HOME)
 })
 
-test("the label: Fast forward beside the speed, and the bottom line says why and the way back, inside 80 columns", () => {
+test("the label: Fast forward beside the speed, and the notice says why and the way back", () => {
   // Seeking from the top in one step: at 8x, 50 ms past the start of the fast part lands 400 ms into it.
-  const fast = battleRoundScreen(AT_HOME, { fastForwardSpeed: TUNING.fastForwardSpeed })
+  // The cursor away from the corner, where the notice gives way to it.
+  const fast = battleRoundScreen(AT_HOME, { fastForwardSpeed: TUNING.fastForwardSpeed, look: { x: 20, y: 12 } })
   const screen = battleRoundScreen(AT_HOME)
   const fromMs = (screen.presenter.fastWindow as NonNullable<PulsePresenter["fastWindow"]>).fromMs
   const text = frameToText(fast.frameAt(fromMs + 50, "monochrome"))
   assert.ok(fast.presenter.fastForward)
   assert.match(text, new RegExp(`time left  8x ${FAST_FORWARD}`))
-  assert.ok(text.includes(FAST_FORWARD_LINE), "the bottom line does not say fast forward")
-  assert.ok(FAST_FORWARD_LINE.length <= 78, `${FAST_FORWARD_LINE.length} columns`)
+  // The notice, wrapped to its width over the map.
+  assert.ok(text.includes("the battle has settled.") && text.includes("Any key: normal speed."), "the notice does not say fast forward")
   assert.match(FAST_FORWARD_LINE, /Any key: normal speed\./)
   // Before it, and once it is over, neither.
   assert.doesNotMatch(frameToText(screen.frameAt(fromMs - 500, "monochrome")), /Fast forward/)

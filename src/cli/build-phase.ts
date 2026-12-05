@@ -14,7 +14,7 @@ import { STARTER_START_CURSOR } from "../build/catalog.ts"
 import { isGated, visibleRange } from "../build/camera.ts"
 import { buildLayout } from "../build/layout.ts"
 import type { BuildContext } from "../build/state.ts"
-import { nexusTile } from "../build/state.ts"
+import { nexusTile, pendingPicks } from "../build/state.ts"
 import { composeBuildFrame } from "../view/build.ts"
 import { hasTrail } from "../view/build-map.ts"
 import { BuildAnimation, livePresentation, nextFrameDelay } from "../view/build-live.ts"
@@ -328,8 +328,8 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
 
   // **The screen's clock lives here, never in the reducer**. Everything that moves between
   // commands — the view sliding to a new position, the cursor gliding to a new tile, a menu row's
-  // flash, the cursor's flash on a refused placement, a building going up, the focus arrow
-  // and the cursor's blink, the menu turning into a card, a popup's
+  // flash, the cursor's flash on a refused placement, a building going up, the cursor's
+  // idle blink, the Nexus's shine, a card typing in, a popup's
   // border flashing and breathing, the raid's trail moving while it is in view — is
   // `BuildAnimation`'s pure function of the state and the time read here, and the frame timer below
   // runs only while one of them is still moving; an idle screen draws once per input, as it always
@@ -343,6 +343,8 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
   const reader = new KeyReader()
   let frameTimer: ReturnType<typeof setTimeout> | null = null
   let escapeTimer: ReturnType<typeof setTimeout> | null = null
+  /** How many reads the loop has taken: a flush waits behind any read that comes first. */
+  let reads = 0
 
   function scheduleFrame(busyUntil: number | null, now: number, frameMs?: number): void {
     if (frameTimer !== null) clearTimeout(frameTimer)
@@ -376,8 +378,12 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
           raidTrail: hasTrail(raid, visibleRange(build.state.camera, build.state.viewport)),
           ...(options.scenes === false ? {} : appearsFor(build.round)),
           ...(build.round.field === undefined ? {} : { regroupOf: build.round.field }),
+          nexusWaiting: pendingPicks(context, build.state) > 0,
+          ...(build.pressedLook(now)?.until == null ? {} : { pressedUntil: build.pressedLook(now)?.until as number }),
         })
     const pulse = gated ? undefined : build.pulseFrame()
+    // The button down, or just pressed: drawn pressed, and a frame asked for when its flash ends.
+    const pressed = build.pressedLook(now)
     const frame =
       gated || live === null
         ? gateFrame(size.columns, size.rows, FLOOR)
@@ -389,11 +395,12 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
               layout,
               glyphPack: settings.glyphPack,
               // Everything time-dependent this frame shows — the slide, the glide, the flashes, the
-              // buildings going up, the hand-off, the card reveal — through the one converter.
+              // buildings going up, the card reveal — through the one converter.
               ...livePresentation(live),
               reducedMotion: settings.reducedMotion,
               ...(pulse === undefined ? {} : { pulse }),
               ...(raid === undefined ? {} : { raid }),
+              ...(pressed === null ? {} : { pressed }),
             },
             settings.colors,
           )
@@ -478,6 +485,7 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
     if (leaving) return
     const now = clock()
     const timeout = TUNING.escTimeoutMs
+    reads += 1
     if (escapeTimer !== null) clearTimeout(escapeTimer)
     escapeTimer = null
     handleKeys(reader.feed(chunkText(data), now, timeout), now)
@@ -485,11 +493,17 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
     // when nothing comes, it is a key of its own.
     const deadline = reader.deadline(timeout)
     if (deadline !== null) {
+      const read = reads
       escapeTimer = setTimeout(() => {
         escapeTimer = null
-        if (leaving) return
-        handleKeys(reader.flush(), clock())
-        render()
+        // Input already waiting is read first: a timer that fires late, after a busy frame, comes before the read in
+        // the event loop, and flushing then would split an arrow that had arrived in time. `setImmediate` runs after
+        // the loop's reads; a read in between has taken the tail, and a new tail has its own timer.
+        setImmediate(() => {
+          if (leaving || reads !== read) return
+          handleKeys(reader.flush(), clock())
+          render()
+        })
       }, Math.max(0, deadline - now))
     }
     render()

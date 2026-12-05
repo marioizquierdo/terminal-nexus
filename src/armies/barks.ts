@@ -7,7 +7,7 @@
 //
 // - **the moments** a Commander can speak at, each with what it means — an army writes a few lines for each
 //   moment it wants her to answer, and leaves the others out for her to stay quiet there;
-// - **the room a line has** where it is shown at the 80 × 24 floor: two rows under the side panel's feed, or one
+// - **the room a line has** where it is shown at the 80 × 24 floor: two rows under the info panel's feed, or one
 //   row beside her on the map. A line that does not fit is refused when the army loads, by name, rather than
 //   cut on screen; a test holds the room to the screen's own layout.
 //

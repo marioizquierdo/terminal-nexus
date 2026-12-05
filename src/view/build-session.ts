@@ -7,7 +7,7 @@
 // terminal is `src/cli/build-phase.ts`'s. It lives in the view because it owns the Pulse's presenter
 // (`pulse-live.ts`); the reducer it drives (`src/build/`) never imports the view.
 //
-// **It records what happens into the Activity Logs**: every command and the bottom line's answer, a
+// **It records what happens into the Activity Logs**: every command and the notice's answer, a
 // refusal and why, a building placed or removed, a popup opening, a setting changed, an export, the Pulse
 // starting and its result, and how far each timed cursor key moved. All of it is read off the states
 // before and after a command, never fed back in, so a log can never change what the reducer does; and a
@@ -40,7 +40,7 @@ import type { MouseEvent } from "../build/mouse.ts"
 import { moveStateChanges, moveStateEntry } from "../report/move-states.ts"
 import { buildMouseCommand, parseMouseEvent } from "../build/mouse.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
-import { applyBuildCommand, buildingActions, cardEntry, createBuildState, displayName, exportText, nexusTile, remaining, structureAtTile, withViewport, withoutScene } from "../build/state.ts"
+import { applyBuildCommand, buildingActions, createBuildState, displayName, exportText, nexusTile, remaining, structureAtTile, withViewport, withoutScene } from "../build/state.ts"
 import { currentCard } from "../build/card.ts"
 import { cardActionRows } from "./build-card.ts"
 import { SHOWN_SETTINGS, setting } from "../build/all-settings.ts"
@@ -49,6 +49,9 @@ import { TUNING } from "../build/tuning.ts"
 import type { BuildCommand, ExportKind, RaidForecast } from "../build/types.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { Settings } from "../settings/types.ts"
+
+/** How long a button is drawn pressed when the terminal cannot say when its key was let go. */
+export const BUTTON_FLASH_MS = 140
 
 /** A command pressed on a Build Phase, and when, in milliseconds since the round opened: what a note replays. */
 export type PressedCommand = Readonly<{ at: number; command: BuildCommand }>
@@ -139,9 +142,9 @@ export type BuildSessionOptions = Readonly<{
   resume?: (context: BuildContext, state: BuildState) => Readonly<{ context: BuildContext; state: BuildState }>
   /**
    * **Save game's side effect**: the round, the plan as it stands and the name typed, to be written by the shell, which
-   * says how it went in a line for the bottom line, and may hand back the round's context as it stands now (the file it
+   * says how it went in a line for the notice, and may hand back the round's context as it stands now (the file it
    * was saved to, which Save game then offers again). Called each time Save game asks (`BuildState.saveRequests`).
-   * Absent: nothing is written, and the bottom line says so.
+   * Absent: nothing is written, and the notice says so.
    */
   onSave?: (context: BuildContext, state: BuildState, name: string) => Readonly<{ ok: boolean; text: string; context?: BuildContext }>
   /**
@@ -151,7 +154,7 @@ export type BuildSessionOptions = Readonly<{
   onSetup?: (context: BuildContext) => void
   /**
    * **A note's side effect** (`!`): the moment, to be written by the shell as a note file, which says how it went in a
-   * line for the bottom line. Absent: nothing is written, and the bottom line says so.
+   * line for the notice. Absent: nothing is written, and the notice says so.
    */
   onNote?: (moment: NoteMoment) => Readonly<{ ok: boolean; text: string }>
   /** The screen as text right now, as the shell draws it: asked the moment `!` is pressed, for the note. */
@@ -412,7 +415,7 @@ export class BuildSession {
     // The plan was just committed: the Battle Round starts. Or the Build Phase started over: it is gone.
     if (!before.committed && this.buildState.committed) this.beginPulse()
     else if (before.committed && !this.buildState.committed) this.presenter = null
-    // Save game asked to write: the shell writes it and says how it went, which the bottom line says.
+    // Save game asked to write: the shell writes it and says how it went, which the notice says.
     if (this.buildState.saveRequests > before.saveRequests) this.save()
     // Watch last battle: the last Battle Round on screen again.
     if (this.buildState.replayRequests > before.replayRequests && this.replayLastBattle()) this.log.log("build.command", { command: "replay-battle" })
@@ -425,7 +428,7 @@ export class BuildSession {
    * What a command did, into the Activity Logs — read off the states before and after
    * it, never off how the reducer got there, so recording can never change what the reducer does:
    *
-   * - `build.command` always, with the bottom line's answer when the command gave a new one;
+   * - `build.command` always, with the notice's answer when the command gave a new one;
    * - `build.refused` when that answer is a refusal (`isRefusal`), with its tile when it names one;
    * - `build.placed` and `build.removed` from the plan's difference — a restart's emptied plan is the
    *   restart's own line, not one removal per building;
@@ -613,7 +616,7 @@ export class BuildSession {
   }
 
   /**
-   * Save game: the shell writes the round, the plan and the name, and its answer is the bottom line's (`save-result`), the
+   * Save game: the shell writes the round, the plan and the name, and its answer is the notice's (`save-result`), the
    * popups closed when it was written. A context it hands back (the file the round now belongs to) is the round's from
    * now on. Recorded as `game.save`, with where it went or why it did not.
    */
@@ -641,8 +644,8 @@ export class BuildSession {
     this.context = context
     const cursor = nexusTile(this.context) ?? before.startCursor
     const fresh = createBuildState(this.context, cursor, before.viewport, before.experiments, before.settings)
-    // The sequences keep counting up, so the live loop never mistakes a new one for one it has shown.
-    this.buildState = { ...fresh, ack: before.ack, refusedTry: before.refusedTry, handoff: before.handoff, canReplay: this.lastBattle !== null, replayRequests: before.replayRequests }
+    // The refused try's sequence keeps counting up, so the live loop never mistakes a new one for one it has shown.
+    this.buildState = { ...fresh, refusedTry: before.refusedTry, canReplay: this.lastBattle !== null, replayRequests: before.replayRequests }
     this.presenter = null
     this.recordDialog(null)
     // A new round: a note from here on replays from its opening.
@@ -659,6 +662,44 @@ export class BuildSession {
 
   /** A command from a key or a click, kept with its time for a note — not the note's own keys, which a replay would
    *  open the note again with. */
+  /**
+   * Map-first's **buttons** (the owner, 2026-12-04: "every hotkey displayed on the menus ... should have the same
+   * interactivity: unselected, selected (active), pressed (when clicking down with the mouse, or pressing the key) and
+   * should activate when releasing"). A command that does something — anything but a move, a highlight or a click on
+   * the map — is held while its key or button is down, drawn pressed, and sent on release; a terminal that does not
+   * report key releases sends it at once, and it is drawn pressed for a flash. `pressedLook` says what is pressed.
+   */
+  private held: Readonly<{ command: BuildCommand; key: string; label: string; mouse?: Readonly<{ column: number; row: number }> }> | null = null
+  private flashed: Readonly<{ command: BuildCommand; label: string; until: number }> | null = null
+
+  /** The command drawn pressed now, and the key's label (`enter`, `esc`, a letter), or `null`. */
+  pressedLook(now: number | undefined): Readonly<{ command: BuildCommand; label: string; until: number | null }> | null {
+    if (this.held !== null) return { command: this.held.command, label: this.held.label, until: null }
+    if (this.flashed !== null && now !== undefined && now < this.flashed.until) return this.flashed
+    return null
+  }
+
+  /** Whether a command is a button's: held while down, sent on release. */
+  private static isButton(command: BuildCommand): boolean {
+    return !["move-cursor", "highlight", "click-tile", "select-row", "look-at", "dialog-next", "note-text", "save-name"].includes(command.kind)
+  }
+
+  /** The label a key's press shows under: Enter and Space are `enter`, Esc is `esc`, the other back keys press
+   *  `[x] Close`, anything else itself. */
+  private static keyLabel(key: string): string {
+    if (key === "\r" || key === "\n" || key === " ") return "enter"
+    if (key === "\u001b") return "esc"
+    if (key === "\u007f" || key === "\b" || key === "\u001b[3~") return "x"
+    return key
+  }
+
+  /** A button's command sent: the one it held, now its key or button is up. */
+  private release(): void {
+    const held = this.held
+    this.held = null
+    if (held !== null) this.press(held.command)
+  }
+
   private press(command: BuildCommand): void {
     const own = command.kind === "open-note" || command.kind === "note-text" || command.kind === "save-note"
     if (!own && this.buildState.popup !== "note") this.pressed.push({ at: this.sinceOpened(), command })
@@ -808,13 +849,28 @@ export class BuildSession {
     // Fast forward: any key pressed, or any click, returns the round to normal speed; the key then does what it does.
     if ((mouse === null && event.phase !== "release") || mouse?.press === true) this.endFastForward()
     if (mouse === null) {
-      this.handleKeyEvent(event.key, event.phase ?? (this.reportsReleases() ? "press" : null), timing.now)
+      this.handleKeyEvent(event.key, event.phase ?? (this.reportsReleases() ? "press" : null), timing.now, event.phase !== undefined && event.phase !== null)
       return
     }
-    const clicked = this.mouseCommand(mouse, layout, timing.camera)
+    // A release is read as a click where it lands, to see whether it is still on the button pressed.
+    const clicked = this.mouseCommand(mouse.press ? mouse : { ...mouse, press: true }, layout, timing.camera)
     // Anything but a cursor key: the next arrow starts from scratch (the owner's "doing anything else
     // returns to normal").
     if (clicked !== null) this.motion.reset()
+    // A button under the mouse: pressed on the way down, sent on the way up — if it is still over the same button.
+    if (mouse.press && clicked !== null && BuildSession.isButton(clicked) && mouse.button === 0) {
+      if (this.held !== null) this.release()
+      this.held = { command: clicked, key: "mouse", label: "mouse", mouse: { column: mouse.column, row: mouse.row } }
+      return
+    }
+    if (!mouse.press) {
+      const held = this.held
+      if (held?.mouse !== undefined) {
+        this.held = null
+        if (clicked !== null && JSON.stringify(clicked) === JSON.stringify(held.command)) this.press(held.command)
+      }
+      return
+    }
     const command = mouse.press ? this.resolveDoubleClick(mouse, clicked, timing.now) : clicked
     if (command === null) return
     const before = this.buildState
@@ -845,8 +901,13 @@ export class BuildSession {
    * other key is nothing at all — never a second press. A repeat of anything but a cursor key is a press
    * again, as a classic terminal's auto-repeat always was.
    */
-  private handleKeyEvent(key: string, phase: KeyPhase | null, now: number | undefined): void {
+  private handleKeyEvent(key: string, phase: KeyPhase | null, now: number | undefined, marked = false): void {
     if (phase === "release") {
+      // A button held by this key: sent now, on its release.
+      if (this.held !== null && this.held.key === key) {
+        this.release()
+        return
+      }
       const cursor = cursorKeyOf(key)
       if (cursor !== null && now !== undefined) {
         this.motion.step(cursor, now, phase, moveTuning(this.buildState))
@@ -854,8 +915,36 @@ export class BuildSession {
       }
       return
     }
+    // The terminal repeating the button held down: it is still one press, sent on its release.
+    if (phase === "repeat" && this.held !== null && this.held.key === key) return
     const command = this.keyCommand(key, now, phase)
-    if (command !== null) this.press(command)
+    if (command === null) return
+    // Another key while a button is down: the held one goes first.
+    if (this.held !== null) this.release()
+    if (!BuildSession.isButton(command)) {
+      this.press(command)
+      return
+    }
+    const label = BuildSession.keyLabel(key)
+    // Back by its key acts on the way down (the owner, 2026-12-05: "pressing esc ... should close immediately (it's a
+    // hotkey, not a move to the option)"); its release then finds nothing held. A click on Close still waits for the
+    // button to come up, as every click does.
+    if (command.kind === "cancel" || command.kind === "back") {
+      if (phase === "repeat" && marked) return
+      this.flashed = { command, label, until: (now ?? 0) + BUTTON_FLASH_MS }
+      this.press(command)
+      return
+    }
+    // Releases reported: held, drawn pressed, sent on the release. A repeat while held changes nothing.
+    // Only a press the terminal marked as one: its release will come. A key in the old form never says when it is up.
+    if (phase === "press" && marked) {
+      this.held = { command, key, label }
+      return
+    }
+    if (phase === "repeat" && marked) return
+    // No releases: sent now, drawn pressed for a flash.
+    this.flashed = { command, label, until: (now ?? 0) + BUTTON_FLASH_MS }
+    this.press(command)
   }
 
   /**
@@ -883,7 +972,6 @@ export class BuildSession {
     const command = buildKeyboardCommand(key, {
       itemCount: this.context.catalog.length,
       armed: state.armed !== null,
-      focus: state.focus,
       popup: state.popup,
       popupSpec: popupSpec(this.context, state),
       pulse: this.presenter !== null,
@@ -897,26 +985,24 @@ export class BuildSession {
         : {
             moveTiles: (cursor: CursorKey) => move(cursor),
             listRows: (direction: -1 | 1) => move({ dx: 0, dy: direction, jump: false }, listTuning(tuning)),
+            listTap: () => this.motion.move?.kind === "tap",
           }),
     })
     if (command !== null && !moved) this.motion.reset()
     return command
   }
 
-  /** A mouse report through the mouse adapter, against what is on screen: the open popup, placed;
-   *  the card, if one shows; the top bar's Esc label; and the camera as drawn — while the view is still
+  /** A mouse report through the mouse adapter, against what is on screen: the open popup, placed; the card's quick
+   *  actions; the top bar's Esc label; and the camera as drawn — while the view is still
    *  sliding, a click lands on the tile drawn under the pointer, not the target's. */
   private mouseCommand(mouse: MouseEvent, layout: BuildLayout, camera: Camera | undefined): BuildCommand | null {
     const state = this.buildState
     const spec = popupSpec(this.context, state)
-    const card = cardEntry(state) === null ? null : currentCard(this.context, state)
+    const card = currentCard(this.context, state)
     const actions = card === null ? [] : cardActionRows({ context: this.context, state, layout }, card)
-    return buildMouseCommand(mouse, camera ?? state.camera, layout, this.context.catalog, {
-      ...(spec === null ? {} : { popup: placePopup(layout, spec) }),
-      card: cardEntry(state),
-      ...(actions.length === 0
-        ? {}
-        : { actions: actions.map((row, index) => ({ row, command: { kind: "building-action", key: card?.actions?.[index]?.hotkey ?? "" } as const })) }),
+    return buildMouseCommand(mouse, camera ?? state.camera, layout, {
+      ...(spec === null ? {} : { popup: placePopup(layout, spec, state.camera) }),
+      ...(actions.length === 0 ? {} : { actions }),
       escLabel: escLabel(state),
       pulse: this.presenter !== null,
       pulseOver: this.presenter?.phase() === "home",

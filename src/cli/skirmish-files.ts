@@ -88,7 +88,7 @@ export function savePath(name: string, folder: string): string {
   return file.includes("/") ? resolve(file) : join(folder, file)
 }
 
-/** What Save game answers: whether it wrote, the bottom line's words, and the round as it now stands. */
+/** What Save game answers: whether it wrote, the notice's words, and the round as it now stands. */
 export type SaveAnswer = Readonly<{ ok: boolean; text: string; context?: BuildContext }>
 
 /**

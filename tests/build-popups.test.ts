@@ -240,12 +240,10 @@ test("a message popup: a title and its text, nothing to choose, closed by Esc or
   const popup = placePopup(layout, spec)
   const text = popup.rows.filter((row) => row.spec.kind === "note").map((row) => row.text).join(" ")
   assert.equal(text, restartMessage(["Opens on"]).text, "the whole text, wrapped at words, nothing dropped")
-  const drawn = frameToText(composeBuildFrame({ context, state, layout }, "monochrome"))
-  assert.match(drawn, /Read it, then \[esc\] or a click outside closes it\./, "the bottom line names the ways to close it")
 
   // The keyboard: Esc and x close it (x as `back`, which is Esc's walk back in a popup);
   // nothing else reaches it or anything under it.
-  const keyboard = { itemCount: 3, armed: false, focus: "menu" as const, popup: "message" as const }
+  const keyboard = { itemCount: 3, armed: false, popup: "message" as const }
   assert.deepEqual(buildKeyboardCommand(ESC, keyboard), { kind: "cancel" })
   assert.deepEqual(buildKeyboardCommand("x", keyboard), { kind: "back" })
   assert.equal(applyBuildCommand(context, state, { kind: "back" }).popup, null)
@@ -261,25 +259,25 @@ test("a message popup: a title and its text, nothing to choose, closed by Esc or
   assert.equal(GAME_MENU_ROWS[overMenu.popupHighlight], "restart")
 
   // The mouse: a click inside does nothing; the wheel does nothing; a click outside closes it and moves
-  // focus where it landed, and nothing more.
+  // the cursor where it landed, and nothing more.
   const ui = { popup: popup, escLabel: escLabel(state) }
   const inside = parseMouseEvent(formatMouseEvent(MOUSE_LEFT, popup.textColumn + 3, (popup.rows[1]?.row ?? 0) + 1))
   assert.ok(inside !== null)
-  assert.equal(buildMouseCommand(inside, state.camera, layout, context.catalog, ui), null)
+  assert.equal(buildMouseCommand(inside, state.camera, layout, ui), null)
   const wheel = parseMouseEvent(formatMouseEvent(MOUSE_WHEEL_DOWN, popup.textColumn + 3, popup.box.top + 3))
   assert.ok(wheel !== null)
-  const wheeled = buildMouseCommand(wheel, state.camera, layout, context.catalog, ui)
+  const wheeled = buildMouseCommand(wheel, state.camera, layout, ui)
   assert.ok(wheeled !== null)
   assert.deepEqual(applyBuildCommand(context, state, wheeled), state, "the wheel changed something")
   const cell = cellForTile(layout, state.camera, { x: 20, y: 17 })
   const outside = parseMouseEvent(formatMouseEvent(MOUSE_LEFT, cell.x + 1, cell.y + 1))
   assert.ok(outside !== null)
-  const command = buildMouseCommand(outside, state.camera, layout, context.catalog, ui)
+  const command = buildMouseCommand(outside, state.camera, layout, ui)
   assert.deepEqual(command, { kind: "click-tile", x: 20, y: 17 })
   const dismissed = applyBuildCommand(context, state, command as BuildCommand)
   assert.equal(dismissed.popup, null)
   assert.equal(dismissed.message, null)
-  assert.equal(dismissed.focus, "map")
+  assert.deepEqual(dismissed.cursor, { x: 20, y: 17 })
   assert.equal(dismissed.planned.length, 0)
 })
 
@@ -467,10 +465,9 @@ test("hit-testing the scroll bar reads the same placement the frame draws: every
 
 test("the top bar's right end says what Esc does: menu, back, close", () => {
   const cases: ReadonlyArray<readonly [string, readonly string[], string]> = [
-    ["the menu", [], "menu [esc]"],
-    ["Explore Map", ["e"], "back [esc]"],
+    ["the map", [], "menu [esc]"],
     ["placing", ["1"], "back [esc]"],
-    ["the map a click opened", ["click-map"], "back [esc]"],
+    ["the map after a click moved the cursor", ["click-map"], "menu [esc]"],
     ["the Nexus Pulse popup", ["n"], "close [esc]"],
     ["the game menu", [ESC], "close [esc]"],
     ["Settings", ["d"], "close [esc]"],

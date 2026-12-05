@@ -55,7 +55,7 @@ export type BuildingCard = Readonly<{
    *  the tech tree. Each is of a lower tier, and a building above tier 1 requires one of the tier below it. Absent:
    *  none. The same in every mode; a mode decides only which cards it offers. */
   requires?: readonly string[]
-  /** What a building of this card lets its player do in a Build Phase, selected in Explore Map, in the order its card
+  /** What a building of this card lets its player do in a Build Phase, selected with the cursor, in the order its card
    *  lists them (`BuildingActionCard`). Absent: nothing. */
   actions?: readonly BuildingActionCard[]
   notes?: string
@@ -234,7 +234,7 @@ export type CommanderEntry = Readonly<{
   schedule?: Schedule
   /** What she says during a Battle Round, by moment (`barks.ts`). Absent: she says nothing. */
   barks?: Barks
-  /** Her face on her card in Explore Map and in the vignette of her fall: three rows of the same width, at most
+  /** Her face on her card and in the vignette of her fall: three rows of the same width, at most
    *  `PORTRAIT_WIDTH` glyphs of plain ASCII (`src/view/commander-moments.ts`). Absent: none is drawn. */
   portrait?: readonly string[]
   /** The frames her face goes through as she falls, after the portrait, each shaped like it: the vignette that opens

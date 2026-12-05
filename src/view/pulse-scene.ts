@@ -88,7 +88,7 @@ export type PulseFrame = Readonly<{
   prelude?: PreludeFrame
   /** Draw no map cursor this frame: the round has just begun, its prelude and rally arrows playing. */
   cursorHidden?: boolean
-  /** The round has settled and plays fast (`fast-forward.ts`): `speed` is that speed, the panel and the bottom line say
+  /** The round has settled and plays fast (`fast-forward.ts`): `speed` is that speed, the panel and the notice say
    *  so. Absent: the round plays at the player's speed. */
   fastForward?: boolean
 }>
@@ -353,7 +353,7 @@ export function drawFrameLight(cells: BandCell[], layout: BuildLayout, pulse: Pu
 }
 
 // ---------------------------------------------------------------------------------------------
-// The panel, the top bar and the bottom line (the Pulse's keys are on the Controls page)
+// The panel, the top bar and the notice (the Pulse's keys are on the Controls page)
 // ---------------------------------------------------------------------------------------------
 
 /** The top bar's second word: where the player is. */
@@ -377,13 +377,13 @@ const cameHome = (count: number): string => (count === 0 ? "None of yours is lef
 /** The label a settled round plays under, in the panel beside its speed (`fast-forward.ts`). */
 export const FAST_FORWARD = "Fast forward"
 
-/** The bottom line while it plays fast: why, and the way back to normal speed. Fits 80 columns. */
+/** The notice while it plays fast: why, and the way back to normal speed. Fits 80 columns. */
 export const FAST_FORWARD_LINE = `${FAST_FORWARD} - the battle has settled. Any key: normal speed.`
 
 /** The one line under the map: what the Pulse is doing now, or how it ended, in plain words. */
 export function pulseStatus(pulse: PulseFrame): StatusMessage {
   const held = pulse.paused && pulse.phase !== "home" ? "Paused. " : ""
-  // Fast forward: what is happening, and the way back (the bottom line's "the result and the way back").
+  // Fast forward: what is happening, and the way back (the notice's "the result and the way back").
   if (pulse.fastForward === true && !pulse.paused) return status(FAST_FORWARD_LINE)
   switch (pulse.phase) {
     case "final":

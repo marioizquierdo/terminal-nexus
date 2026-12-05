@@ -16,6 +16,8 @@ import { BuildSession } from "../src/view/build-session.ts"
 import type { GameMenuRow } from "../src/build/settings.ts"
 import { GAME_MENU_ROWS, settingRow } from "../src/build/settings.ts"
 import type { BuildContext } from "../src/build/state.ts"
+import { armedPreview } from "../src/build/state.ts"
+import { noticeLine } from "../src/view/notice.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import type { BuildCompositionInput } from "../src/view/build.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
@@ -131,9 +133,17 @@ export function timed(side: Pick<Side, "build" | "layout">, sequence: readonly (
   for (const [key, now] of sequence) side.build.handleData(key, side.layout, { now })
 }
 
-/** A mouse press at a frame cell (0-based column and row), through the real mouse adapter; `now` is the
- *  screen's clock when it arrived, for anything that times it. */
+/** A click at a frame cell (0-based column and row) — the press and its release, as a mouse sends them — through the
+ *  real mouse adapter; `now` is the screen's clock when it arrived, for anything that times it. A button acts on the
+ *  release (`BuildSession`), so a press alone is `pressCell`. */
 export function clickCell(side: Pick<Side, "build" | "layout">, column: number, row: number, button: number = MOUSE_LEFT, now?: number): void {
+  pressCell(side, column, row, button, now)
+  side.build.handleData(`${formatMouseEvent(button, column + 1, row + 1).slice(0, -1)}m`, side.layout, now === undefined ? {} : { now })
+}
+
+/** A mouse button pressed at a frame cell and not yet released: a button under it is drawn pressed, and acts only on
+ *  the release. */
+export function pressCell(side: Pick<Side, "build" | "layout">, column: number, row: number, button: number = MOUSE_LEFT, now?: number): void {
   side.build.handleData(formatMouseEvent(button, column + 1, row + 1), side.layout, now === undefined ? {} : { now })
 }
 
@@ -143,9 +153,17 @@ export function clickTile(side: Side, tile: Coord, button: number = MOUSE_LEFT):
   clickCell(side, cell.x, cell.y, button)
 }
 
-/** A click on a frame row of the side panel, a few columns in — a menu row, or a card's line. */
+/** A click on a frame row of the info panel, a few columns in — a quick action, or a card's line. */
 export function clickPanelRow(side: Side, row: number): void {
   clickCell(side, side.layout.panelColumn + 3, row)
+}
+
+/** The frame row of the info panel whose text starts with `prefix` — a quick action such as "[s] Start Battle" — or -1. */
+export function panelRowWith(side: Side, prefix: string): number {
+  const { layout } = side
+  return screenText(side)
+    .split("\n")
+    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).startsWith(prefix))
 }
 
 /** A right click on the map, somewhere in the middle of the view. */
@@ -162,9 +180,9 @@ export function clickEscLabel(side: Side): void {
 
 /** The open popup, placed exactly as the frame draws it and the mouse adapter hit-tests it. */
 export function placed(side: Side): PlacedPopup {
-  const spec = popupSpec(side.context, side.build.state)
+  const spec = popupSpec(side.build.round, side.build.state)
   assert.ok(spec !== null, "no popup is open")
-  return placePopup(side.layout, spec)
+  return placePopup(side.layout, spec, side.build.state.camera)
 }
 
 /** A click on the open popup's option with this hotkey, on its name's line. */
@@ -223,8 +241,7 @@ export function screenText(side: Side, colors: ColorDepth = "monochrome"): strin
   return frameToText(compose(side, {}, colors))
 }
 
-/** The frame row a panel row is drawn on: `CREDITS_ROW`, `CARD_HEADER_ROW` and their kind count from
- *  the panel's first line. */
+/** The frame row a panel row is drawn on, counted from the panel's first line. */
 export function panelRow(side: Pick<Side, "layout">, row: number): number {
   return side.layout.panelRow + row
 }
@@ -249,9 +266,11 @@ export function panelCells(side: Pick<Side, "layout">, frame: ReadonlyCellFrame,
   return cells
 }
 
-/** The bottom line as drawn, without the frame's borders. */
-export function bottomLineText(side: Side): string {
-  return (screenText(side).split("\n")[side.layout.footerRow] ?? "").replace(/^\s*\|\s|\s*\|\s*$/g, "")
+/** What the notice over the map says now (`noticeLine`), or "" with nothing on show. */
+export function noticeText(side: Pick<Side, "build" | "layout">): string {
+  const pulse = side.build.pulseFrame()
+  const input = { context: side.build.round, state: side.build.state, layout: side.layout, ...(pulse === undefined ? {} : { pulse }) }
+  return noticeLine(input, armedPreview(side.build.round, side.build.state))?.line.text ?? ""
 }
 
 export type ChangedCell = Readonly<{ x: number; y: number; cell: Cell; was: Cell }>

@@ -133,6 +133,7 @@ _The dated record of the project, oldest first; never required reading. The pull
 | 2026-12-03 | The recent games: every Skirmish played in a terminal is recorded on its own, a note a round, the last ten games kept; Load game opens any round of the newest five | [feedback](feedback/2026-12-03-recent-games.md) |
 | 2026-12-03 | Army groups (the pull request after the rally point's): the half-speed rule within an army group, an army group forming up on arrival at its rally point, the alert range that calls an army group to a fight within 12 tiles, and the regroup that steps a fighting army back and forms each army group where it stands, facing its nearest enemy group | [feedback](feedback/2026-11-25-rally-point.md), [report](reports/2026-11-27-army-groups.md) |
 | 2026-12-04 | One glossary: `GLOSSARY.md` at the root, in every agent's context, half the old size, each word with the words to avoid; the design pages' word tables keep only what it does not say; a `domain-modeling` skill settles new words | [retired words](retired-words.md) |
+| 2026-12-05 | The map-first pull request's notes: Enter on a tile always opens a popup (the tile popup away from the base: Back to base, Enemy Nexus), Back closes at once on the key's press, an arrow read late no longer opens the game menu, a tap at a list's end comes round | [feedback](feedback/2026-12-05-map-first-pr.md) |
 
 ## Where the detail is
 

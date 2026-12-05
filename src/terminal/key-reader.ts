@@ -12,6 +12,12 @@
 // still looks exactly like Option+Arrow, which is what a Mac sends for it, so anything sending keys
 // programmatically leaves a pause longer than this timeout after an Esc.
 //
+// **The timer is the only deadline.** A held tail is joined to the next read whenever that read comes before the
+// flush, however late it is read: a busy frame can keep the loop from reading the rest of an arrow for longer than the
+// timeout, though the bytes were on their way at once, and splitting it then turned an arrow into Esc, which opened the
+// game menu (the owner, 2026-12-05: "if I press the arrow keys, the main menu is opened"). The flush is what says the
+// time ran out, and the live loop runs it only after reading whatever input is waiting.
+//
 // Pure: the caller says what time it is, and schedules the flush — the live loop with its own timer, a
 // test with a number.
 
@@ -29,9 +35,9 @@ export class KeyReader {
     const keys: string[] = []
     let text = chunk
     if (this.pending !== "") {
-      // The rest of a held sequence, in time: one key. Too late: the held bytes were keys of their own.
-      if (now - this.pendingAt <= timeoutMs) text = this.pending + chunk
-      else keys.push(...keysFromChunk(this.pending))
+      // Not flushed yet: the rest of a held sequence, read late or not, is one key with it — and Esc then a letter
+      // is still two keys (`keysFromChunk`).
+      text = this.pending + chunk
       this.pending = ""
     }
     const cut = timeoutMs > 0 ? incompleteEscapeAt(text) : -1

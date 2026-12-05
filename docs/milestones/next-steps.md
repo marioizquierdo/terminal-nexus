@@ -33,9 +33,10 @@ A new ask replaces an old one or waits its turn. Asks retired on 2026-11-12, and
   then the same with `engage-gap2-airmix-vs-mix`: twelve troopers lose at a door two rows wide, and the same
   number with half of them in the air win. Does that read as good ground (a choice that matters) or as air too strong
   where the ground is tight? Does a unit that keeps its target read as commitment or as stubbornness?
-- **Decide, one line: letter keys for buildings.** Your notes once said "press 'b' to build a barracks". Was `b` an
-  example, or do you want letters? Recommended: the digits stay, since they never move when a building is added; if you
-  want letters, one is shown beside the name wherever it is free.
+- **Decide, one line: which terminal do you play in?** A key drawn pressed while it is down, acting on its release,
+  needs a terminal that reports releases: kitty, Ghostty, WezTerm, foot or Alacritty do; macOS Terminal does not, and
+  there a key acts on its press with only a flash. If yours does not, the choice is to live with the flash or to play
+  in one that does.
 - **Do, one minute: turn on GitHub Discussions** (the repository's Settings, General, Features) with an Announcements
   category, so the About screen can point friends to it when they play. Why this and not Discord:
   [the parked feedback pipeline](../history/reports/2026-10-01-feedback-pipeline-parked.md).

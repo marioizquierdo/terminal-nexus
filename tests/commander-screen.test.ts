@@ -11,7 +11,7 @@ import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { nextRound, startPulse, starterContext } from "../src/cli/starter.ts"
 import { commanderNews } from "../src/cli/skirmish-play.ts"
-import { buildSide, keys, screenText } from "./build-helpers.ts"
+import { buildSide, keys, noticeText, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 import { VASSE, commanderFallsLevel } from "./commander-fixture.ts"
 
@@ -62,12 +62,6 @@ function panelText(side: BuildSide): string {
     .join(" ")
 }
 
-/** The status line: the screen's second-to-last row, inside its border. */
-function statusLine(side: BuildSide): string {
-  const lines = screenText(side).split("\n")
-  return (lines[lines.length - 2] ?? "").slice(2, -1).trim()
-}
-
 /** The map's rows, the panel cut away. */
 const mapText = (side: BuildSide): string =>
   screenText(side)
@@ -81,7 +75,6 @@ test("the starter map's first round: Vasse is an @ beside her troops, and her ca
   const vasse = vasseOn(side)
   assert.ok(vasse !== undefined, "she is not with her troops")
   side.build.dispatch({ kind: "look-at", x: vasse.anchor.x, y: vasse.anchor.y })
-  side.build.dispatch({ kind: "explore" })
   const card = panelText(side)
   assert.match(card, /Vasse/)
   assert.match(card, /Commander Edda Vasse leads/)
@@ -93,7 +86,6 @@ test("her card says what By the Book does in one plain sentence with its range, 
   const vasse = vasseOn(side)
   assert.ok(vasse !== undefined, "she is not with her troops")
   side.build.dispatch({ kind: "look-at", x: vasse.anchor.x, y: vasse.anchor.y })
-  side.build.dispatch({ kind: "explore" })
   const definition = side.build.round.registry.get(VASSE)
   const aura = auraOf(definition)
   const { attack } = definition
@@ -128,12 +120,11 @@ test("she falls: the feed says so, the result says she is back next round, and t
   assert.deepEqual((side.build.round.scene ?? []).map((line) => line.text), ["The Nexus Pulse restores Vasse beside the Nexus."])
   assert.match(screenText(side), /The Nexus Pulse restores Vasse beside the/)
   keys(side, ESC)
-  assert.equal(statusLine(side), "Round 2: time's up. The Nexus Pulse deals a new hand: [n].")
+  assert.equal(noticeText(side), "Round 2: time's up. The Nexus Pulse deals a new hand: [n].")
   assert.match(mapText(side), /@/, "she is not on round 3's map")
   const vasse = (side.build.round.field ?? []).find((entity) => entity.contentId === VASSE)
   assert.ok(vasse !== undefined)
   side.build.dispatch({ kind: "look-at", x: vasse.anchor.x, y: vasse.anchor.y })
-  side.build.dispatch({ kind: "explore" })
   assert.match(panelText(side), /HEALTH +80\/80/)
   side.build.dispatch({ kind: "pick-nexus", index: 0 })
   side.build.dispatch({ kind: "open-battle-round" })
