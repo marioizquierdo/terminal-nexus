@@ -2,7 +2,7 @@
 // show the help text directly on the top left of the map, using a typewriter effect when there's new text"): the last
 // command's answer — "Hatchery placed", why a spot is refused — written over the map's top-left corner, typed out as it
 // appears and gone a few seconds after; the rally point's line stays while the cursor is the rally point, and a Battle
-// Round's ending stays while it stands. The standing hints the bottom bar used to show are gone: the card, its quick
+// Round's ending stays while it stands. There are no standing hints: the card, its quick
 // actions and the popups beside the cursor say what can be done. A cursor that goes under the notice clears it.
 //
 // A pure function of the state and of how long its answer has been showing (`BuildCompositionInput.notice`); a still

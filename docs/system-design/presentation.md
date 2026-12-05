@@ -16,7 +16,7 @@ type CellStyle = Readonly<{
   inverse?: boolean
   fade?: number            // 0-1, fgRole only: 0 the role's own colour, 1 the theme's background
   tint?: { role: string; amount: number } // 0-1, fgRole pulled toward another role
-  seeThrough?: { role: string; alpha: number } // 0-1, a see-through cursor over the cell
+  seeThrough?: { role: string; alpha: number } // 0-1, a role laid over the cell at that opacity
 }>
 
 type Cell = Readonly<{ glyph: string; style: CellStyle }>
@@ -131,7 +131,7 @@ true. Each resolves in one place for every renderer.
   inverse and dim; bold and underline stay. It is written by a glyphless write, so the glyph beneath always survives,
   and a later see-through write on a cell replaces an earlier one. One function resolves it (`seeThroughColours` in
   `src/view/roles.ts`), reached through `resolveCell`, the one place a cell's style becomes what the ANSI writer, the
-  browser canvas and OpenTUI draw. Its scope is the Explore Map hand-off's travelling cursor and Vasse's aura.
+  browser canvas and OpenTUI draw. Its scope is the intro highlight's ring, the raid's wash on the map and Vasse's aura.
 
 **One band write carries no glyph at all.** A style-only write keeps the glyph beneath it and applies
 its attributes: the mechanism `fx.damage.flash` needs, and the only way an effect may touch a cell an
@@ -142,51 +142,49 @@ renderer API; a future graphical renderer consumes events and `PlayerView`, not 
 
 ## 2. Composition depends on the phase
 
-How an interactive screen behaves (focus, back and cancel, the mouse, menu row states, cards, popups, the bottom
-line, ranges and the aura on the map) is [`ui-patterns.md`](ui-patterns.md), pattern by pattern; this document
+How an interactive screen behaves (the four controller actions, the cursor, cards, popups, the notice, menu row
+states, ranges and the aura on the map) is [`ui-patterns.md`](ui-patterns.md), pattern by pattern; this document
 holds the frame, composition and bands those patterns draw into.
 
 The two phases need different amounts of screen, and pretending otherwise wastes the battlefield.
 
-**Both phases share the same frame**: a **top bar**, the **map** closed into its own rectangle (see
-[`battlefield.md`](battlefield.md)), a **side panel** 30 columns wide counting the divider it shares with the battlefield, and a **bottom bar** (RULE —
-`tests/build-focus.test.ts`, `tests/build-view.test.ts`). The top bar and the bottom bar run the whole
-width: at the 80-column floor the map is 49 columns, and the bottom bar's line is longer than that.
-The top bar carries the game's title and where the player is (the phase today; the mission and the round
-number once there are some), the bottom bar is **one line of contextual help**, and the side panel
-carries actions and their status. Both phases support the cursor, selection, inspection and scrolling: a
-player watching a Battle Round can hover a unit to read its state in real time, and can scroll the battlefield, exactly
-as they can while building. One composition means one cursor, one scroll rule and one set of muscle
-memory.
+**Both phases share the same frame**: a **top bar** across the whole first row, an **info panel** 30 columns wide
+counting the divider it shares with the battlefield, and the **map** closed into its own rectangle down to the
+frame's bottom border (see [`battlefield.md`](battlefield.md)) (RULE — `tests/build-view.test.ts`). The top bar
+carries the game's title, where the player is (the phase today; the mission and the round number once there are
+some), the credits and supply, and at its right end what Esc does; the info panel always shows one card; and a
+command's answer is the **notice**, typed over the map's top-left corner, never a line of its own. Both phases
+support the cursor, selection, inspection and scrolling: a player watching a Battle Round can hover a unit to read
+its state in real time, and can scroll the battlefield, exactly as they can while building. One composition means
+one cursor, one scroll rule and one set of muscle memory.
 
-**The side panel is to the left of the battlefield** (RULE — `tests/build-focus.test.ts`). Build menus read
-first, and a player's eyes start on the left. The frame's lines are derived from where the panel is
-rather than drawn around a fixed side (`drawChrome` in `src/view/build-frame.ts`), so the side is a
-layout choice, not a redraw of every line.
+**The info panel is to the left of the battlefield** (RULE — `tests/build-card.test.ts`). A card reads first, and a
+player's eyes start on the left. The frame's lines are derived from where the panel is rather than drawn around a
+fixed side (`drawChrome` in `src/view/build-frame.ts`), so the side is a layout choice, not a redraw of every line.
 
-What differs between the phases is what the side panel holds:
+What differs between the phases is what the info panel holds:
 
-| | Side panel carries |
+| | Info panel carries |
 | --- | --- |
-| **Build Phase** | what is left to spend on its credits line, then `[e] Explore Map` and `[n] Nexus Pulse` (see [`input.md`](input.md)), the buildings with each row's cost, and `[s] Start Battle Round` on its last line — or, while Explore Map is open or a building is being placed, a card in the menu's place (*Cards* in [`ui-patterns.md`](ui-patterns.md)) |
+| **Build Phase** | one card: what is under the cursor, or the building being armed, with its quick actions at the bottom (*The screen* and *Cards* in [`ui-patterns.md`](ui-patterns.md)); the buildings are bought from the build popup, the Nexus powers from their own popup |
 | **Battle Round** | round number, both Nexus states, force totals, playback controls, and — when something is selected — that entity's live state |
 
-**Drawing and hit-testing read one placed geometry** (RULE — `tests/build-menu.test.ts`, `tests/build-popups.test.ts`):
-the side panel's rows come from `buildLayout` (`src/build/layout.ts`) and a popup from the placed shape in
+**Drawing and hit-testing read one placed geometry** (RULE — `tests/build-card.test.ts`, `tests/build-popups.test.ts`):
+the card's quick actions come from `buildLayout` (`src/build/layout.ts`) and a popup from the placed shape in
 `src/build/popup.ts`, the same ones the mouse adapter hit-tests, so a click can never land on anything the frame drew
 somewhere else.
 
-**The bottom bar is one line** and answers, in one place, "what just happened, or why not" and, when nothing did,
-"what can I do here"; a refusal names its tile, affordability first (RULE for what it is — `tests/build-help.test.ts`,
-`tests/build-view.test.ts`). Its messages are typed values (text, a **tone**, optionally the tile): a tone resolves onto
-existing style roles in exactly one place (`src/view/status.ts`) and never names a colour, so monochrome gets the same
-message by weight alone. The rules for the line, the hints and the tones are *The bottom line* in
+**The notice** answers "what just happened, or why not", and says nothing when nothing did: the card's quick actions
+already say what can be done. A refusal names its tile, affordability first (RULE for what it is —
+`tests/build-help.test.ts`, `tests/build-view.test.ts`). Its messages are typed values (text, a **tone**, optionally
+the tile): a tone resolves onto existing style roles in exactly one place (`src/view/status.ts`) and never names a
+colour, so monochrome gets the same message by weight alone. Its rules are *The notice* in
 [`ui-patterns.md`](ui-patterns.md).
 
-**The Build Phase menu, a card, a menu row's two states, a popup and a reach are drawn by the rules in
-[`ui-patterns.md`](ui-patterns.md)** (*The Build Phase menu*, *Cards*, *Menu rows*, *Popups*, *The build range and a
-reach*, *Her aura's reach*). Two things of the frame's own: a popup and the card's reveal are chrome, drawn last in the
-`chrome` band (below); and a reach is the rules' own tiles (*A tile is one column*).
+**A card, a menu row's states, a popup and a reach are drawn by the rules in [`ui-patterns.md`](ui-patterns.md)**
+(*Cards*, *Menu rows*, *Popups*, *The build range and a reach*, *Her aura's reach*). Two things of the frame's own: a
+popup, the notice and the card's reveal are chrome, drawn last in the `chrome` band (below); and a reach is the
+rules' own tiles (*A tile is one column*).
 
 **Burning ground is drawn on its own ground, under what stands on it** (RULE — `tests/burning-ground.test.ts`). A
 patch a mortar's shell sets alight (`MatchState.burning`) is every tile within its radius of its centre by the battlefield's
@@ -237,7 +235,7 @@ as a reach is what the rules count. A picture that claims no area — death debr
 line, the intro highlight's ring — may take a shape of its own.
 
 **What reads a slope off the map weighs a row as two columns** (`inColumns`, `src/engine/geometry/coords.ts`): the raid
-panel's compass point, the focus arrow, and the raid trail's arrows, each the glyph nearest its way on screen and
+panel's compass point and the raid trail's arrows, each the glyph nearest its way on screen and
 looking a whole stair on (two across, one down) along the way, so a way down the screen's diagonal is one steady
 stroke. Arming looks for the nearest free spot with a row costing the tuned `armVerticalCost`, a cost of the
 cursor's rather than a distance.
@@ -269,7 +267,7 @@ Each band returns sparse cells; the topmost defined cell replaces the lower comp
 bands clip to the battlefield. **Presentation overlap never changes occupancy.**
 
 **A popup has no band of its own.** It is drawn last in the `chrome` band: within one band a later write
-replaces an earlier one, so a popup drawn after the frame, the side panel and the bottom bar sits on top
+replaces an earlier one, so a popup drawn after the frame and the info panel sits on top
 of all of them, and over the battlefield bands beneath. The bands stay the fixed list above; an eleventh band
 for overlays would be the free z-index this design refuses.
 

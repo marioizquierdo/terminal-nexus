@@ -153,12 +153,12 @@ export function activityExportMessage(count: number, filter: LogFilter, destinat
   return { title: "LOGS EXPORTED", text: `${eventsWord(count)} from the ${filter.name} filter. ${where}` }
 }
 
-/** The bottom line's answer to an export. */
+/** The notice's answer to an export. */
 export function activityExportStatus(count: number): string {
   return `Activity logs exported: ${eventsWord(count)} - paste them into the pull request.`
 }
 
-/** The bottom line's answer to a new filter. */
+/** The notice's answer to a new filter. */
 export function activityFilterStatus(filter: LogFilter, count: number): string {
   return `Filter: ${filter.name} - ${eventsWord(count)}.`
 }

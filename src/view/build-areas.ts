@@ -20,8 +20,8 @@
 //   reach of 6 is 13 tiles wide and 7 tall, as wide as it is tall on screen), drawn as a ring of strokes round it —
 //   `-` and `|` where the ring runs straight along the footprint, `/` and `\` where it runs diagonally. It follows
 //   the ghost while the building is armed, in the ghost's own look (its colour when Enter would place it, grey
-//   when not), and is drawn for a building already placed while the cursor rests on it — and, in Explore Map
-//   and plain navigation, for a unit of either side that shoots past the tiles touching it (the owner, round 5:
+//   when not), and is drawn for a building already placed while the cursor rests on it — and, with the map at rest,
+//   for a unit of either side that shoots past the tiles touching it (the owner, round 5:
 //   "exploring a unit should also show thier range"), in the same hotkey colour; a unit that fights hand to hand
 //   shows none, which is what makes a ranged one read as ranged.
 //   Only open ground takes a stroke: a ring yields to everything drawn on the map, the raid's trail included,
@@ -150,7 +150,7 @@ type Reaching = Readonly<{ anchor: Coord; footprint: Footprint; radius: number; 
 /**
  * ***A building's reach***: the outline round the armed building's ghost — moving with it, glide included
  * (`shift`), in the ghost's look: the hotkey's colour when Enter would place it, grey when not — or, with nothing
- * armed and the map looked at (Explore Map, plain navigation), round what is under the cursor, in the hotkey's
+ * armed (the map at rest), round what is under the cursor, in the hotkey's
  * colour (`EXPLORED_REACH`): a building, standing or planned, or a unit of either side that shoots past the
  * tiles touching it (`unitReachOf`). Measured as the battle engine measures range (`reachOutline`). Dim, in the
  * `highlights` band, on open ground only: a tile with anything on it, rock and

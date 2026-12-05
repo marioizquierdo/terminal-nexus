@@ -33,23 +33,23 @@ export type BuildLayout = Readonly<{
   origin: Readonly<{ column: number; row: number }>
   /**
    * The four lines that close the map into a rectangle of its own, as frame rows and columns:
-   * a rule directly above the battlefield and one directly below it (each running the whole width, so the
-   * top bar and the bottom bar read as bars), the divider on its left and the frame's own border on
+   * a rule directly above the battlefield (running the whole width, so the top bar reads as a bar), the frame's
+   * own bottom border directly below it, the divider on its left and the frame's own border on
    * its right. These are the sides that carry the "there is more map this way" signal of docs/system-design/battlefield.md,
    * because they are where the battlefield actually stops.
    */
   mapBox: Readonly<{ top: number; bottom: number; left: number; right: number }>
   /**
-   * Frame row of the full-width rule over the bottom bar. The same row as `mapBox.bottom` whenever
+   * Frame row of the frame's bottom border, where the panel ends. The same row as `mapBox.bottom` whenever
    * the battlefield fills the pane; below it when the battlefield is shorter than the panel needs, and
    * then the battlefield's own bottom edge is a line across the map alone, so its rectangle is still
    * closed directly under its last row.
    */
   paneBottom: number
-  /** Frame column of the vertical rule between the side panel and the map. It runs only between
-   *  the two rules, so the top bar and the bottom bar each run the whole width (docs/system-design/presentation.md). */
+  /** Frame column of the vertical rule between the info panel and the map. It runs from the rule under the
+   *  top bar down to the bottom border, so the top bar runs the whole width (docs/system-design/presentation.md). */
   dividerColumn: number
-  /** Frame column the side panel's own text starts at — one blank column in from the frame's left
+  /** Frame column the info panel's own text starts at — one blank column in from the frame's left
    *  border — and how many glyphs fit on one of its rows, which end against the divider. */
   panelColumn: number
   panelLimit: number
@@ -100,7 +100,7 @@ export function setupRow(layout: BuildLayout): number {
   return layout.panelLastRow - 3
 }
 
-/** Whether a frame column is one of the side panel's — the width a highlight bar or a click target spans. */
+/** Whether a frame column is one of the info panel's — the width a highlight bar or a click target spans. */
 export function inPanelColumns(layout: BuildLayout, column: number): boolean {
   return column >= layout.panelColumn && column < layout.panelColumn + layout.panelLimit
 }
@@ -149,7 +149,7 @@ export function escLabelAt(layout: BuildLayout, label: string, column: number, r
 export function buildLayout(terminal: TerminalSize, terrain: MapTerrain): BuildLayout {
   const viewport = fitViewport(terminal, terrain)
   // The pane between the two full-width rules is as tall as the viewport — but never shorter than
-  // the minimum viewport's 16 rows while the terminal has them, because the side panel is designed at
+  // the minimum viewport's 16 rows while the terminal has them, because the info panel is designed at
   // that height and, since the top bar runs the whole width, has no rows beside it to
   // borrow. A battlefield smaller than the minimum viewport is still never gated (docs/system-design/battlefield.md); it just
   // sits in the top of a pane taller than itself, closed by its own bottom edge.
@@ -163,7 +163,7 @@ export function buildLayout(terminal: TerminalSize, terrain: MapTerrain): BuildL
     column: Math.floor((frame.width - composition.width) / 2),
     row: Math.floor((frame.height - composition.height) / 2),
   }
-  // The side panel on the left (docs/system-design/presentation.md): the frame's left border, the panel's 28
+  // The info panel on the left (docs/system-design/presentation.md): the frame's left border, the panel's 28
   // columns, then the divider — which is also the map rectangle's west side — the battlefield, and the
   // frame's right border. The battlefield's west side was once a column of its own beside
   // the divider, because the solid "the map ends here" bar sat against the menu text and read as a

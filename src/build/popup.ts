@@ -10,7 +10,7 @@
 // on them sends, and at most one run of rows that scrolls. `popupSpec` derives it from the state;
 // `placePopup` puts it on the frame; `popupHitAt` answers what a click at a frame cell means. The
 // composer draws from the same placed spec the mouse adapter hit-tests against, so a click can never
-// land on a row the frame did not draw there — the same guarantee `layout.ts` gives the side panel.
+// land on a row the frame did not draw there — the same guarantee `layout.ts` gives the info panel.
 //
 // **Esc is not in a popup**: the top bar's right end says what Esc does — "close [esc]"
 // while a popup is open — and is its click target, so a popup's own border carries only its title and,
@@ -135,7 +135,7 @@ export type PopupSpec = Readonly<{
   rows: readonly PopupRow[]
   scroll?: PopupScroll
   valueWidth?: number
-  /** `bottom`: at the bottom of the map (the dialog). `panel`: over the side panel, where the menu is, leaving the
+  /** `bottom`: at the bottom of the map (the dialog). `panel`: over the info panel, where the menu is, leaving the
    *  map clear to look at (the battle banner's panels). */
   dock?: "bottom" | "panel" | "cursor"
   /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
@@ -737,7 +737,7 @@ function scrollBarFor(column: number, top: number, bottom: number, window: Scrol
 export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera): PlacedPopup {
   const paneWidth = layout.mapBox.right - layout.mapBox.left - 1
   const paneHeight = layout.paneBottom - layout.mapBox.top - 1
-  // Over the side panel: the frame's left border to the divider, from the rule under the top bar down.
+  // Over the info panel: the frame's left border to the divider, from the rule under the top bar down.
   const overPanel = spec.dock === "panel"
   const width = overPanel ? layout.dividerColumn - layout.offset.column + 1 : Math.min(spec.width ?? POPUP_WIDTH, Math.max(24, paneWidth - 3))
   const textLimit = width - 4
@@ -760,7 +760,7 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera
   const fill = scroll?.fill === true ? Math.max(0, room - lines) : 0
   // Border, the rows, a blank row of padding, border — or, docked, the rows straight between the borders.
   const docked = spec.dock === "bottom"
-  // Over the panel it never runs past the rule over the bottom bar, its shadow on that rule: rows that would are left
+  // Over the panel it never runs past the frame's bottom border, its shadow on that border: rows that would are left
   // off, so a panel puts what must show first.
   const height = overPanel ? Math.min(lines + fill + 3, layout.paneBottom - layout.mapBox.top) : lines + fill + (docked ? 2 : 3)
   // Beside the cursor (map-first): to its right, one column clear of it, or to its left when the map's right edge is
@@ -773,7 +773,7 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera
         ? at.x + 2
         : Math.max(layout.mapBox.left + 1, at.x - 2 - width)
   const left = besideLeft ?? (overPanel ? layout.offset.column : layout.mapBox.left + 1 + Math.floor((paneWidth - width - 1) / 2))
-  // Docked at the bottom of the map, its shadow on the map's last row and the bottom line clear below it.
+  // Docked at the bottom of the map, its shadow on the map's last row and the bottom border clear below it.
   const top = at !== null
     ? Math.max(layout.mapBox.top + 1, Math.min(at.y - 1, layout.paneBottom - 1 - height))
     : overPanel

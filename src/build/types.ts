@@ -29,7 +29,7 @@ export type ConstructItem = Readonly<{
   /** The structures, by content id, that must stand for the player as the Build Phase opens before it can be built:
    *  its place in the tech tree (`requires` on its card). Absent: none, open from the start. */
   needs?: readonly string[]
-  /** What a building of it lets the player do once it is planned or stands, selected in Explore Map, as its army's card
+  /** What a building of it lets the player do once it is planned or stands, selected with the cursor, as its army's card
    *  lists them (`BuildingActionCard`): its upgrades, modes and orders (`buildingActions`, `state.ts`). Absent: none. */
   actions?: readonly BuildingActionCard[]
   // What it is *for* is not here: a building's card words — title, subtitle, description — are written
@@ -74,7 +74,7 @@ export type BuildCommand =
   | Readonly<{ kind: "remove" }>
   | Readonly<{ kind: "undo" }>
   /**
-   * The action under `key` on the building Explore Map is on (`buildingActions`): its card lists each under its own
+   * The action under `key` on the building the cursor is on (`buildingActions`): its card lists each under its own
    * key, the same on every building — Hold production `z`, its upgrades and modes `c`, `v`, `b` ... in its card's order
    * — so a key, a click on its row and a driver all name it by the key the card shows. An upgrade is bought, or undone
    * the same Build Phase; a mode is switched to; an order given, or taken back.
@@ -120,7 +120,7 @@ export type BuildCommand =
   | Readonly<{ kind: "note-text"; text?: string }>
   /** Enter in the note: save it (`BuildState.noteRequests`), which the session hands to the shell with the moment. */
   | Readonly<{ kind: "save-note" }>
-  /** What the shell answers once the note is written, or not: the bottom line's words. Sent by the session. */
+  /** What the shell answers once the note is written, or not: the notice's words. Sent by the session. */
   | Readonly<{ kind: "note-result"; ok: boolean; text: string }>
   /** `s` (or `p`), or the menu's last row, `[s] Start Battle Round` — the cursor becomes the rally point
    *  (`banner-place`). Refused while a Nexus power must be picked first, and while a building is armed. */
@@ -219,7 +219,7 @@ export type BuildCommand =
    */
   | Readonly<{ kind: "look-at"; x: number; y: number }>
   /** The shell could not start the Pulse the player just committed: the commit is undone, so they can fix
-   *  the plan, and the reason is said on the bottom line. */
+   *  the plan, and the reason is said in the notice. */
   | Readonly<{ kind: "pulse-failed"; reason: string }>
   /**
    * Once a round's result stands: the next round's Build Phase, or — the mission over — the mission again
@@ -317,7 +317,7 @@ export type ExportKind = "settings" | "activity"
 /**
  * A message popup's words (the owner: "This popup does not have an action, it's
  * just a warning message ... clicking outside or pressing esc should close it"). Any warning the screen
- * needs to give once, and out of the way of the bottom line, is one of these.
+ * needs to give once, and out of the way of the notice, is one of these.
  */
 export type PopupMessage = Readonly<{ title: string; text: string }>
 
@@ -339,7 +339,7 @@ export type StandingStructure = Readonly<{
 /**
  * Something on the map the player did not build and does not own a plan for: a unit of
  * either side that survived the last round, or a scripted side's structure. Drawn in its side's colour,
- * read by Explore Map's card; a structure blocks a placement, a unit steps aside for one when the Pulse
+ * read by the card under the cursor; a structure blocks a placement, a unit steps aside for one when the Pulse
  * starts (`src/match/opening.ts`).
  */
 export type FieldEntity = Readonly<{

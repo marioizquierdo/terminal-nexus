@@ -249,7 +249,7 @@ export const ALL_SETTINGS = {
    *  cursor only a few tiles to the right". */
   armVerticalCost: { tier: "tuned", unit: "tiles", default: 2 },
 
-  // --- Hand-offs and cards -------------------------------------------------------------------------
+  // --- Cards --------------------------------------------------------------------------------------------
 
   /** How long the card of a building just armed takes to type in; the owner's settings export (150 before). */
   cardRevealMs: { tier: "tuned", default: 400 },

@@ -189,7 +189,7 @@ function fieldPlaces(input: BuildCompositionInput): (entity: FieldEntity) => Coo
  * lies under its glyphs, which stay near full strength; in monochrome, where a wash
  * that light shows nothing, it is the style's plain look — the glyphs at full strength. It once was dim
  * and faded, and played as a player it was easy to miss; "not here yet" is said in words where colour
- * cannot: the panel's heading for when it comes, and Explore Map's card ("Incoming").
+ * cannot: the panel's heading for when it comes, and the card under the cursor ("Incoming").
  */
 function incomingLook(player: PlayerId): CellStyle {
   return { fgRole: playerRole(player), seeThrough: { role: playerRole(player), alpha: INCOMING_WASH } }
@@ -488,7 +488,7 @@ export function drawEffects(
  *
  * The illegal block is grey, not red (Mario: "the red color seems a bit too intense, we
  * should try grey instead"). Red is kept for the moment a placement is actually *attempted* and
- * refused — the bottom line's job, not the ghost's — so looking and trying read differently.
+ * refused — the notice's job, not the ghost's — so looking and trying read differently.
  *
  * One exception: when arming found no spot within reach (`BuildState.noSpotFound`), the
  * building is drawn as itself — in the same grey, since it would still be refused — rather than as a

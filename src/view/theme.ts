@@ -65,8 +65,8 @@ export const CHROME_GLYPHS = {
     scrollUp: "^",
     scrollDown: "v",
     scrollThumb: "#",
-    // The focus arrow: its head, pointing the way it flies, and the trail behind it,
-    // along the line it flies — level, upright, falling to the right (`\`) or rising to it (`/`).
+    // A trail's arrows (`trailGlyph` in `src/view/build-map.ts`): a head pointing the way it runs, and the
+    // strokes along the line it runs — level, upright, falling to the right (`\`) or rising to it (`/`).
     arrowRight: ">",
     arrowLeft: "<",
     arrowDown: "v",
@@ -77,12 +77,6 @@ export const CHROME_GLYPHS = {
     trailRise: "/",
     // The battle banner, where the player planted it: a pole with its flag.
     banner: "!",
-    // The rally point's call: the movement keys' four arrows round it, each pointing away from it the way its key
-    // moves it (`src/view/banner-marks.ts`).
-    pointRight: ">",
-    pointLeft: "<",
-    pointDown: "v",
-    pointUp: "^",
   },
   unicode: {
     horizontal: "─",
@@ -114,10 +108,6 @@ export const CHROME_GLYPHS = {
     trailFall: "╲",
     trailRise: "╱",
     banner: "⚑",
-    pointRight: "▶",
-    pointLeft: "◀",
-    pointDown: "▼",
-    pointUp: "▲",
   },
 } as const satisfies Readonly<Record<GlyphPack, Readonly<Record<string, string>>>>
 

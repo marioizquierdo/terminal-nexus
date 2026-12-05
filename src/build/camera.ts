@@ -17,12 +17,12 @@ export const MIN_VIEWPORT = { width: 48, height: 16 } as const
  *  arithmetic for every layout, cursor and scroll calculation downstream. */
 export const MAX_VIEWPORT = { width: 72, height: 24 } as const
 /**
- * The side panel's share of the terminal floor: the 80-column arithmetic in docs/system-design/battlefield.md
+ * The info panel's share of the terminal floor: the 80-column arithmetic in docs/system-design/battlefield.md
  * (1 + 30 + 48 + 1), which the resize gate measures against, so 80 × 24 is the floor.
  */
 export const FLOOR_PANEL_COLUMNS = 30
 /**
- * The columns the side panel actually takes: the panel and its divider, which **is** the battlefield's west
+ * The columns the info panel actually takes: the panel and its divider, which **is** the battlefield's west
  * side, rather than a column of its own beside the divider (the owner's choice). The column that sharing saves goes to the battlefield: 49 tiles at 80 × 24, not 48.
  */
 export const PANEL_COLUMNS = FLOOR_PANEL_COLUMNS - 1
@@ -31,15 +31,15 @@ export const HEADER_ROWS = 2
 /** Left border + right border. 1 + 48 + 1 + 30 = exactly 80: the floor's arithmetic;
  *  since the shared west side the battlefield gets one more of those columns (`PANEL_COLUMNS`). */
 export const BORDER_COLUMNS = 2
-/** Top border + top bar + bottom border, with no bottom bar (the notice over the map says what it said): 20 rows
+/** Top border + top bar + bottom border (a command's answer is the notice over the map, never a row of its own): 20 rows
  *  of battlefield at 80 × 24, where the 8-row budget of the floor (`FLOOR_CHROME_ROWS`) would leave 16. */
 export const CHROME_ROWS = BORDER_COLUMNS + HEADER_ROWS
 /**
  * The vertical chrome the terminal floor is measured against: the 8-row budget in
  * docs/system-design/battlefield.md, which the
  * resize gate still uses, so 80 × 24 stays the floor and the acceptance target — the same move
- * `FLOOR_PANEL_COLUMNS` makes for the column the shared west side saved. The two rows the one-line
- * bottom bar saves go to the battlefield, never to a smaller floor.
+ * `FLOOR_PANEL_COLUMNS` makes for the column the shared west side saved. The rows a line under the map
+ * would take go to the battlefield, never to a smaller floor.
  */
 export const FLOOR_CHROME_ROWS = 8
 

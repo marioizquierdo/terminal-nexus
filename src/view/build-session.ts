@@ -7,7 +7,7 @@
 // terminal is `src/cli/build-phase.ts`'s. It lives in the view because it owns the Pulse's presenter
 // (`pulse-live.ts`); the reducer it drives (`src/build/`) never imports the view.
 //
-// **It records what happens into the Activity Logs**: every command and the bottom line's answer, a
+// **It records what happens into the Activity Logs**: every command and the notice's answer, a
 // refusal and why, a building placed or removed, a popup opening, a setting changed, an export, the Pulse
 // starting and its result, and how far each timed cursor key moved. All of it is read off the states
 // before and after a command, never fed back in, so a log can never change what the reducer does; and a
@@ -142,9 +142,9 @@ export type BuildSessionOptions = Readonly<{
   resume?: (context: BuildContext, state: BuildState) => Readonly<{ context: BuildContext; state: BuildState }>
   /**
    * **Save game's side effect**: the round, the plan as it stands and the name typed, to be written by the shell, which
-   * says how it went in a line for the bottom line, and may hand back the round's context as it stands now (the file it
+   * says how it went in a line for the notice, and may hand back the round's context as it stands now (the file it
    * was saved to, which Save game then offers again). Called each time Save game asks (`BuildState.saveRequests`).
-   * Absent: nothing is written, and the bottom line says so.
+   * Absent: nothing is written, and the notice says so.
    */
   onSave?: (context: BuildContext, state: BuildState, name: string) => Readonly<{ ok: boolean; text: string; context?: BuildContext }>
   /**
@@ -154,7 +154,7 @@ export type BuildSessionOptions = Readonly<{
   onSetup?: (context: BuildContext) => void
   /**
    * **A note's side effect** (`!`): the moment, to be written by the shell as a note file, which says how it went in a
-   * line for the bottom line. Absent: nothing is written, and the bottom line says so.
+   * line for the notice. Absent: nothing is written, and the notice says so.
    */
   onNote?: (moment: NoteMoment) => Readonly<{ ok: boolean; text: string }>
   /** The screen as text right now, as the shell draws it: asked the moment `!` is pressed, for the note. */
@@ -415,7 +415,7 @@ export class BuildSession {
     // The plan was just committed: the Battle Round starts. Or the Build Phase started over: it is gone.
     if (!before.committed && this.buildState.committed) this.beginPulse()
     else if (before.committed && !this.buildState.committed) this.presenter = null
-    // Save game asked to write: the shell writes it and says how it went, which the bottom line says.
+    // Save game asked to write: the shell writes it and says how it went, which the notice says.
     if (this.buildState.saveRequests > before.saveRequests) this.save()
     // Watch last battle: the last Battle Round on screen again.
     if (this.buildState.replayRequests > before.replayRequests && this.replayLastBattle()) this.log.log("build.command", { command: "replay-battle" })
@@ -428,7 +428,7 @@ export class BuildSession {
    * What a command did, into the Activity Logs — read off the states before and after
    * it, never off how the reducer got there, so recording can never change what the reducer does:
    *
-   * - `build.command` always, with the bottom line's answer when the command gave a new one;
+   * - `build.command` always, with the notice's answer when the command gave a new one;
    * - `build.refused` when that answer is a refusal (`isRefusal`), with its tile when it names one;
    * - `build.placed` and `build.removed` from the plan's difference — a restart's emptied plan is the
    *   restart's own line, not one removal per building;
@@ -616,7 +616,7 @@ export class BuildSession {
   }
 
   /**
-   * Save game: the shell writes the round, the plan and the name, and its answer is the bottom line's (`save-result`), the
+   * Save game: the shell writes the round, the plan and the name, and its answer is the notice's (`save-result`), the
    * popups closed when it was written. A context it hands back (the file the round now belongs to) is the round's from
    * now on. Recorded as `game.save`, with where it went or why it did not.
    */

@@ -31,7 +31,7 @@ export type CellStyle = Readonly<{
    */
   tint?: RoleTint
   /**
-   * A see-through cursor over the cell — `roles.ts`'s `SeeThrough` says how it
+   * A role laid over the cell at an opacity — `roles.ts`'s `SeeThrough` says how it
    * mixes, and `seeThroughColours` (which `resolveCell` calls for every renderer) how each tier resolves it. Presentation's
    * own, like `tint`: set by a glyphless write, so the glyph beneath always survives (the corruption
    * law). A later glyphless write that carries its own `seeThrough` replaces this one; the two are not

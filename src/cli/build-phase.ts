@@ -328,8 +328,8 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
 
   // **The screen's clock lives here, never in the reducer**. Everything that moves between
   // commands — the view sliding to a new position, the cursor gliding to a new tile, a menu row's
-  // flash, the cursor's flash on a refused placement, a building going up, the focus arrow
-  // and the cursor's blink, the menu turning into a card, a popup's
+  // flash, the cursor's flash on a refused placement, a building going up, the cursor's
+  // idle blink, the Nexus's shine, a card typing in, a popup's
   // border flashing and breathing, the raid's trail moving while it is in view — is
   // `BuildAnimation`'s pure function of the state and the time read here, and the frame timer below
   // runs only while one of them is still moving; an idle screen draws once per input, as it always
@@ -393,7 +393,7 @@ export async function runBuildPhase(options: BuildPhaseOptions): Promise<number>
               layout,
               glyphPack: settings.glyphPack,
               // Everything time-dependent this frame shows — the slide, the glide, the flashes, the
-              // buildings going up, the hand-off, the card reveal — through the one converter.
+              // buildings going up, the card reveal — through the one converter.
               ...livePresentation(live),
               reducedMotion: settings.reducedMotion,
               ...(pulse === undefined ? {} : { pulse }),

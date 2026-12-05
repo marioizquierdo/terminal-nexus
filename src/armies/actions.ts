@@ -1,5 +1,5 @@
 // A building's actions (commander-armies.md, "What changes between rounds, and how"): what a player can do with a
-// building of theirs in a Build Phase, selected in Explore Map — never with a unit, never during a Battle Round. Each is
+// building of theirs in a Build Phase, selected with the cursor — never with a unit, never during a Battle Round. Each is
 // declared with the building on its card in its army file (`BuildingActionCard`), of one of three kinds:
 //
 // - an **upgrade**, bought with credits and kept by that one building for the rest of the match;
@@ -39,7 +39,7 @@ export const ORDERS: Readonly<Record<string, OrderKind>> = {
 }
 
 /** An order the game has: its key, whether it needs a building that makes units, what its row says once given (to
- *  take it back), and what the bottom line says when it is given and taken back, of the building by name. */
+ *  take it back), and what the notice says when it is given and taken back, of the building by name. */
 export type OrderKind = Readonly<{
   hotkey: string
   needsSpawns: boolean

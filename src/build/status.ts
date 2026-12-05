@@ -8,8 +8,8 @@ import type { Coord } from "../engine/geometry/types.ts"
 
 /**
  * How a status message reads, not what colour it is — the renderer decides that. `hint` is the
- * quietest: not an answer to anything the player did, but what can be done where the keyboard is,
- * shown on the bottom line while no command has anything to say (`src/build/help.ts`).
+ * quietest: not an answer to anything the player did — what a round opened on, or the rally point's
+ * two actions while it is the cursor (`src/view/notice.ts`).
  */
 export type StatusTone = "neutral" | "success" | "warning" | "danger" | "hint"
 

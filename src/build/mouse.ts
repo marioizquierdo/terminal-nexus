@@ -156,7 +156,7 @@ export function buildMouseCommand(
   return underneath()
 }
 
-/** Whether a frame cell is on the side panel — its full width, from its first row to its last. */
+/** Whether a frame cell is on the info panel — its full width, from its first row to its last. */
 function inPanel(layout: BuildLayout, column: number, row: number): boolean {
   return inPanelColumns(layout, column) && row >= layout.panelRow && row <= layout.panelLastRow
 }

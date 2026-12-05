@@ -11,7 +11,7 @@
 //   least of the fight.
 // - **She is out.** A dim `@` — her own glyph, nothing else — on the free tile nearest her side's Nexus: in a
 //   Build Phase she sits out, and in a Battle Round from the moment she falls.
-// - **She is explored.** Explore Map on her lights a ring round her, as the dialog's focus does, and her card shows
+// - **She is explored.** The cursor on her lights a ring round her, as the dialog's focus does, and her card shows
 //   her portrait (`build-card.ts`).
 //
 // Every one is a pure function of what the screen already has — the context, a Battle Round's frame — and of a
@@ -389,7 +389,7 @@ export function drawOutInBattle(cells: BandCell[], view: SceneView, fall: FallFr
 
 // --- She is explored ----------------------------------------------------------------------------------
 
-/** Explore Map's cursor on her: a ring of light round her, as the dialog's focus has (`drawLightAround`). */
+/** The cursor on her: a ring of light round her, as the dialog's focus has (`drawLightAround`). */
 export function drawExploredCommander(cells: BandCell[], input: BuildCompositionInput, colors: ColorDepth): void {
   const { context, state } = input
   const contentId = context.commander?.contentId

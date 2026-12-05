@@ -44,7 +44,7 @@ Which gives twelve presets:
 
 **RULE — `src/skirmish/opening/presets.ts`, `tests/sandboxes.test.ts`: the default preset is `medium-extra-wide`
 (48 × 16)** and the one every early sandbox uses. It is locked because the floor is derived from it: a
-tile is one column ([`presentation.md`](presentation.md)), so 48 tiles + 2 border + a 30-column side panel =
+tile is one column ([`presentation.md`](presentation.md)), so 48 tiles + 2 border + a 30-column info panel =
 **exactly 80 columns**, and 16 rows of battlefield within the 8-row chrome budget below = **exactly 24 rows**. Change
 48 × 16 and the 80 × 24 floor stops falling out of one number.
 
@@ -87,7 +87,7 @@ part of the battlefield.
 
 **Fitting, in order** (RULE — `tests/build-camera.test.ts`):
 
-1. Subtract chrome from the terminal: a border, a header, a footer, and a 29-column side panel whose
+1. Subtract chrome from the terminal: the border, the top bar, and a 29-column info panel whose
    divider is the battlefield's west side (below). What is left is the tiles the terminal has room for, a tile
    to a column ([`presentation.md`](presentation.md)).
 2. `viewport = min(availableTiles, maximumViewport, mapSize)`.
@@ -145,15 +145,15 @@ There is no minimap.**
   for a map that names none, a fence for the starter map) in the quieter edge colour (`chrome.edge`), the same weight
   on every side, in every glyph pack and in monochrome. A corner takes the edge wherever an edge side runs into it; a
   patterned edge is fixed to the map and scrolls with it. When the whole battlefield fits, every side and all four corners
-  are the edge: "this is the whole map". The outer border and the rules where they cross the side panel stay plain.
+  are the edge: "this is the whole map". The outer border and the rules where they cross the info panel stay plain.
   How each style draws is in [`ui-patterns.md`](ui-patterns.md), the map. A `[m] Map` popup showing the whole battlefield is
   an **IDEA**, not built (Q59).
-- **The side panel's divider is the battlefield's west side** (RULE — `tests/build-edge.test.ts`, `src/build/layout.ts`): one
+- **The info panel's divider is the battlefield's west side** (RULE — `tests/build-edge.test.ts`, `src/build/layout.ts`): one
   column, a plain line beside the menu's rows and a light or map-edge side beside the battlefield's rows. The column goes to
   the battlefield, 49 tiles at 80 × 24, while `FLOOR_PANEL_COLUMNS` in `src/build/camera.ts` keeps the floor measured against
   30 columns.
 - **A battlefield shorter than the pane closes directly under its own last row** (RULE — `tests/build-edge.test.ts`). The pane
-  keeps the minimum viewport's 16 rows while the terminal has them, because the side panel is designed at that height
+  keeps the minimum viewport's 16 rows while the terminal has them, because the info panel is designed at that height
   ([`presentation.md`](presentation.md)); a shorter battlefield sits at the top with its own bottom edge drawn across the battlefield
   pane alone.
   (GUIDANCE; held by `tests/build-motion.test.ts`; the numbers, the hold window and the key-release tiers are in

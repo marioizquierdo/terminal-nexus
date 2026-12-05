@@ -1,5 +1,5 @@
-// A card, as data (the owner: "the cards have title, subtitle, description, stats"): what the side panel shows in place of the menu while something has the map's attention —
-// the building being placed, or in Explore Map whatever is under the cursor. Built here, in one place,
+// A card, as data (the owner: "the cards have title, subtitle, description, stats"): what the info panel always shows —
+// the building being placed, or else whatever is under the cursor. Built here, in one place,
 // from the content's own words (`src/content/cards.ts`) and numbers (the content definition, the
 // catalog); drawn by one function (`src/view/build-card.ts`), which is where a later round would make it
 // look different while placing, exploring in the Build Phase, or exploring during a Pulse.
@@ -45,7 +45,7 @@ export type Card = Readonly<{
   /** Its numbers: cost, health, size, attack and range — or a bare tile's position. */
   stats: readonly CardStat[]
   /** What the player can do with it, each under its own key: a building's actions (`buildingActions`), shown while
-   *  Explore Map is on a building of theirs. Absent: none. */
+   *  the cursor is on a building of theirs. Absent: none. */
   actions?: readonly CardAction[]
 }>
 
@@ -74,7 +74,7 @@ export function cardText(context: Pick<BuildContext, "registry">, id: string): C
   return { title: short.charAt(0).toUpperCase() + short.slice(1), subtitle: "", description: "" }
 }
 
-/** What the card shows right now: the building being placed, else — in Explore Map — the building or
+/** What the card shows right now: the building being placed, else the building or
  *  the bare tile under the cursor. `null` only when nothing is armed and no card would show; the caller
  *  asks `cardShowing` first. */
 export function currentCard(context: BuildContext, state: BuildState): Card | null {
@@ -272,7 +272,7 @@ function linkedHere(context: BuildContext, state: BuildState, structure: Readonl
 /** A building's card — the same whether it is being placed, planned or standing: its words,
  *  then its cost where the menu sells it, its health and size, its attack and range where it has one, the
  *  wave it spawns where it makes units, and its build range where it projects one ("6 (next round)" for one
- *  not standing yet, "cut off" in Explore Map for one cut off from the Nexus). */
+ *  not standing yet, "cut off" for a standing one cut off from the Nexus). */
 export function entityCard(
   context: Pick<BuildContext, "registry" | "catalog">,
   contentId: string,

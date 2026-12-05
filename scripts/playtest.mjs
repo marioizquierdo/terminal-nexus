@@ -204,13 +204,9 @@ const heading = (frame) =>
   frame.index === 0
     ? `--- step 0: the screen as it opens`
     : `--- step ${frame.index}: ${frame.label}  ${JSON.stringify(frame.bytes)}`
-// What the bottom line reads after the step — the last key's answer, or the hint for where the keyboard
-// is, or the Pulse's own line: read off the frame itself, so it is what a player sees.
-const statusOf = (frame) => {
-  if (frame.footerRow === null) return frame.summary ?? ""
-  const line = frameToText(frame.frame).split("\n")[frame.footerRow] ?? ""
-  return line.replace(/^\s*\|\s?/u, "").replace(/\s*\|\s*$/u, "").trim() || "(bottom line empty)"
-}
+// What the step left on screen in a line: the notice over the map, or the popup open; on the title menu, its
+// screen, highlighted row and notice.
+const statusOf = (frame) => frame.summary ?? ""
 
 const transcript = run.frames.map((frame) => `${heading(frame)}\n${frameToText(frame.frame)}\n`).join("\n")
 const textPath = join(outDir, `${values.name}.txt`)

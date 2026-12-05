@@ -1,6 +1,6 @@
 // The Build Phase's frame: the lines that close the map into a rectangle of its own and carry the
-// "more map this way" signal as their weight, and the two bars — the top bar (the title, where the
-// player is, what Esc does) and the bottom line.
+// "more map this way" signal as their weight, and the top bar (the title, where the player is, what Esc
+// does).
 
 import { isPressed } from "./pressed.ts"
 import { drawTopBarCredits } from "./build-rows.ts"
@@ -33,9 +33,9 @@ function lineGlyph(pack: GlyphPack, { n, s, e, w }: Joins): string {
 }
 
 /**
- * The frame: an outer border, a rule under the top bar and another over the bottom bar (both the
- * whole width), and the divider between the side panel and the map, which runs only between
- * those two rules so both bars run the whole width (`docs/system-design/presentation.md`). Together they close the
+ * The frame: an outer border, a rule under the top bar (the whole width), and the divider between the
+ * info panel and the map, which runs from that rule down to the bottom border so the top bar runs the
+ * whole width (`docs/system-design/presentation.md`). Together they close the
  * map into **a rectangle of its own** — the owner's 2026-09-26 playtest could not tell where the
  * battlefield ended, because two blank header rows sat between its top edge and the nearest line, and the
  * footer sat against its bottom edge with no line at all.
@@ -48,7 +48,7 @@ function lineGlyph(pack: GlyphPack, { n, s, e, w }: Joins): string {
  * colour, each style the same weight on all four sides (`src/view/edge.ts` draws them). The menu's
  * divider **is** the battlefield's west side, one shared column, plain beside the menu's rules and a
  * light or map-edge side beside the battlefield's rows.
- * Everything else — the outer border, the rules where they cross the side panel — never scrolls and
+ * Everything else — the outer border, the rules where they cross the info panel — never scrolls and
  * is drawn plain.
  */
 export function drawChrome(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
@@ -84,11 +84,10 @@ export function drawChrome(cells: BandCell[], input: BuildCompositionInput, pack
   horizontalLine(box.top, left, right)
   horizontalLine(layout.paneBottom, left, right)
   // A battlefield shorter than the pane still closes directly under its last row (`battlefield.md`), across
-  // the map alone — the panel beside it runs on down to the bottom bar.
+  // the map alone — the panel beside it runs on down to the bottom border.
   if (box.bottom < layout.paneBottom) horizontalLine(box.bottom, box.left, box.right)
-  // The divider runs only between the two rules, so the top bar and the bottom bar each run the
-  // whole width: at 80 columns the map is 49 columns, and the bottom bar's contextual line is
-  // longer than that.
+  // The divider runs from the rule under the top bar to the bottom border, so the top bar runs the whole
+  // width: at 80 columns the map is 49 columns, and the top bar's line is longer than that.
   verticalLine(layout.dividerColumn, box.top, layout.paneBottom)
 
   const markers = edgeMarkers(state.camera, state.viewport, context.terrain)
@@ -166,8 +165,8 @@ export function drawChrome(cells: BandCell[], input: BuildCompositionInput, pack
 }
 
 /**
- * The top bar: the game's title, where the player is, the credits while a plan is open, and what Esc does. What the
- * bottom bar once said is the notice over the map (`src/view/notice.ts`).
+ * The top bar: the game's title, where the player is, the credits while a plan is open, and what Esc does. A command's
+ * answer is the notice over the map (`src/view/notice.ts`).
  */
 export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
   const { context, state, layout } = input

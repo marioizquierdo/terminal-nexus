@@ -2,7 +2,7 @@
 // keys' byte spellings — measured, because a terminal can silently break Shift+Arrow — are one table
 // shared with every list (`src/terminal/list-keys.ts`): the fast move has a modifier-free fallback,
 // PageUp/PageDown and Home/End, and the Option/Meta forms a Mac sends. The Controls and hotkeys page
-// (`src/build/help.ts`) lists every one of them; the bottom line never did, on the owner's own call:
+// (`src/build/help.ts`) lists every one of them; the notice never did, on the owner's own call:
 // "leave pgup/home keys out, people will figure that out just fine".
 
 import { ACTION_KEYS, ORDERS } from "../armies/actions.ts"
@@ -261,8 +261,8 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   // `!` opens the note from anywhere, a Battle Round included.
   if (key === NOTE_KEY) return { kind: "open-note" }
 
-  // A Battle Round on screen takes its own playback keys first: Space pauses it rather than opening
-  // Explore Map, and `r` watches it again. Everything else — the arrows that look around the map, Esc,
+  // A Battle Round on screen takes its own playback keys first: Space pauses it rather than selecting,
+  // and `r` watches it again. Everything else — the arrows that look around the map, Esc,
   // `q`, `d` — is still the screen's.
   if (context.pulse === true) {
     // Once the result stands, Enter, Space and `n` go on — to the next round, or the mission again.

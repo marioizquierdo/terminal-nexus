@@ -174,7 +174,7 @@ export type BuildContext = Readonly<{
   /** What the next round's triggers will bring, and where: always drawn, see-through, where it arrives
    *  (the incoming raid). */
   incoming?: readonly IncomingEntity[]
-  /** The bottom line's first answer when this Build Phase opens — how the last round ended. */
+  /** The notice's first answer when this Build Phase opens — how the last round ended. */
   openingStatus?: StatusMessage
   /**
    * **The round's scene**: the lines the dialog shows as this Build Phase opens, in order — the mission's
@@ -199,8 +199,8 @@ export type BuildContext = Readonly<{
   saveName?: string
   /**
    * **Spectating** (docs/system-design/ui-patterns.md, "Spectating"): nobody plans this round at the screen — both
-   * sides are scripts — so the menu is only Explore Map and Start next round: no Nexus Pulse row, no credits line, no
-   * buildings, and Start begins the round at once. Absent: a player plans it.
+   * sides are scripts — so the card offers only Start next round: no Nexus powers, no credits, no buildings, and
+   * Start begins the round at once; the cursor still looks around the map. Absent: a player plans it.
    */
   spectating?: boolean
   /**
@@ -300,7 +300,7 @@ export type BuildState = Readonly<{
    * (`fittedContentOf`), which the regroup and every round after carry; the next Build Phase starts with none taken.
    */
   fitted: readonly Readonly<{ anchor: string; action: string }>[]
-  /** The last command's answer, which the bottom line shows: what just happened, or why it did not.
+  /** The last command's answer, which the notice shows: what just happened, or why it did not.
    *  It lapses at the next command that says nothing (`lapseStatus`); a refused placement names its
    *  tile (`status.tile`). */
   status: StatusMessage
@@ -611,7 +611,7 @@ export type Refusal = Readonly<{ reason: string; tile?: Coord }>
 
 /**
  * The one sentence a refused placement is reported in — the reducer's own status after a refused
- * Enter, and the bottom line's live reading of the armed preview, word for word. Names the tile when
+ * Enter, and the notice's live reading of the armed preview, word for word. Names the tile when
  * the reason is about one (the rule in docs/system-design/presentation.md: the player can fix it rather than guess).
  */
 export function refusalText(refusal: Refusal): string {
@@ -691,7 +691,7 @@ export function buildSupply(context: BuildContext, state: Pick<BuildState, "plan
 export const anchorKey = (anchor: Coord): string => `${anchor.x},${anchor.y}`
 
 /**
- * One thing a building lets the player do, under its own key: what Explore Map's card lists for a building of the
+ * One thing a building lets the player do, under its own key: what the card lists for a building of the
  * player's (the owner, 2026-10-16: "When a building is selected ... it should show the available actions, with
  * hotkeys as usual"; 2026-10-22: "in that panel you can see a button to add a new feature to the building"). Its
  * card's own action (`BuildingActionCard`), as its row says it now: its label, and at its right end its price, `on`
@@ -933,7 +933,7 @@ export function legalityAt(
  *
  * **A building's spot is one Enter would take** (`rules`, `src/build/territory.ts`): a tile of it inside the
  * build range (`territory`), and the room a building that makes units keeps left free, its own and its
- * neighbours' (`room`). Explore Map's one tile passes neither, since looking is not building.
+ * neighbours' (`room`). One tile of open ground (`ONE_TILE`) passes neither, since looking is not building.
  *
  * `found: false` when nothing within reach fits: the cursor then steps one tile right and one down,
  * so the player sees something happened, and the preview is drawn as the building rather than the
@@ -944,15 +944,14 @@ export function legalityAt(
  *
  * **Over a footprint, not a building** (the owner: "Explore Map should use the
  * same smart cursor placement as then placing a building ... it's guaranteed to have high contrast
- * with the background"): arming passes the building's footprint; opening Explore Map from the menu
- * passes one tile (`ONE_TILE`), so its cursor starts on clear ground by exactly the same rule — and,
- * where nothing in reach is clear, stays where it is rather than stepping aside.
+ * with the background"): arming passes the building's footprint; asking whether a tile is open ground passes one
+ * tile (`ONE_TILE`, `openGround`), by exactly the same rule.
  */
 export type ArmingSpot = Readonly<{ tile: Coord; found: boolean }>
 
 /**
  * The rule a spot is held to beyond fitting on open ground: a tile inside the build range (`territory`). None, for
- * Explore Map's tile.
+ * one tile of open ground.
  */
 export type ArmingRules = Readonly<{
   territory?: Territory
@@ -961,7 +960,7 @@ export type ArmingRules = Readonly<{
   toward?: Coord
 }>
 
-/** The footprint Explore Map's cursor is placed by, opened from the menu: one tile. */
+/** One tile: the footprint open ground is looked for by. */
 export const ONE_TILE: readonly Coord[] = [{ x: 0, y: 0 }]
 
 export function armingSpot(
@@ -1035,7 +1034,7 @@ export function armingSpot(
 
 /**
  * What Enter would do right now with the armed structure, derived in one place: `place()` acts on
- * it, and the view draws it — the ghost under the cursor, the bottom line's live refusal. "What you
+ * it, and the view draws it — the ghost under the cursor, the notice's live refusal. "What you
  * see is what Enter does" is then one function rather than several copies that have to agree (they
  * once disagreed about the budget).
  */
@@ -1135,11 +1134,10 @@ function disarm(state: BuildState): BuildState {
  * spot that can take it (`armingSpot`). A row that costs more than is left is refused
  * here, with the reason, rather than armed to be refused later.
  *
- * Armed, the bottom line says nothing: the panel is the building's card, which says
- * what it is and what it costs. Only when no spot was in reach does it warn. Armed from the menu, the
- * row hands the keyboard to the map (`BuildState.handoff`).
+ * Armed, the notice says nothing: the panel is the building's card, which says
+ * what it is and what it costs. Only when no spot was in reach does it warn.
  *
- * **With a building already armed, the menu stays on it**: its own row's key
+ * **With a building already armed, it holds the keyboard**: its own key
  * cancels it, exactly as Esc does, and any other building's is refused (`refuseWhileArmed`).
  */
 function armItem(context: BuildContext, state: BuildState, index: number): BuildState {
@@ -1185,7 +1183,7 @@ function armItem(context: BuildContext, state: BuildState, index: number): Build
  * **While a building is armed, the menu stays on it** (the owner: "the current
  * building ghost needs to be placed, or canceled, before the menu can select another one"): another
  * building's key, `e` and `s` answer with this — nothing changes, the armed row (the card's header)
- * flickers "refused", and the bottom line says, as a warning, how to go on, naming the keys. `null`
+ * flickers "refused", and the notice says, as a warning, how to go on, naming the keys. `null`
  * when nothing is armed, or a popup or a committed plan already answers the key. The popups that
  * belong to no row choice — the Nexus powers, the game menu, Controls, Settings — still open over the
  * building and give it back when they close.
@@ -1202,7 +1200,7 @@ function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState 
 
 /** `s`, or the Start Battle Round entry: open the Battle Round confirmation over the battlefield, the menu lit behind
  *  it. Its row flashes "pressed" however it was reached — or, refused (a popup or a committed plan holds
- *  it), a flicker beside the bottom line's reason. A Nexus power still waiting is no reason while the pick is
+ *  it), a flicker beside the notice's reason. A Nexus power still waiting is no reason while the pick is
  *  optional (the "Nexus pick" Experiment): the screen says it is waiting, and the round can start without it;
  *  required, it is refused until one is kept. With a building armed, the building comes first
  *  (`refuseWhileArmed`). */
@@ -1236,7 +1234,7 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
 // can move the banner around and press Enter ... And when you accept, then the battle begins"). Start Battle Round
 // makes the cursor the rally point (the `banner-place` popup, which draws no box: the menu stays as it is, its Start
 // row lit, and the map is left clear), on the rally point where it stood last, or the round's default. The arrows and
-// the mouse move it; the bottom line, after the banner's flag, says where it stands and what Enter does, or why troops
+// the mouse move it; the notice, after the banner's flag, says where it stands and what Enter does, or why troops
 // could not get there — nothing is written beside it on the map (`rallyPointLine`, `src/build/help.ts`). Enter,
 // Space, `s`, the menu's Start row or a second click on the tile it stands on places it there and starts the Battle
 // Round at once. Esc, Backspace, `x` and a right click give back the cursor, the camera and the keyboard as they were,
@@ -1497,7 +1495,7 @@ function pickNexus(context: BuildContext, state: BuildState, index: number): Bui
   const option = context.nexusDraft[index]
   if (option === undefined) return state
   // The popup closes on the pick: open, pick, and the player is
-  // back where they were. The confirmation is the bottom line, and the menu's "(1)" going out.
+  // back where they were. The confirmation is the notice, and the menu's "(1)" going out.
   return {
     ...closePopups(state),
     nexusPick: index,
@@ -1516,7 +1514,7 @@ function place(context: BuildContext, state: BuildState): BuildState {
   if (preview.refusal !== null) {
     // Refused, and nothing moved. Silently sliding a structure to the nearest legal tile is the one
     // failure this check exists to prevent. The message names this tile, and its "danger" tone is how
-    // the bottom line tells an attempt apart from merely looking.
+    // the notice tells an attempt apart from merely looking.
     return {
       ...state,
       status: status(refusalText(preview.refusal), "danger", state.cursor),
@@ -1529,10 +1527,7 @@ function place(context: BuildContext, state: BuildState): BuildState {
     planned: [...state.planned, { ordinal: state.nextOrdinal, contentId: item.contentId, anchor }],
     nextOrdinal: state.nextOrdinal + 1,
   }
-  // Back to where the arming came from, disarmed (not always the menu): a
-  // building armed on the map leaves the keyboard on the map in plain navigation, the cursor on what
-  // was just placed; one armed from the menu goes back to the menu, with the building's row flashing
-  // once, "to help bring the eye back to the building selection".
+  // Disarmed, back on the map at rest.
   const footprint = context.registry.get(item.contentId).footprint
   // The cursor steps off what was placed onto the next spot that takes the same building, outward first.
   const next = armingSpot(context, placed.planned, footprint, state.cursor, { territory: buildRange(context, placed), toward: outwardTile(context) })
@@ -1633,7 +1628,7 @@ function openActivityLogs(context: BuildContext, state: BuildState): BuildState 
   return { ...opened, activityFrozen: context.activity?.entries() ?? [] }
 }
 
-/** One step of the window's filter, said on the bottom line with how many events it shows. With the
+/** One step of the window's filter, said in the notice with how many events it shows. With the
  *  window open the highlight goes to the Filter row, as a setting's step goes to its row; a driver may
  *  step it with the window closed. */
 function stepActivity(context: BuildContext, state: BuildState, step: -1 | 1): BuildState {
@@ -1661,7 +1656,7 @@ function exportActivity(context: BuildContext, state: BuildState): BuildState {
 }
 
 /**
- * One step of a setting Settings shows, said on the bottom line — whichever tier it stands on: an
+ * One step of a setting Settings shows, said in the notice — whichever tier it stands on: an
  * Experiment's is said as one ("Experiment - ..."), and a number at the end of its range stays and says
  * so; a player setting is recorded here and nowhere else — the live loop sees the new value, draws with
  * it and saves it.
@@ -1776,7 +1771,7 @@ function showMessage(state: BuildState, message: PopupMessage, returnTo = state.
  * message popup. **When Settings closes rather than as the value changes**, so a player
  * stepping through a setting's values is not interrupted at every press, and one who puts it back
  * hears nothing; and **once per change**, so closing Settings again later does not repeat it — the
- * player may keep playing and restart when they choose. The bottom line says "applies after a
+ * player may keep playing and restart when they choose. The notice says "applies after a
  * restart" at the change itself.
  */
 function warnIfRestartNeeded(before: BuildState, next: BuildState): BuildState {
@@ -1805,7 +1800,7 @@ export function applyBuildCommand(
   // Nothing armed, nothing to draw as a ghost.
   const next = applied.armed === null && applied.noSpotFound ? { ...applied, noSpotFound: false } : applied
   const result = warnIfRestartNeeded(base, next)
-  // The dialog says nothing of its own on the bottom line, and lapses nothing either: the answer the round
+  // The dialog says nothing of its own in the notice, and lapses nothing either: the answer the round
   // opened with — how the last round went — is still there when the scene is over.
   return state.popup === "dialog" ? result : lapseStatus(state, result)
 }
@@ -1813,7 +1808,7 @@ export function applyBuildCommand(
 /**
  * **A status is the answer of the command that set it** (the owner wants the bottom
  * line to "offer contextual help"): a command that answers sets a new message, so one that leaves the
- * incoming message in place said nothing, and the old answer lapses — the bottom line then shows the
+ * incoming message in place said nothing, and the old answer lapses — the notice then shows the
  * hint for where the keyboard is (`src/build/help.ts`). Compared by identity, which is exactly "did this
  * command set a status". A refusal about a tile lapses with the next move like any answer.
  */
@@ -2076,7 +2071,7 @@ function takenOn(context: BuildContext, state: BuildState, structure: Readonly<{
 }
 
 /**
- * **A building's action, by its key** (`building-action`), on the building of the player's Explore Map is on: an order
+ * **A building's action, by its key** (`building-action`), on the building of the player's the cursor is on: an order
  * given, or taken back (Hold production, Resume production); an upgrade bought, spending its price at once, or — bought
  * this Build Phase — undone and refunded; a mode switched to, its price spent, and switching back to the mode the
  * building opened the phase in refunds it. Refused, saying why, away from a building of the player's, for a key its
@@ -2134,7 +2129,7 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
   return { ...state, fitted, status: status(`${name} set to ${action.label}${opened || cost === 0 ? "" : `, ${cost} spent`}. It stays so until switched again.`) }
 }
 
-/** The structure covering a tile, standing or planned, or `null` — what Explore Map's card shows. */
+/** The structure covering a tile, standing or planned, or `null` — what the card under the cursor shows. */
 export function structureAtTile(
   context: BuildContext,
   planned: readonly PlannedPlacement[],

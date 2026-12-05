@@ -299,7 +299,7 @@ function drawCardIcon(
   const player = icon.player ?? "A"
   const definition = input.context.registry.get(contentId)
   // A Commander's card shows her portrait, which grows out of her glyph (her army's art, `commander-moments.ts`):
-  // where her art is reserved for, Explore Map on her.
+  // where her art is reserved for, the cursor on her.
   const portrait = definition.commander === true ? portraitOf(contentId) : null
   if (portrait !== null) {
     const from = cells.length
