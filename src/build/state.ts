@@ -1931,7 +1931,10 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
 
 
     case "open-battle-round":
-      // From the Nexus Pulse's own Start Battle row.
+      // Pressed again with the cursor already the rally point — the card's `[s] Start Battle` clicked — it is what `s`
+      // is there: the rally point placed where it stands, and the round started.
+      if (state.popup === "banner-place") return bannerPlace(context, state)
+      // From a popup's own Start Battle row.
       return openBattleRound(context, state.popup === "nexus-powers" || state.popup === "build" || state.popup === "building-actions" ? closePopups(state) : state)
 
     case "banner-place":

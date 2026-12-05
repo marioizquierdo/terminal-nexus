@@ -1,67 +1,49 @@
-// Back and cancel (docs/system-design/ui-patterns.md, "Back, cancel and close"): Esc and `x` go back one level at a
-// time — a popup to the one it was opened from, placing or Explore Map to where it began, the map to the
-// menu — and there `x` and a right click stop, while Esc opens the game menu. Two commands carry it:
-// `cancel` (Esc, the top bar's label) and `back` (`x`, a right click). Driven through raw bytes into the
-// real adapters.
+// Back (docs/system-design/ui-patterns.md, "The controller"): Esc, Backspace, Delete, `x` and a right click go back one
+// level at a time — a popup to the one it was opened from, placing to the map at rest — and at rest Backspace, Delete,
+// `x` and a right click stop, while Esc goes on to the game menu. Two commands carry it: `cancel` (Esc, the top bar's
+// label) and `back` (the rest). Driven through raw bytes into the real adapters.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { escLabel, menuEntryRow } from "../src/build/layout.ts"
+import { escLabel } from "../src/build/layout.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import type { BuildState } from "../src/build/state.ts"
-import { hint } from "../src/build/help.ts"
-import {
-  DOWN,
-  ENTER,
-  ESC,
-  LEFT,
-  TAB,
-  noticeText,
-  buildSide,
-  clickEscLabel,
-  clickPanelRow,
-  clickTile,
-  keys,
-  rightClickMap,
-  screenText,
-} from "./build-helpers.ts"
+import { BACKSPACE, ESC, buildSide, clickEscLabel, keys, noticeText, rightClickMap, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
-/** On the menu with nothing open — the "regular state" `x x x` must always reach. */
-function onMenu(state: BuildState): boolean {
-  return state.focus === "menu" && state.popup === null && state.armed === null && !state.exploreMap
+const DELETE = "\u001b[3~"
+
+/** The map at rest: nothing open, nothing armed — the state Back always walks back to. */
+function atRest(state: BuildState): boolean {
+  return state.popup === null && state.armed === null
 }
 
-/** Presses `x` until the screen is on the menu, at most `limit` times, then twice more, and says how
- *  many it took: once there, `x` must change nothing at all. */
-function xToMenu(side: BuildSide, limit = 6): number {
+/** Presses `x` until the map is at rest, at most `limit` times, then twice more, and says how many it took: at rest,
+ *  `x` must change nothing at all. */
+function xToRest(side: BuildSide, limit = 6): number {
   let presses = 0
-  while (!onMenu(side.build.state) && presses < limit) {
+  while (!atRest(side.build.state) && presses < limit) {
     keys(side, "x")
     presses += 1
   }
-  assert.ok(onMenu(side.build.state), `x x x did not reach the menu: ${JSON.stringify({ focus: side.build.state.focus, popup: side.build.state.popup })}`)
+  assert.ok(atRest(side.build.state), `x x x did not reach the map: ${JSON.stringify({ popup: side.build.state.popup, armed: side.build.state.armed })}`)
   const settled = side.build.state
   keys(side, "x", "x")
-  assert.equal(side.build.state.popup, null, "x on the menu opened something")
-  assert.equal(side.build.state.focus, "menu")
-  assert.deepEqual(side.build.state.ack, settled.ack, "x on the menu flickered a row")
-  assert.equal(side.build.state.menuHighlight, settled.menuHighlight)
+  assert.equal(side.build.state.popup, null, "x at rest opened something")
+  assert.deepEqual(side.build.state.cursor, settled.cursor, "x at rest moved the cursor")
   return presses
 }
 
-test("x on the menu does nothing at all — the same screen, the same hint, no flicker — while Esc, the top bar's label and q open the game menu", () => {
+test("at rest x, Backspace, Delete and a right click do nothing at all; Esc, the top bar's label and q open the game menu", () => {
   const side = buildSide()
-  const before = screenText(side)
-  keys(side, "x")
-  assert.equal(screenText(side), before, "x on the menu changed the screen")
-  assert.equal(noticeText(side), hint(side.context, side.build.state).text, "x on the menu said something")
-  // With a row just flickered, x flickers nothing of its own.
-  keys(side, LEFT)
-  const flickered = side.build.state.ack
-  keys(side, "x")
-  assert.equal(side.build.state.ack, flickered)
-  // Esc, the top bar's label and q are the ways in; the label says so on the menu.
+  const before = side.build.state
+  const screen = screenText(side)
+  for (const press of [() => keys(side, "x"), () => keys(side, BACKSPACE), () => keys(side, DELETE), () => rightClickMap(side)]) {
+    press()
+    assert.deepEqual(side.build.state, before, "a way back changed the plan or opened something at rest")
+    assert.equal(screenText(side), screen, "a way back changed the screen at rest")
+  }
+  // Esc, the top bar's label and q are the ways in; the label says so at rest.
   assert.equal(escLabel(side.build.state), "menu [esc]")
   keys(side, ESC)
   assert.equal(side.build.state.popup, "game-menu")
@@ -73,47 +55,37 @@ test("x on the menu does nothing at all — the same screen, the same hint, no f
   assert.equal(byQ.build.state.popup, "game-menu")
 })
 
-test("x x x from anywhere lands on the menu with the keyboard there, and stays", () => {
+test("x x x from anywhere lands on the map at rest, and stays", () => {
   const starts: readonly (readonly [string, readonly string[], number])[] = [
     // What is under way, and how many x it takes to walk back from it.
-    ["placing, armed from the menu", [DOWN, DOWN, ENTER], 1],
-    ["placing, armed by a digit on the menu", ["2"], 1],
-    ["placing, armed on the map", [TAB, "1"], 2],
-    ["Explore Map from the menu", ["e"], 1],
-    ["Explore Map from the map", [TAB, "e"], 2],
-    ["plain navigation", [TAB], 1],
+    ["placing, armed by a digit", ["1"], 1],
+    ["placing, armed from the build popup", ["b", "1"], 1],
+    ["the build popup", ["b"], 1],
     ["the game menu", [ESC], 1],
     ["Settings over the game menu", [ESC, "s"], 2],
     ["the export over Settings", ["d", "e"], 2],
     ["the Controls page", ["?"], 1],
-    ["the Nexus powers over the map", [TAB, "n"], 2],
-    ["Settings over a building placed on the map", [TAB, "1", "d"], 3],
+    ["the Nexus powers", ["n"], 1],
+    ["Settings over a building being placed", ["1", "d"], 2],
   ]
   for (const [name, begin, levels] of starts) {
     const side = buildSide()
     keys(side, ...begin)
-    assert.ok(!onMenu(side.build.state), `${name}: began on the menu`)
-    assert.equal(xToMenu(side), levels, `${name}: x walked back more than one level at a time`)
+    assert.ok(!atRest(side.build.state), `${name}: began at rest`)
+    assert.equal(xToRest(side), levels, `${name}: x walked back more than one level at a time`)
   }
   // The driver's `back` is the same walk.
   const driver = buildSide()
-  driver.build.run([{ kind: "focus", target: "map" }, { kind: "arm", index: 0 }, { kind: "back" }, { kind: "back" }, { kind: "back" }])
-  assert.ok(onMenu(driver.build.state))
+  driver.build.run([{ kind: "arm", index: 0 }, { kind: "back" }, { kind: "back" }])
+  assert.ok(atRest(driver.build.state))
 })
 
-test("Esc walks back one level at a time: a popup, then Explore Map to the menu, then the game menu", () => {
+test("Esc walks back one level at a time: a popup, then the map, then the game menu", () => {
   const side = buildSide()
-  keys(side, "e") // Explore Map, from the menu
-  assert.equal(side.build.state.exploreMap, true)
-  keys(side, "n") // a popup on top of it
+  keys(side, "n")
   assert.equal(side.build.state.popup, "nexus-powers")
   keys(side, ESC)
   assert.equal(side.build.state.popup, null)
-  assert.equal(side.build.state.exploreMap, true, "closing the popup also left Explore Map")
-  // x walks back as Esc does until the menu: Explore Map goes back to the menu it was opened from.
-  keys(side, "x")
-  assert.equal(side.build.state.exploreMap, false)
-  assert.equal(side.build.state.focus, "menu")
   keys(side, ESC)
   assert.equal(side.build.state.popup, "game-menu")
   const text = screenText(side)
@@ -125,45 +97,31 @@ test("Esc walks back one level at a time: a popup, then Explore Map to the menu,
   assert.equal(side.quits(), 0)
 })
 
-test("Esc while placing disarms and goes back one level, to where the placing began", () => {
-  const onMap = buildSide()
-  keys(onMap, TAB, "1", ESC)
-  assert.equal(onMap.build.state.armed, null)
-  assert.equal(onMap.build.state.focus, "map", "Esc from a map arming left the map")
-  assert.equal(onMap.build.state.status.text, "Cancelled.")
-  keys(onMap, ESC)
-  assert.equal(onMap.build.state.focus, "menu")
-  keys(onMap, ESC)
-  assert.equal(onMap.build.state.popup, "game-menu")
-
-  for (const arm of [[DOWN, DOWN, ENTER], ["1"]]) {
-    const fromMenu = buildSide()
-    keys(fromMenu, ...arm, ESC)
-    assert.equal(fromMenu.build.state.armed, null)
-    assert.equal(fromMenu.build.state.focus, "menu", `${JSON.stringify(arm)} then Esc did not go back to the menu`)
+test("Back while placing disarms and says so, onto the map at rest — however the building was armed", () => {
+  for (const arm of [["1"], ["b", "1"]]) {
+    for (const back of [ESC, "x", BACKSPACE]) {
+      const side = buildSide()
+      keys(side, ...arm)
+      assert.equal(side.build.state.armed, 0)
+      keys(side, back)
+      const name = `${JSON.stringify(arm)} then ${JSON.stringify(back)}`
+      assert.ok(atRest(side.build.state), `${name} did not go back to the map`)
+      assert.equal(noticeText(side), "Cancelled.", name)
+    }
   }
-  // A click on a building's row is the menu's, whatever had focus: Esc goes back to the menu.
-  const byClick = buildSide()
-  clickTile(byClick, { x: 30, y: 14 }) // the map, in plain navigation
-  clickPanelRow(byClick, menuEntryRow(byClick.layout, byClick.context.catalog, { kind: "construct", index: 0 }) as number)
-  assert.equal(byClick.build.state.armed, 0)
-  keys(byClick, ESC)
-  assert.equal(byClick.build.state.focus, "menu", "a click on a row is the menu's")
+  // From there Esc goes on, and the others stop.
+  const side = buildSide()
+  keys(side, "1", ESC, ESC)
+  assert.equal(side.build.state.popup, "game-menu")
 })
 
 test("a right click walks back as x does, and never opens a menu", () => {
   const side = buildSide()
   rightClickMap(side)
-  assert.equal(side.build.state.popup, null, "a right click on the menu opened the game menu")
-  // Placing: back to where it began; a popup: closed.
-  keys(side, TAB, "1")
+  assert.equal(side.build.state.popup, null, "a right click at rest opened the game menu")
+  keys(side, "1")
   rightClickMap(side)
-  assert.equal(side.build.state.armed, null)
-  assert.equal(side.build.state.focus, "map")
-  rightClickMap(side)
-  assert.ok(onMenu(side.build.state))
-  rightClickMap(side)
-  assert.equal(side.build.state.popup, null)
+  assert.ok(atRest(side.build.state))
   keys(side, ESC, "s")
   rightClickMap(side)
   assert.equal(side.build.state.popup, "game-menu", "a right click in Settings did not go back one popup")
@@ -173,21 +131,16 @@ test("a right click walks back as x does, and never opens a menu", () => {
   assert.equal(side.build.state.popup, null)
 })
 
-test("on a committed plan x and a right click do nothing; Esc, q and the top bar's label open the game menu", () => {
+test("on a committed plan x, Backspace and a right click do nothing; Esc, q and the top bar's label open the game menu", () => {
   const side = buildSide()
   keys(side, "n", "1", "s", "s")
   assert.equal(side.build.state.committed, true)
   assert.equal(escLabel(side.build.state), "menu [esc]")
-  // Nothing changes on screen but the bottom line: the commit's own answer lapses, as it does at any
-  // command that says nothing, and the committed plan's hint takes its place.
-  const before = screenText(side).split("\n")
-  keys(side, "x")
+  // Nothing changes but the notice: the commit's own answer lapses, as it does at any command that says nothing.
+  const before = { ...side.build.state, status: null }
+  keys(side, "x", BACKSPACE)
   rightClickMap(side)
-  const after = screenText(side).split("\n")
-  const footer = side.layout.footerRow
-  assert.deepEqual(after.filter((_, row) => row !== footer), before.filter((_, row) => row !== footer))
-  assert.equal(noticeText(side), hint(side.context, side.build.state).text)
-  assert.match(noticeText(side), /^The plan is locked in\./)
+  assert.deepEqual({ ...side.build.state, status: null }, before)
   keys(side, ESC)
   assert.equal(side.build.state.popup, "game-menu")
   keys(side, "x")
@@ -199,10 +152,11 @@ test("on a committed plan x and a right click do nothing; Esc, q and the top bar
   assert.equal(side.build.state.popup, "game-menu")
 })
 
-test("x closes every popup as Esc does, back to the one it was opened from", () => {
+test("x and Backspace close every popup as Esc does, back to the one it was opened from", () => {
   // The message popup, which no key opens today, is `tests/build-popups.test.ts`'s.
   for (const [begin, after] of [
     [["n"], null],
+    [["b"], null],
     [[ESC], null],
     [[ESC, "s"], "game-menu"],
     [[ESC, "c"], "game-menu"],
@@ -210,16 +164,18 @@ test("x closes every popup as Esc does, back to the one it was opened from", () 
     [["d", "e"], "settings"],
     [["?"], null],
   ] as const) {
-    const byX = buildSide()
-    keys(byX, ...begin, "x")
     const byEsc = buildSide()
     keys(byEsc, ...begin, ESC)
-    assert.equal(byX.build.state.popup, after, JSON.stringify(begin))
-    assert.deepEqual(byX.build.state, byEsc.build.state, `${JSON.stringify(begin)}: x and Esc differ inside a popup`)
+    for (const back of ["x", BACKSPACE]) {
+      const side = buildSide()
+      keys(side, ...begin, back)
+      assert.equal(side.build.state.popup, after, `${JSON.stringify(begin)} then ${JSON.stringify(back)}`)
+      assert.deepEqual(side.build.state, byEsc.build.state, `${JSON.stringify(begin)}: ${JSON.stringify(back)} and Esc differ inside a popup`)
+    }
   }
 })
 
-test("no popup has a row that only goes back: the game menu's rows are its seven actions, and the export and Controls have nothing to press", () => {
+test("a popup beside the cursor ends with [x] Close, its one row that goes back; the game menu, the export and Controls have none", () => {
   const optionsOf = (begin: readonly string[]) => {
     const side = buildSide()
     keys(side, ...begin)
@@ -235,10 +191,16 @@ test("no popup has a row that only goes back: the game menu's rows are its seven
   keys(exported, "d", "e")
   const spec = popupSpec(exported.context, exported.build.state)
   assert.equal(spec?.scroll?.to, spec?.rows.length, "the text is not the export's last rows")
-  // Every option of every popup does something; going back is Esc's, x's and the top bar's.
-  for (const begin of [["n"], [ESC], [ESC, "s"], [ESC, "a"]]) {
-    for (const option of optionsOf(begin)) {
-      assert.ok(!["cancel", "back"].includes(option.command.kind), `${JSON.stringify(begin)}: [${option.hotkey}] only goes back`)
-    }
+  // Beside the cursor, the last row is Close, which sends what Esc sends, for the mouse; every other row does something.
+  const goesBack = (option: { command: { kind: string } }): boolean => ["cancel", "back"].includes(option.command.kind)
+  for (const begin of [["n"], ["b"]]) {
+    const options = optionsOf(begin)
+    const last = options[options.length - 1]
+    assert.deepEqual([last?.hotkey, last?.label, last?.command], ["x", "Close", { kind: "cancel" }], JSON.stringify(begin))
+    assert.deepEqual(options.slice(0, -1).filter(goesBack), [], `${JSON.stringify(begin)}: a row besides Close only goes back`)
+  }
+  // The modal popups go back by Back and the top bar's label alone.
+  for (const begin of [[ESC], [ESC, "s"], [ESC, "a"]]) {
+    for (const option of optionsOf(begin)) assert.ok(!goesBack(option), `${JSON.stringify(begin)}: [${option.hotkey}] only goes back`)
   }
 })

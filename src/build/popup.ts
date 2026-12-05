@@ -599,8 +599,8 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       return saveGameSpec(context, state)
     case "note":
       return noteSpec(context, state)
-    // Moving the rally point draws no box: the menu stays, and its words are beside it on the map
-    // (`src/view/banner-marks.ts`) and on the bottom line.
+    // Moving the rally point draws no box: the card stays, and its words are beside it on the map
+    // (`src/view/banner-marks.ts`) and in the notice.
     case "banner-place":
       return null
     case "building-actions": {
