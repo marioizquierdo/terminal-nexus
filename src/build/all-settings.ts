@@ -251,11 +251,7 @@ export const ALL_SETTINGS = {
 
   // --- Hand-offs and cards -------------------------------------------------------------------------
 
-  /** How long the focus arrow (a building) or the see-through cursor (Explore Map) takes to fly from a
-   *  menu row to the map cursor; the owner's settings export (180 before). */
-  focusArrowMs: { tier: "tuned", default: 250 },
-  /** How long the menu takes to turn into a card: the other rows fade, the chosen row slides up, the card
-   *  types in; the owner's settings export (150 before). */
+  /** How long the card of a building just armed takes to type in; the owner's settings export (150 before). */
   cardRevealMs: { tier: "tuned", default: 400 },
 
   // --- Effects --------------------------------------------------------------------------------------
@@ -311,17 +307,9 @@ export const ALL_SETTINGS = {
 
   // --- Acknowledgements ----------------------------------------------------------------------------
 
-  /** How long a menu row flashes when it is chosen, and each "on" of the cursor's blink; a first
-   *  guess the owner kept. */
-  pressedFlashMs: { tier: "tuned", default: 90 },
-  /** How long a row flickers when a key reaches it but does nothing; the owner's settings export. */
-  refusedFlashMs: { tier: "tuned", default: 90 },
   /** How long the building under the cursor flashes when a placement there is refused; the owner's
    *  settings export. */
   refusedCursorMs: { tier: "tuned", default: 150 },
-  /** How many times the cursor blinks when the focus arrow lands; the owner's "blink twice in quick
-   *  succession". */
-  cursorBlinks: { tier: "tuned", unit: "taps", default: 2 },
 
   // --- A building going up -------------------------------------------------------------------------
 

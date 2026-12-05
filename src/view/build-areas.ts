@@ -32,14 +32,12 @@
 // drawn while a popup holds the keyboard, once the plan is committed, or while a Pulse plays.
 
 import { footprintBox, tilesOf } from "../engine/geometry/coords.ts"
-import { tilesWithin } from "../engine/geometry/reach.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"
 import { outlineWithin } from "./reach-outline.ts"
-import { setting } from "../build/all-settings.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
-import { OUTSIDE_BASE, buildRange, buildingsOn, mapMode, structureAtTile } from "../build/state.ts"
+import { OUTSIDE_BASE, buildRange, isPlacing, structureAtTile } from "../build/state.ts"
 import type { Territory } from "../build/territory.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
@@ -64,7 +62,7 @@ const BUILD_RANGE_LIGHT: CellStyle = { seeThrough: { role: BUILD_RANGE_ROLE, alp
 export function shownBuildRange(input: BuildCompositionInput): Territory | null {
   const { context, state } = input
   if (input.pulse !== undefined) return null
-  const placing = mapMode(state) === "placing" && state.popup === null
+  const placing = isPlacing(state) && state.popup === null
   const outside = state.popup === null && state.status.text === OUTSIDE_BASE
   if (!placing && !outside && state.popup !== "build") return null
   return buildRange(context, state)
@@ -169,7 +167,7 @@ export function drawReach(
 ): void {
   const { context, state, layout } = input
   // The cursor's own conditions: a committed plan's map shows no cursor, so nothing rests on a building there.
-  if (state.focus !== "map" || state.popup !== null || state.committed || input.pulse !== undefined) return
+  if (state.popup !== null || state.committed || input.pulse !== undefined) return
   const reaching = reachingNow(context, input, preview, shift)
   if (reaching === null) return
   const range = visibleRange(state.camera, state.viewport)
@@ -207,8 +205,7 @@ function reachingNow(context: BuildContext, input: BuildCompositionInput, previe
       role: preview.refusal === null ? "chrome.hotkey" : "chrome.muted",
     }
   }
-  const mode = mapMode(state)
-  if (mode !== "explore" && mode !== "plain") return null
+  if (isPlacing(state)) return null
   const cursor = input.cursor ?? state.cursor
   const under = structureAtTile(context, state.planned, cursor)
   if (under !== null) {

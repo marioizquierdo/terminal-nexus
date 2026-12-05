@@ -1,7 +1,7 @@
 // **The rally point on the map**: the banner — the flag — where it stands, the march line to it while the player moves
 // it, and the call that brings the eye to it. Nothing else: no words are drawn beside it (the owner, 2026-11-25:
 // "basically nothing in the middle that is covering the line"); what the keys do and why a spot is refused are the
-// bottom line's (`rallyPointLine`, `src/build/help.ts`).
+// notice's (`rallyPointLine`, `src/build/help.ts`).
 //
 // - **The banner** is a mark on the ground — `!`, or `⚑` in the Unicode pack — in the player's colour, on the ground
 //   band, so a unit or a building standing on its tile keeps its own glyph (the corruption law). While the cursor *is*
@@ -17,18 +17,16 @@
 //   arrives, show four directional arrows around the banner, and flash the banner and the arrows together (3 quick
 //   flashes should be enough)"; once played, F336: "arrows that represent the moevement keys, pointing outwards so it
 //   seems that is asking for pressing the keys. The could flash with a delay fromt the banner so they visually create
-//   movement"): Start's row sends the focus arrow to it, as a building's row does (the hand-off, `build-handoff.ts`);
-//   as it lands, **the movement keys' four arrows** stand round the banner, each pointing away from it the way its key
+//   movement"): as the cursor lands on it, **the movement keys' four arrows** stand round the banner, each pointing away from it the way its key
 //   moves it — `^` above, `v` below, `<` left, `>` right (`▲ ▼ ◀ ▶` in the Unicode pack, the arrow keys' own look) —
 //   bold, in the player's colour. Three times: the banner lights, the arrows light a beat behind it (`CALL_ARROW_LAG`),
 //   so the light seems to run outward, then both go dark. On the ground-items band, under anything standing there.
 // - **The reminder** (F330: "If the user doesn't move the arrow for a second, display and flash the directional arrows
-//   again, and right after flash the keys part of the text on the status bottom menu ... Do this every 5 seconds"): a
-//   second after the call, or after the last move, the same three flashes, banner then arrows; then the bottom line's `[arrows]` flashes
-//   three times, blank on the off beats (`src/view/build-frame.ts`); again every five seconds.
+//   again ... Do this every 5 seconds"): a second after the call, or after the last move, the same three flashes,
+//   banner then arrows; again every five seconds.
 //
 // Every look is a pure function of two times — since it became the cursor and since it last moved (`rallyCallAt`).
-// Reduced motion: no flight, the four arrows stand still the whole time, the banner held lit, nothing flashes.
+// Reduced motion: the four arrows stand still the whole time, the banner held lit, nothing flashes.
 
 import { cursorShown } from "./cursor-pulse.ts"
 import { inBounds } from "../engine/geometry/coords.ts"
@@ -61,14 +59,12 @@ export const CALL_FLASHES = 3
 export const REMIND_AFTER_MS = 1000
 export const REMIND_EVERY_MS = 5000
 
-/** The call's timings: the flight before it (the hand-off's, the "Focus arrow" milliseconds; 0 under reduced motion),
- *  each flash's on and off beats (the "Rally point flash" Experiment's length, the popup flash's gap), how long the
+/** The call's timings: each flash's on and off beats (the "Rally point flash" Experiment's length, the popup flash's gap), how long the
  *  arrows light after the banner (`lagMs`), and whether motion is reduced. */
-export type RallyCallTiming = Readonly<{ flightMs: number; flashMs: number; lagMs: number; gapMs: number; reducedMotion: boolean }>
+export type RallyCallTiming = Readonly<{ flashMs: number; lagMs: number; gapMs: number; reducedMotion: boolean }>
 
-export function rallyCallTiming(focusArrowMs: number, flashMs: number, reducedMotion: boolean): RallyCallTiming {
+export function rallyCallTiming(flashMs: number, reducedMotion: boolean): RallyCallTiming {
   return {
-    flightMs: reducedMotion ? 0 : Math.max(0, focusArrowMs),
     // The flash off (0) keeps the arrows still for the length the default flash would take: shown, never flashing.
     flashMs: flashMs > 0 ? flashMs : POPUP_FLASH.flashMs,
     lagMs: flashMs > 0 ? Math.round(flashMs * CALL_ARROW_LAG) : 0,
@@ -87,25 +83,19 @@ export function flashGroupMs(timing: RallyCallTiming): number {
   return CALL_FLASHES * flashPeriodMs(timing) - timing.gapMs
 }
 
-/** How long the bottom line's keys take to flash three times: three beats on, two off between them. */
-export function keysGroupMs(timing: RallyCallTiming): number {
-  return CALL_FLASHES * timing.flashMs + (CALL_FLASHES - 1) * timing.gapMs
-}
-
-/** When the first call ends, from the moment the rally point became the cursor: the flight, then three flashes. */
+/** When the first call ends, from the moment the rally point became the cursor: three flashes. */
 export function callEndMs(timing: RallyCallTiming): number {
-  return timing.flightMs + flashGroupMs(timing)
+  return flashGroupMs(timing)
 }
 
 /**
- * What the call shows at one instant: the flight's progress (0 to 1) while the focus arrow flies, whether the four
- * arrows show, whether the banner is lit by a flash (`null`: no flash — its ordinary pulse), whether the bottom line's
- * keys are blanked, and when the next flash group ends on the same clock (`null` outside one): the live loop draws
+ * What the call shows at one instant: whether the four arrows show, whether the banner is lit by a flash (`null`: no
+ * flash — its ordinary pulse), and when the next flash group ends on the same clock (`null` outside one): the live loop draws
  * every frame until then.
  */
-export type RallyCall = Readonly<{ flight: number | null; arrows: boolean; lit: boolean | null; keysBlank: boolean; keysLit: boolean; groupEndsMs: number | null }>
+export type RallyCall = Readonly<{ arrows: boolean; lit: boolean | null; groupEndsMs: number | null }>
 
-const QUIET: RallyCall = { flight: null, arrows: false, lit: null, keysBlank: false, keysLit: false, groupEndsMs: null }
+const QUIET: RallyCall = { arrows: false, lit: null, groupEndsMs: null }
 
 /** What `localMs` into a flash group lights: the banner on its beat, the arrows on the same beat `lagMs` later. */
 function flashAt(timing: RallyCallTiming, localMs: number): Readonly<{ lit: boolean; arrows: boolean }> {
@@ -117,33 +107,25 @@ function flashAt(timing: RallyCallTiming, localMs: number): Readonly<{ lit: bool
  * **The call and the reminder at one instant**, `shownMs` after the rally point became the cursor and `movedMs` after it
  * last moved (`movedMs >= shownMs`: never moved). A pure function of the two times:
  *
- *   0 ... flightMs ............ callEnd ...... quiet + 1 s ......... + group ......... + group ...... + 5 s ...
- *   | the focus arrow flies | 3 flashes |   still   | 3 flashes again   | keys: 3 flashes |  still   | again ...
+ *   0 ............ callEnd ...... quiet + 1 s ......... + group ...... + 5 s ...
+ *   | 3 flashes |   still   | 3 flashes again   |  still   | again ...
  *
  * where each flash lights the banner, then the arrows `lagMs` behind it, then neither; and `quiet` is the later of the call's end and the last move. Reduced motion: the arrows always, nothing else.
  */
 export function rallyCallAt(timing: RallyCallTiming, shownMs: number, movedMs: number): RallyCall {
   if (timing.reducedMotion) return { ...QUIET, arrows: true }
   if (shownMs < 0) return QUIET
-  if (shownMs < timing.flightMs) return { ...QUIET, flight: shownMs / timing.flightMs }
   const group = flashGroupMs(timing)
   const callEnd = callEndMs(timing)
   if (shownMs < callEnd) {
-    return { ...QUIET, ...flashAt(timing, shownMs - timing.flightMs), groupEndsMs: callEnd }
+    return { ...QUIET, ...flashAt(timing, shownMs), groupEndsMs: callEnd }
   }
   const quiet = Math.max(callEnd, shownMs - Math.max(0, movedMs))
   const idle = shownMs - quiet
   if (idle < REMIND_AFTER_MS) return QUIET
   const into = (idle - REMIND_AFTER_MS) % REMIND_EVERY_MS
   const groupStart = shownMs - into
-  if (into < group) return { ...QUIET, ...flashAt(timing, into), groupEndsMs: groupStart + group }
-  // The keys flash at the plain beat: on for a flash, off for the gap, three times.
-  const keys = keysGroupMs(timing)
-  if (into < group + keys) {
-    const on = (into - group) % (timing.flashMs + timing.gapMs) < timing.flashMs
-    return { ...QUIET, keysBlank: !on, keysLit: on, groupEndsMs: groupStart + group + keys }
-  }
-  return QUIET
+  return into < group ? { ...QUIET, ...flashAt(timing, into), groupEndsMs: groupStart + group } : QUIET
 }
 
 /** The rally point's place for the state on screen — or `null` with nothing to draw. */

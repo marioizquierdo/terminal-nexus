@@ -40,7 +40,7 @@ import type { MouseEvent } from "../build/mouse.ts"
 import { moveStateChanges, moveStateEntry } from "../report/move-states.ts"
 import { buildMouseCommand, parseMouseEvent } from "../build/mouse.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
-import { applyBuildCommand, buildingActions, cardEntry, createBuildState, displayName, exportText, nexusTile, remaining, structureAtTile, withViewport, withoutScene } from "../build/state.ts"
+import { applyBuildCommand, buildingActions, createBuildState, displayName, exportText, nexusTile, remaining, structureAtTile, withViewport, withoutScene } from "../build/state.ts"
 import { currentCard } from "../build/card.ts"
 import { cardActionRows } from "./build-card.ts"
 import { SHOWN_SETTINGS, setting } from "../build/all-settings.ts"
@@ -644,8 +644,8 @@ export class BuildSession {
     this.context = context
     const cursor = nexusTile(this.context) ?? before.startCursor
     const fresh = createBuildState(this.context, cursor, before.viewport, before.experiments, before.settings)
-    // The sequences keep counting up, so the live loop never mistakes a new one for one it has shown.
-    this.buildState = { ...fresh, ack: before.ack, refusedTry: before.refusedTry, handoff: before.handoff, canReplay: this.lastBattle !== null, replayRequests: before.replayRequests }
+    // The refused try's sequence keeps counting up, so the live loop never mistakes a new one for one it has shown.
+    this.buildState = { ...fresh, refusedTry: before.refusedTry, canReplay: this.lastBattle !== null, replayRequests: before.replayRequests }
     this.presenter = null
     this.recordDialog(null)
     // A new round: a note from here on replays from its opening.
@@ -961,7 +961,6 @@ export class BuildSession {
     const command = buildKeyboardCommand(key, {
       itemCount: this.context.catalog.length,
       armed: state.armed !== null,
-      focus: state.focus,
       popup: state.popup,
       popupSpec: popupSpec(this.context, state),
       pulse: this.presenter !== null,
@@ -981,20 +980,17 @@ export class BuildSession {
     return command
   }
 
-  /** A mouse report through the mouse adapter, against what is on screen: the open popup, placed;
-   *  the card, if one shows; the top bar's Esc label; and the camera as drawn — while the view is still
+  /** A mouse report through the mouse adapter, against what is on screen: the open popup, placed; the card's quick
+   *  actions; the top bar's Esc label; and the camera as drawn — while the view is still
    *  sliding, a click lands on the tile drawn under the pointer, not the target's. */
   private mouseCommand(mouse: MouseEvent, layout: BuildLayout, camera: Camera | undefined): BuildCommand | null {
     const state = this.buildState
     const spec = popupSpec(this.context, state)
     const card = currentCard(this.context, state)
     const actions = card === null ? [] : cardActionRows({ context: this.context, state, layout }, card)
-    return buildMouseCommand(mouse, camera ?? state.camera, layout, this.context.catalog, {
+    return buildMouseCommand(mouse, camera ?? state.camera, layout, {
       ...(spec === null ? {} : { popup: placePopup(layout, spec, state.camera) }),
-      card: cardEntry(state),
-      ...(actions.length === 0
-        ? {}
-        : { actions }),
+      ...(actions.length === 0 ? {} : { actions }),
       escLabel: escLabel(state),
       pulse: this.presenter !== null,
       pulseOver: this.presenter?.phase() === "home",

@@ -27,7 +27,7 @@ import type { Camera, Viewport } from "../build/camera.ts"
 import type { BuildLayout } from "../build/layout.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
-import { cardShowing, nexusTile } from "../build/state.ts"
+import { nexusTile } from "../build/state.ts"
 import { tileDistance, inBounds, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
@@ -393,7 +393,7 @@ export function drawOutInBattle(cells: BandCell[], view: SceneView, fall: FallFr
 export function drawExploredCommander(cells: BandCell[], input: BuildCompositionInput, colors: ColorDepth): void {
   const { context, state } = input
   const contentId = context.commander?.contentId
-  if (contentId === undefined || !cardShowing(state) || state.armed !== null) return
+  if (contentId === undefined || state.committed || state.popup !== null || state.armed !== null) return
   const her = [...(context.field ?? []), ...(context.incoming ?? [])].find((entity) => entity.player === "A" && entity.contentId === contentId)
   if (her === undefined || her.anchor.x !== state.cursor.x || her.anchor.y !== state.cursor.y) return
   drawLightAround(cells, input, [her.anchor], colors, input.dialogLight?.elapsedMs ?? 0)

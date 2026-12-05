@@ -1,57 +1,35 @@
-// Cards: what replaces the menu while something has the map's attention — Explore Map's (what is under
-// the cursor) or a building's (the one being placed) — and the card reveal that turns the menu into one.
-// What a card says is data built elsewhere (`src/build/card.ts`, from `src/content/cards.ts`); this file
-// only draws it.
+// The info panel's card: what is under the cursor, or the building being armed, with its quick actions — and the card
+// reveal when the card changes. What a card says is data built elsewhere (`src/build/card.ts`, from
+// `src/content/cards.ts`); this file only draws it.
 
 import { CARD_TEXT } from "../content/cards.ts"
 import { portraitOf } from "./commander-moments.ts"
 import type { Card, CardIcon } from "../build/card.ts"
 import { currentCard } from "../build/card.ts"
-import type { BuildLayout } from "../build/layout.ts"
-import { CARD_FIRST_ROW, CARD_HEADER_ROW, CARD_SEPARATOR_ROW, menuEntryRow, menuFloor } from "../build/layout.ts"
 import { wrapWords } from "./draw.ts"
-import { cardEntry, menuEntries } from "../build/state.ts"
 import { abilityLines } from "../engine/abilities/index.ts"
 import { artFor } from "../content/art.ts"
 import type { BandCell } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { put, text } from "./draw.ts"
 import type { ColorDepth } from "./roles.ts"
-import { chromeGlyph, entityGlyph, playerRole, terrainGlyph } from "./theme.ts"
+import { entityGlyph, playerRole, terrainGlyph } from "./theme.ts"
 import type { GlyphPack } from "./theme.ts"
 import { placementLook, placementSchedule } from "./placement.ts"
-import { EASINGS } from "./tween.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { rightAlign, drawMenuRow, menuRowSpec, drawPanel, drawHighlightBar, rowParts, PRESSED_LOOK } from "./build-menu.ts"
+import { rightAlign, drawHighlightBar, rowParts, PRESSED_LOOK } from "./build-rows.ts"
 import { isPressed } from "./pressed.ts"
 import { popupSpec } from "../build/popup.ts"
 import type { BuildCommand } from "../build/types.ts"
-import { setting } from "../build/all-settings.ts"
-
-/** The screen row a card's header is drawn on: the panel's first line. */
-export const cardHeaderRow = (layout: BuildLayout): number => layout.panelRow + CARD_HEADER_ROW
 
 /**
- * The menu turning into a card (Mario's idea), as the live loop times it: `elapsedMs`
- * into a reveal `lengthMs` long (the "Card reveal" Experiment's length); `fromMenu` says the menu was on
- * the panel before (its rows fade and the chosen row slides up), rather than another card (which gives
- * way at once, and only the card's own beat plays). Absent — every still frame — the finished card.
+ * The card changing, as the live loop times it: `elapsedMs` into a reveal `lengthMs` long (the tuned `cardRevealMs`).
+ * Absent — every still frame — the finished card.
  */
-export type CardReveal = Readonly<{ elapsedMs: number; lengthMs: number; fromMenu: boolean }>
+export type CardReveal = Readonly<{ elapsedMs: number; lengthMs: number }>
 
 /** How far through its reveal the card is, 0 to 1 and linear in time; a reveal of no length is over. */
 const revealProgress = (reveal: CardReveal): number => (reveal.lengthMs <= 0 ? 1 : reveal.elapsedMs / reveal.lengthMs)
-
-/**
- * The card reveal's three beats, as shares of its length (Mario: "all the menu disappears except for the
- * currently selected menu item that changed to the active state, then quickly interpolates (moves) the
- * item to the top, and then the detail card appears"): the other rows fade out; the chosen row, drawn
- * active, slides from its place on the menu to the header line; then the separator and the card fade in,
- * the card's name, subtitle and description typed out and a building's icon playing the frames of a
- * building going up. The card's beat is the longest, since it has the most to show; at 150 ms the three
- * are about 38, 45 and 67 ms.
- */
-export const CARD_BEATS = { fade: 0.25, slide: 0.3, card: 0.45 } as const
 
 /** How a card is drawn: finished (every still frame, and the end of its reveal), or partway through
  *  its reveal's last beat. */
@@ -96,46 +74,18 @@ function fadeFrom(cells: BandCell[], from: number, hidden: number, colors: Color
 }
 
 /**
- * The side panel while a card shows: finished, or — while the live loop says the card is being
- * revealed — partway through its three beats (`CARD_BEATS`). Presentation only: the state is the
- * card's all along, and a still frame draws the finished card.
+ * The info panel's card: finished, or — while the live loop says the card is being revealed — partway through it: its
+ * words typed in reading order, its numbers and a tile's icon fading in, a building's icon playing its placement
+ * frames. Presentation only: a still frame draws the finished card.
  */
 export function drawCard(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, colors: ColorDepth): void {
   const reveal = input.cardReveal
-  const entry = cardEntry(input.state)
-  if (reveal === undefined || entry === null || revealProgress(reveal) >= 1) {
+  if (reveal === undefined || revealProgress(reveal) >= 1) {
     drawCardPanel(cells, input, pack, finishedCard(colors))
     return
   }
-  const { context, layout } = input
-  const t = Math.max(0, revealProgress(reveal))
-  const header = cardHeaderRow(layout)
-  const target = menuEntries(context)[entry]
-  const home = (target === undefined ? null : menuEntryRow(layout, context.catalog, target)) ?? header
-  const menuEnds = reveal.fromMenu ? CARD_BEATS.fade + CARD_BEATS.slide : 0
-  if (reveal.fromMenu && t < CARD_BEATS.fade) {
-    // Beat 1: the menu as it stands — its chosen row already active — with every other row fading out.
-    const menu: BandCell[] = []
-    drawPanel(menu, input, pack, colors)
-    const hidden = t / CARD_BEATS.fade
-    for (const drawn of menu) {
-      const faded = drawn.y === home ? drawn : fadedCell(drawn, hidden, colors)
-      if (faded !== null) cells.push(faded)
-    }
-    return
-  }
-  const spec = menuRowSpec(input, entry)
-  if (reveal.fromMenu && t < menuEnds) {
-    // Beat 2: the chosen row alone, sliding a whole row at a time from its place to the header line.
-    if (spec === null) return
-    // Slow at both ends: a row that starts from rest and comes to rest on the header line.
-    const along = EASINGS.easeInOut((t - CARD_BEATS.fade) / CARD_BEATS.slide)
-    drawMenuRow(cells, layout, Math.round(home + (header - home) * along), spec, colors)
-    return
-  }
-  // Beat 3 (the whole reveal, from another card): the card itself.
-  const shown = (t - menuEnds) / (1 - menuEnds)
-  const lengthMs = Math.max(0, reveal.lengthMs) * (1 - menuEnds)
+  const shown = Math.max(0, revealProgress(reveal))
+  const lengthMs = Math.max(0, reveal.lengthMs)
   let total = 0
   drawCardPanel([], input, pack, {
     typed: (value) => {
@@ -159,19 +109,10 @@ export function drawCard(cells: BandCell[], input: BuildCompositionInput, pack: 
   })
 }
 
-/**
- * A **card** in place of the menu (shaped over several playtests):
- * the row that opened it as its header on the panel's first line, drawn active — `[e] Explore Map  >`,
- * or `[1] Barracks  >` while a building is being placed, its own hotkey, which ends it — its flashes
- * playing there; a separator across the panel (`-` in ASCII, `─` in Unicode); and under it the card
- * itself (`currentCard`) — in Explore Map whatever is under the cursor, following it as it moves; while
- * placing, the building about to be placed ("This will create visual consistency for anything that
- * gains focus on the map"). No credits and no Start Battle Round: both belong to the menu. A click
- * anywhere on the panel goes back, as Esc does.
- */
+/** The info panel: the card of what is under the cursor (`currentCard`), or of the building armed, from the panel's
+ *  first row. */
 function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, look: CardLook): void {
   const { context, state, layout } = input
-  // Map-first: the panel is the card for what is under the cursor, from its first row — no header, no menu.
   const card = currentCard(context, state)
   if (card !== null) drawCardBody(cells, input, pack, layout.panelRow, card, look)
 }

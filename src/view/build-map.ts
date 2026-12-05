@@ -27,7 +27,7 @@ import type { TrackSchedule } from "./animation.ts"
 import { trackEffectsAt } from "./animation.ts"
 import { placementEffectContext, placementLook, placementSchedule, removalSchedule } from "./placement.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { HIGHLIGHT_BAR, PRESSED_LOOK } from "./build-menu.ts"
+import { HIGHLIGHT_BAR } from "./build-rows.ts"
 import { drawBuildRange, drawReach } from "./build-areas.ts"
 import { drawTroopsPost } from "./troops-post.ts"
 import { regroupAt } from "../match/types.ts"
@@ -550,21 +550,17 @@ export const CURSOR_ROLE: StyleRole = HIGHLIGHT_BAR.role
  * structure does not need it: planned or standing, it is drawn bold at full strength, so inverse video
  * alone marks it, in the building's own colour.
  *
- * When a hand-off's flight lands the cursor **blinks** (Mario: "the same exact effect as the one we
- * use when selecting menu items"): in its "on" phases it is drawn in a menu row's pressed look — the
- * hotkey's colour, inverse, bold, underlined — and between them as usual. The live loop times it
- * (`cursorBlink`); every still frame draws the plain cursor.
+ * At rest it blinks like a terminal's cursor (the idle blink, `cursorShown`); every still frame draws it on.
  */
 export function drawCursor(cells: BandCell[], input: BuildCompositionInput): void {
   const { context, state, layout } = input
-  // The cursor is the battlefield's own focus mark: drawn only while the battlefield has the keyboard, so the
-  // screen never shows two "you are here"s at once.
+  // The cursor is the one "you are here": hidden under a modal popup, shown beside a context popup.
   // A committed plan hides the cursor, except while a Pulse is on screen: there it is how the player looks
   // around the map, the arrows moving it and the view following.
   const beside = state.popup === "build" || state.popup === "building-actions"
-  if (state.focus !== "map" || (state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return
+  if ((state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return
   // Map-first: steady while it moves and for a while after, then it blinks like a terminal's cursor.
-  if (input.cursorBlink !== true && !cursorShown(input.cursorIdle?.elapsedMs)) return
+  if (!cursorShown(input.cursorIdle?.elapsedMs)) return
   const range = visibleRange(state.camera, state.viewport)
   // Where the cursor is drawn: mid-glide, a tile on its way (and what stands there decides its style).
   const cursor = input.cursor ?? state.cursor
@@ -577,25 +573,20 @@ export function drawCursor(cells: BandCell[], input: BuildCompositionInput): voi
   // menu's and the map's "you are here" read as one.
   // A see-through wash beneath it — the incoming raid's, a raid target's — is set aside (an alpha of 0
   // shows nothing), so the one "you are here" looks the same on every tile.
-  const look: CellStyle =
-    input.cursorBlink === true
-      ? { inverse: true, bold: PRESSED_LOOK.bold, underline: PRESSED_LOOK.underline, dim: false, fgRole: PRESSED_LOOK.role }
-      : onStructure
-        ? { inverse: true }
-        : { inverse: true, bold: true, dim: false, fgRole: CURSOR_ROLE }
+  const look: CellStyle = onStructure ? { inverse: true } : { inverse: true, bold: true, dim: false, fgRole: CURSOR_ROLE }
   const style: CellStyle = { ...look, seeThrough: { role: CURSOR_ROLE, alpha: 0 } }
   cells.push({ band: BANDS.highlights, x: cell.x, y: cell.y, style })
 }
 
 /**
  * A **refused try**: a placement was just tried and refused, and the whole footprint under the cursor
- * flashes solid in the bottom line's own "danger" colour for a moment, so the eye that was on
- * the map learns it did not build without reading the bottom line. A style-only write, like the cursor,
+ * flashes solid in the notice's own "danger" colour for a moment, so the eye that was on
+ * the map learns it did not build without reading the notice. A style-only write, like the cursor,
  * so the `x` block and whatever it covers keep their glyphs; inverse video carries it in monochrome.
  */
 export function drawRefusedTry(cells: BandCell[], input: BuildCompositionInput, preview: ArmedPreview | null): void {
   const { state, layout } = input
-  if (input.refusedTry !== true || state.focus !== "map" || state.popup !== null) return
+  if (input.refusedTry !== true || state.popup !== null) return
   const range = visibleRange(state.camera, state.viewport)
   const shift = glideShift(input)
   const tiles =

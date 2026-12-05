@@ -298,8 +298,6 @@ export class BuildDriver {
           ...(regroup === null ? {} : { regroup }),
           ...(room.length === 0 ? {} : { room }),
           ...(banner.call === undefined ? {} : { banner }),
-          // Start's focus arrow flying to the rally point, timed by the same clock.
-          ...(banner.call?.flight === null || banner.call?.flight === undefined ? {} : { handoffFlight: { progress: banner.call.flight } }),
         },
         build.state.settings.colors,
       )

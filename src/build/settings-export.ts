@@ -13,7 +13,7 @@
 //     theme = dark  # Background
 //     ...
 //     # Experiments at their defaults
-//     focusArrowMs = 180  # Focus arrow
+//     cardRevealMs = 150  # Card reveal
 //
 // Experiments that differ from this build's defaults come first, each with the default it replaced;
 // then the player's own settings; then every other experiment, so the text pins the whole state even

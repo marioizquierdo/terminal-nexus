@@ -28,21 +28,12 @@ export const FLOOR_PANEL_COLUMNS = 30
 export const PANEL_COLUMNS = FLOOR_PANEL_COLUMNS - 1
 /** The top bar's one line, and the rule directly above the battlefield that closes its rectangle. */
 export const HEADER_ROWS = 2
-/**
- * The rule directly below the battlefield, then the bottom bar's **one** line: the contextual line — what the
- * last key did when it said something, and otherwise what can be done where the keyboard is
- * (`src/build/help.ts`). The owner's call: "The bottom of the UI currently uses 3 rows. We have to
- * reduce that to 1 row". The position readout and the key help went, and the two rows they took went
- * to the battlefield. (The bottom bar was once four rows, after a row moved here from the header, whose two
- * blank rows had left the battlefield's own top edge three rows short of any line.)
- */
-export const FOOTER_ROWS = 0
 /** Left border + right border. 1 + 48 + 1 + 30 = exactly 80: the floor's arithmetic;
  *  since the shared west side the battlefield gets one more of those columns (`PANEL_COLUMNS`). */
 export const BORDER_COLUMNS = 2
-/** Top border + header + footer + bottom border: 6 rows now that the bottom bar is one line — 18 rows
+/** Top border + top bar + bottom border, with no bottom bar (the notice over the map says what it said): 20 rows
  *  of battlefield at 80 × 24, where the 8-row budget of the floor (`FLOOR_CHROME_ROWS`) would leave 16. */
-export const CHROME_ROWS = BORDER_COLUMNS + HEADER_ROWS + FOOTER_ROWS
+export const CHROME_ROWS = BORDER_COLUMNS + HEADER_ROWS
 /**
  * The vertical chrome the terminal floor is measured against: the 8-row budget in
  * docs/system-design/battlefield.md, which the

@@ -220,7 +220,7 @@ for (const frame of run.frames) {
   const summary =
     frame.state === null
       ? `step ${String(frame.index).padStart(2)}  ${frame.label.padEnd(12)} title  ${statusOf(frame)}`
-      : `step ${String(frame.index).padStart(2)}  ${frame.label.padEnd(12)} focus ${frame.state.focus.padEnd(4)}  ${`cursor ${`${frame.state.cursor.x},${frame.state.cursor.y}`.padEnd(5)}${frame.moveKind === null ? "" : ` ${frame.moveKind}`}`.padEnd(20)}${statusOf(frame)}`
+      : `step ${String(frame.index).padStart(2)}  ${frame.label.padEnd(12)} ${(frame.state.popup ?? (frame.state.armed === null ? "map" : "placing")).padEnd(16)}${`cursor ${`${frame.state.cursor.x},${frame.state.cursor.y}`.padEnd(5)}${frame.moveKind === null ? "" : ` ${frame.moveKind}`}`.padEnd(20)}${statusOf(frame)}`
   if (values.print === "all") process.stdout.write(`${heading(frame)}\n${frameToText(frame.frame)}\n\n`)
   else process.stdout.write(`${summary}\n`)
 }

@@ -101,7 +101,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
       ? []
       : nexus
         ? [NEXUS_ACTION, START_ACTION]
-        : [{ hotkey: "enter", label: "Actions", command: { kind: "open-explore" } }, ...own]
+        : [{ hotkey: "enter", label: "Actions", command: { kind: "select" } }, ...own]
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
     const entity = entityCard(context, fittedContentOf(context, state, structure), state)
     // A building holding its wave says so where its wave is written.

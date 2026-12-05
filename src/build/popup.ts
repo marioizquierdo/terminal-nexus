@@ -41,7 +41,7 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, pendingPicks, remaining, missingFor, saveRefusal, structureAtTile, tileActions } from "./state.ts"
+import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, structureAtTile, tileActions } from "./state.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
 export type PopupRow =

@@ -51,42 +51,22 @@ export type BuildCommand =
    */
   | Readonly<{ kind: "go-base" }>
   /**
-   * A click on a tile. What it does is the reducer's to decide, from what is on screen — so the
-   * driver reproduces a click exactly (docs/system-design/input.md):
-   *
-   * - with a popup open, it closes the popup and moves focus and the cursor there — nothing more;
-   * - otherwise it moves focus to the battlefield and the cursor to the tile; with a structure armed and the
-   *   cursor *already* on that tile, it places (a second click on the same tile, compared by
-   *   tile, never by screen position). With nothing armed it only moves the cursor: in Explore Map
-   *   the panel follows it; from the menu it arrives in plain navigation, the menu still drawn, so a
-   *   mouse player who clicked around the map can still click a building on it.
+   * A click on a tile. What it does is the reducer's to decide, from what is on screen — so the driver reproduces a
+   * click exactly (docs/system-design/input.md). **The first click points, the second selects**: with a popup open it
+   * closes the popup and moves the cursor there, nothing more; on a tile the cursor is not on it is Move; on the tile
+   * the cursor is on it is Select (`select`) — compared by tile, never by screen position.
    */
   | Readonly<{ kind: "click-tile"; x: number; y: number }>
-  /**
-   * A click on menu entry *n* (an index into `menuEntries`). **A click activates what it lands on**
-   * (a first click does not merely highlight): a building row arms at once and hands the mouse to the battlefield with the ghost at the
-   * cursor, or the nearest spot that takes it; the Nexus Pulse row opens its popup; Explore Map opens the
-   * map; Start Battle Round opens its confirmation. All four are the menu's, so finishing them comes back to
-   * the menu. Only the keyboard has a "highlighted, not yet chosen" state. Two exceptions, both about
-   * what the click could see: with a popup open it only closes the popup (and brings focus to the menu,
-   * unless a card covers it); and while a card covers the menu — Explore Map's, or the building being
-   * placed — a click on its header or anywhere else on the panel goes back, as Esc does: the row it
-   * landed on was not drawn, so it chooses nothing.
-   */
-  | Readonly<{ kind: "click-menu"; entry: number }>
-  /** Arm item *n* of the build menu — its digit, from anywhere. Moves focus to the battlefield; the cursor
-   *  stays where it is when the building can go there, and otherwise moves to the nearest spot that
-   *  can take it. A placement or Esc goes back to whichever half had the keyboard.
-   *  **While a building is armed the menu stays on it**: its own
-   *  digit cancels it, exactly as Esc does, and another building's digit is refused until it is placed
-   *  or cancelled. */
+  /** Arm building *n* of the catalog — its digit, or its row in the build popup. The cursor stays where it is when the
+   *  building can go there, and otherwise moves to the nearest spot in the base that can take it. **While a building is
+   *  armed it stays armed**: its own digit cancels it, exactly as Esc does, and another building's digit is refused
+   *  until it is placed or cancelled. */
   | Readonly<{ kind: "arm"; index: number }>
-  /** Place the armed structure at the cursor — Enter or Space on the battlefield while something is armed. */
+  /** Place the armed building at the cursor. */
   | Readonly<{ kind: "place" }>
-  /** Enter or Space on the battlefield in plain navigation: Explore Map, the side panel showing what is under
-   *  the cursor, begun on the map — so Esc comes back to the map. Nothing, when Explore
-   *  Map is already open. */
-  | Readonly<{ kind: "open-explore" }>
+  /** **Select**, the controller action on the map — Enter, Space, or a second click on the cursor's tile: places what is
+   *  armed, or does the card's first quick action (the build popup, a building's popup, the Nexus Pulse, Back to base). */
+  | Readonly<{ kind: "select" }>
   /** Map-first: `b`, or Build on open ground — the list of buildings in a popup beside the cursor. */
   | Readonly<{ kind: "open-build" }>
   /** Remove the planned, uncommitted placement under the cursor — Backspace or Delete. Refused on the
@@ -152,11 +132,8 @@ export type BuildCommand =
    *  Enter, Space, `s`, a click on the menu's Start row, or a second click on the tile it stands on. It is placed there
    *  and the Battle Round starts at once — or, where troops could not get, refused, saying why beside it. */
   | Readonly<{ kind: "banner-place" }>
-  /** Tab: move keyboard focus. To the battlefield it arrives in plain navigation; to the menu
-   *  it disarms (a building is armed only while the battlefield has focus). */
-  | Readonly<{ kind: "focus"; target: Focus }>
   /**
-   * Up/Down on the menu or inside a popup's list: move its highlight `delta` rows (negative is up),
+   * Up/Down inside a popup's list: move its highlight `delta` rows (negative is up),
    * **stopping at either end** — no list comes round (the owner: "should not
    * rotate ... if I keep down pressed, it should quickly move to the bottom and stay there"). A tap is
    * one row; how far a held arrow goes is the input path's decision, the map cursor's own ramp
@@ -165,18 +142,10 @@ export type BuildCommand =
    * `delta`, the last for a positive one.
    */
   | Readonly<{ kind: "highlight"; delta: number; jump?: boolean }>
-  /** Enter/Space on the menu or inside a popup's list: do what the highlighted entry is for. */
+  /** Enter/Space in a popup with no row to press (the Nexus Pulse once the pick is made): the reducer says why. */
   | Readonly<{ kind: "activate" }>
-  /** Left or Right on the menu, where they have nothing to do: the highlighted row flickers "refused"
-   *  to say the key arrived, and the keyboard stays on the menu. */
-  | Readonly<{ kind: "refuse-row" }>
-  /** `n`, or activating the Nexus Pulse row: open its popup. */
+  /** `n`, or the Nexus quick action: the cursor goes to the Nexus and the Nexus Pulse opens. */
   | Readonly<{ kind: "open-nexus-powers" }>
-  /** `e`: Explore Map, a toggle — focus to the battlefield with nothing armed, the side panel showing what is
-   *  under the cursor as it moves; with it open, back one level exactly as Esc.
-   *  Opening it puts the cursor on clear ground by the arming rule for one tile; refused while a
-   *  building is armed. */
-  | Readonly<{ kind: "explore" }>
   /**
    * The Settings popup: every setting Settings shows, in sections. `[s]` in the
    * game menu opens it at its first row; `d` opens it at its first Experiment.
@@ -286,9 +255,6 @@ export type MapEdgeStyle = "solid" | "half" | "heavy" | "double" | "shade" | "fe
 /** Every style a map may name, in the order the tests walk them. */
 export const MAP_EDGE_STYLES: readonly MapEdgeStyle[] = ["solid", "half", "heavy", "double", "shade", "fence"]
 
-/** Which half of the screen the arrow keys and Enter/Space belong to. The digit hotkeys ignore it. */
-export type Focus = "menu" | "map"
-
 /** A battle banner's stance: aggressive — go to the banner, then on to the enemy's Nexus — or defensive, hold it. */
 export type BannerStance = "aggressive" | "defensive"
 
@@ -296,16 +262,6 @@ export type BannerStance = "aggressive" | "defensive"
  *  stance (the owner, 2026-11-25: "Don't think we need any options to do aggressive or defensive"): it is the Rally
  *  point Experiment's, hold (defensive) or push on (aggressive), taken when the rally point is placed. */
 export type PlantedBanner = Readonly<{ tile: Coord; stance: BannerStance }>
-
-/**
- * One entry of the side panel's menu, in the order Up/Down walk it: Explore Map first, Nexus, the building rows in hotkey order, and Start Battle Round last. The menu highlight is an index into this list (`menuEntries` in `state.ts`), so every
- * building row keeps its digit.
- */
-export type MenuEntry =
-  | Readonly<{ kind: "nexus" }>
-  | Readonly<{ kind: "explore" }>
-  | Readonly<{ kind: "construct"; index: number }>
-  | Readonly<{ kind: "start" }>
 
 /** The popups this screen has — one popup shape for all of them (`src/build/popup.ts`): the Nexus
  *  powers, the game menu (Settings, Controls, Activity logs, Restart,
@@ -364,14 +320,6 @@ export type ExportKind = "settings" | "activity"
  * needs to give once, and out of the way of the bottom line, is one of these.
  */
 export type PopupMessage = Readonly<{ title: string; text: string }>
-
-/**
- * What the last command wants acknowledged on screen — a brief "pressed" flash on the row it
- * activated, or a flicker on the row that had nothing to do. The reducer records
- * it with a sequence number and no clock; the live loop shows it for a few frames from the moment it
- * first sees a new `seq`, so timing stays in the adapter and the reducer stays pure.
- */
-export type Ack = Readonly<{ seq: number; kind: "pressed" | "refused"; entry: number }>
 
 /** A structure the player has planned but not committed. Nothing here ever reaches the battle engine: a
  *  plan is a plan on a screen, and committing it is what turns it into one. */

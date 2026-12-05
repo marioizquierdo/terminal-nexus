@@ -11,7 +11,7 @@ import type { StyleRole } from "./roles.ts"
 import { chromeGlyph } from "./theme.ts"
 import type { GlyphPack } from "./theme.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { HIGHLIGHT_BAR, PRESSED_LOOK, drawHighlightBar, rowParts } from "./build-menu.ts"
+import { HIGHLIGHT_BAR, PRESSED_LOOK, drawHighlightBar, rowParts } from "./build-rows.ts"
 import { isPressed } from "./pressed.ts"
 
 // --- The popup border's effect ------------------------------------------------------------------------
