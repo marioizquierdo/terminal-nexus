@@ -6,7 +6,7 @@
 import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { isGated } from "../src/build/camera.ts"
 import { CONTROLS_KEYS_WIDTH, CONTROLS_TITLE, commandAnswer, controlsLineCount, controlsPage } from "../src/build/help.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"

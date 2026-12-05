@@ -9,7 +9,7 @@ import { auraOf } from "../src/engine/abilities/index.ts"
 import type { PowerCard, Rarity, Role, ScheduleSlot } from "../src/armies/index.ts"
 import { ARMIES, DEFAULT_SCHEDULE, dealable, dealHand, rarityOrder, slotsFor, weightOf } from "../src/armies/index.ts"
 import type { Schedule } from "../src/armies/index.ts"
-import { nexusDraftOf, STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { nexusDraftOf, STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { wavesStat } from "../src/build/card.ts"
 import { buildLayout } from "../src/build/layout.ts"
 import { popupSpec } from "../src/build/popup.ts"
@@ -209,7 +209,7 @@ test("an upgrade waits for its power, joins the hand once it is kept, and is lis
     nexusPowers(context, opened(context)).active.map((each) => each.name),
     ["Drill Schedule II"],
   )
-  const barracks = context.catalog.find((item) => item.contentId === BARRACKS)
+  const barracks = context.buildMenu.find((item) => item.contentId === BARRACKS)
   assert.equal(barracks?.spawns?.waves, 3)
 })
 
@@ -284,7 +284,7 @@ test("Aid Station Permit puts the Aid Station in the build popup at once, under 
   const permit = side(level)
   keys(permit, "n", digit)
   assert.deepEqual(
-    permit.build.round.catalog.map((item) => `${item.hotkey} ${item.label} ${item.cost}`),
+    permit.build.round.buildMenu.map((item) => `${item.hotkey} ${item.label} ${item.cost}`),
     ["1 Hatchery 30", "2 Turret 15", "3 Barracks 40", "4 Supply Depot 30", "5 Garrison 100", "6 Battery 50", "7 Aid Station 25"],
   )
   const build = popupSpec(permit.build.round, { ...permit.build.state, popup: "build" })
@@ -296,7 +296,7 @@ test("Aid Station Permit puts the Aid Station in the build popup at once, under 
   assert.ok(resolved !== null)
   const next = level.play.nextRound(permit.build.round, permit.build.state, resolved)
   assert.ok(next !== null)
-  assert.equal(next.catalog.at(-1)?.label, "Aid Station")
+  assert.equal(next.buildMenu.at(-1)?.label, "Aid Station")
   assert.deepEqual(next.kept?.map((card) => card.id), ["aid-station-permit"])
   assert.ok(!next.nexusDraft.some((option) => option.card.id === "aid-station-permit"), "a permit kept was dealt again")
 })

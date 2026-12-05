@@ -7,7 +7,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_ALLOTMENT, STARTER_CATALOG, STARTER_NEXUS_DRAFT, starterTerrain, testBase } from "./starter-fixture.ts"
+import { STARTER_ALLOTMENT, STARTER_BUILD_MENU, STARTER_NEXUS_DRAFT, starterTerrain, testBase } from "./starter-fixture.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
 import { buildLayout, cellForTile } from "../src/build/layout.ts"
@@ -477,7 +477,7 @@ test("the cursor points at a structure's centre tile, the way a sandbox's start 
 
 test("every building row names content that exists, costs something, and says what it does", () => {
   const context = testBase()
-  for (const item of STARTER_CATALOG) {
+  for (const item of STARTER_BUILD_MENU) {
     assert.ok(context.registry.has(item.contentId), `${item.contentId} is not real content`)
     assert.ok(item.cost > 0, `${item.label} costs nothing`)
     // What it does is its card's words, written with the content; whether they fit the
@@ -511,8 +511,8 @@ test("the budget actually runs out, which is the only thing that makes the menu 
 test("spending is exactly as revisable as the plan: placing spends, removing and undoing refund", () => {
   const context = testBase()
   const { build, layout } = session()
-  const barracks = STARTER_CATALOG[0]!
-  const turret = STARTER_CATALOG[2]!
+  const barracks = STARTER_BUILD_MENU[0]!
+  const turret = STARTER_BUILD_MENU[2]!
 
   build.handleData("1", layout)
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
@@ -545,7 +545,7 @@ test("a placement that cannot be afforded is refused, and changes nothing at all
   build.run([{ kind: "place" }])
   const before = build.state
   const left = remaining(context, build.state)
-  assert.ok(left < STARTER_CATALOG[0]!.cost, "the test did not actually spend enough to matter")
+  assert.ok(left < STARTER_BUILD_MENU[0]!.cost, "the test did not actually spend enough to matter")
 
   // Refused at the menu, before any tile: an unaffordable row cannot be armed.
   build.handleData("1", layout)
@@ -563,18 +563,18 @@ test("affordability is reported before a tile problem, because it is true wherev
   // Onto rock, with a budget that cannot pay for it either. Reporting the rock would send the
   // player to move the cursor, which would not help. The rock of the north-west wall, at a build range of 8,
   // which brings the row under it, four rows up, into the Nexus's range.
-  const anchor = anchorForCursor({ x: 19, y: 5 }, context.registry.get(STARTER_CATALOG[0]!.contentId).footprint)
-  const broke = legalityAt(context, [], STARTER_CATALOG[0]!.contentId, anchor, 5, 8)
+  const anchor = anchorForCursor({ x: 19, y: 5 }, context.registry.get(STARTER_BUILD_MENU[0]!.contentId).footprint)
+  const broke = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 5, 8)
   assert.equal(broke.ok, false)
   assert.match(broke.ok === false ? broke.reason : "", /costs 40, 5 left/)
   // With money, the same tile reports the rock, and says which tile it means.
-  const rich = legalityAt(context, [], STARTER_CATALOG[0]!.contentId, anchor, 100, 8)
+  const rich = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 100, 8)
   assert.equal(rich.ok, false)
   assert.match(rich.ok === false ? rich.reason : "", /rock in the way/)
   assert.deepEqual(rich.ok === false ? rich.tile : null, { x: 18, y: 5 })
   // The build range is reported before a tile too, for the same reason: at 6 the same rock is outside the
   // range, and moving off the rock would not help either.
-  const beyond = legalityAt(context, [], STARTER_CATALOG[0]!.contentId, anchor, 100)
+  const beyond = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 100)
   assert.match(beyond.ok === false ? beyond.reason : "", /outside your build range/)
   assert.deepEqual(beyond.ok === false ? beyond.tile : null, { x: 18, y: 5 })
 })
@@ -583,7 +583,7 @@ test("the buildings' digits run straight through the one list, with no mode to t
   // The first convention of docs/system-design/input.md: "digits always address the list; they never mean anything
   // else". Groups each counting from 1 would need a focus concept to disambiguate, which is the thing
   // that convention exists to forbid — so a hotkey addresses the whole menu.
-  const hotkeys = STARTER_CATALOG.map((item) => item.hotkey)
+  const hotkeys = STARTER_BUILD_MENU.map((item) => item.hotkey)
   assert.deepEqual(hotkeys, [...new Set(hotkeys)], "two rows share a hotkey")
   assert.deepEqual(hotkeys, ["1", "2", "3", "4"], "the digits do not run straight through the menu")
   const { build, layout } = session()
@@ -701,7 +701,7 @@ test("a refusal's message clears once the cursor leaves the tile it was about", 
   const context = {
     terrain,
     registry: FIXTURE_REGISTRY,
-    catalog: STARTER_CATALOG,
+    buildMenu: STARTER_BUILD_MENU,
     // A Nexus to build from, two rows below the tiles the test uses, so all of them are in its build range.
     standing: [{ contentId: "structure.citizen.nexus", anchor: { x: 4, y: 7 } }],
     allotment: STARTER_ALLOTMENT,

@@ -9,7 +9,7 @@ import assert from "node:assert/strict"
 import { buildLayout, cellForTile } from "../src/build/layout.ts"
 import { BuildSession } from "../src/view/build-session.ts"
 import type { BuildSessionOptions } from "../src/view/build-session.ts"
-import { STARTER_ALLOTMENT, STARTER_CATALOG, testBase } from "./starter-fixture.ts"
+import { STARTER_ALLOTMENT, STARTER_BUILD_MENU, testBase } from "./starter-fixture.ts"
 import { remaining } from "../src/build/state.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import type { KeyboardContext } from "../src/build/keyboard.ts"
@@ -441,7 +441,7 @@ test("the budget on screen is the budget the reducer is enforcing", () => {
   assert.match(topBar(), new RegExp(`\\* ${remaining(context, build.state)} `))
   build.handleData("1", layout) // placing disarms; the digit arms again, at the nearest spot in the build range
   build.run([{ kind: "place" }])
-  assert.ok(remaining(context, build.state) < STARTER_CATALOG[0]!.cost, "not actually unaffordable")
+  assert.ok(remaining(context, build.state) < STARTER_BUILD_MENU[0]!.cost, "not actually unaffordable")
   // In the build popup a row that can no longer be afforded is drawn quietly (`muted`). Checked on an unhighlighted row:
   // the highlighted one is inverse video.
   build.handleData("b", layout)
@@ -524,7 +524,7 @@ test("a building that costs more than is left cannot be armed: the notice says w
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
   build.handleData("1", layout) // armed again at the nearest spot in the build range, and placed there
   build.run([{ kind: "place" }])
-  assert.ok(remaining(context, build.state) < STARTER_CATALOG[0]!.cost, "not actually unaffordable")
+  assert.ok(remaining(context, build.state) < STARTER_BUILD_MENU[0]!.cost, "not actually unaffordable")
   build.handleData("1", layout)
   assert.equal(build.state.armed, null)
   assert.equal(noticeOf(screenOf(context, build, layout)), "Cannot build here: costs 40, 20 left.")

@@ -6,7 +6,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { centreOn } from "../src/build/camera.ts"
 import { FIRST_EXPERIMENT_ROW, settingRow } from "../src/build/settings.ts"
 import { escLabelSpan, escLabel, pulseControlRows } from "../src/build/layout.ts"

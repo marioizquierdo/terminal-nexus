@@ -6,7 +6,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { currentCard } from "../src/build/card.ts"
 import type { CardAction } from "../src/build/card.ts"
 import { buildLayout } from "../src/build/layout.ts"

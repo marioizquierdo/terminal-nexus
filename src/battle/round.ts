@@ -97,7 +97,7 @@ function contentFor(state: BattleState, side: Side): ContentRegistry {
 
 /** A Build Phase's context for one side: its own structures as what it builds from, everything else as the field —
  *  what the Build Phase's legality needs to hold a battle's placement to a player's rules. */
-function sideBuild(state: BattleState, side: Side, terrain: MapTerrain, catalog: readonly ConstructItem[], registry: ContentRegistry, credits: number): BuildContext {
+function sideBuild(state: BattleState, side: Side, terrain: MapTerrain, buildMenu: readonly ConstructItem[], registry: ContentRegistry, credits: number): BuildContext {
   const field: FieldEntity[] = []
   if (state.carried === null) {
     const enemy = other(side)
@@ -111,7 +111,7 @@ function sideBuild(state: BattleState, side: Side, terrain: MapTerrain, catalog:
   return {
     terrain,
     registry,
-    catalog,
+    buildMenu,
     standing: standingOf(state, side).map(({ contentId, anchor }) => ({ contentId, anchor })),
     field,
     allotment: credits,
@@ -220,7 +220,7 @@ function placeAll(
   state: BattleState,
   side: Side,
   plan: BuildActions,
-  catalog: readonly ConstructItem[],
+  buildMenu: readonly ConstructItem[],
   registry: ContentRegistry,
   credits: number,
 ): Readonly<{ planned: PlannedPlacement[]; spent: number; built: string[]; refused: string[] }> {
@@ -231,9 +231,9 @@ function placeAll(
   const built: string[] = []
   const refused: string[] = []
   let spent = 0
-  const context = sideBuild(state, side, terrain, catalog, registry, credits)
+  const context = sideBuild(state, side, terrain, buildMenu, registry, credits)
   const formation = plan.formation ?? "zones"
-  const trains = (contentId: string): boolean => catalog.find((item) => item.contentId === baseContentId(contentId))?.spawns !== undefined
+  const trains = (contentId: string): boolean => buildMenu.find((item) => item.contentId === baseContentId(contentId))?.spawns !== undefined
   const producers: Producer[] =
     formation === "zones"
       ? []
@@ -241,11 +241,11 @@ function placeAll(
   let centre: Coord | undefined
   plan.build.forEach((placement: Placement, index) => {
     const card = army.buildings.find((candidate) => candidate.id === placement.building)
-    const row = card === undefined ? undefined : catalog.find((item) => item.contentId === card.structure)
+    const row = card === undefined ? undefined : buildMenu.find((item) => item.contentId === card.structure)
     const say = (why: string): void => {
       refused.push(`${placement.building}: ${why}`)
     }
-    if (card === undefined || row === undefined) return say(`not a building you can build (${catalog.map((item) => buildingIdOf(army, item)).join(", ")})`)
+    if (card === undefined || row === undefined) return say(`not a building you can build (${buildMenu.map((item) => buildingIdOf(army, item)).join(", ")})`)
     const missing = missingFor(context, row)
     if (missing.length > 0) return say(`needs ${missing.map((contentId) => titleOf(contentId)).join(" and ")} standing as the round opens`)
     const left = credits - spent
@@ -299,7 +299,7 @@ type Acted = Readonly<{
  * whose price is left; a mode not already in force; an order, given. Each building carries what was taken on it as its
  * content id (`fittedId`), which the opening sets it down as.
  */
-function actOn(state: BattleState, side: Side, plan: BuildActions, catalog: readonly ConstructItem[], planned: readonly PlannedPlacement[], credits: number): Acted {
+function actOn(state: BattleState, side: Side, plan: BuildActions, buildMenu: readonly ConstructItem[], planned: readonly PlannedPlacement[], credits: number): Acted {
   const army = armyOf(state, side)
   const key = (anchor: Readonly<{ x: number; y: number }>): string => `${anchor.x},${anchor.y}`
   const standing = standingOf(state, side)
@@ -320,7 +320,7 @@ function actOn(state: BattleState, side: Side, plan: BuildActions, catalog: read
     }
     const base = baseContentId(contentId)
     const card = army.buildings.find((each) => each.structure === base)
-    const actions = catalog.find((item) => item.contentId === base)?.actions ?? []
+    const actions = buildMenu.find((item) => item.contentId === base)?.actions ?? []
     const action = actions.find((each) => each.id === asked.action)
     if (action === undefined) {
       refused.push(`${where}: the ${titleOf(base)} has no such action (${actions.map((each) => each.id).join(", ") || "none"})`)
@@ -380,7 +380,7 @@ export function placementsOf(state: BattleState, side: Side, plan: BuildActions)
   const pick = plan.power !== undefined && plan.power >= 1 ? (hand[plan.power - 1] ?? null) : null
   const loadout = loadoutOf(army, { kept: pick === null ? state.sides[side].kept : [...state.sides[side].kept, pick.id] })
   const credits = state.sides[side].credits + (pick === null ? 0 : creditsOf(pick.effect))
-  return placeAll(state, side, plan, loadout.catalog, loadout.registry, credits).planned
+  return placeAll(state, side, plan, loadout.buildMenu, loadout.registry, credits).planned
 }
 
 /** A building card's id for its menu row. */
@@ -389,10 +389,10 @@ const buildingIdOf = (army: BattleArmy, item: ConstructItem): string => army.bui
 /** What a card calls a content id, or its short name. */
 export const titleOf = nameOf
 
-/** `registry` with each building of `catalog` that makes units making them in waves, as its card says. */
-function battleContent(registry: ContentRegistry, catalog: readonly ConstructItem[]): ContentRegistry {
+/** `registry` with each building of `build menu` that makes units making them in waves, as its card says. */
+function battleContent(registry: ContentRegistry, buildMenu: readonly ConstructItem[]): ContentRegistry {
   const spawns: Record<string, NonNullable<ConstructItem["spawns"]>> = {}
-  for (const item of catalog) if (item.spawns !== undefined) spawns[item.contentId] ??= item.spawns
+  for (const item of buildMenu) if (item.spawns !== undefined) spawns[item.contentId] ??= item.spawns
   return spawningRegistry(registry, spawns, defaultValue("firstWave") * TICKS_PER_SECOND)
 }
 
@@ -400,7 +400,7 @@ function battleContent(registry: ContentRegistry, catalog: readonly ConstructIte
 type Planned = Readonly<{
   army: BattleArmy
   registry: ContentRegistry
-  catalog: readonly ConstructItem[]
+  buildMenu: readonly ConstructItem[]
   hand: PowerCard[]
   pick: PowerCard | null
   callups: readonly Readonly<{ unit: string; count: number }>[]
@@ -417,14 +417,14 @@ function buildPhase(state: BattleState, side: Side, plan: BuildActions): Planned
   // The units the card picked this round calls up, if it calls any: what keeping it adds to no call-ups at all.
   const callups = pick === null ? [] : applyEffect(loadoutOf(army, state.sides[side]), pick.effect).callups
   const credits = state.sides[side].credits + (pick === null ? 0 : creditsOf(pick.effect))
-  const built = placeAll(state, side, plan, loadout.catalog, loadout.registry, credits)
+  const built = placeAll(state, side, plan, loadout.buildMenu, loadout.registry, credits)
   // Then what it does with its buildings, from what building them left.
-  const acted = actOn(state, side, plan, loadout.catalog, built.planned, credits - built.spent)
+  const acted = actOn(state, side, plan, loadout.buildMenu, built.planned, credits - built.spent)
   const placed = { ...built, planned: [...acted.planned], spent: built.spent + acted.spent, refused: [...built.refused, ...acted.refused] }
   return {
     army,
-    registry: battleContent(loadout.registry, loadout.catalog),
-    catalog: loadout.catalog,
+    registry: battleContent(loadout.registry, loadout.buildMenu),
+    buildMenu: loadout.buildMenu,
     hand,
     pick,
     callups,
@@ -496,7 +496,7 @@ export function playRound(
 
   // The Battle Round, each side on its own content: the battle engine run from the opening until a Nexus falls or the
   // round's ticks run out, read as it goes. The same engine entry a sandbox, a measurement and a test run one by.
-  const reader = roundReader(start, sides, { A: phases.A.catalog, B: phases.B.catalog })
+  const reader = roundReader(start, sides, { A: phases.A.buildMenu, B: phases.B.buildMenu })
   const run = resolvePulse({
     initialState: start,
     registry: sides.A,
@@ -550,7 +550,7 @@ export function playRound(
  * meet both may claim a tile. Neither is built there — it would favour one side by a rule of order — and each is paid
  * back, the refusal said in both reports and each building in the round's `clashes`, for the screen to show.
  */
-function clashesSettled<P extends Readonly<{ placed: ReturnType<typeof placeAll>; acted: Acted; side: SideState; catalog: readonly ConstructItem[] }>>(
+function clashesSettled<P extends Readonly<{ placed: ReturnType<typeof placeAll>; acted: Acted; side: SideState; buildMenu: readonly ConstructItem[] }>>(
   phases: Readonly<Record<Side, P>>,
   sides: Readonly<Record<Side, ContentRegistry>>,
 ): Readonly<{ phases: Record<Side, P>; clashes: readonly Clash[] }> {
@@ -572,7 +572,7 @@ function clashesSettled<P extends Readonly<{ placed: ReturnType<typeof placeAll>
     const keep = phase.placed.planned.filter((placed) => !clashing[side].has(placed))
     // The building and what its actions cost, both paid back.
     const costOf = (placed: PlannedPlacement): number =>
-      (phase.catalog.find((item) => item.contentId === baseContentId(placed.contentId))?.cost ?? 0) + (phase.acted.costAt.get(`${placed.anchor.x},${placed.anchor.y}`) ?? 0)
+      (phase.buildMenu.find((item) => item.contentId === baseContentId(placed.contentId))?.cost ?? 0) + (phase.acted.costAt.get(`${placed.anchor.x},${placed.anchor.y}`) ?? 0)
     const refund = [...clashing[side]].reduce((sum, placed) => sum + costOf(placed), 0)
     const dropped = [...clashing[side]].map((placed) => `${titleOf(placed.contentId)} at ${placed.anchor.x},${placed.anchor.y}: the enemy built there at the same moment, so neither was built`)
     return {

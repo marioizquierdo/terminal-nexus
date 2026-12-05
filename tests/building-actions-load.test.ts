@@ -7,8 +7,8 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { ARMIES, ARMY_FILES, ArmyError, applyEffect, loadArmies } from "../src/armies/index.ts"
 import type { Loadout } from "../src/armies/index.ts"
-import { constructItem } from "../src/build/catalog.ts"
-import { STARTER_CATALOG } from "./starter-fixture.ts"
+import { constructItem } from "../src/build/build-menu.ts"
+import { STARTER_BUILD_MENU } from "./starter-fixture.ts"
 import type { ConstructItem } from "../src/build/types.ts"
 import type { LoadWorld } from "../src/armies/index.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
@@ -190,13 +190,13 @@ test("the new effects also work as Nexus powers: every building of a kind, where
   const cards = armies.arsenals["citizen"]?.buildings ?? []
   const loadout: Loadout<ConstructItem> = {
     registry: armies.registry,
-    catalog: STARTER_CATALOG,
+    buildMenu: STARTER_BUILD_MENU,
     callups: [],
     cards,
     row: (card, index) => constructItem(card, index, cards),
   }
   const drilled = applyEffect(loadout, drill.effect)
-  assert.equal(drilled.catalog.find((item) => item.contentId === BARRACKS)?.spawns?.perWave, 5)
+  assert.equal(drilled.buildMenu.find((item) => item.contentId === BARRACKS)?.spawns?.perWave, 5)
   // A power and a building's own upgrade add up: every Turret prefers units, and one with heavy rounds hits for 9 too.
   const aimed = applyEffect(loadout, aim.effect)
   assert.deepEqual(aimed.registry.get(TURRET).targetPreference, ["units"])

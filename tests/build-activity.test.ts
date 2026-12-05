@@ -17,7 +17,7 @@ import {
   activityExportText,
   shownEntries,
 } from "../src/build/activity.ts"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { settingColumns, wrapWords } from "../src/build/popup.ts"
 import { ACTIVITY_DESCRIPTION, GAME_MENU_ROWS } from "../src/build/settings.ts"
 import type { BuildState } from "../src/build/state.ts"

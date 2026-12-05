@@ -11,7 +11,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { setting } from "../src/build/all-settings.ts"
 import { currentCard, wavesStat } from "../src/build/card.ts"
-import { STARTER_CATALOG, STARTER_STANDING, testBase } from "./starter-fixture.ts"
+import { STARTER_BUILD_MENU, STARTER_STANDING, testBase } from "./starter-fixture.ts"
 import { remaining } from "../src/build/state.ts"
 import { TUNING } from "../src/build/tuning.ts"
 import type { CardReveal } from "../src/view/build.ts"
@@ -106,9 +106,9 @@ test("a building's card says the wave it spawns — how many of what, and when �
   assert.doesNotMatch(panelLines(turret, compose(turret)).join("\n"), /WAVE/)
 
   // A building with several waves (a Nexus power's to give, one day) says when each comes.
-  const barracks = STARTER_CATALOG.find((item) => item.contentId === "structure.citizen.barracks")
+  const barracks = STARTER_BUILD_MENU.find((item) => item.contentId === "structure.citizen.barracks")
   assert.ok(barracks?.spawns !== undefined)
-  const three = { ...side.context, catalog: [{ ...barracks, spawns: { ...barracks.spawns, waves: 3 } }] }
+  const three = { ...side.context, buildMenu: [{ ...barracks, spawns: { ...barracks.spawns, waves: 3 } }] }
   assert.deepEqual(wavesStat(three, barracks.contentId, side.build.state), { label: "WAVES", value: "4 at 5s, 15s, 25s" })
   assert.ok("WAVES 4 at 5s, 15s, 25s".length <= side.layout.panelLimit, "three waves do not fit the narrowest card")
 })
@@ -207,7 +207,7 @@ test("a building's build range is one number: now for one standing, for next rou
  *  the Nexus, a standing building and a planned one, and the units the round brings — Vasse's the tallest card of all,
  *  her skill above her numbers. */
 const EVERY_CARD: readonly (readonly [string, (side: Side) => void])[] = [
-  ...STARTER_CATALOG.map((item) => [`placing the ${item.label}`, (side: Side) => keys(side, item.hotkey)] as const),
+  ...STARTER_BUILD_MENU.map((item) => [`placing the ${item.label}`, (side: Side) => keys(side, item.hotkey)] as const),
   ...(
     [
       ["open ground", { x: 21, y: 13 }],
@@ -242,7 +242,7 @@ test("every card is a title, a subtitle, a description and its numbers — and s
     assert.doesNotMatch(text, /\b(planned|standing|to build)\b/i, `${name}: the card still says where the building stands`)
   }
   // Every kind of thing the cursor can land on in the Build Phase has a card of its own.
-  for (const kind of ["terrain.plain", "terrain.rock", "terrain.deposit", "structure.citizen.nexus", ...STARTER_CATALOG.map((item) => item.contentId)]) {
+  for (const kind of ["terrain.plain", "terrain.rock", "terrain.deposit", "structure.citizen.nexus", ...STARTER_BUILD_MENU.map((item) => item.contentId)]) {
     assert.ok(kinds.has(kind), `no card was drawn for ${kind}`)
   }
 })

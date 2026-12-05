@@ -22,8 +22,8 @@ see [Changing this page](#changing-this-page).
   where, its building actions, its building layout and its rally point. _Avoid_: plan (in new formats, commands or
   pages).
 - **Battle Round** — the deterministic battle that ends each round and plays both sides' build actions out: 360 ticks
-  (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere. _Avoid_: Pulse, Battle step
-  or wave (for the round's battle).
+  (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere; the button that starts one
+  reads **Start Battle**. _Avoid_: Pulse, Battle step or wave (for the round's battle).
 - **regroup** — the survivors' rest in the Build Phase's first 10 seconds. Army groups in combat retreat for 2 seconds,
   the main army group holds, and stragglers march toward a larger army group or their own building. Then each army group
   forms up where it stands. _Avoid_: Recall, the kept front.
@@ -169,19 +169,20 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **row**, **hotkey** — one line of a list, and its key shown as `[x]`. A hotkey that is not shown does not exist.
 - **hovered**, **pressed**, **armed** — what the pointer is over; a button held down; a building being placed, which
   holds the keyboard. _Avoid_: placing (as a mode).
-- **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, the round, credits and supply, and what Esc does;
-  the panel that always shows one card; the battlefield, at rest when nothing is armed or open (it has no modes); a
-  command's answer, typed over the map's top-left corner for a few seconds. _Avoid_: side panel, bottom line, bottom
-  bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as where the
-  keyboard is).
+- **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, the round, credits and supply,
+  and what Esc does; the panel that always shows one card; the battlefield, at rest when nothing is armed or open (it
+  has no modes); a command's answer, typed over the map's top-left corner for a few seconds. _Avoid_: side panel, bottom
+  line, bottom bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as
+  where the keyboard is).
 - **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
   description, numbers), and a button at its bottom; Enter takes the first.
 - **popup** — a one-shape overlay, ending with `[s] Start Battle` and `[x] Close`. A **context popup** opens beside the
   cursor with a tile's choices (the **build popup**, the **building popup**, the **tile popup**); a **modal popup**
-  opens in the middle; the **game menu** is the modal popup Esc opens; a **message** has nothing to choose. **Highlight**
-  is a popup's chosen row.
-- **title menu**, **build menu** — the first screen; the buildings that can be placed this round. _Avoid_: construct
-  menu.
+  opens in the middle; the **game menu** is the modal popup Esc opens; a **message** has nothing to choose.
+  **Highlight** is a popup's chosen row.
+- **title menu** — the first screen.
+- **build menu** — the buildings that can be placed this round (`buildMenu` in the code). For now it opens in the build
+  popup beside the cursor, an experiment that may move back to the info panel. _Avoid_: catalog, construct menu.
 - **style role** — what a cell carries in place of a colour (`src/view/roles.ts`). A **reserved colour** means one thing
   only (red: the player's own Nexus is hurt).
 - **effect** — a pure function from presentation time to cells, which never touches state. Its **four families** are
@@ -252,7 +253,8 @@ Say which job every time.
 The code still uses older names for these; a rename pull request is queued. Until it lands, read them as the glossary's
 word: `banner` (rally point), `target` (rally area), `plan` (build actions), `formation` in a build file (building
 layout), `structure` (building), `match` (battle), `pulseNumber` (round), side A and B (`p1` and `p2`), `MoveState`'s
-`march`, `battle`, `retreat` (marching, in combat, retreating), *reach* (range).
+`march`, `battle`, `retreat` (marching, in combat, retreating), *reach* (range), `ConstructItem` (a build menu
+item).
 
 ## Changing this page
 

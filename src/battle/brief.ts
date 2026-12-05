@@ -183,7 +183,7 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
         : `out this round: ${pronouns.subject} fell in round ${absence.fellInRound} and is back for round ${absence.returnsInRound}`
   const standing = standingOf(state, side)
   const standingIds = new Set(standing.map((structure) => baseContentId(structure.contentId)))
-  const buildings: BriefBuilding[] = loadout.catalog.map((item) => {
+  const buildings: BriefBuilding[] = loadout.buildMenu.map((item) => {
     const building = army.buildings.find((candidate) => candidate.structure === item.contentId)
     const definition = loadout.registry.get(item.contentId)
     const needs = item.needs ?? []
@@ -204,7 +204,7 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
   })
   const actions: BriefAction[] = standing.flatMap((structure) => {
     const base = baseContentId(structure.contentId)
-    const own = loadout.catalog.find((item) => item.contentId === base)?.actions ?? []
+    const own = loadout.buildMenu.find((item) => item.contentId === base)?.actions ?? []
     const fittings = fittingsOf(structure.contentId)
     const building = army.buildings.find((candidate) => candidate.structure === base)?.id ?? base
     return own.map((action) => {
@@ -275,7 +275,7 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
       kept: state.sides[enemy].kept.flatMap((id) => powerOf(enemyArmy, id)?.name ?? []),
       buildings: standingOf(state, enemy).map((structure) => `${titleOf(structure.contentId)} at ${structure.anchor.x},${structure.anchor.y}`),
       units: theirUnits,
-      trains: enemyLoadout.catalog.flatMap((item) =>
+      trains: enemyLoadout.buildMenu.flatMap((item) =>
         item.spawns === undefined ? [] : [`${item.label}: ${item.spawns.perWave * item.spawns.waves} ${titleOf(item.spawns.unit)} a round (${statsOf(enemyLoadout.registry.get(item.spawns.unit))})`],
       ),
     },

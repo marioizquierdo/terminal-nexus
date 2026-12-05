@@ -29,7 +29,7 @@ export type BannerView = Readonly<{ tile: Coord; name: string; stance: BannerSta
 export type BannerSpot = Readonly<{ tile: Coord; name: string; area: BannerArea; refusal: string | null }>
 
 /** What the context and plan say of the map the banner is planted on. */
-type Ctx = Pick<BuildContext, "terrain" | "registry" | "standing" | "field" | "incoming" | "bannerDefault" | "landmarks" | "catalog">
+type Ctx = Pick<BuildContext, "terrain" | "registry" | "standing" | "field" | "incoming" | "bannerDefault" | "landmarks" | "buildMenu">
 type Plan = Pick<BuildState, "planned" | "banner">
 
 /** A structure on the map — the player's, a scripted side's, or one of the plan's — with whose it is. */
@@ -111,7 +111,7 @@ export function capitalised(text: string): string {
 
 /** A structure's name in a sentence: the menu's label, its card's title, or its short name. */
 function nameOf(context: Ctx, contentId: string): string {
-  return context.catalog.find((row) => row.contentId === contentId)?.label ?? cardTextFor(contentId)?.title ?? context.registry.get(contentId).short
+  return context.buildMenu.find((row) => row.contentId === contentId)?.label ?? cardTextFor(contentId)?.title ?? context.registry.get(contentId).short
 }
 
 const terrainAt = (context: Ctx, tile: Coord): string => context.terrain.tiles[tile.y * context.terrain.width + tile.x] ?? "terrain.rock"

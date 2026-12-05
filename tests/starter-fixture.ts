@@ -10,7 +10,7 @@
 
 import type { MapTerrain } from "../src/engine/geometry/types.ts"
 import type { BuildContext } from "../src/build/state.ts"
-import { constructItem, nexusDraftOf } from "../src/build/catalog.ts"
+import { constructItem, nexusDraftOf } from "../src/build/build-menu.ts"
 import { ARMIES } from "../src/armies/index.ts"
 import { starterContext } from "../src/cli/starter.ts"
 
@@ -33,12 +33,12 @@ export function testBase(scrollMargin?: number, extra: Partial<BuildContext> = {
   })
   return {
     ...round,
-    catalog: menu.map((card, index) => constructItem(card, index, round.buildingCards ?? cards)),
+    buildMenu: menu.map((card, index) => constructItem(card, index, round.buildingCards ?? cards)),
     standing: [...round.standing, TEST_BARRACKS],
     edgeStyle: "fence",
     nexusDraft: nexusDraftOf({ powers: [...round.nexusDraft.map((option) => option.card), ...(chest === undefined ? [] : [chest])] }),
     ...(extra.openingStatus === undefined ? {} : { openingStatus: extra.openingStatus }),
-    ...("catalog" in extra && extra.catalog !== undefined ? { catalog: extra.catalog } : {}),
+    ...("buildMenu" in extra && extra.buildMenu !== undefined ? { buildMenu: extra.buildMenu } : {}),
     ...("standing" in extra && extra.standing !== undefined ? { standing: extra.standing } : {}),
   }
 }
@@ -46,7 +46,7 @@ export function testBase(scrollMargin?: number, extra: Partial<BuildContext> = {
 const BASE = testBase()
 
 /** The test base's build menu: Barracks, Hatchery, Turret, Supply Depot. */
-export const STARTER_CATALOG = BASE.catalog
+export const STARTER_BUILD_MENU = BASE.buildMenu
 /** The credits the starter round opens with. */
 export const STARTER_ALLOTMENT = BASE.allotment
 /** The hand the starter round's Nexus Pulse deals. */

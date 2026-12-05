@@ -3,7 +3,7 @@
 // three plain sentences with a little more detail. Keyed by the same ids as the content definitions and
 // the terrain — like the art table beside it (`art.ts`), a table the battle engine never reads, so the words a
 // player reads live with the content they describe and not in the view that draws them. A card's
-// numbers are not here: they come from the content definition and the catalog (`src/build/card.ts`).
+// numbers are not here: they come from the content definition and the build menu (`src/build/card.ts`).
 //
 // Written to the info panel's width at the 80-column floor, where it is narrowest (27 glyphs): a
 // subtitle sits beside the icon, under the title, and should fit on that one line; a description wraps
@@ -26,7 +26,7 @@ export type CardText = Readonly<{
 }>
 
 const BUILT_IN_CARD_TEXT: Readonly<Record<string, CardText>> = {
-  // --- What the Build Phase can build (the catalog's rows; the title is the menu row's label) --------
+  // --- What the Build Phase can build (the build menu's rows; the title is the menu row's label) --------
   "structure.citizen.barracks": {
     title: "Barracks",
     subtitle: "Trains troopers",

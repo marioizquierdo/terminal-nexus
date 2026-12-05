@@ -26,7 +26,7 @@
 
 import type { BuildContext, BuildState } from "../build/state.ts"
 import { createBuildState, nexusTile, withoutScene } from "../build/state.ts"
-import { STARTER_START_CURSOR, nexusDraftOf } from "../build/catalog.ts"
+import { STARTER_START_CURSOR, nexusDraftOf } from "../build/build-menu.ts"
 import { buildLayout } from "../build/layout.ts"
 import type { DialogLine, FieldEntity, IncomingEntity, StandingStructure } from "../build/types.ts"
 import { status } from "../build/status.ts"
@@ -53,7 +53,7 @@ import type { MissionEnding, MissionRound, ResolvedPulse } from "../view/pulse-l
 import { outcomeOf } from "../view/pulse-live.ts"
 import type { LevelPlay, PlayableLevel } from "./levels.ts"
 import type { ConstructItem, CommanderAbsence } from "../build/types.ts"
-import { constructItem } from "../build/catalog.ts"
+import { constructItem } from "../build/build-menu.ts"
 import type { Loadout, PowerCard } from "../armies/index.ts"
 import { applyEffect } from "../armies/index.ts"
 import { commanderName } from "../content/cards.ts"
@@ -82,13 +82,13 @@ export function commanderNews(restored: readonly Restoration[], absent: readonly
 export function keepPower(context: BuildContext, card: PowerCard): BuildContext {
   const loadout: Loadout<ConstructItem> = {
     registry: context.registry,
-    catalog: context.catalog,
+    buildMenu: context.buildMenu,
     callups: context.callups ?? [],
     cards: context.buildingCards ?? [],
     row: (building, index) => constructItem(building, index, context.buildingCards ?? []),
   }
   const changed = applyEffect(loadout, card.effect)
-  return { ...context, kept: [...(context.kept ?? []), card], registry: changed.registry, catalog: changed.catalog, callups: changed.callups }
+  return { ...context, kept: [...(context.kept ?? []), card], registry: changed.registry, buildMenu: changed.buildMenu, callups: changed.callups }
 }
 
 /** What a Skirmish's round carries in its context (`BuildContext.mode`): the setup, the battle at this Build Phase, the
@@ -225,7 +225,7 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
     ...carriedOver(previous),
     terrain: battleTerrain(map),
     registry: loadout.registry,
-    catalog: watching ? [] : loadout.catalog,
+    buildMenu: watching ? [] : loadout.buildMenu,
     standing,
     field,
     allotment: watching ? 0 : battle.sides.A.credits,

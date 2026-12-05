@@ -150,7 +150,7 @@ test("a battle is played on the roster: a Doctrine is kept from round one, and w
   const fielded = loadoutOf(army, battle.sides.A)
   const damage = (loadout: typeof whole): number => (loadout.registry.get("structure.bench.beamturret").attack?.damage ?? 0)
   assert.equal(damage(fielded), damage(whole) + 3, "the Doctrine's three damage is on every Turret from the first round")
-  assert.equal(whole.catalog.length > fielded.catalog.length, true, "a side on a roster builds from a smaller menu")
+  assert.equal(whole.buildMenu.length > fielded.buildMenu.length, true, "a side on a roster builds from a smaller menu")
   // Neither the Pulse nor the roster's pool deals a Doctrine or a power the army lacks.
   for (let seed = 0; seed < 40; seed += 1) {
     const hand = handOf({ ...battle, setup: { ...battle.setup, seed } }, "A").map((card) => card.id)

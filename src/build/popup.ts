@@ -667,7 +667,7 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
         near: state.cursor,
         width: 30,
         rows: [
-          ...context.catalog.map(
+          ...context.buildMenu.map(
             (item, index): PopupRow => ({
               kind: "option",
               hotkey: item.hotkey,
@@ -679,7 +679,7 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
             }),
           ),
           { kind: "rule" },
-          ...closingRows(state, context.catalog.length),
+          ...closingRows(state, context.buildMenu.length),
         ],
       }
     }

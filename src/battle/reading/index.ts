@@ -60,9 +60,9 @@ export type RoundReader = Readonly<{ step: (state: MatchState, events: readonly 
 export function roundReader(
   start: MatchState,
   sides: Readonly<Record<Side, ContentRegistry>>,
-  catalogs: Readonly<Record<Side, readonly ConstructItem[]>>,
+  buildMenus: Readonly<Record<Side, readonly ConstructItem[]>>,
 ): RoundReader {
-  const { context, step } = roundContext(start, sides, catalogs)
+  const { context, step } = roundContext(start, sides, buildMenus)
   const army = readArmy(context, start)
   const buildings = readBuildings(context, start)
   const advance = readAdvance(context, start)

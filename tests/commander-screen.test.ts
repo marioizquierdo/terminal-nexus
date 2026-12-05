@@ -7,7 +7,7 @@
 import { test } from "node:test"
 import { auraOf } from "../src/engine/abilities/index.ts"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { nextRound, startPulse, starterContext } from "../src/cli/starter.ts"
 import { commanderNews } from "../src/cli/skirmish-play.ts"
