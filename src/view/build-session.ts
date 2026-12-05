@@ -684,10 +684,12 @@ export class BuildSession {
     return !["move-cursor", "highlight", "click-tile", "click-menu", "select-row", "look-at", "dialog-next", "refuse-row", "note-text", "save-name", "focus"].includes(command.kind)
   }
 
-  /** The label a key's press shows under: Enter and Space are `enter`, the back keys `esc`, anything else itself. */
+  /** The label a key's press shows under: Enter and Space are `enter`, Esc is `esc`, the other back keys press
+   *  `[x] Close`, anything else itself. */
   private static keyLabel(key: string): string {
     if (key === "\r" || key === "\n" || key === " ") return "enter"
-    if (key === "\u001b" || key === "x" || key === "\u007f" || key === "\b" || key === "\u001b[3~") return "esc"
+    if (key === "\u001b") return "esc"
+    if (key === "\u007f" || key === "\b" || key === "\u001b[3~") return "x"
     return key
   }
 

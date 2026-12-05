@@ -114,8 +114,11 @@ function digitIndex(key: string): number | null {
  * and x are the same"). So `x x x` always lands on the menu and stays there.
  */
 function backCommand(key: string): BuildCommand | null {
-  // Map-first: one back action — Esc, `x`, Backspace and Delete alike; with nothing left to go back from, the game menu.
-  if (key === ESC || key === "x" || REMOVE_KEYS.has(key)) return { kind: "cancel" }
+  // Back, the controller action: Esc, `x`, Backspace and Delete each go back one step. Only Esc goes on to the game
+  // menu once nothing is left to go back from (`cancel`); the others stop at the map (`back`), so pressing them over
+  // and over is always safe.
+  if (key === ESC) return { kind: "cancel" }
+  if (key === "x" || REMOVE_KEYS.has(key)) return { kind: "back" }
   return null
 }
 

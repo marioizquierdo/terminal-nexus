@@ -99,95 +99,117 @@ The rules are the letter; these are the spirit, read out of the owner's playtest
 
 _The patterns below are reference: one section per family, each rule with the test that holds it._
 
-## Three ways to play
+## The controller
 
-**The whole game plays three ways, each alone** (RULE for what each way reaches; the owner, 2026-11-26). A screen, a
-popup or a flow is finished only when all three reach every step of it:
+**Every input is one of four controller actions** (RULE; the owner, 2026-12-05). A key, a click, a tap and a script
+are ways to send one; a screen, a popup or a flow is finished only when each action reaches every step of it from the
+keyboard alone, from the mouse alone, and from a script.
 
-1. **The mouse alone.** A click on the map is how the mouse looks (it has no hover): the cursor goes to the tile and the
-   panel shows what is there. A click on a row, a button or a hotkey's label does it; a second click on the same tile is
-   Enter; a right click goes back.
-2. **Six keys**, as an old game pad has: **move** (the arrows, or `h` `j` `k` `l`; with Shift, fast), **accept** (Enter
-   or Space) and **back** (Esc, `x`, Backspace or Delete). Esc is also the pad's Start: with nothing left to go back
-   from, it opens the game menu. Every action is reachable by moving to it and accepting it.
-3. **Hotkeys**, for speed: the arrows still move, and a letter or a digit does its action at once, skipping the steps
-   between. Every hotkey is shown where its action is offered (*Keys and clicks*).
+| Controller action | Keyboard | Mouse | What it does |
+| --- | --- | --- | --- |
+| **Move** | the arrows (or `h` `j` `k` `l`); with Shift, far | a click on what is not pointed at yet | The cursor goes there: a tile on the map, a row in a list. The info panel shows what it is on. |
+| **Select** | Enter or Space | a click on what is already pointed at | Does the first thing there: the card's first quick action on the map, the hovered row in a popup. |
+| **Back** | Esc, Backspace, Delete or `x` | a right click, a click outside a popup, a popup's `[x] Close` | One step back: a popup closed, a placement cancelled. |
+| **Shortcut** | a hotkey shown on screen | a click on a hotkey's row | Does that one thing at once, skipping Move and Select. |
 
-The six keys are the floor, as Up, Down and Enter are a menu's (goal 1): a hotkey or a click may be faster, never the
-only way. **The map-first controls** being tried put the six keys on the map first, with the side panel on the left as
-the map's information panel ([`map-first-controls.md`](../milestones/map-first-controls.md), "The patterns"): the
-cursor as the hover, the card with its quick actions, the popup beside the cursor, buttons that press and release, one
-back action, notices over the map in place of the bottom line, and attention effects (the cursor's blink, the Nexus's
-shine). Until they are settled and cleaned up, the rules below describe the game before them, and where the two
-disagree the spec's patterns are the ones being played.
+- **Move, Select and Back are the floor**, as a game pad's arrows, A and B are: everything is reachable with them alone.
+  A shortcut, like Shift, is optional speed, never the only way. A hotkey that is not shown does not exist.
+- **The first click points.** On the map and in a list a click is Move; the same click again is Select (a second click
+  on the tile a building is armed on places it). A row that is a button (a quick action, a popup's choice row, the top
+  bar's Esc label) is a shortcut: one click presses it.
+- **Esc and Backspace both go back; only Esc reaches the game menu.** On the map with nothing open, Esc opens the game
+  menu and Esc again closes it, so Esc loops between the two and leaving takes the menu's Quit. Backspace, Delete and
+  `x` stop at the map: pressing them over and over is always safe. The top bar's right end names what Esc does now —
+  `menu [esc]`, `back [esc]` while placing, `close [esc]` over a popup — and a click on it is exactly Esc
+  (`escLabel`, `src/build/layout.ts`).
+- **The wheel** moves the cursor five tiles on the map and walks a popup's list.
+- **Hotkeys follow the hands**: letters and digits name actions; `h` `j` `k` `l` are the arrows everywhere. A key means
+  one thing on a screen.
 
-## The screen and the keyboard
+Each controller action is a command in the one vocabulary ([`input.md`](input.md)); the keyboard (`src/build/keyboard.ts`),
+the mouse (`src/build/mouse.ts`) and a driver are three adapters onto it, and tests drive the real adapters with raw
+keys and clicks.
 
-- **Four regions.** The **top bar** (whole width): the title, where the player is, and at its right end
-  what Esc does. The **side panel**, on the left because building comes first: the menu, a card, or the
-  Battle Round's panel. The **map**, a closed rectangle whose west side is the panel's divider. The
-  **bottom line** (whole width): one line of contextual help. Popups open over the map. At 80 × 24 the
-  map shows 49 × 18 tiles, one column a tile. (RULE — `tests/build-focus.test.ts`, `tests/build-help.test.ts`,
-  `tests/rows-view.test.ts`)
-- **One place has the keyboard**, shown by exactly one "you are here": the menu's highlight bar or the
-  map cursor, never both. Focus is state (`BuildState.focus`), so a script sets it and a test reads it.
-  (RULE — `tests/build-focus.test.ts`)
-- **The highlight bar means "the keyboard is here, not chosen yet"** and nothing else. After the mouse
-  works the menu it is hidden, and the next menu key only shows it again (`BuildState.highlightHidden`).
-  (RULE — `tests/build-focus.test.ts`)
-- **A key means one thing per screen.** Arrows and Enter/Space follow focus; digits always address their
-  row; letters always name commands, except `h` `j` `k` `l`, which are the arrows everywhere (the right
-  hand's keys may be navigation, the left hand's are hotkeys). Tab toggles focus; Left and Right on the menu only flicker the row.
-  (RULE — `tests/build-focus.test.ts`, `tests/build-menu.test.ts`)
-- **The map has three modes, each with its own hint**: **placing** (a building armed, its ghost at the
-  cursor, its card in the panel), **Explore Map** (the panel describes what is under the cursor) and
-  **plain navigation** (the bare cursor, the menu beside it). Tab and a click on the map arrive in plain
-  navigation; Explore Map is `e`, its row, or Enter/Space in plain navigation.
-  (RULE — `tests/build-focus.test.ts`)
-- **Finishing goes back to where it began** (`BuildState.returnTo`): begun on the map, it ends in plain
-  navigation with the cursor where it was; begun on the menu, it ends on the same row, and a placement
-  flashes that row once to bring the eye back. (RULE — `tests/build-focus.test.ts`, `tests/build-menu.test.ts`)
-- **The Build Phase opens on the menu at Explore Map**, the cursor (not yet drawn) on the player's battlefield
-  Nexus. (RULE — `tests/build-focus.test.ts`)
+## States
 
-## Keys and clicks
+**Anything that can be pressed — a tile, a row, a quick action, the Esc label — is in one of three states** (RULE):
 
-- **Every action is a named command**; keyboard, mouse and a script are adapters onto one vocabulary
-  ([`input.md`](input.md)), and tests drive the real adapters with raw keys and clicks. A hotkey that is
-  not displayed does not exist. (RULE — `tests/build-phase.test.ts`, `tests/title-menu-adapters.test.ts`)
-- **A click activates what it lands on**, from any focus: a building's row arms it, `[n] Nexus Pulse` opens its
-  popup, `[e] Explore Map` opens it. What a row click starts comes back to the menu.
-  (RULE — `tests/build-focus.test.ts`)
-- **A click can only choose what it could see**: while a card covers the menu, a click on the panel goes
-  back and chooses nothing. **A click outside a popup** closes it and moves focus there, nothing more; over a card it only closes
-  the popup, and the card and its building come back. The dialog is the exception (*The dialog*): it is
-  read rather than chosen from, so a click anywhere reads on and a stray click never skips the story. (RULE — `tests/build-card.test.ts`, `tests/build-holds-menu.test.ts`)
-- **Whole rows are targets**, as wide as the highlight bar, and **drawing and hit-testing read one
-  geometry** (`buildLayout` in `src/build/layout.ts`, the placed popup in `src/build/popup.ts`).
-  (RULE — `tests/build-menu.test.ts`, `tests/build-edge.test.ts`, `tests/build-popups.test.ts`)
-- **A right click is `x`.** **The wheel** moves the map cursor five tiles (never a second camera) and
-  walks a popup's list. (RULE for the right click — `tests/build-cancel.test.ts`)
+- **plain** — nothing on it;
+- **hovered** — the cursor is on it: the tile under the map cursor, the highlighted row of a popup. There is one cursor
+  at a time: on the map, or in the open popup, never both;
+- **pressed** — its key or the mouse button is down on it. **It acts on release**, and only if the release is still on
+  it. A terminal that cannot report a key's release acts on the press and shows the pressed look for a flash
+  (`BUTTON_FLASH_MS`).
 
-## Back, cancel and close
+Two states belong to things in the game, not to buttons: **armed** — a building picked and waiting to be placed, its
+**ghost** at the cursor; and **followed** — during the Battle Round, a unit the cursor rides until the next Move (not
+built yet).
 
-**Esc or `x` closes any popup, or cancels what is under way on the map, one level at a time.** A right
-click is `x`. (RULE — `tests/build-cancel.test.ts`)
+## The screen
 
-- **One level per press**: a popup goes back to the one it was opened from (Settings to the game menu,
-  the export to Settings, the restart message to the game menu's Restart row) or closes; placing or Explore Map goes back to
-  where it began; plain navigation goes to the menu. (RULE — `tests/build-cancel.test.ts`)
-- **Only Esc opens the game menu.** On the menu nothing is left to cancel: Esc opens the game menu, and
-  `x` and a right click do nothing there — no message, no flicker — so `x x x` always lands on the menu
-  with the keyboard on it; the same on a committed plan and during a Battle Round. `q` opens the game menu from
-  anywhere. Two commands carry this: `cancel` (Esc, the top bar's label) and `back` (`x`, a right click).
-  (RULE — `tests/build-cancel.test.ts`, `tests/pulse-screen.test.ts`)
-- **The key that opened something closes it**: `e`, `n`, `d`, and a building's own digit while it is
-  being placed. (On the Battle Round screen `s` confirms instead: starting takes two deliberate presses.)
-  (RULE — `tests/build-holds-menu.test.ts`, `tests/build-card.test.ts`, `tests/build-start.test.ts`)
-- **No popup carries its own way back** — no `[esc] Back` row, no `[esc]` in its border. **The top bar's
-  right end says what Esc does now**: `menu [esc]` on the menu and while a Battle Round plays, `back [esc]` on
-  the map, `close [esc]` over a popup — the action quiet, the key in the hotkey colour. A click on it is
-  exactly Esc (`escLabel` in `src/build/layout.ts`). (RULE — `tests/build-popups.test.ts`, `tests/build-cancel.test.ts`)
+The parts of the screen, by the words used for them in code, documents and talk:
+
+- **Top bar** — the whole first row: the title, the round, the credits and supply, and at its right end what Esc does.
+- **Info panel** — the left side. It always shows one **card**: what is under the cursor, or the building being armed.
+- **Card** — top to bottom: the icon, the title and subtitle, the description, the numbers, then the **quick actions**.
+- **Quick action** — a button at the bottom of a card: a hotkey and a label. The first is **Enter's**: what Select does
+  on that tile. While a popup is open the card leaves out what moved into it (*The context popup*).
+- **Map** — the rest of the screen: the battlefield, the **cursor** on a **tile**, the **ghost** of an armed building,
+  the **build range** while it matters.
+- **Notice** — a command's answer, typed over the map's top-left corner and gone after a few seconds; the cursor going
+  under it hides it. There is no bottom line and no standing hint: the card and its quick actions say what can be done.
+- **Popups**, by where they sit: the **context popup** beside the cursor (a tile's choices), the **modal popup** in the
+  middle of the map (the Nexus Pulse, Settings, the Controls page, the Activity logs, a message), and the **game
+  menu**, the modal popup Esc opens. Every popup is built from **rows**: a **choice row** has a hotkey and a label, a
+  **rule** is the line between its sections.
+
+### The context popup
+
+Select on a tile, or a second click on it, opens the **context popup** beside the cursor: to the cursor's right, or to
+its left near the map's right edge. It opens and closes at once, with no motion.
+
+- **The first choice is hovered**; below a rule come the rows that leave or undo (`[d] Delete`, `[s] Start Battle`), and
+  `[x] Close` is always last.
+- Open ground in the base: the **build popup** — every building with its cost (dim when it cannot be afforded), then the
+  rule, Start Battle, Close. A building of the player's: the **building popup** — its actions, the rule, Delete while it
+  is only planned, Start Battle, Close. The Nexus opens the **Nexus Pulse**, a modal popup that ends the same way.
+- **One place on screen for each action**: while a context popup is open the card leaves out the quick action that
+  opened it and every action the popup also offers; what the popup does not offer stays (`[n] Nexus` beside the build
+  popup).
+
+### Quick actions by tile
+
+| Under the cursor | Quick actions (the first is Select's) |
+| --- | --- |
+| Open ground in the base | `[b] Build`, `[n] Nexus`, `[s] Start Battle` |
+| Open ground outside the base | `[g] Back to base`, `[n] Nexus`, `[s] Start Battle` |
+| The player's Nexus | `[n] Nexus Pulse`, `[s] Start Battle` |
+| A building of the player's | `[enter] Actions`, then its own actions under their keys |
+| An armed building's ghost | `[enter] Place`, `[esc] Cancel` |
+| A unit, an enemy, rock | none: the card is all there is |
+
+- **`n` goes to the Nexus from anywhere**: the cursor glides there and the Nexus Pulse opens when it lands (the view holds
+  the popup back until then). **`g` is Back to base**: from outside the base, to the nearest open ground inside it; from
+  inside, to the Nexus.
+- **After a placement the cursor steps outward**: to the nearest spot the same building fits in the base, and between
+  spots alike, the one toward the enemy's Nexus.
+
+## Words for effects
+
+So a change to how something moves or glows can be asked for in one word ([`effects.md`](effects.md) holds each one's
+contract):
+
+- **glide** — the cursor's travel to a far tile (Shift, a click, `n`, `g`, a placement's step);
+- **pan** — the camera following the cursor;
+- **idle blink** — the cursor blinking after it has been still, as a terminal's text cursor does; the rally point,
+  while it is the cursor, does the same;
+- **shine** — something that wants attention: the Nexus while a power waits;
+- **press look** — a button while it is pressed;
+- **typewriter** — how a notice appears;
+- **placement** — a building going up where it was placed.
+
+## The game menu, saving and leaving
+
 - **The game menu** is `[s] Settings`, `[c] Controls and hotkeys`, `[a] Activity logs`, `[v] Save game`, `[r] Restart` (the
   plan lost, settings and Experiments kept) and `[q] Quit`. **Leaving always asks**; Ctrl+C is the one immediate way out.
   (RULE — `tests/build-settings.test.ts`, `tests/build-popups.test.ts`, `tests/lifecycle-build-phase.test.ts`)

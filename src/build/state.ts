@@ -1838,10 +1838,9 @@ function cancel(state: BuildState): BuildState {
 }
 
 /**
- * `x` and a right click: Esc's walk back one level, every step of it
- * but the last — with nothing open on the menu, or on a committed plan, where Esc would open the game
- * menu, nothing happens at all: no status, no flicker. `x x x` from anywhere lands on the menu with the
- * keyboard there and stays, and a stray right click never opens a menu.
+ * Back from Backspace, Delete, `x` and a right click: Esc's walk back one step, every step of it but the last — on the
+ * map with nothing open, or on a committed plan, where Esc would open the game menu, nothing happens at all: no notice,
+ * no flicker. Pressed over and over it lands on the map and stays, and a stray right click never opens a menu.
  */
 function goBack(state: BuildState): BuildState {
   if (state.popup === null && (state.committed || mapMode(state) === "explore" || mapMode(state) === "plain")) return state
