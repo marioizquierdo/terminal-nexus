@@ -574,7 +574,9 @@ export class BuildAnimation {
     const wake = (at: number): void => {
       slowUntil = slowUntil === null ? at : Math.min(slowUntil, at)
     }
-    if (options.reducedMotion !== true) wake(now + cursorNextChangeMs(idleMs))
+    // Only while the cursor is drawn: hidden under a modal popup and on a committed plan, its blink needs no frame.
+    const cursorDrawn = !state.committed && (state.popup === null || state.popup === "build" || state.popup === "building-actions")
+    if (options.reducedMotion !== true && cursorDrawn) wake(now + cursorNextChangeMs(idleMs))
     // The Nexus's shine while a power waits: a short burst every few seconds.
     let nexusShine: Readonly<{ elapsedMs: number }> | undefined
     if (options.nexusWaiting === true && !state.committed && options.reducedMotion !== true) {

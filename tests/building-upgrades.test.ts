@@ -11,6 +11,7 @@ import assert from "node:assert/strict"
 import { ARMIES } from "../src/armies/index.ts"
 import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
 import { currentCard } from "../src/build/card.ts"
+import type { CardAction } from "../src/build/card.ts"
 import { buildLayout } from "../src/build/layout.ts"
 import type { BuildState } from "../src/build/state.ts"
 import { createBuildState, remaining, withoutScene } from "../src/build/state.ts"
@@ -34,20 +35,25 @@ const TURRET = "structure.bench.beamturret"
 const RIGHT = "\x1b[C"
 const ENTER = "\r"
 
-/** Explore Map opened, the cursor then moved onto `tile`. */
-function exploreAt(side: ReturnType<typeof buildSide>, tile: Coord): void {
-  keys(side, "e")
+/** The cursor moved onto `tile`, where the card shows what stands there. */
+function cursorOn(side: ReturnType<typeof buildSide>, tile: Coord): void {
   const { cursor } = side.build.state
   side.build.run([{ kind: "move-cursor", dx: tile.x - cursor.x, dy: tile.y - cursor.y }])
   assert.deepEqual(side.build.state.cursor, tile, "the cursor did not reach the tile")
 }
 
-/** PERIMETER's round 1 with Explore Map on the Barracks standing on the starter map, its credits `credits` when given. */
+/** PERIMETER's round 1 with the cursor on the Barracks standing on the starter map, its credits `credits` when given. */
 function onBarracks(credits?: number) {
   const context = withoutScene(DEFAULT_LEVEL.firstRound())
   const side = buildSide({ cursor: STARTER_START_CURSOR, context: credits === undefined ? context : { ...context, allotment: credits } })
-  keys(side, "e", RIGHT, RIGHT, RIGHT, RIGHT)
+  cursorOn(side, { x: 25, y: 10 })
   return side
+}
+
+/** A card's own actions as a player reads them: hotkey, label, value and dim, without Enter's `[enter] Actions` and
+ *  without the command each sends. */
+function actionRows(card: Readonly<{ actions?: readonly CardAction[] }> | null | undefined): readonly Readonly<Record<string, unknown>>[] {
+  return (card?.actions ?? []).filter((action) => action.hotkey !== "enter").map(({ command: _command, ...shown }) => shown)
 }
 
 /** How many units each building trained in a resolved round, by the building's id. */
@@ -67,7 +73,7 @@ test("c on a Barracks buys its production line at once: 15 spent, its card says 
   assert.equal(remaining(side.build.round, side.build.state), before - 15)
   assert.equal(side.build.state.status.text, "Barracks: Production line, 15 spent. It keeps it for the rest of the match.")
   const card = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(card?.actions, [{ hotkey: "z", label: "Hold production" }, { hotkey: "c", label: "Production line", value: "undo" }])
+  assert.deepEqual(actionRows(card), [{ hotkey: "z", label: "Hold production" }, { hotkey: "c", label: "Production line", value: "undo" }])
   assert.equal(card?.stats.find((stat) => stat.label === "WAVE")?.value, "5 troopers at 5s")
   // On screen, at 80 x 24: the row and the wave.
   const screen = frameToText(compose(side))
@@ -98,7 +104,7 @@ test("the Activity logs record each action taken and taken back, by building, la
 test("an upgrade the credits cannot pay for is dim on the card and refused with why, as a building the menu cannot sell", () => {
   const side = onBarracks(10)
   const card = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(card?.actions?.[1], { hotkey: "c", label: "Production line", value: "15", dim: true })
+  assert.deepEqual(actionRows(card)[1], { hotkey: "c", label: "Production line", value: "15", dim: true })
   keys(side, "c")
   assert.deepEqual(side.build.state.fitted, [])
   assert.equal(side.build.state.status.text, "Production line costs 15, 10 left.")
@@ -120,7 +126,7 @@ test("removing or undoing a planned building takes what was bought on it with it
   keys(side, "3", ENTER)
   const placed = side.build.state.planned[0]
   assert.ok(placed !== undefined, "the Barracks was not placed")
-  exploreAt(side, placed.anchor)
+  cursorOn(side, placed.anchor)
   keys(side, "c")
   assert.equal(side.build.state.fitted.length, 1)
   assert.equal(remaining(side.build.round, side.build.state), start - 40 - 15)
@@ -160,11 +166,10 @@ test("a production line on one Barracks makes its wave five, and a Barracks besi
   const standing = next.standing.find((structure) => structure.anchor.x === 25 && structure.anchor.y === 10)
   assert.equal(standing?.contentId, `${BARRACKS}+production-line`)
   const round2 = createBuildState(withoutScene(next), { x: 26, y: 10 }, viewport)
-  const explored: BuildState = { ...round2, exploreMap: true, focus: "map" }
-  const card = currentCard(next, explored)
+  const card = currentCard(next, round2)
   assert.ok(card?.stats.some((stat) => stat.label === "UPGRADE" && stat.value === "Production line"))
   assert.equal(card?.stats.find((stat) => stat.label === "WAVE")?.value, "5 troopers at 5s")
-  assert.deepEqual(card?.actions, [{ hotkey: "z", label: "Hold production" }])
+  assert.deepEqual(actionRows(card), [{ hotkey: "z", label: "Hold production" }])
   const again = DEFAULT_LEVEL.play.startPulse(next, round2)
   assert.ok(again !== null)
   const carried = again.timeline.states[0]?.entities.find((entity) => entity.contentId === `${BARRACKS}+production-line`)
@@ -226,9 +231,9 @@ test("a mode switched on the screen stays switched the round after, and switchin
   keys(side, "2", ENTER)
   const turret = side.build.state.planned[0]
   assert.ok(turret !== undefined, "the Turret was not placed")
-  exploreAt(side, turret.anchor)
+  cursorOn(side, turret.anchor)
   let card = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(card?.actions, [
+  assert.deepEqual(actionRows(card), [
     { hotkey: "c", label: "Heavy rounds", value: "10" },
     { hotkey: "v", label: "Nearest first", value: "on" },
     { hotkey: "b", label: "Units first" },
@@ -240,7 +245,7 @@ test("a mode switched on the screen stays switched the round after, and switchin
   assert.equal(side.build.state.status.text, "Turret set to Units first. It stays so until switched again.")
   assert.equal(remaining(side.build.round, side.build.state), before)
   card = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(card?.actions?.slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }])
+  assert.deepEqual(actionRows(card).slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }])
   // Back and forth again is where it began, and nothing is recorded; then Units first for the round.
   keys(side, "v")
   assert.deepEqual(side.build.state.fitted, [])
@@ -257,19 +262,20 @@ test("a mode switched on the screen stays switched the round after, and switchin
   const round2 = createBuildState(withoutScene(next), standing?.anchor ?? STARTER_START_CURSOR, viewport)
   const later = DEFAULT_LEVEL.play.startPulse(next, round2)
   assert.ok(later?.timeline.states[0]?.entities.some((entity) => entity.contentId === `${TURRET}+units-first`))
-  const explored = currentCard(next, { ...round2, exploreMap: true, focus: "map" })
-  assert.deepEqual(explored?.actions?.slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }])
+  const explored = currentCard(next, round2)
+  assert.deepEqual(actionRows(explored).slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }])
 })
 
-test("a scripted playtest: Explore Map onto the Barracks, buy its production line, watch its wave of five, and read it on its card the round after", { timeout: 120_000 }, () => {
-  const run = runBuildPlaytest({ scenes: false, at: { kind: "level", level: DEFAULT_LEVEL, round: 1 }, steps: parseKeyScript("e Right*4 c s s wait~1000*30 Enter click:26,10 Enter") })
+test("a scripted playtest: the cursor onto the Barracks, buy its production line, watch its wave of five, and read it on its card the round after", { timeout: 120_000 }, () => {
+  const run = runBuildPlaytest({ scenes: false, at: { kind: "level", level: DEFAULT_LEVEL, round: 1 }, steps: parseKeyScript("Right*6 Down c s s wait~1000*30 click:26,10") })
   const texts = run.frames.map((frame) => frameToText(frame.frame))
-  const bought = texts[6] ?? ""
+  const bought = texts[run.frames.findIndex((frame) => frame.label === "c")] ?? ""
   assert.match(bought, /\[c\] Production line +undo/u)
   assert.match(bought, /WAVE +5 troopers at 5s/u)
   assert.match(bought, /Barracks: Production line, 15 spent\./u)
   // In the Battle Round the player's count grows by the Barracks's wave: five at once.
-  const yours = texts.map((text) => /(\d+) of yours/u.exec(text)?.[1]).map((count) => (count === undefined ? null : Number(count)))
+  // The panel's force line: `YOU   5 [####] 400`.
+  const yours = texts.map((text) => /\| YOU +(\d+) \[/u.exec(text)?.[1]).map((count) => (count === undefined ? null : Number(count)))
   const grew = yours.flatMap((count, index) => {
     const before = yours[index - 1]
     return count !== null && before !== null && before !== undefined && count > before ? [count - before] : []
