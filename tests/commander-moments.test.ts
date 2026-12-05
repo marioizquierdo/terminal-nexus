@@ -173,14 +173,13 @@ test("played: her vignette opens over the battle as she falls and is gone after,
   assert.ok(last.cells.some((cell) => cell.glyph === "@" && cell.style.dim === true), "no dim @ keeps her place")
 })
 
-test("Explore Map on her shows her portrait on her card, every number kept at 80 x 24, and a ring of light round her", () => {
+test("the cursor on her shows her portrait on her card, every number kept at 80 x 24, and a ring of light round her", () => {
   const context = starterContext()
   const side = buildSide({ context, cursor: herTile(context) })
-  keys(side, "e")
   const frame = compose(side, {}, "truecolor")
   const lines = panelLines(side, frame)
-  assert.match(lines[2] ?? "", /^ _@_ +Vasse/)
-  assert.match(lines[3] ?? "", /^\(-_-\)/)
+  assert.match(lines[0] ?? "", /^ _@_ +Vasse/)
+  assert.match(lines[1] ?? "", /^\(-_-\)/)
   for (const label of ["HEALTH", "ATTACK", "RANGE"]) assert.ok(lines.some((line) => line.startsWith(label)), `${label} is cut from her card`)
   const beside = cellForTile(side.layout, side.build.state.camera, { x: herTile(context).x + 1, y: herTile(context).y })
   assert.equal(cellAt(frame, beside.x, beside.y).style.seeThrough?.role, "fx.flash", "no ring of light round her")

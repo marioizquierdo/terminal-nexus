@@ -11,11 +11,9 @@ import { STARTER_CATALOG } from "./starter-fixture.ts"
 import { EXPERIMENT_FIELDS, defaultExperiments, experimentSpec, formatExperimentValue, stepExperiment } from "../src/build/experiments.ts"
 import type { Experiments } from "../src/build/experiments.ts"
 import type { ExperimentField } from "../src/build/experiments.ts"
-import { menuEntryRow } from "../src/build/layout.ts"
 import { MOUSE_RIGHT, MOUSE_WHEEL_DOWN, MOUSE_WHEEL_UP } from "../src/build/mouse.ts"
 import { EXPORT_QUESTION, SETTINGS_NOTE_LINES, settingColumns, wrapWords } from "../src/build/popup.ts"
 import { PLAYER_FIELDS, SETTINGS_ROWS, settingRow } from "../src/build/settings.ts"
-import { entryOfConstruct } from "../src/build/state.ts"
 import type { BuildCommand } from "../src/build/types.ts"
 import { SETTLED_EXPERIMENTS } from "../src/build/tuning.ts"
 import { KEY_BAR } from "../src/web/keys.ts"
@@ -43,6 +41,7 @@ import {
   goToExperiment,
   goToGameMenuRow,
   keys,
+  noticeText,
   placed,
   screenText,
   withDefaultNextRound,
@@ -116,9 +115,7 @@ test("d opens Settings at its Experiments: every flag and its value", () => {
     EXPERIMENT_FIELDS.map((spec) => spec.section),
     [...Array.from({ length: 7 }, () => "keyboard"), "effects", "effects", "effects", ...Array.from({ length: 5 }, () => "mission")],
   )
-  // The bottom line says what the keys do there, and the highlighted row's question is
-  // shown. Opened by `d` from the game, Esc closes it.
-  assert.match(text, /Left\/right change a value, \[e\] exports them all\. \[esc\] closes\./)
+  // The highlighted row's question is shown.
   assert.ok(text.includes("How many tiles an arrow moves the cursor"), "the first row's question is not shown")
   // The owner reads the questions on screen: no feedback or question numbers to look up.
   for (const spec of EXPERIMENT_FIELDS) assert.doesNotMatch(spec.question, /\((F|Q)\d+\)/, spec.field)
@@ -158,7 +155,7 @@ test("Esc, x, d, a right click and a click outside all close it, and it holds th
   assert.equal(right.build.state.popup, null)
   const outside = buildSide()
   keys(outside, "d")
-  clickPanelRow(outside, outside.layout.panelRow + 5) // on the menu, beside the popup
+  clickPanelRow(outside, outside.layout.panelRow + 5) // on the info panel, beside the popup
   assert.equal(outside.build.state.popup, null)
   assert.equal(outside.build.state.armed, null, "the click outside chose something as well")
 
@@ -167,7 +164,6 @@ test("Esc, x, d, a right click and a click outside all close it, and it holds th
   keys(held, "d", "1", "u", "n", "p", TAB)
   assert.equal(held.build.state.popup, "settings")
   assert.equal(held.build.state.armed, null)
-  assert.equal(held.build.state.focus, "menu")
 })
 
 test("while Settings is open its highlight is the only one on screen", () => {
@@ -227,7 +223,7 @@ test("a number stops at its ends and says so; a choice comes round", () => {
   assert.match(side.build.state.status.text, new RegExp(`already ${formatExperimentValue(side.build.state.experiments, "holdWindowMs")}, the smallest`))
 })
 
-test("the restart keeps every flag and starts the plan over, on the menu at Explore Map", () => {
+test("the restart keeps every flag and starts the plan over, the cursor back where the round began", () => {
   const side = buildSide()
   keys(side, "n", "1", "1", ENTER) // pick a power, plan a Barracks where it is armed, two rows below the Nexus
   assert.equal(side.build.state.planned.length, 1)
@@ -242,17 +238,13 @@ test("the restart keeps every flag and starts the plan over, on the menu at Expl
   keys(side, "r")
   const state = side.build.state
   assert.equal(state.popup, null)
-  assert.equal(state.focus, "menu")
-  assert.equal(state.menuHighlight, 0)
+  assert.equal(state.armed, null)
   assert.equal(state.planned.length, 0)
   assert.equal(state.nexusPick, null)
-  assert.deepEqual(state.cursor, OPEN_GROUND)
+  assert.deepEqual(state.cursor, buildSide().build.state.cursor, "not back beside the Nexus")
   assert.equal(state.experiments.nextRound, crew)
-  // The restart answers on the bottom line; the next key that says nothing brings back the hint for the
-  // highlighted row.
-  assert.match(screenText(side), /Build Phase restarted with these settings\./)
-  keys(side, DOWN, UP)
-  assert.match(screenText(side), /Explore Map: look around and read what is on each tile\./)
+  // The restart answers in the notice.
+  assert.equal(noticeText(side), "Build Phase restarted with these settings.")
 
   // The game menu's Restart row does the same by Enter.
   const byEnter = buildSide()
@@ -279,17 +271,17 @@ test("the browser playtest page's Build Phase key bar has d", () => {
 // --- Same flow, every adapter ----------------------------------------------------------------------
 
 test("setting an Experiment by keys, by clicks, and from a driver script is the same state and the same frame", () => {
-  // The hold window up two, the popup pulse down one; restart; then arm the Barracks from the menu and
-  // place it where the cursor is, since it fits there.
+  // The hold window up two, the popup pulse down one; restart; then arm the Barracks and place it where arming put
+  // the cursor.
   const byKeyboard = buildSide()
   keys(byKeyboard, "d")
   goToExperiment(byKeyboard, "holdWindowMs")
   keys(byKeyboard, RIGHT, RIGHT)
   goToExperiment(byKeyboard, "popupPulseMs")
   // `q` leaves Settings for the game menu (nothing here waits for a restart, so no message); its [r]
-  // restarts. The keyboard is then on the menu.
+  // restarts.
   keys(byKeyboard, LEFT, "q", "r")
-  keys(byKeyboard, DOWN, DOWN, SPACE, ENTER)
+  keys(byKeyboard, "1", ENTER)
 
   // By mouse there is no `d`: the top bar's "menu [esc]", then the game menu's [s] Settings.
   const byMouse = buildSide()
@@ -303,19 +295,12 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   clickEscLabel(byMouse)
   assert.equal(byMouse.build.state.popup, "game-menu")
   clickPopupOption(byMouse, "r")
-  // The keyboard is on the menu after the restart: a click on the row arms it at once;
-  // a click on the tile the cursor already sits on places, back on the menu. The first key
-  // after the mouse only shows the menu's highlight again, which the keyboard's own placement left
-  // showing.
-  clickPanelRow(byMouse, menuEntryRow(byMouse.layout, STARTER_CATALOG, { kind: "construct", index: 0 }) as number)
+  // A click on the tile the cursor is on selects it: the build popup, where a click on the Barracks arms it; a
+  // click on the tile the cursor is on again places it.
   clickTile(byMouse, byMouse.build.state.cursor)
-  assert.equal(byMouse.build.state.highlightHidden, true)
-  // The placement's answer is the same by either door...
-  assert.deepEqual(byMouse.build.state.status, byKeyboard.build.state.status)
-  // ...and lapses at the next key that says nothing — the key that only shows the
-  // highlight again here, so the keyboard and the driver below each walk Up and back Down to match.
-  keys(byMouse, DOWN, UP, DOWN)
-  keys(byKeyboard, UP, DOWN)
+  assert.equal(byMouse.build.state.popup, "build")
+  clickPopupOption(byMouse, STARTER_CATALOG[0]?.hotkey ?? "1")
+  clickTile(byMouse, byMouse.build.state.cursor)
 
   const script: readonly BuildCommand[] = [
     { kind: "open-settings", section: "experiments" },
@@ -323,12 +308,8 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
     { kind: "experiment-adjust", field: "holdWindowMs", step: 1 },
     { kind: "experiment-adjust", field: "popupPulseMs", step: -1 },
     { kind: "restart" },
-    { kind: "highlight", delta: 1 },
-    { kind: "highlight", delta: 1 },
-    { kind: "activate" },
-    { kind: "place" },
-    { kind: "highlight", delta: -1 },
-    { kind: "highlight", delta: 1 },
+    { kind: "arm", index: 0 },
+    { kind: "select" },
   ]
   const byDriver = buildSide()
   byDriver.build.run(script)
@@ -342,7 +323,6 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   assert.notDeepEqual(experiments, defaultExperiments(), "no step changed anything: the test proves nothing")
   assert.deepEqual(expected.experiments, experiments)
   assert.equal(expected.planned.length, 1)
-  assert.equal(expected.menuHighlight, entryOfConstruct(0))
   assert.deepEqual(byMouse.build.state, expected)
   assert.deepEqual(byDriver.build.state, expected)
   assert.equal(screenText(byMouse), screenText(byKeyboard))

@@ -114,7 +114,7 @@ export function buildMouseCommand(
   if (event.button === MOUSE_LEFT && escLabelAt(layout, escText, event.column, event.row)) return { kind: "cancel" }
 
   // An open popup holds the mouse. Inside it, a click is one of its options or its scroll bar; outside
-  // it, the click closes it and brings focus to wherever it landed, and does nothing more (a click that missed the popup
+  // it, the click closes it, and does nothing more (a click that missed the popup
   // once looked like a broken mouse).
   if (ui.popup !== undefined) {
     // The wheel walks a popup's list, which scrolls Settings' and the export's — Up and
@@ -125,8 +125,12 @@ export function buildMouseCommand(
     const hit = popupHitAt(ui.popup, event.column, event.row)
     if (hit.kind === "command") return hit.command
     // The dialog reads on wherever the click lands, so a stray one never skips the scene; any other popup
-    // closes, and the click moves focus to where it landed.
-    if (hit.kind === "outside") return ui.popup.spec.click ?? underneath() ?? { kind: "cancel" }
+    // closes, and nothing more — on the map the cursor also moves to where the click landed.
+    if (hit.kind === "outside") {
+      if (ui.popup.spec.click !== undefined) return ui.popup.spec.click
+      const tile = tileAtCell(layout, camera, event.column, event.row)
+      return tile === null ? { kind: "dismiss" } : { kind: "click-tile", x: tile.x, y: tile.y }
+    }
     return null
   }
 

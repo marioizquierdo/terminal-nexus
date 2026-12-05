@@ -31,7 +31,7 @@ import {
   TAB,
   UP,
   WIDE,
-  bottomLineText,
+  noticeText,
   buildSide,
   clickCell,
   clickEscLabel,
@@ -77,11 +77,11 @@ test("the bottom bar is one row, and 80 x 24 shows 49 x 18 tiles of battlefield;
 test("the bottom line shows a command's answer, and after a command that says nothing, the hint", () => {
   const side = buildSide()
   keys(side, "1", ENTER)
-  assert.equal(bottomLineText(side), "Barracks placed (credits: 60) - [u] undo")
+  assert.equal(noticeText(side), "Barracks placed (credits: 60) - [u] undo")
   assert.equal(line(side).tone, "success")
   keys(side, DOWN) // says nothing: the answer lapses
   assert.equal(side.build.state.status.text, "")
-  assert.equal(bottomLineText(side), "Hatchery - Spawns swarmers. Costs 30. [enter] to place one.")
+  assert.equal(noticeText(side), "Hatchery - Spawns swarmers. Costs 30. [enter] to place one.")
   assert.equal(line(side).tone, "hint")
   // The hint reads quieter than any answer.
   assert.equal(statusStyle("hint").role, "chrome.muted")
@@ -102,7 +102,7 @@ test("the answers players rely on still show right after their command, and laps
     const side = buildSide()
     drive(side)
     assert.match(line(side).text, text, name)
-    assert.match(bottomLineText(side), text, `${name}: not drawn`)
+    assert.match(noticeText(side), text, `${name}: not drawn`)
     assert.equal(line(side).tone, tone, `${name}: its tone`)
     silence(side)
     assert.equal(side.build.state.status.text, "", `${name}: outlived a command that said nothing`)
@@ -119,7 +119,7 @@ test("a refused placement is said in red with its tile, then — lapsed — quie
   assert.match(tried.text, /^Cannot build here: the Citizen Nexus is here at \d+,\d+\.$/)
   assert.equal(tried.tone, "danger")
   assert.deepEqual(side.build.state.status.tile, side.build.state.cursor)
-  assert.match(bottomLineText(side), /^Cannot build here: the Citizen Nexus is here/)
+  assert.match(noticeText(side), /^Cannot build here: the Citizen Nexus is here/)
   silence(side)
   const looking = line(side)
   assert.equal(looking.text, tried.text, "the ghost still sits on a refused tile, so the line still says why")
@@ -482,12 +482,12 @@ test("the Controls page says what Esc and x do on the menu, how placing is cance
 test("during a Battle Round the one row is the Pulse's own line, and a popup over it says its own", () => {
   const played = play({ plan: DEFENCE })
   at(played, 0)
-  assert.equal(bottomLineText(played), "Battle Round - 5 of yours against 7 of the raid.")
+  assert.equal(noticeText(played), "Battle Round - 5 of yours against 7 of the raid.")
   assert.equal(played.layout.viewport.height, 18)
   played.build.handleData("?", played.layout)
   assert.equal(played.build.state.popup, "controls")
-  assert.equal(bottomLineText(played), "Every key and click, by where you are. Up/down scroll. [esc] closes.")
+  assert.equal(noticeText(played), "Every key and click, by where you are. Up/down scroll. [esc] closes.")
   played.build.handleData(ESC, played.layout, { now: 10 })
   assert.equal(played.build.state.popup, null)
-  assert.match(bottomLineText(played), /^Battle Round - /)
+  assert.match(noticeText(played), /^Battle Round - /)
 })

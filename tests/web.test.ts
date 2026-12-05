@@ -149,8 +149,9 @@ test("the canvas paints every glyph the terminal shows, where it shows it", () =
 })
 
 test("the canvas takes its colours from the terminal's role table, inverse and dim included", () => {
-  // Scrolled to the map's corner, then back on the menu, whose highlight is an inverse bar.
-  const frame = buildFrame(["n", "1", "Tab", "S-Left", "S-Left", "S-Left", "S-Left", "S-Up", "S-Up", "Tab"])
+  // A power picked, the map with nothing over it: the cursor is an inverse cell, the incoming raid washes the ground.
+  // (A popup would cover the raid's wash.)
+  const frame = buildFrame(["n", "1"])
   const ops = paintOps(frame, "truecolor", "dark")
   const css = (rgb: readonly number[]): string => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
   let inverse = 0
@@ -172,7 +173,7 @@ test("the canvas takes its colours from the terminal's role table, inverse and d
       assert.equal(op.foreground, css(seen.foreground))
       assert.equal(op.background, css(seen.background))
     } else if (cell.style.inverse === true) {
-      // The map's solid edge: the role colour becomes the cell's fill, the theme's ground its ink.
+      // An inverse cell (the cursor): the role colour becomes the cell's fill, the theme's ground its ink.
       inverse += 1
       assert.equal(op.background, colour)
       assert.equal(op.foreground, css(BACKGROUND_RGB.dark))
@@ -187,7 +188,7 @@ test("the canvas takes its colours from the terminal's role table, inverse and d
     }
     assert.equal(op.bold, cell.style.bold === true)
   })
-  assert.ok(inverse > 10, "the frame drew no inverse cells to check")
+  assert.ok(inverse > 0, "the frame drew no inverse cells to check")
   assert.ok(dim > 0)
   assert.ok(washed > 0, "the frame drew no incoming raid to check")
 })

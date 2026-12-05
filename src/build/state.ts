@@ -428,10 +428,10 @@ export function createBuildState(
   experiments: Experiments = { ...defaultExperiments(), ...context.experiments },
   settings: Settings = context.settings ?? DEFAULT_SETTINGS,
 ): BuildState {
-  // Map-first: the Build Phase opens with the keyboard on the map, the cursor beside the player's Nexus.
-  const nexus = nexusTile(context)
-  const beside = nexus === null ? cursor : openGroundNear(context, [], nexus)
-  const start = clampToMap(beside, context.terrain)
+  // Map-first: the Build Phase opens with the cursor where it is given — and, given on the player's Nexus (the game's
+  // own start, `STARTER_START_CURSOR`), on the open ground beside it, so the card opens on something to build on.
+  const onNexus = nexusUnder(context, [], cursor)
+  const start = clampToMap(onNexus ? openGroundNear(context, [], cursor) : cursor, context.terrain)
   const opened: BuildState = {
     cursor: start,
     camera: followCursor({ x: 0, y: 0 }, start, viewport, context.terrain, marginOf(context, viewport)),
@@ -1834,6 +1834,9 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
   switch (command.kind) {
     case "go-base":
       return goBase(context, state)
+
+    case "dismiss":
+      return dismissPopup(state)
 
     case "move-cursor":
       // Every key move, the fast move's jump included, drags the view at the margin: a jump does not

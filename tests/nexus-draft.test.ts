@@ -11,9 +11,9 @@ import { ARMIES, DEFAULT_SCHEDULE, dealable, dealHand, rarityOrder, slotsFor, we
 import type { Schedule } from "../src/armies/index.ts"
 import { nexusDraftOf, STARTER_START_CURSOR } from "../src/build/catalog.ts"
 import { wavesStat } from "../src/build/card.ts"
-import { hint } from "../src/build/help.ts"
 import { buildLayout } from "../src/build/layout.ts"
 import { popupSpec } from "../src/build/popup.ts"
+import type { PopupSpec } from "../src/build/popup.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { createBuildState, nexusPowers, nexusTile } from "../src/build/state.ts"
 import { STARTER_LEVEL, starterContext } from "../src/cli/starter.ts"
@@ -264,20 +264,22 @@ test("the Nexus Pulse popup says how rare each dealt power is at the end of its 
   const state = { ...opened(context), popup: "nexus-powers" as const }
   const spec = popupSpec(context, state)
   assert.equal(spec?.title, "NEXUS PULSE")
-  const options = (spec?.rows ?? []).flatMap((row) => (row.kind === "option" ? [`${row.label} ${row.tag ?? "-"}`] : []))
+  const powers = (rows: PopupSpec["rows"]): string[] =>
+    rows.flatMap((row) => (row.kind === "option" && row.command.kind === "pick-nexus" ? [`${row.label} ${row.tag ?? "-"}`] : []))
+  const options = powers(spec?.rows ?? [])
   assert.deepEqual(options, ["Reserve Callup common", "Aid Station Permit uncommon", "Standing Order uncommon"])
   const shown = side()
   keys(shown, "n")
   assert.match(screenText(shown), /\[3\] Standing Order +uncommon/)
   // War Chest, beside every hand where a level offered it: a Skirmish deals none.
   const chest: BuildContext = { ...context, nexusDraft: nexusDraftOf({ powers: [...context.nexusDraft.map((option) => option.card), power("war-chest")] }) }
-  const chestRows = (popupSpec(chest, { ...opened(chest), popup: "nexus-powers" as const })?.rows ?? []).flatMap((row) => (row.kind === "option" ? [`${row.label} ${row.tag ?? "-"}`] : []))
+  const chestRows = powers(popupSpec(chest, { ...opened(chest), popup: "nexus-powers" as const })?.rows ?? [])
   assert.equal(chestRows.at(-1), "War Chest -")
 })
 
 // --- What each power does once kept ----------------------------------------------------------------------------
 
-test("Aid Station Permit puts the Aid Station on the menu at once, under the next digit, for the rest of the battle", () => {
+test("Aid Station Permit puts the Aid Station in the build popup at once, under the next digit, for the rest of the battle", () => {
   const { level, digit } = dealt("aid-station-permit")
   const permit = side(level)
   keys(permit, "n", digit)
@@ -285,7 +287,8 @@ test("Aid Station Permit puts the Aid Station on the menu at once, under the nex
     permit.build.round.catalog.map((item) => `${item.hotkey} ${item.label} ${item.cost}`),
     ["1 Hatchery 30", "2 Turret 15", "3 Barracks 40", "4 Supply Depot 30", "5 Garrison 100", "6 Battery 50", "7 Aid Station 25"],
   )
-  assert.match(panelLines(permit, compose(permit)).join("\n"), /\[7\] Aid Station +25/)
+  const build = popupSpec(permit.build.round, { ...permit.build.state, popup: "build" })
+  assert.ok(build?.rows.some((row) => row.kind === "option" && row.hotkey === "7" && row.label === "Aid Station" && row.tag === "25"))
   keys(permit, "7")
   assert.equal(permit.build.state.armed, 6, "the Aid Station cannot be placed in the round it is unlocked")
   // The round after has it still, kept.
@@ -298,20 +301,11 @@ test("Aid Station Permit puts the Aid Station on the menu at once, under the nex
   assert.ok(!next.nexusDraft.some((option) => option.card.id === "aid-station-permit"), "a permit kept was dealt again")
 })
 
-test("the Aid Station's card says what one heal mends and how far it reaches, and its hints fit the bottom line at 80 columns", () => {
+test("the Aid Station's card says what one heal mends and how far it reaches", () => {
   const { level, digit } = dealt("aid-station-permit")
   const permit = side(level)
-  keys(permit, "n", digit, TAB, "7")
+  keys(permit, "n", digit, "7")
   assert.match(panelLines(permit, compose(permit)).join("\n"), /^HEAL +4\nRANGE +2$/m)
-  // The longest building name yet: placing it, and exploring it once planned, each hint is one whole line.
-  const fits = (): string => {
-    const text = hint(permit.build.round, permit.build.state).text
-    assert.ok(text.length <= permit.layout.footerLimit, `"${text}" is ${text.length} long`)
-    return text
-  }
-  assert.match(fits(), /^Place the Aid Station: /)
-  keys(permit, ENTER, "e")
-  assert.match(fits(), /^Planned Aid Station: /)
 })
 
 test("Drill Schedule sends every Barracks a second wave: its card says so, and the battle runs on it", () => {
@@ -363,7 +357,7 @@ test("Standing Order doubles By the Book's reach: her card says range 8, and the
   // Her card, explored where she arrives.
   const vasse = (order.build.round.incoming ?? []).find((entity) => entity.contentId === VASSE)
   assert.ok(vasse !== undefined)
-  order.build.run([{ kind: "look-at", x: vasse.anchor.x, y: vasse.anchor.y }, { kind: "explore" }])
+  order.build.run([{ kind: "look-at", x: vasse.anchor.x, y: vasse.anchor.y }])
   assert.match(screenText(order).replace(/\s+\|?\s*/g, " "), /within range 8/)
   const resolved = level.play.startPulse(order.build.round, order.build.state)
   assert.ok(resolved !== null)

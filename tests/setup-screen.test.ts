@@ -11,7 +11,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { buildLayout } from "../src/build/layout.ts"
 import type { BuildContext } from "../src/build/state.ts"
-import { createBuildState, menuEntries, nexusTile, withoutScene } from "../src/build/state.ts"
+import { createBuildState, nexusTile, withoutScene } from "../src/build/state.ts"
 import { TitleScreens, shippedSaves } from "../src/cli/title-screens.ts"
 import { openSkirmish } from "../src/cli/skirmish-open.ts"
 import type { SaveEntry } from "../src/cli/title-screens.ts"
@@ -214,7 +214,7 @@ test("the screen plays a round exactly as playNext plays it headless: the same s
   assert.deepEqual(onScreen.battle.setup.income, { A: 1.5, B: 2.5 })
 })
 
-test("spectating: with no player the Build Phase offers only Explore Map and Start next round, and the round is both scripts' plans", { timeout: 120_000 }, () => {
+test("spectating: with no player the card offers only Start next round, and the round is both scripts' plans", { timeout: 120_000 }, () => {
   const setup: SaveSetup = { ...RICH, slots: { p1: { commander: "vasse", controller: "script:defensive" }, p2: { commander: "dob", controller: "script:agro" } } }
   assert.equal(screenProblem(setup), null)
   const save: SaveFile = { format: SAVE_FORMAT, setup }
@@ -227,10 +227,8 @@ test("spectating: with no player the Build Phase offers only Explore Map and Sta
   const session = new BuildSession({ context, cursor: nexusTile(context) ?? { x: 0, y: 0 }, viewport, startPulse: level.play.startPulse, nextRound: level.play.nextRound })
   const layout = buildLayout({ columns: 80, rows: 24 }, context.terrain)
   const text = frameToText(sessionFrame(session, layout))
-  assert.match(text, /\[e\] Explore Map/u)
   assert.match(text, /\[s\] Start next round/u)
-  assert.doesNotMatch(text, /Nexus Pulse/u)
-  assert.equal(menuEntries(context).length, 3)
+  assert.doesNotMatch(text, /\[b\] Build|\[n\] Nexus/u)
   session.handleData("n", layout)
   assert.match(session.state.status.text, /scripts pick their own powers/u)
   session.handleData("s", layout)

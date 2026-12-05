@@ -55,6 +55,8 @@ export type CardAction = Readonly<{ hotkey: string; label: string; value?: strin
 
 /** Map-first's quick actions: what can be done where the cursor is, the first being what Enter does there. */
 const START_ACTION: CardAction = { hotkey: "s", label: "Start Battle", command: { kind: "open-battle-round" } }
+/** Watching two scripts (`BuildContext.spectating`): nothing to build and no power to pick, so Start is the one action. */
+const WATCH_START_ACTION: CardAction = { hotkey: "s", label: "Start next round", command: { kind: "open-battle-round" } }
 const BUILD_ACTION: CardAction = { hotkey: "b", label: "Build", command: { kind: "open-build" } }
 const NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus Pulse", command: { kind: "open-nexus-powers" } }
 /** On ground: the cursor goes to the Nexus and its Pulse opens. */
@@ -100,7 +102,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
     const actions: CardAction[] = state.committed
       ? []
       : nexus
-        ? [NEXUS_ACTION, START_ACTION]
+        ? context.spectating === true ? [WATCH_START_ACTION] : [NEXUS_ACTION, START_ACTION]
         : [{ hotkey: "enter", label: "Actions", command: { kind: "select" } }, ...own]
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
     const entity = entityCard(context, fittedContentOf(context, state, structure), state)
@@ -120,7 +122,8 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   const open = !state.committed && openGroundNear(context, state.planned, state.cursor, 0).x === state.cursor.x && openGroundNear(context, state.planned, state.cursor, 0).y === state.cursor.y
   // Inside the base: Build (Enter's), the Nexus, Start Battle. Outside it Back to base takes Build's place.
   const first = nearBase(context, state, state.cursor) ? BUILD_ACTION : BASE_ACTION
-  return open ? withActions(ground, [first, GO_NEXUS_ACTION, START_ACTION]) : ground
+  if (!open) return ground
+  return withActions(ground, context.spectating === true ? [WATCH_START_ACTION] : [first, GO_NEXUS_ACTION, START_ACTION])
 }
 
 /**

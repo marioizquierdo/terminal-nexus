@@ -681,7 +681,7 @@ export class BuildSession {
 
   /** Whether a command is a button's: held while down, sent on release. */
   private static isButton(command: BuildCommand): boolean {
-    return !["move-cursor", "highlight", "click-tile", "click-menu", "select-row", "look-at", "dialog-next", "refuse-row", "note-text", "save-name", "focus"].includes(command.kind)
+    return !["move-cursor", "highlight", "click-tile", "select-row", "look-at", "dialog-next", "note-text", "save-name"].includes(command.kind)
   }
 
   /** The label a key's press shows under: Enter and Space are `enter`, Esc is `esc`, the other back keys press

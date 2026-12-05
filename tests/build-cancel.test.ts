@@ -16,7 +16,7 @@ import {
   ESC,
   LEFT,
   TAB,
-  bottomLineText,
+  noticeText,
   buildSide,
   clickEscLabel,
   clickPanelRow,
@@ -55,7 +55,7 @@ test("x on the menu does nothing at all — the same screen, the same hint, no f
   const before = screenText(side)
   keys(side, "x")
   assert.equal(screenText(side), before, "x on the menu changed the screen")
-  assert.equal(bottomLineText(side), hint(side.context, side.build.state).text, "x on the menu said something")
+  assert.equal(noticeText(side), hint(side.context, side.build.state).text, "x on the menu said something")
   // With a row just flickered, x flickers nothing of its own.
   keys(side, LEFT)
   const flickered = side.build.state.ack
@@ -186,8 +186,8 @@ test("on a committed plan x and a right click do nothing; Esc, q and the top bar
   const after = screenText(side).split("\n")
   const footer = side.layout.footerRow
   assert.deepEqual(after.filter((_, row) => row !== footer), before.filter((_, row) => row !== footer))
-  assert.equal(bottomLineText(side), hint(side.context, side.build.state).text)
-  assert.match(bottomLineText(side), /^The plan is locked in\./)
+  assert.equal(noticeText(side), hint(side.context, side.build.state).text)
+  assert.match(noticeText(side), /^The plan is locked in\./)
   keys(side, ESC)
   assert.equal(side.build.state.popup, "game-menu")
   keys(side, "x")

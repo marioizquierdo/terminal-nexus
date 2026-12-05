@@ -34,8 +34,10 @@ export function noticeLine(input: BuildCompositionInput, preview: ArmedPreview |
   if (state.popup === "banner-place") return { line: { text: rallyPointLine(bannerSpot(context, state, state.cursor)), tone: "hint" } as StatusMessage, stays: true }
   const pulse = state.popup !== null ? undefined : input.pulse
   if (pulse !== undefined) {
-    // During a Battle Round only its turning points: its ending, and its result.
-    if (pulse.phase !== "home" && pulse.phase !== "halted" && pulse.phase !== "final") return null
+    // During a Battle Round only its turning points: its ending, its result — and fast forward while it runs, since
+    // the notice is where the way back to normal speed is said.
+    const fast = pulse.fastForward === true && !pulse.paused
+    if (!fast && pulse.phase !== "home" && pulse.phase !== "halted" && pulse.phase !== "final") return null
     return { line: pulseStatus(pulse), stays: true }
   }
   const answer = commandAnswer(state, preview)

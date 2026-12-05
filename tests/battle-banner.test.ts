@@ -33,7 +33,7 @@ import type { SaveFile } from "../src/skirmish/save.ts"
 import type { MatchState } from "../src/engine/state/types.ts"
 import starterSave from "../saves/starter.save.json" with { type: "json" }
 import type { RallyOrder } from "../src/match/index.ts"
-import { bottomLineText, buildSide, clickPanelRow, clickTile, compose, keys, screenText } from "./build-helpers.ts"
+import { noticeText, buildSide, clickPanelRow, clickTile, compose, keys, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import { startRow } from "../src/build/layout.ts"
@@ -79,7 +79,7 @@ test("Start Battle Round makes the cursor the rally point at once: no panel, no 
   assert.match(text, /\[s\] Start Battle Round/, "the menu is not kept")
   for (const gone of ["Change Target", "Stance", "Aggressive", "Defensive"]) assert.ok(!text.includes(gone), gone)
   // No words on the map; the bottom line says the two actions and names no place (the owner, 2026-11-26).
-  assert.equal(bottomLineText(side), "[arrows] Set Rally Point. [enter] Start battle.")
+  assert.equal(noticeText(side), "[arrows] Set Rally Point. [enter] Start battle.")
   const above = text.split("\n").slice(0, side.layout.footerRow).join("\n")
   assert.doesNotMatch(above, /rally point|\[enter\]/i, "words are drawn on the map")
 })
@@ -129,7 +129,7 @@ test("the rally point cannot go where troops cannot: rock is refused on the bott
   side.build.dispatch({ kind: "click-tile", x: at.x, y: at.y })
   // Looking at it, the bottom line says why, as a warning; trying it says it again, in red.
   assert.equal(refusal, "Rock: no troops can stand there.")
-  assert.equal(bottomLineText(side), "Rock: no troops can stand there.")
+  assert.equal(noticeText(side), "Rock: no troops can stand there.")
   assert.equal(bottomLine(side.build.round, side.build.state, null).tone, "warning")
   side.build.dispatch({ kind: "click-tile", x: at.x, y: at.y })
   assert.equal(side.build.state.popup, "banner-place", "placed on rock")
@@ -218,7 +218,7 @@ test("a rally point on a building is seen: the building lit, its glyphs kept, an
   const name = bannerSpot(side.build.round, side.build.state, nexus.anchor).name
   assert.equal(name, "your Nexus")
   const frame = compose(side, {}, "truecolor")
-  assert.equal(bottomLineText(side), RALLY_POINT_LINE, "the line names the place")
+  assert.equal(noticeText(side), RALLY_POINT_LINE, "the line names the place")
   // The same frame with the rally point elsewhere: the building's glyphs are the same, and now unlit.
   const away = compose(side, { state: { ...side.build.state, popup: null } }, "truecolor")
   const range = visibleRange(side.build.state.camera, side.build.state.viewport)

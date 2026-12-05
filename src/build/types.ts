@@ -81,20 +81,20 @@ export type BuildCommand =
    */
   | Readonly<{ kind: "building-action"; key: string }>
   /**
-   * Esc, and a click on the top bar's `menu [esc]`: step back one level — close a popup (Settings
-   * opened from the game menu goes back to it), stop placing or close Explore Map (to where it was
-   * begun), give the keyboard back to the menu (disarming), and on the menu open the game menu.
+   * Esc, and a click on the top bar's `menu [esc]`: Back, one level — close a popup (Settings opened from the game
+   * menu goes back to it), stop placing (disarming) — and on the map with nothing open, open the game menu.
    */
   | Readonly<{ kind: "cancel" }>
   /**
-   * `x` and a right click: every step `cancel` takes **but the last** — on the menu, with nothing open,
-   * it does nothing at all (the owner: "Menu should only open with 'esc', but not
-   * with 'x' ... I like to type x-x-x and I'd like that always gets back to the regular state with the
-   * focus on the menu"). So `x x x` from anywhere lands on the menu and stays, and a stray right click
-   * never opens a menu. Its own command rather than a flag on `cancel`, so a driver says which it means
-   * and the reducer has one place where the two differ.
+   * Backspace, Delete, `x` and a right click: every step `cancel` takes **but the last** — on the map with nothing
+   * open it does nothing at all, so `x x x` from anywhere lands on the map and stays, and a stray right click never
+   * opens a menu. Its own command rather than a flag on `cancel`, so a driver says which it means and the reducer
+   * has one place where the two differ.
    */
   | Readonly<{ kind: "back" }>
+  /** A click outside an open popup, on the info panel or the frame: close every popup, and do nothing more. (A click
+   *  outside on the map is `click-tile`, which also moves the cursor there.) */
+  | Readonly<{ kind: "dismiss" }>
   /** Leave the screen. Only the game menu's `[q]` (or Ctrl+C) sends it; the session decides what
    *  leaving means. */
   | Readonly<{ kind: "quit" }>

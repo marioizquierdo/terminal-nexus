@@ -582,7 +582,7 @@ test("a session given no log of its own records into the game's global one", asy
   const { BuildSession } = await import("../src/view/build-session.ts")
   const bare = new BuildSession({ context: testBase(), cursor: STARTER_START_CURSOR, viewport: side.layout.viewport })
   const before = activity.lastSeq
-  bare.dispatch({ kind: "focus", target: "map" } satisfies BuildCommand)
+  bare.dispatch({ kind: "select" } satisfies BuildCommand)
   assert.equal(activity.lastSeq, before + 1)
   assert.equal(activity.entries().at(-1)?.event, "build.command")
 })

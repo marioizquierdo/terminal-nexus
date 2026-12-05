@@ -58,7 +58,7 @@ import {
   TAB,
   WIDE,
   activityLog,
-  bottomLineText,
+  noticeText,
   clickCell,
   clickEscLabel,
   compose,
@@ -170,7 +170,7 @@ test("a round with a scene opens on the dialog when the session plays scenes: Va
   assert.match(text, / @ VASSE /)
   assert.match(text, /By the book\. The new book\./)
   assert.match(text, /close \[esc\]/)
-  assert.equal(bottomLineText(side), "Line 1 of 4. [enter] next line, [esc] skips the rest.")
+  assert.equal(noticeText(side), "Line 1 of 4. [enter] next line, [esc] skips the rest.")
   // A session a test builds without scenes opens on the menu, as the screen always has.
   const plain = sceneSide({ scenes: false })
   assert.equal(plain.build.state.popup, null)
@@ -187,7 +187,7 @@ test("Enter, Space and a click anywhere read on, line by line; after the last th
   assert.equal(byKeys.build.state.dialog?.line, 2)
   keys(byKeys, ENTER)
   assert.equal(byKeys.build.state.dialog?.line, 3)
-  assert.equal(bottomLineText(byKeys), "Line 4 of 4. [enter] or [esc] closes it.")
+  assert.equal(noticeText(byKeys), "Line 4 of 4. [enter] or [esc] closes it.")
   keys(byKeys, ENTER)
   assert.equal(byKeys.build.state.popup, null)
   assert.equal(byKeys.build.state.dialog, null)
@@ -531,7 +531,7 @@ test("the round after she falls opens on her return, one line in the game's own 
   assert.ok(lit.some((cell) => cell.style.seeThrough?.role === "fx.flash"), "no light around what the line looks at")
   keys(side, ENTER)
   assert.equal(side.build.state.popup, null)
-  assert.match(bottomLineText(side), /^Round 2: [\w' ]+\. The Nexus Pulse deals a new hand: \[n\]\.$/)
+  assert.match(noticeText(side), /^Round 2: [\w' ]+\. The Nexus Pulse deals a new hand: \[n\]\.$/)
   // Without scenes, the same round opens straight on the menu.
   const plain = fixtureSide(false)
   playRound(plain)
