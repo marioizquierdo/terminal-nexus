@@ -203,11 +203,10 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   // over it, as from anywhere; every other key waits for the scene to be over.
   if (popup === "dialog") return PLACE_KEYS.has(key) ? { kind: "dialog-next" } : key === "q" ? { kind: "open-game-menu" } : null
   // Moving the rally point: the cursor keys move it as they move the cursor; Enter, Space and `s` — Start again —
-  // place it and start the Battle Round. Backspace goes back to the Build Phase, as Esc and `x` above do (the owner:
+  // place it and start the Battle Round. Backspace goes back to the Build Phase with Back above (the owner:
   // "Canceling (esc/backspace) ... should go back to the build mode"). It draws no box, so the map stays the map.
   if (popup === "banner-place") {
     if (PLACE_KEYS.has(key) || key === START_KEY) return { kind: "banner-place" }
-    if (REMOVE_KEYS.has(key)) return { kind: "cancel" }
     const move = cursorMove(key, context)
     if (move !== null) return move
   }

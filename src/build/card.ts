@@ -101,7 +101,9 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
     const nexus = nexusUnder(context, state.planned, state.cursor)
     const actions: CardAction[] = state.committed
       ? []
-      : nexus
+      : state.popup === "banner-place"
+        ? [startAction(context)]
+        : nexus
         ? context.spectating === true ? [WATCH_START_ACTION] : [NEXUS_ACTION, START_ACTION]
         : [{ hotkey: "enter", label: "Actions", command: { kind: "select" } }, ...own]
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
@@ -123,7 +125,14 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   // Inside the base: Build (Enter's), the Nexus, Start Battle. Outside it Back to base takes Build's place.
   const first = nearBase(context, state, state.cursor) ? BUILD_ACTION : BASE_ACTION
   if (!open) return ground
+  if (state.popup === "banner-place") return withActions(ground, [startAction(context)])
   return withActions(ground, context.spectating === true ? [WATCH_START_ACTION] : [first, GO_NEXUS_ACTION, START_ACTION])
+}
+
+/** While the cursor is the rally point the one quick action is Start — placing it where it stands and starting the round,
+ *  as `s` does there: every other key waits, so the card offers nothing else to click. */
+function startAction(context: BuildContext): CardAction {
+  return context.spectating === true ? WATCH_START_ACTION : START_ACTION
 }
 
 /**
