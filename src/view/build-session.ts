@@ -915,6 +915,8 @@ export class BuildSession {
       }
       return
     }
+    // The terminal repeating the button held down: it is still one press, sent on its release.
+    if (phase === "repeat" && this.held !== null && this.held.key === key) return
     const command = this.keyCommand(key, now, phase)
     if (command === null) return
     // Another key while a button is down: the held one goes first.
