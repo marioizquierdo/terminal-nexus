@@ -2,22 +2,24 @@ import type { BuildContext } from "../src/build/state.ts"
 // The Build Phase's frame, at both ends of the supported terminal size range. What is being
 // checked is what docs/system-design/battlefield.md requires *in place of a minimap* — the weight of the map's sides
 // where there is more map — plus the placement preview, which is the only thing on screen that says
-// whether Enter will work before it is pressed, and the bottom bar's one contextual line.
+// whether Enter will work before it is pressed, and the notice over the map's corner.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { buildLayout, cellForTile, constructLines, startRow } from "../src/build/layout.ts"
+import { buildLayout, cellForTile } from "../src/build/layout.ts"
 import { BuildSession } from "../src/view/build-session.ts"
 import type { BuildSessionOptions } from "../src/view/build-session.ts"
 import { STARTER_ALLOTMENT, STARTER_CATALOG, testBase } from "./starter-fixture.ts"
-import { armedPreview, remaining } from "../src/build/state.ts"
-import { bottomLine, hint } from "../src/build/help.ts"
+import { remaining } from "../src/build/state.ts"
+import { popupSpec } from "../src/build/popup.ts"
+import type { KeyboardContext } from "../src/build/keyboard.ts"
+import { wrapWords } from "../src/view/draw.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import { cellAt, frameToText, offendingGlyph } from "../src/view/frame.ts"
 import { COLOR_DEPTHS } from "../src/view/roles.ts"
 import type { MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
-import { MAXIMUM, MINIMUM, WIDE } from "./build-helpers.ts"
+import { MAXIMUM, MINIMUM, RIGHT, WIDE, noticeText } from "./build-helpers.ts"
 
 /**
  * Every test here is about rendering — not about the Nexus Pulse that stands in front of
@@ -35,10 +37,6 @@ const NEUTRAL_NEXUS_DRAFT = [
 function readyBuildSession(options: BuildSessionOptions): BuildSession {
   const build = new BuildSession(options)
   build.dispatch({ kind: "pick-nexus", index: 0 })
-  // Keyboard focus starts on the menu; every test here that presses an arrow means the
-  // battlefield's cursor, the way every one of them was written before focus existed. The focus model's own
-  // tests are in `tests/build-focus.test.ts`.
-  build.dispatch({ kind: "focus", target: "map" })
   return build
 }
 
@@ -59,6 +57,20 @@ function screenAt(
   drive(build, layout)
   const frame = composeBuildFrame({ context, state: build.state, layout }, "monochrome")
   return { context, layout, build, frame, text: frameToText(frame) }
+}
+
+/** The screen a session already driven draws now, as `screenAt` returns it. */
+function screenOf(context: BuildContext, build: BuildSession, layout: ReturnType<typeof buildLayout>): ReturnType<typeof screenAt> {
+  const frame = composeBuildFrame({ context, state: build.state, layout }, "monochrome")
+  return { context, layout, build, frame, text: frameToText(frame) }
+}
+
+/** What the notice says on `screen`, checked to be drawn there whole: each of its wrapped lines on the frame. */
+function noticeOf(screen: ReturnType<typeof screenAt>): string {
+  const notice = noticeText(screen)
+  const width = Math.min(40, screen.layout.viewport.width - 2)
+  for (const line of wrapWords(notice, width)) assert.ok(screen.text.includes(line), `the notice's "${line}" is not drawn`)
+  return notice
 }
 
 test("the frame is exactly the terminal's size, at the minimum and at the maximum", () => {
@@ -106,6 +118,7 @@ test("the map is a closed rectangle: a line directly above, below, and beside it
     const { mapBox, origin, viewport } = layout
     assert.equal(mapBox.top, origin.row - 1, "the top rule sits directly on the battlefield's first row")
     assert.equal(mapBox.bottom, origin.row + viewport.height, "the bottom rule directly under its last")
+    assert.equal(mapBox.bottom, layout.offset.row + layout.composition.height - 1, "the bottom rule is the frame's own border")
     // A solid (reverse-video) cell is a line too — the heavy edge where the map ends.
     const blank = (x: number, y: number): boolean =>
       cellAt(frame, x, y).glyph === " " && cellAt(frame, x, y).style.inverse !== true
@@ -120,10 +133,10 @@ test("the map is a closed rectangle: a line directly above, below, and beside it
     // The rules meet the frame and the divider in a real junction, not a line running past them. The
     // divider starts at the top rule rather than crossing it (the top bar runs the whole
     // width), so its top end is a tee, not a crossing.
-    // Here the view touches the map's west edge, so the west side and its corners are the map's edge,
-    // in its own style and the quiet edge colour; the east corners, where no heavy side meets, are
-    // real junctions.
-    const junctions = glyphPack === "ascii" ? ["+", "+"] : ["┤", "┤"]
+    // Here the view touches the map's west and north edges, so those sides are the map's edge, in its own style (the
+    // starter map's fence) and the quiet edge colour; the east corners are real junctions: the fence meeting the frame's
+    // side in a tee, and the bottom rule — the frame's own border since the bottom bar went — in the frame's corner.
+    const junctions = glyphPack === "ascii" ? ["+", "+"] : ["┥", "┘"]
     assert.equal(cellAt(frame, mapBox.right, mapBox.top).glyph, junctions[0])
     assert.equal(cellAt(frame, mapBox.right, mapBox.bottom).glyph, junctions[1])
     assert.equal(cellAt(frame, mapBox.left, mapBox.top).style.fgRole, "chrome.edge")
@@ -180,15 +193,12 @@ test("the battlefield's sides: a side goes soft where there is more map, and hea
   assert.equal(isSoftEdge(middle.frame, midColumn, middle.layout.offset.row), false, "the outer top border")
 })
 
-test("the bottom bar: it is one contextual line, and the largest view shows more map than the floor's", () => {
-  // The owner, 2026-09-30: "The 'view x y' position is not needed." The weight of the
-  // map rectangle's sides is the signal that there is more map (the battlefield's-sides tests above and below),
-  // and the bottom bar's one row says what can be done.
+test("no bottom bar: the map runs down to the frame's border, and the largest view shows more map than the floor's", () => {
+  // The owner, 2026-12-04: "Remove the status bar at the bottom." The weight of the map rectangle's sides is the signal
+  // that there is more map (the battlefield's-sides tests above and below); the notice and the card say the rest.
   for (const terminal of [MINIMUM, MAXIMUM]) {
-    const opening = screenAt(terminal)
-    const lines = opening.text.split("\n")
-    assert.match(lines[opening.layout.footerRow] as string, /Arrows move the cursor, \[enter\] explores here/)
-    assert.equal(opening.layout.footerRow + 1, opening.layout.offset.row + opening.layout.composition.height - 1, "one row, then the border")
+    const { layout } = screenAt(terminal)
+    assert.equal(layout.mapBox.bottom, layout.offset.row + layout.composition.height - 1, "a row between the map and the frame's border")
   }
   // The maximum viewport genuinely shows more map than the minimum: 72 tiles across, not 49.
   assert.equal(screenAt(MAXIMUM).layout.viewport.width, 72)
@@ -253,7 +263,7 @@ test("a planned structure is drawn at full strength, like one already standing",
   assert.equal(cellAt(planned.frame, cell.x, cell.y).style.bold, true)
 })
 
-test("right after a placement the tile reads as built, and the status line says so with the budget", () => {
+test("right after a placement the tile reads as built, and the notice says so with the budget", () => {
   // The bug an owner playtest found (2026-09-26): still armed and the cursor still on the tile just
   // placed, the ghost preview used to recompute legality fresh, find the plan's own last entry "in
   // the way", and paint an illegal block over a structure that had just been correctly built - and
@@ -266,9 +276,7 @@ test("right after a placement the tile reads as built, and the status line says 
   const cell = cellForTile(justPlaced.layout, justPlaced.build.state.camera, { x: 26, y: 13 })
   assert.notEqual(cellAt(justPlaced.frame, cell.x, cell.y).glyph, "x", "no illegal block over the built structure")
   // Owner, 2026-09-27: "hatch placed (credits: 30) - [u] undo" — what is left, and the way back.
-  assert.match(justPlaced.text, /Barracks placed \(credits: 60\) - \[u\] undo/, "the footer reports the success")
-  // Armed by its digit on the map, so the keyboard stays on the map, where the arming began.
-  assert.equal(justPlaced.build.state.focus, "map", "and the keyboard is back where the arming began")
+  assert.equal(noticeOf(justPlaced), "Barracks placed (credits: 60) - [u] undo", "the notice reports the success")
   assert.equal(justPlaced.build.state.armed, null)
 })
 
@@ -276,19 +284,24 @@ test("undoing the placement just made lets the same tile be built on again at on
   // The just-placed tile absorbs a repeated Enter — but only while it is still what was just placed.
   // Undo or remove it and that stops being true; a stale suppression would swallow the next Enter
   // silently, on a tile that is now empty.
-  for (const revise of [{ kind: "undo" } as const, { kind: "remove" } as const]) {
+  for (const revise of ["undo", "remove"] as const) {
     const context = neutralContext()
     const layout = buildLayout(MINIMUM, context.terrain)
     const build = readyBuildSession({ context, cursor: { x: 18, y: 13 }, viewport: layout.viewport })
     build.handleData("1", layout)
-    build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }, revise])
-    assert.equal(build.state.planned.length, 0, `${revise.kind} did not take the placement back`)
-    build.handleData("1", layout) // placing returned the keyboard to the menu; arm again, in place
+    build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
+    if (revise === "undo") build.run([{ kind: "undo" }])
+    else {
+      // Placing moved the cursor on: back onto what was placed, and removed there.
+      build.run([{ kind: "move-cursor", dx: 26 - build.state.cursor.x, dy: 13 - build.state.cursor.y }, { kind: "remove" }])
+    }
+    assert.equal(build.state.planned.length, 0, `${revise} did not take the placement back`)
+    build.handleData("1", layout) // placing disarmed; arm again
     const cell = cellForTile(layout, build.state.camera, build.state.cursor)
     const frame = composeBuildFrame({ context, state: build.state, layout }, "monochrome")
-    assert.notEqual(cellAt(frame, cell.x, cell.y).glyph, " ", `after ${revise.kind} the ghost is back`)
+    assert.notEqual(cellAt(frame, cell.x, cell.y).glyph, " ", `after ${revise} the ghost is back`)
     build.dispatch({ kind: "place" })
-    assert.equal(build.state.planned.length, 1, `after ${revise.kind}, Enter on the same tile places again`)
+    assert.equal(build.state.planned.length, 1, `after ${revise}, Enter on the same tile places again`)
   }
 })
 
@@ -320,34 +333,27 @@ test("every glyph on the frame is one cell wide, at both sizes and in both packs
   }
 })
 
-test("the panel says nothing about an item until one is selected", () => {
-  // "Simple and direct" (Mario, accepting the first build screen) taken literally: a panel that is always full is
-  // a panel nobody reads, so the item's effect line appears only while something is armed.
-  const idle = screenAt(MINIMUM, (build) => build.dispatch({ kind: "focus", target: "menu" }))
+test("the panel says nothing about a building until one is armed", () => {
+  // "Simple and direct" (Mario, accepting the first build screen) taken literally: at rest the card is the ground's, and
+  // a building's words appear only while it is armed.
+  const idle = screenAt(MINIMUM)
   assert.doesNotMatch(idle.text, /Spawns swarmers/)
   assert.doesNotMatch(idle.text, /Trains troopers/)
   assert.doesNotMatch(idle.text, /Cannot build here/i)
-  // But the menu and the credits are always there.
-  assert.match(idle.text, /\* 100/)
-  assert.match(idle.text, /\[1\] Barracks/)
+  // But the credits are always there, on the top bar.
+  assert.match(idle.text.split("\n")[1] as string, /\* 100/)
 })
 
-/** The bottom bar's one line, where the Build Phase answers "why not" (and otherwise hints). */
-function statusRow(screen: ReturnType<typeof screenAt>): string {
-  return (screen.text.split("\n")[screen.layout.footerRow] as string).replace(/^\|\s*|\s*\|$/g, "")
-}
-
-test("the status line says why a placement would be refused, and which tile it means", () => {
-  // Moved off the side panel, where the owner never looked for it (2026-09-26): "it would make more
-  // sense to show that feedback on the low bar ... so we keep that low bar for cursor status
-  // feedback." The panel keeps the menu and what the armed row does, and nothing else.
+test("the notice says why a placement would be refused, and which tile it means", () => {
+  // Moved off the side panel, where the owner never looked for it (2026-09-26), to the bottom bar, and with map-first
+  // to the notice over the map's corner (2026-12-04). The card keeps what the armed building does, and nothing else.
   const onRock = screenAt(MINIMUM, (build, layout) => {
     // At a build range of 4 the Nexus's own range reaches the row under the north-west wall's rock.
     build.dispatch({ kind: "experiment-adjust", field: "buildRange", step: 1 })
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 19 - build.state.cursor.x, dy: 5 - build.state.cursor.y }])
   })
-  assert.equal(statusRow(onRock), "Cannot build here: rock in the way at 18,5.")
+  assert.equal(noticeOf(onRock), "Cannot build here: rock in the way at 18,5.")
   assert.doesNotMatch(onRock.text, /CANNOT BUILD HERE/, "not shouted, and not on the panel as well")
   assert.match(onRock.text, /Trains troopers/, "the panel still says what the armed building does")
 
@@ -355,14 +361,14 @@ test("the status line says why a placement would be refused, and which tile it m
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 0, dy: -3 }])
   })
-  assert.match(statusRow(onNexus), /^Cannot build here: the Citizen Nexus is here at \d+,\d+\.$/)
+  assert.match(noticeOf(onNexus), /^Cannot build here: the Citizen Nexus is here at \d+,\d+\.$/)
 
   // Beyond the build range, the first of the ghost's tiles outside it.
   const beyond = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
   })
-  assert.equal(statusRow(beyond), "Cannot build here: outside your build range at 7,5.")
+  assert.equal(noticeOf(beyond), "Cannot build here: outside your build range at 7,5.")
 
   // And it is gone the moment the placement is legal again, rather than lingering.
   const fine = screenAt(MINIMUM, (build, layout) => {
@@ -375,8 +381,7 @@ test("the status line says why a placement would be refused, and which tile it m
 test("looking at an illegal tile reads quietly, trying to build there reads in red", () => {
   // The owner found the all-red illegal ghost too intense: "we should try grey instead, and if the
   // user tries to click, then flash the cursor so the UI shows that the action has been received
-  // but it can't be done in there." Grey while looking; red — on the status line — once tried. (The
-  // cursor flash needs a frame timer this screen does not have yet.)
+  // but it can't be done in there." Grey while looking; red — in the notice — once tried.
   const looking = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
@@ -387,37 +392,39 @@ test("looking at an illegal tile reads quietly, trying to build there reads in r
   assert.equal(ghostCell.glyph, "x", "shape still carries it, for monochrome")
   assert.equal(ghostCell.style.fgRole, "chrome.muted", "the illegal ghost is grey, not red")
   assert.notEqual(ghostCell.style.bold, true)
-  const statusColumn = looking.layout.offset.column + 2
-  const quiet = cellAt(looking.frame, statusColumn, looking.layout.footerRow).style
+  // The notice's first letter, over the map's top-left corner.
+  const noticeColumn = looking.layout.origin.column + 1
+  const noticeRow = looking.layout.origin.row
+  const quiet = cellAt(looking.frame, noticeColumn, noticeRow).style
   assert.equal(quiet.fgRole, "chrome.value", "a refusal nobody has tried yet is not an alarm")
 
   const tried = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }, { kind: "place" }])
   })
-  assert.equal(statusRow(tried), "Cannot build here: outside your build range at 7,5.", "the same sentence")
-  const loud = cellAt(tried.frame, statusColumn, tried.layout.footerRow).style
+  assert.equal(noticeOf(tried), "Cannot build here: outside your build range at 7,5.", "the same sentence")
+  const loud = cellAt(tried.frame, noticeColumn, noticeRow).style
   assert.equal(loud.fgRole, "notice.gate", "an attempt that was refused is")
   assert.equal(loud.bold, true)
   assert.equal(tried.build.state.planned.length, 0)
 })
 
-test("while the rally point is placed, the status line says its two actions, whatever the ghost would say", () => {
+test("while the rally point is placed, the notice says its two actions, whatever the ghost would say", () => {
   // A refusal is about what Enter would do right now; with the rally point being placed, Enter places it, so the
   // ghost and its refusal both step aside. Start does not go there over an armed building at all: `s` is
-  // refused, and the bottom line says so rather than what the ghost on rock would say — a command's
+  // refused, and the notice says so rather than what the ghost on rock would say — a command's
   // answer comes first. Cancelled, Start makes the cursor the rally point.
   const armed = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }, { kind: "open-battle-round" }])
   })
   assert.equal(armed.build.state.popup, null)
-  assert.match(statusRow(armed), /^Place the Barracks or cancel it first: \[1\] or \[esc\]\.$/)
+  assert.match(noticeOf(armed), /^Place the Barracks or cancel it first: \[1\] or \[esc\]\.$/)
   const asking = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }, { kind: "cancel" }, { kind: "open-battle-round" }])
   })
-  assert.equal(statusRow(asking), "[arrows] Set Rally Point. [enter] Start battle.")
+  assert.equal(noticeOf(asking), "[arrows] Set Rally Point. [enter] Start battle.")
   const ghost = cellForTile(asking.layout, asking.build.state.camera, { x: 8, y: 5 })
   assert.notEqual(cellAt(asking.frame, ghost.x, ghost.y).glyph, "x", "no ghost behind the rally point")
 })
@@ -426,35 +433,32 @@ test("the budget on screen is the budget the reducer is enforcing", () => {
   const context = neutralContext()
   const layout = buildLayout(MINIMUM, context.terrain)
   const build = readyBuildSession({ context, cursor: { x: 18, y: 13 }, viewport: layout.viewport })
-  const show = (): string =>
-    frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
-
-  // The battlefield arrives in Explore Map, whose panel covers the menu; the budget is the menu's.
-  build.dispatch({ kind: "focus", target: "menu" })
-  assert.match(show(), new RegExp(`\\* ${STARTER_ALLOTMENT}[|+]`))
+  const show = (): string => frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
+  const topBar = (): string => show().split("\n")[1] as string
+  assert.match(topBar(), new RegExp(`\\* ${STARTER_ALLOTMENT} `))
   build.handleData("1", layout)
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
-  assert.match(show(), new RegExp(`\\* ${remaining(context, build.state)}[|+]`))
+  assert.match(topBar(), new RegExp(`\\* ${remaining(context, build.state)} `))
   build.handleData("1", layout) // placing disarms; the digit arms again, at the nearest spot in the build range
-  // A row that can no longer be afforded is dimmed — an attribute, not a colour, so it survives
-  // monochrome. Checked on an *unselected* row: the selected one is inverse video, which is what
-  // "selected" means everywhere in this game, and its unaffordability is the status line's to say.
   build.run([{ kind: "place" }])
-  // Back on the menu: move the highlight to the cheap turret, leaving the barracks row unselected.
-  build.run([{ kind: "highlight", delta: 1 }, { kind: "highlight", delta: 1 }])
   assert.ok(remaining(context, build.state) < STARTER_CATALOG[0]!.cost, "not actually unaffordable")
+  // In the build popup a row that can no longer be afforded is drawn quietly (`muted`). Checked on an unhighlighted row:
+  // the highlighted one is inverse video.
+  build.handleData("b", layout)
+  build.run([{ kind: "highlight", delta: 1 }])
+  const spec = popupSpec(context, build.state)
+  const options = (spec?.rows ?? []).flatMap((row) => (row.kind === "option" ? [row] : []))
+  assert.deepEqual(options.slice(0, 3).map((option) => [option.label, option.muted === true]), [["Barracks", true], ["Hatchery", true], ["Turret", false]])
   const frame = composeBuildFrame({ context, state: build.state, layout }, "monochrome")
-  const barracksLine = constructLines(layout, context.catalog).find((line) => line.index === 0)
-  assert.ok(barracksLine !== undefined)
-  assert.equal(
-    cellAt(frame, layout.panelColumn, barracksLine.row).style.dim,
-    true,
-    "a row the player can no longer afford still looks affordable",
-  )
-  // The turret, which they can still afford, does not.
-  const turretLine = constructLines(layout, context.catalog).find((line) => line.index === 2)
-  assert.ok(turretLine !== undefined)
-  assert.notEqual(cellAt(frame, layout.panelColumn, turretLine.row).style.dim, true)
+  const rows = frameToText(frame).split("\n")
+  const at = (label: string): Readonly<{ x: number; y: number }> => {
+    const y = rows.findIndex((row) => row.includes(label))
+    assert.ok(y >= 0, `no ${label} row`)
+    return { x: (rows[y] as string).indexOf(label), y }
+  }
+  const barracks = at("[1] Barracks")
+  const turret = at("[3] Turret")
+  assert.notDeepEqual(cellAt(frame, barracks.x + 4, barracks.y).style, cellAt(frame, turret.x + 4, turret.y).style, "a row the player can no longer afford looks like one they can")
 })
 
 test("selecting something unaffordable says so before the player tries it", () => {
@@ -469,53 +473,48 @@ test("selecting something unaffordable says so before the player tries it", () =
   // any tile question, and the row stays unarmed.
   build.handleData("1", layout)
   assert.equal(build.state.armed, null, "an unaffordable row was armed")
-  const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
-  const status = (text.split("\n")[layout.footerRow] as string).replace(/^\|\s*|\s*\|$/g, "")
   // Affordability first, before any tile problem — and it is not about a tile, so none is named.
-  assert.equal(status, "Cannot build here: costs 40, 20 left.")
+  assert.equal(noticeOf(screenOf(context, build, layout)), "Cannot build here: costs 40, 20 left.")
 })
 
-test("the bottom line never names a key the keyboard adapter does not bind", () => {
-  // A retired binding that is still printed is worse than one that never existed. Every key a hint
-  // names in brackets, checked against the real adapter in the focus it is shown in.
-  const named: Readonly<Record<string, string>> = { enter: "\r", esc: "\u001b", tab: "\t", bksp: "\u007f" }
-  const modes = [
-    { drive: (build: BuildSession) => build.dispatch({ kind: "focus", target: "menu" }), context: { itemCount: 3, armed: false, focus: "menu" as const } },
-    { drive: (build: BuildSession) => build.run([{ kind: "focus", target: "menu" }, { kind: "highlight", delta: 1 }, { kind: "highlight", delta: 1 }]), context: { itemCount: 3, armed: false, focus: "menu" as const } },
-    { drive: (build: BuildSession) => build.run([{ kind: "focus", target: "menu" }, { kind: "highlight", delta: -1 }]), context: { itemCount: 3, armed: false, focus: "menu" as const } },
-    { drive: (build: BuildSession, layout: ReturnType<typeof buildLayout>) => build.handleData("1", layout), context: { itemCount: 3, armed: true, focus: "map" as const } },
-    { drive: (build: BuildSession) => build.dispatch({ kind: "explore" }), context: { itemCount: 3, armed: false, focus: "map" as const } },
-    { drive: () => {}, context: { itemCount: 3, armed: false, focus: "map" as const } },
-  ] as const
-  for (const mode of modes) {
-    const shown = screenAt(MINIMUM, mode.drive)
-    const text = hint(shown.context, shown.build.state).text
-    for (const [, key] of text.matchAll(/\[([^\]]+)\]/g)) {
-      const bytes = named[key as string] ?? (key as string)
-      assert.notEqual(buildKeyboardCommand(bytes, mode.context), null, `"${text}" names [${key}], which is not bound`)
-    }
+test("the notice never names a key the keyboard adapter does not bind", () => {
+  // A retired binding that is still printed is worse than one that never existed. Every key a notice names in
+  // brackets, checked against the real adapter in the state it is shown in.
+  const named: Readonly<Record<string, string>> = { enter: "\r", esc: "\u001b", arrows: RIGHT }
+  const states: readonly ((build: BuildSession, layout: ReturnType<typeof buildLayout>) => void)[] = [
+    (build, layout) => {
+      build.handleData("1", layout)
+      build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
+    },
+    (build, layout) => {
+      build.handleData("1", layout)
+      build.run([{ kind: "open-battle-round" }])
+    },
+    (build) => build.run([{ kind: "open-battle-round" }]),
+  ]
+  for (const drive of states) {
+    const shown = screenAt(MINIMUM, drive)
+    const text = noticeOf(shown)
+    const { state } = shown.build
+    const context: KeyboardContext = { itemCount: 3, armed: state.armed !== null, popup: state.popup, popupSpec: popupSpec(shown.context, state) }
+    const keys = [...text.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1] as string)
+    assert.ok(keys.length > 0, `"${text}" names no key`)
+    for (const key of keys) assert.notEqual(buildKeyboardCommand(named[key] ?? key, context), null, `"${text}" names [${key}], which is not bound`)
   }
 })
 
-test("no header or footer line is cut off at the 80-column floor", () => {
-  // 80x24 is the acceptance target, and the map is only 49 columns of it. Every line
-  // below has been truncated mid-word at some point and only a
-  // screenshot showed it, so each one is now asserted whole at the narrowest size that must work.
+test("no top bar line or quick action is cut off at the 80-column floor", () => {
+  // 80x24 is the acceptance target, and the map is only 49 columns of it. Every line below has been truncated mid-word
+  // at some point and only a screenshot showed it, so each one is now asserted whole at the narrowest size that must work.
   const { text } = screenAt(MINIMUM)
-  assert.match(text, /TERMINAL NEXUS build phase/)
-  assert.match(text, /\| Arrows move the cursor, \[enter\] explores here, a number selects a building\. +\|/)
-  const exploring = screenAt(MINIMUM, (build) => build.dispatch({ kind: "explore" }))
-  const exploreLine = bottomLine(exploring.context, exploring.build.state, null).text
-  assert.ok(exploring.text.split("\n")[exploring.layout.footerRow]?.includes(exploreLine), `"${exploreLine}" is cut`)
-  const explore = exploring.text
-  // Against the divider, which here is the map's own west edge (the starter map's fence: a rail or a post).
-  assert.match(explore, /\[e\] Explore Map {11}>[|+]/, "the Explore Map row, whole")
-  const menu = screenAt(MINIMUM, (build) => build.dispatch({ kind: "focus", target: "menu" })).text
-  assert.match(menu, /\| units 5\/12 {12}\* 100[|+]/, "the panel's credits line, whole, the army's supply on its left")
-  assert.match(menu, /\[e\] Explore Map {12}[|+]/, "the first menu entry, whole")
+  const top = text.split("\n")[1] as string
+  assert.match(top, /TERMINAL NEXUS build phase - round 1 of 8/)
+  assert.match(top, /units 5\/12 {2}\* 100 {3}menu \[esc\] \|$/, "the army's supply, the credits and the Esc label, whole")
+  // The ground card's quick actions, against the divider.
+  for (const action of ["[b] Build", "[n] Nexus", "[s] Start Battle"]) assert.match(text, new RegExp(`\\| ${action.replace(/[[\]]/g, "\\$&")} +[|+]`), action)
 })
 
-test("a row that costs more than is left cannot be armed: it flickers and says why", () => {
+test("a building that costs more than is left cannot be armed: the notice says why", () => {
   // Since a placement disarms and budgets only fall by placing, an armed structure can never become
   // unaffordable while armed; the refusal moved to the moment of arming, and names the cost first.
   const context = neutralContext()
@@ -526,26 +525,15 @@ test("a row that costs more than is left cannot be armed: it flickers and says w
   build.handleData("1", layout) // armed again at the nearest spot in the build range, and placed there
   build.run([{ kind: "place" }])
   assert.ok(remaining(context, build.state) < STARTER_CATALOG[0]!.cost, "not actually unaffordable")
-  const before = build.state.ack?.seq ?? 0
   build.handleData("1", layout)
   assert.equal(build.state.armed, null)
-  assert.equal(build.state.ack?.kind, "refused")
-  assert.ok((build.state.ack?.seq ?? 0) > before, "no flicker was asked for")
-  assert.match(build.state.status.text, /costs 40, 20 left/)
-  // Drawn: the row is dim, the unaffordable cost with it.
-  const frame = composeBuildFrame({ context, state: build.state, layout }, "monochrome")
-  const barracksLine = constructLines(layout, context.catalog).find((line) => line.index === 0)
-  assert.ok(barracksLine !== undefined)
-  const costColumn = layout.panelColumn + layout.panelLimit - 2
-  assert.equal(cellAt(frame, costColumn, barracksLine.row).style.dim, true)
+  assert.equal(noticeOf(screenOf(context, build, layout)), "Cannot build here: costs 40, 20 left.")
 })
 
-test("on a battlefield short enough to shrink the panel, the detail block is dropped rather than drawn over the footer", () => {
+test("on a battlefield short enough to shrink the panel, the card and the notice are drawn whole, over nothing", () => {
   // `isGated` deliberately never gates a battlefield that fits the screen entirely ("a small tutorial battlefield
-  // is never gated"), so the viewport — and with it the panel's height — can be much shorter than
-  // the starter map's. A detail block that just keeps writing downward overwrites the pinned bindings,
-  // then the footer's position readout, then the controls line. Found by review, not by use: no
-  // battlefield this small is wired up today, and nothing in the layout prevented it.
+  // is never gated"), so the viewport can be much shorter and narrower than the starter map's. Found by review, not by
+  // use: no battlefield this small is wired up today, and nothing in the layout prevented it.
   const small: MapTerrain = {
     width: 20,
     height: 10,
@@ -553,21 +541,18 @@ test("on a battlefield short enough to shrink the panel, the detail block is dro
   }
   const context = { ...neutralContext(), terrain: small, standing: [] }
   const layout = buildLayout(MINIMUM, small)
-  const build = readyBuildSession({ context, cursor: { x: 2, y: 2 }, viewport: layout.viewport })
-  build.handleData("1", layout) // a 3x2 barracks at 2,2 hangs off the battlefield, so it is refused
-  const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
-
-  // The furniture that must survive, whole: the bottom bar's one line, narrower here, keeps whole
-  // words (it once held a position readout and the key help).
-  const full = bottomLine(context, build.state, armedPreview(context, build.state)).text
-  const shown = (text.split("\n")[layout.footerRow] as string).replace(/^\s*\|\s*|\s*\|\s*$/g, "")
-  assert.ok(shown.length > 0 && full.startsWith(shown), `"${shown}" is not the start of "${full}"`)
-  assert.ok(shown.length === full.length || full[shown.length] === " ", `"${shown}" cuts a word of "${full}"`)
-  // And the building's card is still there, under its own active row.
-  assert.match(text, /\[1\] Barracks +>/)
-
+  const build = readyBuildSession({ context, cursor: { x: 12, y: 7 }, viewport: layout.viewport })
+  const screen = screenOf(context, build, layout)
+  // The notice, narrower here, keeps whole words on each of its lines.
+  assert.equal(noticeOf(screen), "Test Pick picked.")
+  build.handleData("1", layout)
+  const armed = screenOf(context, build, layout)
+  // The building's card is still there, its quick actions too.
+  assert.match(armed.text, /\[b\] +Barracks/)
+  assert.match(armed.text, /\[enter\] Place/)
+  assert.match(armed.text, /\[esc\] Cancel/)
   // Every line is still exactly the width it should be: nothing was written over anything.
-  for (const row of text.split("\n")) assert.ok(row.length <= 80, `a row ran past 80: "${row}"`)
+  for (const row of armed.text.split("\n")) assert.ok(row.length <= 80, `a row ran past 80: "${row}"`)
 })
 
 test("a panel with room for the card's words still draws them", () => {
@@ -580,27 +565,19 @@ test("a panel with room for the card's words still draws them", () => {
   assert.match(roomy.text, /home to it after\./, "the description is cut short")
 })
 
-test("on a small battlefield the panel's rows are drawn whole, however few fit: the Nexus entry, the buildings it has room for, and Start Battle Round", () => {
+test("on a small battlefield the ground card's quick actions are drawn whole: Nexus and Start Battle", () => {
   // The panel's height is the viewport's, and the viewport shrinks to fit a battlefield smaller than the
-  // screen (`isGated` deliberately passes one that fits entirely); every row the panel draws must still
-  // be drawn whole, and a building it has no room for is not drawn at all.
+  // screen (`isGated` deliberately passes one that fits entirely); every quick action must still be drawn whole.
   for (const [width, height] of [[20, 10], [8, 6]] as const) {
     const small: MapTerrain = { width, height, tiles: new Array<TerrainId>(width * height).fill("terrain.plain") }
     const context = { ...neutralContext(), terrain: small, standing: [] }
     const layout = buildLayout(MINIMUM, small)
     const build = readyBuildSession({ context, cursor: { x: 2, y: 2 }, viewport: layout.viewport })
-    build.dispatch({ kind: "focus", target: "menu" })
-    const rows = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome")).split("\n")
-    // Against the divider — or, where this small battlefield is the solid bar of a map edge, against nothing.
-    assert.match(rows.join("\n"), /\[n\] Nexus Pulse {2,}1 active(?:[|+ ]|$)/m, `${width}x${height}`)
-    const lines = constructLines(layout, context.catalog)
-    assert.ok(lines.length > 0, `${width}x${height}: no building has room`)
-    for (const line of lines) {
-      const item = context.catalog[line.index]
-      assert.ok(item !== undefined)
-      assert.match(rows[line.row] as string, new RegExp(`\\[${item.hotkey}\\] ${item.label} +${item.cost}(?:[|+ ]|$)`), `${width}x${height}: ${item.label}`)
+    const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
+    // Against the divider.
+    for (const action of ["[n] Nexus", "[s] Start Battle"]) {
+      assert.match(text, new RegExp(`\\| ${action.replace(/[[\]]/g, "\\$&")} +[|+]`), `${width}x${height}: ${action}`)
     }
-    assert.match(rows[startRow(layout)] as string, /\[s\] Start Battle Round/, `${width}x${height}`)
   }
 })
 
@@ -625,8 +602,7 @@ test("the battlefield's sides: the soft border runs the whole battlefield-pane s
 test("no line is drawn over another, at every terminal size in the supported range", () => {
   // The range is 48x16 to 72x24 tiles, and the screenshots only ever catch the sizes somebody
   // thought to capture. Every size in between is swept here instead: the frame stays the terminal's
-  // own size, the bottom bar keeps its one line (it was once three), and the panel never
-  // reaches it.
+  // own size, the notice is drawn whole, and the map runs down to the frame's border.
   for (let columns = 80; columns <= 106; columns += 1) {
     for (let rows = 24; rows <= 32; rows += 1) {
       const { text, layout, frame } = screenAt({ columns, rows }, (build, l) => {
@@ -635,18 +611,12 @@ test("no line is drawn over another, at every terminal size in the supported ran
       })
       assert.equal(frame.width, columns, `frame width at ${columns}x${rows}`)
       assert.equal(frame.height, rows, `frame height at ${columns}x${rows}`)
-      const lines = text.split("\n")
-      // The bottom line reads the live refusal, tile and all, rather than whatever arming said a
-      // moment ago — and it stays whole through the whole range.
-      assert.match(
-        lines[layout.footerRow] as string,
-        /Cannot build here: outside your build range at 7,5\./,
-        `status at ${columns}x${rows}`,
-      )
-      // The rule under the battlefield is its own row: the battlefield's last row never touches the bottom line,
-      // and the frame's border closes directly under it.
-      assert.equal(layout.mapBox.bottom, layout.footerRow - 1, `bottom rule at ${columns}x${rows}`)
-      assert.equal(layout.footerRow + 1, layout.offset.row + layout.composition.height - 1, `bottom border at ${columns}x${rows}`)
+      // The notice reads the live refusal, tile and all, rather than whatever arming said a moment ago — and it stays
+      // whole through the whole range.
+      const notice = "Cannot build here: outside your build range at 7,5."
+      for (const line of wrapWords(notice, Math.min(40, layout.viewport.width - 2))) assert.ok(text.includes(line), `notice at ${columns}x${rows}`)
+      // The battlefield's own rule closes it, and it is the frame's border.
+      assert.equal(layout.mapBox.bottom, layout.offset.row + layout.composition.height - 1, `bottom border at ${columns}x${rows}`)
     }
   }
 })
@@ -681,16 +651,6 @@ test("the cursor is bold and undimmed over bare ground, so it reads over a dim g
   assert.equal(style.inverse, true)
   assert.equal(style.bold, true)
   assert.notEqual(style.dim, true, "bold and dim on the same cell fight each other")
-})
-
-test("the cursor shows only while the battlefield has the keyboard", () => {
-  // Owner, 2026-09-27: focus on the menu => no cursor. One "you are here" at a time.
-  const onMenu = screenAt(MINIMUM, (build) => build.dispatch({ kind: "focus", target: "menu" }))
-  const cell = cellForTile(onMenu.layout, onMenu.build.state.camera, onMenu.build.state.cursor)
-  assert.notEqual(cellAt(onMenu.frame, cell.x, cell.y).style.inverse, true, "a cursor is drawn with the menu focused")
-  const onMap = screenAt(MINIMUM)
-  const mapCell = cellForTile(onMap.layout, onMap.build.state.camera, onMap.build.state.cursor)
-  assert.equal(cellAt(onMap.frame, mapCell.x, mapCell.y).style.inverse, true)
 })
 
 test("the battlefield's sides: a map that names no edge style ends in a solid bar, on all four sides alike", () => {
@@ -737,23 +697,19 @@ test("the battlefield's sides: a map that names no edge style ends in a solid ba
   assert.ok(!solid(frame, layout.offset.column, layout.offset.row))
 })
 
-test("after the pick, the Nexus row says how many powers are active", () => {
-  const built = screenAt(MINIMUM, (build) => build.dispatch({ kind: "focus", target: "menu" }))
-  assert.match(built.text, /\[n\] Nexus Pulse {2,}1 active/)
-})
-
-test("Start makes the cursor the rally point on the battlefield: no popup, the flag and its four arrows, the two actions below", () => {
+test("Start makes the cursor the rally point on the battlefield: no popup, the flag at the cursor, the two actions in the notice", () => {
   const built = screenAt(MINIMUM, (build) => {
     build.dispatch({ kind: "open-battle-round" })
   })
   assert.equal(built.build.state.popup, "banner-place")
   assert.doesNotMatch(built.text, /Battle Round 1|\[s\] Start\b(?! Battle)/, "a confirmation popup")
-  assert.match(built.text, /<!>/, "the flag between its two side arrows")
+  const cell = cellForTile(built.layout, built.build.state.camera, built.build.state.cursor)
+  assert.equal(cellAt(built.frame, cell.x, cell.y).glyph, "!", "no flag at the cursor")
   assert.match(built.text, /back \[esc\]/)
-  assert.equal(hint(built.context, built.build.state).text, "[arrows] Set Rally Point. [enter] Start battle.")
+  assert.equal(noticeOf(built), "[arrows] Set Rally Point. [enter] Start battle.")
 })
 
-test("the committed screen names the pick and the count, and the footer carries the full sentence", () => {
+test("the committed screen names the pick and the count, and the notice carries the full sentence", () => {
   const built = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
@@ -765,7 +721,7 @@ test("the committed screen names the pick and the count, and the footer carries 
   assert.match(built.text, /1 structure planned/)
   assert.match(built.text, /\[esc\] menu/)
   // The committed screen a session draws when nothing starts a Pulse (no presenter here): the plan is
-  // frozen and the status line says so — it no longer promises a Pulse "would begin here".
-  assert.match(built.text, /Build committed - 1 planned\./)
+  // frozen and the notice says so — it no longer promises a Pulse "would begin here".
+  assert.equal(noticeOf(built), "Build committed - 1 planned.")
   assert.doesNotMatch(built.text, /would begin here/)
 })
