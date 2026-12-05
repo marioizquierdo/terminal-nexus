@@ -970,7 +970,7 @@ export class BuildSession {
       return tiles
     }
     const command = buildKeyboardCommand(key, {
-      itemCount: this.context.catalog.length,
+      itemCount: this.context.buildMenu.length,
       armed: state.armed !== null,
       popup: state.popup,
       popupSpec: popupSpec(this.context, state),

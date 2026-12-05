@@ -4,7 +4,7 @@ import { dirname, join, resolve as resolvePath } from "node:path"
 import { fileURLToPath } from "node:url"
 import { playSandboxRound } from "../src/skirmish/sandbox-round.ts"
 import type { SandboxRound } from "../src/skirmish/sandbox-round.ts"
-import { loadSandbox, sandboxCatalog } from "../src/skirmish/sandboxes.ts"
+import { loadSandbox, sandboxBuildMenu } from "../src/skirmish/sandboxes.ts"
 
 export { loadSandbox }
 import type { BattleOpening } from "../src/skirmish/opening/index.ts"
@@ -21,7 +21,7 @@ export const SANDBOX_DIR = join(REPO_ROOT, "sandboxes")
 
 /** Every checked-in map's file name (`melee-kill.save.json`), from every folder under `sandboxes/`, sorted. */
 export function sandboxFiles(): string[] {
-  return sandboxCatalog(SANDBOX_DIR).map((entry) => `${entry.id}.save.json`)
+  return sandboxBuildMenu(SANDBOX_DIR).map((entry) => `${entry.id}.save.json`)
 }
 
 /** A sandbox played (`playSandboxRound`, the one path every door plays one by), with the opening it was read as. */

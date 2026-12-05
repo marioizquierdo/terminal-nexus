@@ -9,7 +9,7 @@
 
 import type { Armies, BuildingCard, Commander, Loadout, PowerCard } from "../armies/index.ts"
 import { ARMIES, addsOf, applyEffect } from "../armies/index.ts"
-import { constructItem } from "../build/catalog.ts"
+import { constructItem } from "../build/build-menu.ts"
 import type { ConstructItem } from "../build/types.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { Roster, SideState } from "./types.ts"
@@ -70,7 +70,7 @@ export function startingMenu(army: BattleArmy): ConstructItem[] {
 export function loadoutOf(army: BattleArmy, side: Pick<SideState, "kept">, armies: Armies = ARMIES): Loadout<ConstructItem> {
   let loadout: Loadout<ConstructItem> = {
     registry: armies.registry,
-    catalog: startingMenu(army),
+    buildMenu: startingMenu(army),
     callups: [],
     cards: army.buildings,
     row: (card, index) => constructItem(card, index, army.buildings),
@@ -89,4 +89,4 @@ export function powerOf(army: BattleArmy, id: string): PowerCard | undefined {
 }
 
 /** The content a side's battles run on, by its loadout: what the round hands the battle engine for that side. */
-export type SideContent = Readonly<{ registry: ContentRegistry; catalog: readonly ConstructItem[] }>
+export type SideContent = Readonly<{ registry: ContentRegistry; buildMenu: readonly ConstructItem[] }>

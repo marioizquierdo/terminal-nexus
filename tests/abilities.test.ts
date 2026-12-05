@@ -161,7 +161,7 @@ test("what a card says of a unit's abilities, and how far the furthest reaches, 
 })
 
 test("a Nexus power changes an ability's numbers for the rest of the mission: Lucky Scrap doubles Dob's price", () => {
-  const loadout = { registry: FIXTURE_REGISTRY, catalog: [], callups: [], cards: [], row: () => ({ contentId: "" }) }
+  const loadout = { registry: FIXTURE_REGISTRY, buildMenu: [], callups: [], cards: [], row: () => ({ contentId: "" }) }
   const changed = applyEffect(loadout, { modifyAbility: { content: "unit.ravel.dob", kind: "bounty", add: { credits: 3 } } })
   assert.deepEqual(changed.registry.get("unit.ravel.dob").abilities?.[0], { kind: "bounty", name: "Bounty", radius: 6, credits: 6, structureCredits: 15 })
   // Nothing else changed: his dice, and every other unit.

@@ -14,7 +14,7 @@ import type { BattleState } from "../src/battle/index.ts"
 import { briefOf, playRound, SCRIPTED } from "../src/battle/index.ts"
 import { battleOf, newSetup, readSave, saveOf, saveText } from "../src/skirmish/save.ts"
 import { openBattle } from "../src/skirmish/opening/open.ts"
-import { loadSandbox, sandboxCatalog } from "../src/skirmish/sandboxes.ts"
+import { loadSandbox, sandboxBuildMenu } from "../src/skirmish/sandboxes.ts"
 import { hashOf } from "../src/engine/state/canonical.ts"
 import { REPO_ROOT } from "./helpers.ts"
 
@@ -144,9 +144,9 @@ test("every save checked in loads and plays its next round", { timeout: 120_000 
 // --- Sandboxes: a save whose start writes its first Battle Round by hand ----------------------------------------
 
 test("every sandbox reads as a save, plays one Battle Round with idle slots, and is as the game writes it", () => {
-  const catalog = sandboxCatalog()
-  assert.ok(catalog.length >= 11, `only ${catalog.length} sandboxes in sandboxes/`)
-  for (const { id, path } of catalog) {
+  const buildMenu = sandboxBuildMenu()
+  assert.ok(buildMenu.length >= 11, `only ${buildMenu.length} sandboxes in sandboxes/`)
+  for (const { id, path } of buildMenu) {
     const text = readFileSync(path, "utf8")
     const { save, problems } = readSave(text)
     assert.deepEqual(problems, [], id)

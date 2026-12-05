@@ -88,7 +88,7 @@ test("a Skirmish opens on round 1: p1's Build Phase on the Crossing, the Command
   )
   // The whole army, not a run's small one: every building card hers is on the build menu.
   assert.deepEqual(opened.buildingCards?.map((card) => card.id), battleArmy("vasse").buildings.map((card) => card.id))
-  assert.ok(opened.catalog.length >= 5, `only ${opened.catalog.length} buildings on the menu`)
+  assert.ok(opened.buildMenu.length >= 5, `only ${opened.buildMenu.length} buildings on the menu`)
   assert.equal(opened.allotment, roundIncome(1))
   assert.deepEqual(
     opened.nexusDraft.map((option) => option.card.id),
@@ -162,7 +162,7 @@ test("the next round carries where the regroup left everyone: the player's build
   assert.equal(after.battle, played.battle)
   assert.deepEqual(next.round, { number: 2, of: 8 })
   assert.equal(next.allotment, played.battle.sides.A.credits)
-  const cost = context.catalog.find((item) => item.contentId === turret[0]?.contentId)?.cost ?? 0
+  const cost = context.buildMenu.find((item) => item.contentId === turret[0]?.contentId)?.cost ?? 0
   assert.equal(next.allotment, roundIncome(1) - cost + roundIncome(2) + played.report.sides.A.earned)
   assert.ok(
     next.standing.some((structure) => structure.anchor.x === turret[0]?.anchor.x && structure.anchor.y === turret[0]?.anchor.y),

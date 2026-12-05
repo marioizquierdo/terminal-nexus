@@ -25,7 +25,7 @@ export const SANDBOX_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..
  * docs/system-design/skirmish-saves.md). A save's id is its file name, unique across the folders, so a save moves
  * between folders without anything that names it changing.
  */
-export function sandboxCatalog(root: string = SANDBOX_ROOT): readonly Readonly<{ id: string; path: string; folder: string }>[] {
+export function sandboxBuildMenu(root: string = SANDBOX_ROOT): readonly Readonly<{ id: string; path: string; folder: string }>[] {
   const found: { id: string; path: string; folder: string }[] = []
   const walk = (directory: string): void => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -52,7 +52,7 @@ export function resolveSandbox(path: string): string {
   const withSuffix = path.endsWith(SAVE_FILE_SUFFIX) ? direct : resolve(`${path}${SAVE_FILE_SUFFIX}`)
   if (existsSync(withSuffix)) return withSuffix
   const id = basename(path).replace(/\.save\.json$/, "")
-  const listed = sandboxCatalog().find((entry) => entry.id === id)
+  const listed = sandboxBuildMenu().find((entry) => entry.id === id)
   if (listed !== undefined) return listed.path
   throw new SandboxError(`no save file at "${direct}"${withSuffix === direct ? "" : ` or "${withSuffix}"`}, and no sandbox with the id "${id}"`)
 }

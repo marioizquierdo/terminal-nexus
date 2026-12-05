@@ -158,7 +158,7 @@ uses a reverse `target → observers` index instead of scanning every observer.
    enemy within R" is cheap once rule 3 exists; deciding what a unit with nothing in R does instead
    changes emergent behaviour and is expensive to reconsider once a sandbox is pinned to a specific
    contract. What such a unit does is answered: it heads for the enemy's Nexus, the rule a side with no
-   target already walks by ([`pulse.md`](pulse.md), a side's target; the options weighed are in
+   target already walks by ([`pulse.md`](pulse.md), a side's rally area; the options weighed are in
    [the answered register](../history/answered-questions.md)). Land the cap itself inert until a sandbox
    actually needs it.
 

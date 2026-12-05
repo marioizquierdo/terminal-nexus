@@ -19,19 +19,17 @@ headless with scripts on either side.
 
 ## 1. The words
 
+Map, slot, controller, script profile, setup, save file, sandbox and goal are in the
+[glossary](../../GLOSSARY.md). What only this page needs:
+
 | Word | Means |
 | --- | --- |
-| **Map** | The ground and its **slots**: where each Nexus stands. A map fixes how many sides a battle has (two today) |
-| **Slot** | One side of the battle, by number (`p1` west, `p2` east): its Commander and its **controller**. The battle's own state calls them side A and side B |
-| **Controller** | Who plans a slot each round: `player` (a person, at the screen or through a build file; `player:<name>` names them), `script:<profile>` (a scripted player), `agent:<profile>` (a language model, later) |
-| **Script profile** | A named scripted player and its options, a file in `players/scripts/` (`agro.json`). The same scripts the battles and the measurements play |
 | **Agent profile** | A language model's playing style, a Markdown file in `players/agents/` (`curious.md`). Its milestone decides the rest |
-| **Goal** | What wins: **Elimination** (destroy the enemy Nexus; the healthier Nexus after the last round) is the only one built first |
 | **Modifier** | A named rule laid over the battle: `fast-rounds`, `double-income`. A playground for experiments; the good ones are kept |
-| **Setup** | The map, the seed, the slots, the goal, the modifiers, the round limit and the Battle Round's ticks: everything chosen before round 1 (the settings text travels beside it) |
-| **Save file** | A setup, and the battle as it stands at the opening of a Build Phase (`*.save.json`) |
-| **Sandbox** | A save whose `start` sets the battlefield up by hand: one Battle Round of the battle engine from that battlefield, both slots planning nothing. A rule, a unit, a kind of ground or a showcase, in `sandboxes/` |
 | **Spectating** | A battle with no `player:` slot: the Build Phase has nothing to build, only the cursor and its cards, and Start next round |
+
+A map fixes how many sides a battle has (two today). A controller `player` is a person at the screen or through a
+build file (`player:<name>` names them). The settings text travels beside a setup.
 
 The code's word for the two-sided battle stays *battle* (as the engine's word for a battle is *match*); a person reads
 *Skirmish*.

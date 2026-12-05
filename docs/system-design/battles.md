@@ -44,7 +44,7 @@ map leans, and add to them when a battle teaches more):
 
 | Map | Good for testing | Bad for testing |
 | --- | --- | --- |
-| **The Crossing** | A long battle: the kept front, economy and scaling over eight rounds, area damage against a big army, a rally point held or pressed; most battles end on time, judged on damage | A quick answer (rounds run to the limit); whether a Nexus can be taken (one rarely falls); round-1 play |
+| **The Crossing** | A long battle: armies kept between rounds, economy and scaling over eight rounds, area damage against a big army, a rally point held or pressed; most battles end on time, judged on damage | A quick answer (rounds run to the limit); whether a Nexus can be taken (one rarely falls); round-1 play |
 | **The Pocket** | Round 1 and 2 decisions, a rush and the answer to it, blind building on contested ground (the build ranges meet, so two sides often plan the same tile), a Nexus under fire: units meet at tick 1 and a Nexus falls in two to four rounds | Anything that needs room: formations (a block rarely fits the small build range and leaves credits unspent), the long game, movement round obstacles |
 
 **A side that is not its Commander's whole army** has a **roster** (RULE — `Roster`, `src/battle/types.ts`; `restrictedTo`, `src/battle/sides.ts`; `tests/battle.test.ts`): the building cards on its build menu and the Nexus powers in the pool its Pulse deals from, by id, and the Doctrines it keeps from the first round. Everything else its army could field is left out as if the army never had it; a building a listed power adds still joins the menu when the power is kept. The retired Challenge run played its player on one ([the retired design](../history/challenge-runs-design.md)), and a Skirmish's battle file may name one ([`game-modes.md`](../game-design/game-modes.md)); the opponent, and every battle the measurement commands play, has none and fields the whole army.
@@ -76,7 +76,7 @@ whatever the player wrote. A build file holds them for one round or many, each e
 
 `power` is the hand's card number (0 for none); `build` is in order, while credits last, each `at` one of `nexus`,
 `forward` (ahead of the furthest building, so a base pushed forward builds further forward), `back`, `north`,
-`south`, or an `x` and `y`; `formation`, which may be left out, is `block`, `apart` or `zones` (formations,
+`south`, or an `x` and `y`; `formation`, which may be left out, is the building layout: `block`, `apart` or `zones` (building layouts,
 below); `rally` (optional) is where the side's troops head this round, and hold: `"HOME_NEXUS"`, `"ENEMY_NEXUS"`, or a
 tile `{ "x", "y" }`. On a building, the building and a ring of one; on open ground, the 3 by 3 round the tile; on a
 Nexus, its footprint and a ring of one. Left out, or refused (off the battlefield, rock with nothing built, no open
@@ -104,11 +104,11 @@ columns from its middle, set apart about 14). **The build actions' `formation` m
 its own placement says. Every spot is still one the Build Phase allows (`legalityAt`), and both ends of the map play
 it as each other's mirror.
 
-| Formation | Where each building that trains units goes | What it is for |
+| Building layout | Where each building that trains units goes | What it is for |
 | --- | --- | --- |
 | `block` | touching another of the side's producers along a side (standing or placed this round), as near where the plan asks for the first of them as that allows; the first ever goes nearest there | the waves come off the roofs together and meet the enemy as one; an area attack catches many at once |
 | `apart` | as far from every other producer as it can, up to 10 (nearest tiles, a row counting two columns), and on a tie nearest where the plan asks for the first | the waves come out apart and reach the fight one after another; an area attack catches few |
-| `zones` | where its own placement says, a named place or a tile | no formation: how every plan placed before there were formations, and what a plan that names none still does |
+| `zones` | where its own placement says, a named place or a tile | no layout: how every plan placed before there were layouts, and what a plan that names none still does |
 
 **Where a formation is centred** is where the plan asks for its first building that trains units (its `at`, or its
 `x` and `y`); the others' own places are not read. **When the shape will not fit** — a block hemmed in by rock or the
@@ -241,7 +241,7 @@ battles a row; a record of that day, to be measured again rather than trusted af
 | `steady` | 10–8 | 8–10 | 6–12 | 8–10 |
 
 Reacting pays on the Pocket; on the Crossing steady pressure from round 3 still wins more, since a hold gives back the
-kept front, which no one round's trade shows.
+ground the armies kept, which no one round's trade shows.
 
 **The round's clashes** (`RoundReport.clashes`): the buildings both plans put on the same ground, built by neither and
 paid back. The next round opens on one line saying so, and on one line naming what the battle destroyed of the player's.

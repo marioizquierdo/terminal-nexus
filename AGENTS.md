@@ -24,8 +24,8 @@ Every document is on one of three shelves, and the path says which:
 ## Start here
 
 1. Run `./scripts/check-repository.sh`. It passes, and prints the current milestone and its current step.
-2. Find the documents your task touches in [`docs/README.md`](docs/README.md), the index of every
-   document with when to reach for each.
+2. Read [`GLOSSARY.md`](GLOSSARY.md), the project's words. Then find the documents your task touches
+   in [`docs/README.md`](docs/README.md), the index of every document with when to reach for each.
 3. Read the current milestone in [`docs/milestones/`](docs/milestones/README.md) through its current
    step, and [`docs/milestones/next-steps.md`](docs/milestones/next-steps.md) for what waits on Mario,
    the owner.
@@ -72,11 +72,11 @@ follow name the section to read for each practice.
   ([`testing.md`](docs/system-design/testing.md)).
 - **See it before you claim it.** A passing test is not proof that a screen reads well: press the
   keys with the scripted playtest and read every screen it returns (the `playtest` skill).
-- **One word, one thing: check the [glossary](docs/game-design/glossary.md) before naming anything**,
-  be it a screen, a setting, a flag, a field, a file, a heading or a line a player reads. Use the word
-  it gives. A missing word that is a general term used across the game goes in the glossary in the
-  same pull request; one module's detail stays in its module. A word under "Words we stopped using"
-  stays retired: say what the glossary gives instead.
+- **One word, one thing: [`GLOSSARY.md`](GLOSSARY.md) is the project's language.** Read it before
+  your first edit; the documents use its words without defining them again. Before naming anything (a
+  screen, a setting, a flag, a field, a file, a heading, a line a player reads), use the word it gives
+  and never an _Avoid_ word. A thing that needs a new word, or a word doing two jobs, goes through the
+  `domain-modeling` skill and lands in the glossary in the same pull request.
 - **A design change is one pull request**: the sentence in the design document, the code and the test
   change together, and the description says so in plain words.
 - **A fork you cannot settle becomes an Experiment, an Activity Logs filter, or a question**: a choice
@@ -134,14 +134,14 @@ What the folder names do not say; the rest is in the tree.
 | `src/build/all-settings.ts` | Every setting and Experiment, declared once. |
 | `src/log/`, `src/report/` | Two records: the Activity Logs (the structured logger, its declared events and filters) and a battle's levelled log with the report a run ends on. |
 | `src/terminal/`, `src/view/`, `src/cli/` | What every screen shares with the terminal (it imports nothing from the view); composition and backends; the screen loops and the screen routes (`src/cli/route.ts`). `bin/terminal-nexus.ts` is the game. |
-| `.claude/skills/<name>/SKILL.md` | The runnable procedures; each description says when to use it: `skirmish`, `playtest`, `remeasure`, `feedback-round`, `pr-description`, `writing-for-agents`. |
+| `.claude/skills/<name>/SKILL.md` | The runnable procedures; each description says when to use it: `skirmish`, `playtest`, `remeasure`, `feedback-round`, `pr-description`, `domain-modeling`, `writing-for-agents`. |
 
 ## Finishing a session
 
 - [ ] `./scripts/check-repository.sh` passes; `npm run test:all` (the type check, then the suite on
       Node and on Bun) is green.
 - [ ] The milestone's step list is ticked for what was built, and nothing else.
-- [ ] Every new word is in the glossary, and every retired one stayed retired.
+- [ ] Every new word is in the glossary, and no _Avoid_ word came back.
 - [ ] New questions carry a recommendation; new Experiments name the question they serve.
 - [ ] The pull request says what a person will notice, how to try it, and what is left to decide.
 - [ ] Anything learned the hard way is in `docs/history/lessons-learned.md`, not only fixed.

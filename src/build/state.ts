@@ -82,7 +82,7 @@ import { bannerSpot, capitalised, currentBanner, defaultBanner, enemyNexusTile }
 export type BuildContext = Readonly<{
   terrain: MapTerrain
   registry: ContentRegistry
-  catalog: readonly ConstructItem[]
+  buildMenu: readonly ConstructItem[]
   standing: readonly StandingStructure[]
   /** The Build Phase's starting allotment. Build Phase only *spends* it; the worker economy
    *  (a later milestone) is what eventually earns it. */
@@ -245,7 +245,7 @@ export type BuildState = Readonly<{
   cursor: Coord
   camera: Camera
   viewport: Viewport
-  /** Index into `catalog` of the building **armed** — picked and waiting to be placed, its ghost at the cursor — or
+  /** Index into `build menu` of the building **armed** — picked and waiting to be placed, its ghost at the cursor — or
    *  `null` for nothing armed. */
   armed: number | null
   /**
@@ -645,15 +645,15 @@ export function shortName(context: BuildContext, contentId: string): string {
 }
 
 /** The menu's row for a content id, or `undefined` for content the menu does not sell (the standing
- *  structures). The one catalog lookup by content. */
-export function catalogItem(context: Pick<BuildContext, "catalog">, contentId: string): ConstructItem | undefined {
-  return context.catalog.find((row) => row.contentId === baseContentId(contentId))
+ *  structures). The one build menu lookup by content. */
+export function buildMenuItem(context: Pick<BuildContext, "buildMenu">, contentId: string): ConstructItem | undefined {
+  return context.buildMenu.find((row) => row.contentId === baseContentId(contentId))
 }
 
 /** A structure's name as the menu writes it ("Barracks"), for a sentence that starts with it; for anything
  *  the menu does not sell, its card's title ("Citizen Nexus"), or its short name when it has no card. */
 export function displayName(context: BuildContext, contentId: string): string {
-  return catalogItem(context, contentId)?.label ?? cardTextFor(contentId)?.title ?? shortName(context, contentId)
+  return buildMenuItem(context, contentId)?.label ?? cardTextFor(contentId)?.title ?? shortName(context, contentId)
 }
 
 /**
@@ -708,8 +708,8 @@ export type BuildingAction = Readonly<{
 }>
 
 /** A building's actions as its card lists them, by its content id — what it carries or not: its base's. */
-export function actionsOf(context: Pick<BuildContext, "catalog">, contentId: string): readonly BuildingActionCard[] {
-  return catalogItem(context, baseContentId(contentId))?.actions ?? []
+export function actionsOf(context: Pick<BuildContext, "buildMenu">, contentId: string): readonly BuildingActionCard[] {
+  return buildMenuItem(context, baseContentId(contentId))?.actions ?? []
 }
 
 /** The building of the player's, standing or planned, whose anchor is `key` (`anchorKey`). */
@@ -830,9 +830,9 @@ export function carriedStats(context: BuildContext, structure: Readonly<{ conten
     .map((action) => ({ label: "UPGRADE", value: action.label }))
 }
 
-/** What a catalog row costs, or 0 for content the catalog does not sell (the standing structures). */
+/** What a build menu row costs, or 0 for content the build menu does not sell (the standing structures). */
 export function costOf(context: BuildContext, contentId: string): number {
-  return catalogItem(context, contentId)?.cost ?? 0
+  return buildMenuItem(context, contentId)?.cost ?? 0
 }
 
 /**
@@ -882,7 +882,7 @@ export function legalityAt(
   remaining?: number,
   radius: number = defaultValue("buildRange"),
 ): Legality {
-  const item = catalogItem(context, contentId)
+  const item = buildMenuItem(context, contentId)
   if (item !== undefined && remaining !== undefined && item.cost > remaining) {
     return { ok: false, reason: `costs ${item.cost}, ${remaining} left` }
   }
@@ -943,7 +943,7 @@ export function legalityAt(
  * Affordability is not a tile question and is left out: an unaffordable row is refused before it is
  * armed (`armItem`).
  *
- * **Over a footprint, not a building** (the owner: "Explore Map should use the
+ * **Over a footprint, not a building** (the owner: "Explore Map should use the (stale-ok: his words)
  * same smart cursor placement as then placing a building ... it's guaranteed to have high contrast
  * with the background"): arming passes the building's footprint; asking whether a tile is open ground passes one
  * tile (`ONE_TILE`, `openGround`), by exactly the same rule.
@@ -1052,7 +1052,7 @@ export type ArmedPreview = Readonly<{
  *  either. */
 export function armedPreview(context: BuildContext, state: BuildState): ArmedPreview | null {
   if (state.armed === null || editLock(state) !== null) return null
-  const item = context.catalog[state.armed]
+  const item = context.buildMenu[state.armed]
   if (item === undefined) return null
   const footprint = context.registry.get(item.contentId).footprint
   const anchor = anchorForCursor(state.cursor, footprint)
@@ -1127,7 +1127,7 @@ function disarm(state: BuildState): BuildState {
 }
 
 /**
- * Arms catalog row `index`: the one path a digit, the menu's own Enter/Space and a click on the row
+ * Arms build menu row `index`: the one path a digit, the menu's own Enter/Space and a click on the row
  * share. Focus moves to the battlefield, where the placing happens, and the menu highlight follows the row.
  * `from` is where it was started — the menu (Enter/Space or a click on the row, or a digit while the
  * menu had the keyboard) or the map (a digit there) — and is where a placement or Esc goes back to.
@@ -1144,7 +1144,7 @@ function disarm(state: BuildState): BuildState {
 function armItem(context: BuildContext, state: BuildState, index: number): BuildState {
   const lock = editLock(state)
   if (lock !== null) return { ...state, status: lock }
-  const item = context.catalog[index]
+  const item = context.buildMenu[index]
   if (item === undefined) return state
   if (state.armed === index) return cancel(state)
   const refused = refuseWhileArmed(context, state)
@@ -1191,7 +1191,7 @@ function armItem(context: BuildContext, state: BuildState, index: number): Build
  */
 function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState | null {
   if (state.armed === null || state.popup !== null || state.committed) return null
-  const item = context.catalog[state.armed]
+  const item = context.buildMenu[state.armed]
   if (item === undefined) return null
   return {
     ...state,
@@ -1354,7 +1354,7 @@ export function tileActions(context: BuildContext, state: BuildState): readonly 
 
 /** The build popup's rows, in the order Up/Down walk them: every building, then Start Battle and Close. */
 export function buildRowCount(context: BuildContext): number {
-  return context.catalog.length + 2
+  return context.buildMenu.length + 2
 }
 
 /** What a tile outside the build range answers Build with; the map shows the build range while it is the answer. */

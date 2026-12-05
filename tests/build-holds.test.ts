@@ -6,7 +6,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import type { BuildCommand } from "../src/build/types.ts"
 import { starterContext } from "../src/cli/starter.ts"
@@ -63,9 +63,9 @@ test("the Nexus powers, the game menu, Controls and Settings open over an armed 
 test("a building the tech tree has not reached is refused with what it needs, and is quiet in the build popup", () => {
   // The starter map: the Garrison needs a Barracks standing, and nothing stands but the Nexus.
   const side = buildSide({ context: starterContext(), cursor: STARTER_START_CURSOR })
-  const garrison = side.context.catalog.findIndex((item) => item.label === "Garrison")
+  const garrison = side.context.buildMenu.findIndex((item) => item.label === "Garrison")
   assert.ok(garrison >= 0, "the starter map offers no Garrison")
-  keys(side, side.context.catalog[garrison]?.hotkey ?? "")
+  keys(side, side.context.buildMenu[garrison]?.hotkey ?? "")
   assert.equal(side.build.state.armed, null, "a locked building was armed")
   assert.equal(noticeText(side), "Garrison is locked: it needs a Barracks standing.")
   keys(side, "b")

@@ -2,7 +2,7 @@
 
 _How troops move, and why: first what a player should be able to predict from the Build Phase, then each part of it,
 then the machinery underneath, what still needs smoothing, and the strategies it opens. The rules themselves, each with
-its test, are in [`pulse.md`](pulse.md) (routes, a side's target, the march, the regroup) and [`battlefield.md`](battlefield.md)
+its test, are in [`pulse.md`](pulse.md) (routes, a side's rally area, the march, the regroup) and [`battlefield.md`](battlefield.md)
 (distance, walking, setting a group down); this page explains how they fit together. Every unmarked statement is
 GUIDANCE; what is not built is marked IDEA._
 
@@ -14,25 +14,13 @@ should be smart enough, smooth, but even more important, predictable."
 ## Its words
 
 The owner, 2026-11-26: "I also need to get used to our vocabulary to describe the intended behavior, that I am myself
-discovering as I playtest." These are the words this page and its tests use, each in the
-[glossary](../game-design/glossary.md) too:
+discovering as I playtest." The words this page and its tests use (army, army group, army group front, rally point, alert
+range, marching, combat, regroup, straggler, reinforcements, tick) are defined in the [glossary](../../GLOSSARY.md), "Troop
+movement"; this page holds their rules. Two details only this page needs:
 
-| Word | What it means here |
-| --- | --- |
-| **Army** | Every unit a side has on the battlefield, its Commander included |
-| **Army group** | A side's units that fight (ground or air) and buildings that shoot, chained within 5 tiles of each other: the engagement's reach, so the round's report and the troops' aiming share one rule. No worker or training building is in one; each Nexus is one of its own. Worked out every tick (`src/engine/pulse/army-groups.ts`). Its centre is its Commander, else the unit nearest its middle |
-| **Front, back** | Toward and away from the **nearest enemy army group**: the smallest gap, body to body; a lone building that shoots counts |
-| **Army group formation** | Its ranks across the line to its nearest enemy army group, the priority list front to back (below). The half-speed rule acts within an army group, "ahead" meaning nearer that enemy |
-| **Rally point** | Where a side's troops head and hold for a Battle Round (below): a direction, not a must. The **banner** is its flag on screen |
-| **Alert range** | 12 tiles. A **fight** (an enemy striking a unit or building of the side) this near any unit of an army group, and walkable round the rock, calls the whole group to it, marching or idle; after, it returns to its rally point |
-| **Marching** | Walking toward the rally point, keeping the formation, facing the enemy. An army group has **arrived** when its centre is within 5 tiles of the rally point and it is not **engaged** (an enemy in a member's vision, or a member in an enemy's reach); then it forms up there |
-| **Engaging** | A unit with an enemy in its vision leaves the march and fights; where the sides fight is an **engagement** |
-| **Re-targeting** | A unit choosing a new enemy to attack: its target fell, or a better one came within reach |
-| **Regrouping** | Between rounds (below): fighting army groups step back, then every army group forms up where it stands, facing its nearest enemy army group |
-| **Main army group** | A side's army group nearest its rally point |
-| **Reinforcement unit** | A unit outside its side's main army group. Between rounds it heads for the nearer of a larger army group or the building that trained it |
-| **Tick, in-game second** | One simulation step; 12 ticks are an in-game second. Durations inside the battle are said in these |
-| **Frame, real time** | One drawing of the screen; milliseconds on the clock, for what is outside the simulation only (playback speed, effects, key timing) |
+- An army group is worked out every tick (`src/engine/pulse/army-groups.ts`), and its 5-tile chain is the
+  engagement's reach, so the round's report and the troops' aiming share one rule.
+- The half-speed rule acts within an army group, "ahead" meaning nearer its nearest enemy army group.
 
 The review behind this page, with the games it borrows from, is
 [`2026-10-26-troop-movement-review.md`](../history/reports/2026-10-26-troop-movement-review.md); the owner's answers to
@@ -97,7 +85,7 @@ what it does is worked out fresh every tick from what stands on the battlefield.
 
 ## Where an army goes — the enemy Nexus
 
-RULE (`headsForNexus`, `src/engine/pulse/perception.ts`; a side's target, `src/engine/pulse/target.ts`). **An army's goal is the
+RULE (`headsForNexus`, `src/engine/pulse/perception.ts`; a side's rally area, `src/engine/pulse/target.ts`). **An army's goal is the
 enemy's Nexus.** A mission may name a target instead, a region the side heads for and holds; a battle's side
 holds at the rally point its plan places (below).
 
@@ -142,7 +130,7 @@ send its units after a **secondary banner**; not built.
 
 | Order | What the troops do | In the machinery |
 | --- | --- | --- |
-| A rally point | Gather at it and hold it; fight what comes into vision; come back to it after | The side's target for the round (built) |
+| A rally point | Gather at it and hold it; fight what comes into vision; come back to it after | The side's rally area for the round (built) |
 | A secondary banner (a building's) | That building's waves follow its banner instead | The same rules, the goal read from the unit's building (`EntityState.home`) |
 
 The banner is built, for missions and battles; two banners and the secondary banner wait
@@ -168,13 +156,14 @@ the fight.
 
 The owner, 2026-10-27: "we should explain and implement this as states: march (exploring and walking), in battle or
 retreating." A unit is always in one of three, worked out every tick from what it sees (`MoveState`,
-`src/engine/pulse/march.ts`):
+`src/engine/pulse/march.ts`, which still names them `march`, `battle` and `retreat`; idle and forming up are not yet
+states of their own):
 
 | State | When | What it does |
 | --- | --- | --- |
-| **March** | No enemy in its vision, and no target it is committed to | Walks for its side's goal, keeping its place in the formation; steps off its roof first; holds when it has arrived at its side's target; makes way for a wave its side owes |
-| **Battle** | An enemy is in its vision, or it is committed to a target | Walks to where its attack reaches its target, stands and strikes; the formation no longer holds it |
-| **Retreat** | The rules pull it back | Walks away: a worker from every threat (its flight map); every survivor in a fight, during the regroup's step back. Later, a defensive stance and units that step back from damage |
+| **Marching** | No enemy in its vision, and no target it is committed to | Walks for its side's goal, keeping its place in the formation; steps off its roof first; holds when it has arrived at its side's rally area; makes way for a wave its side owes |
+| **In combat** | An enemy is in its vision, or it is committed to a target | Walks to where its attack reaches its target, stands and strikes; the formation no longer holds it |
+| **Retreating** | The rules pull it back | Walks away: a worker from every threat (its flight map); every survivor in combat, for the regroup's first 2 seconds. Later, a defensive stance and units that step back from damage |
 
 **Vision** is how far a unit sees an enemy to turn to it: 6 columns across and 3 rows up or down by default, measured
 from its body as range is, and its own attack's range when that is longer. Content may set it for a unit (`vision`): a
@@ -226,8 +215,8 @@ their group already arrived at the banner, and change into formation"). Once an 
 to its slot and stands on it: front rank on the rally point's middle (on a building, the ring just in front of it),
 facing the enemy army group nearest the rally point, rounded to a quarter. Ranks are about twice as wide as deep, two
 columns (or rows) apart. Measured from the rally point, which stands still, the facing never swings with the troops'
-own steps; the ranks are laid out again only when a member joins or leaves or that enemy changes quarter. An engaged
-army group does not form up: it fights, or holds where it stands.
+own steps; the ranks are laid out again only when a member joins or leaves or that enemy changes quarter. An army group
+in combat does not form up: it fights, or holds where it stands.
 
 **Answering a fight: the alert range** (`ALERT_RANGE`; the owner, 2026-12-03: "if a unit is within 12 ... of a
 conflict (meaning that an enemy is attacking another friendly unit or base) then the unit will lock on and march towards
@@ -355,7 +344,7 @@ together by the tick (`src/engine/pulse/routes.ts`, `src/engine/pulse/intents.ts
 
 ### In one paragraph
 
-A unit decides **what** it wants (an enemy to strike, its side's target, the enemy Nexus), the tick works out **one
+A unit decides **what** it wants (an enemy to strike, its side's rally area, the enemy Nexus), the tick works out **one
 map of the way there** for everyone who wants the same thing, and each unit takes **one step downhill** on that map,
 stepping round what is in its way. The map is a *distance field*: a number on every tile saying how far it is, walking,
 to the goal. It is worked out once a tick and shared, so a hundred troopers heading for one Nexus cost one search, not
@@ -386,7 +375,7 @@ with (a building, a unit fighting, a unit with nowhere to go), is a wall. A body
 every tile of it is free. A walker is not a wall: it will have moved by the time anyone gets there.
 
 **2. Goal: where the walk ends.** Every place from which the unit's attack reaches its target, or from which it stands
-inside its side's target.
+inside its side's rally area.
 
 **3. Distance field: how far, from everywhere.** From the goal outward, each tile gets the walk from it to the nearest
 goal: one for a step across a column, two for a step up or down a row (a row is twice as tall on screen), times what
@@ -412,7 +401,7 @@ ground's weight and the formation's half speed decide how often it steps.
 ### A tick, in order
 
 1. **Perception**: each unit keeps its committed target, or picks what it wants: the nearest enemy in vision, its
-   side's target, the enemy Nexus.
+   side's rally area, the enemy Nexus.
 2. **Who walks**: from those choices, who will move this tick (`purposeOf`). Everyone else stands, and is a wall.
 3. **The tick's fields** (`TickRoutes`): ground and fields, worked out as asked and shared by everyone with the same
    body, the same walls and the same goal.
@@ -437,7 +426,7 @@ Every way a unit moves is one of three things: **a new goal** for the same field
 | Pushed or pulled | Not a step: moved a tile at a time while its body fits (`displace`) | Yes (the bulwark's Shove) |
 | Going round burning ground | A weight: four times its ground while it burns | Yes (the mortar's fire) |
 | The raid's trail in the Build Phase | The same field, walked ahead of time over the plan | Yes |
-| Regrouping between rounds | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/match/regroup.ts`) | Yes |
+| The regroup | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/match/regroup.ts`) | Yes |
 | Making room for a building | The walk to the nearest free ground off every building, pushing on whoever stands there in turn (`src/match/make-room.ts`) | Yes |
 | A banner | A goal: the banner, then the Nexus; or the banner's tiles, held | Prototype, behind the Battle banner Experiment ("Banners — prototype" above); a second banner is IDEA |
 | A worker's job | A goal: every free job slot | IDEA (Milestone 7) |

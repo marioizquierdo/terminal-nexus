@@ -1,12 +1,12 @@
 // A building's actions (the owner, 2026-10-16: "When a building is selected during build-phase map exploration, it
 // should show the available actions, with hotkeys as usual. One of those actions for the barracks is 'Pause
-// production'"): Explore Map on a building of the player's that makes units lists Hold production under `z` on its
+// production'"): the card of a building of the player's that makes units lists Hold production under `z` on its
 // card; `z` holds its wave this round and again trains it; and a held building sends no wave in that round's Battle
 // Round, while it trains again the round after.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { currentCard } from "../src/build/card.ts"
 import type { CardAction } from "../src/build/card.ts"
 import { buildLayout } from "../src/build/layout.ts"

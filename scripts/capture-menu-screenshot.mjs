@@ -49,7 +49,7 @@ function shoot(
   waitFor(repoRoot, SESSION, (text) => text.includes("TERMINAL NEXUS"), "the first frame")
   if (drive !== undefined) drive()
   // `send-keys` returns as soon as the bytes are injected into the pty, not once the app has
-  // reacted to them — a plain navigation redraw is fast enough that this was never visible, but a
+  // reacted to them — a redraw of the map at rest is fast enough that this was never visible, but a
   // settings row that cycles a value, writes it to a real file, and re-renders needs to actually be
   // waited for, or the capture below can land a beat early and show the screen mid-change.
   if (waitForText !== undefined) {

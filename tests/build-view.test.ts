@@ -9,7 +9,7 @@ import assert from "node:assert/strict"
 import { buildLayout, cellForTile } from "../src/build/layout.ts"
 import { BuildSession } from "../src/view/build-session.ts"
 import type { BuildSessionOptions } from "../src/view/build-session.ts"
-import { STARTER_ALLOTMENT, STARTER_CATALOG, testBase } from "./starter-fixture.ts"
+import { STARTER_ALLOTMENT, STARTER_BUILD_MENU, testBase } from "./starter-fixture.ts"
 import { remaining } from "../src/build/state.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import type { KeyboardContext } from "../src/build/keyboard.ts"
@@ -135,7 +135,7 @@ test("the map is a closed rectangle: a line directly above, below, and beside it
     // width), so its top end is a tee, not a crossing.
     // Here the view touches the map's west and north edges, so those sides are the map's edge, in its own style (the
     // starter map's fence) and the quiet edge colour; the east corners are real junctions: the fence meeting the frame's
-    // side in a tee, and the bottom rule — the frame's own border since the bottom bar went — in the frame's corner.
+    // side in a tee, and the bottom rule — the frame's own border since the bottom row went — in the frame's corner.
     const junctions = glyphPack === "ascii" ? ["+", "+"] : ["┥", "┘"]
     assert.equal(cellAt(frame, mapBox.right, mapBox.top).glyph, junctions[0])
     assert.equal(cellAt(frame, mapBox.right, mapBox.bottom).glyph, junctions[1])
@@ -187,13 +187,13 @@ test("the battlefield's sides: a side goes soft where there is more map, and hea
   assert.equal(cellAt(middle.frame, midColumn, box.top).glyph, "-")
   assert.equal(cellAt(middle.frame, middle.layout.dividerColumn, midRow).glyph, "|")
 
-  // The outer border and the rules where they cross the side panel never scroll, so they stay plain
+  // The outer border and the rules where they cross the info panel never scroll, so they stay plain
   // regardless.
   assert.equal(isSoftEdge(middle.frame, box.right + 3, box.top), false, "the rule over the panel")
   assert.equal(isSoftEdge(middle.frame, midColumn, middle.layout.offset.row), false, "the outer top border")
 })
 
-test("no bottom bar: the map runs down to the frame's border, and the largest view shows more map than the floor's", () => {
+test("no bottom row: the map runs down to the frame's border, and the largest view shows more map than the floor's", () => {
   // The owner, 2026-12-04: "Remove the status bar at the bottom." The weight of the map rectangle's sides is the signal
   // that there is more map (the battlefield's-sides tests above and below); the notice and the card say the rest.
   for (const terminal of [MINIMUM, MAXIMUM]) {
@@ -267,7 +267,7 @@ test("right after a placement the tile reads as built, and the notice says so wi
   // The bug an owner playtest found (2026-09-26): still armed and the cursor still on the tile just
   // placed, the ghost preview used to recompute legality fresh, find the plan's own last entry "in
   // the way", and paint an illegal block over a structure that had just been correctly built - and
-  // the side panel independently made the identical mistake with its own refusal block.
+  // the info panel independently made the identical mistake with its own refusal block.
   const justPlaced = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
@@ -345,7 +345,7 @@ test("the panel says nothing about a building until one is armed", () => {
 })
 
 test("the notice says why a placement would be refused, and which tile it means", () => {
-  // Moved off the side panel, where the owner never looked for it (2026-09-26), to the bottom bar, and with map-first
+  // Moved off the info panel, where the owner never looked for it (2026-09-26), to the bottom row, and with map-first
   // to the notice over the map's corner (2026-12-04). The card keeps what the armed building does, and nothing else.
   const onRock = screenAt(MINIMUM, (build, layout) => {
     // At a build range of 4 the Nexus's own range reaches the row under the north-west wall's rock.
@@ -441,7 +441,7 @@ test("the budget on screen is the budget the reducer is enforcing", () => {
   assert.match(topBar(), new RegExp(`\\* ${remaining(context, build.state)} `))
   build.handleData("1", layout) // placing disarms; the digit arms again, at the nearest spot in the build range
   build.run([{ kind: "place" }])
-  assert.ok(remaining(context, build.state) < STARTER_CATALOG[0]!.cost, "not actually unaffordable")
+  assert.ok(remaining(context, build.state) < STARTER_BUILD_MENU[0]!.cost, "not actually unaffordable")
   // In the build popup a row that can no longer be afforded is drawn quietly (`muted`). Checked on an unhighlighted row:
   // the highlighted one is inverse video.
   build.handleData("b", layout)
@@ -524,7 +524,7 @@ test("a building that costs more than is left cannot be armed: the notice says w
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
   build.handleData("1", layout) // armed again at the nearest spot in the build range, and placed there
   build.run([{ kind: "place" }])
-  assert.ok(remaining(context, build.state) < STARTER_CATALOG[0]!.cost, "not actually unaffordable")
+  assert.ok(remaining(context, build.state) < STARTER_BUILD_MENU[0]!.cost, "not actually unaffordable")
   build.handleData("1", layout)
   assert.equal(build.state.armed, null)
   assert.equal(noticeOf(screenOf(context, build, layout)), "Cannot build here: costs 40, 20 left.")
@@ -623,7 +623,7 @@ test("no line is drawn over another, at every terminal size in the supported ran
 })
 
 test("the battlefield's sides: the side border is soft on every row, not a broken column of carets", () => {
-  // The west border is the rule between the side panel and the battlefield. A signal on only
+  // The west border is the rule between the info panel and the battlefield. A signal on only
   // some rows there reads as a caret pointing at whichever panel row it lands beside — `> [1]
   // Barracks` looks selected. Soft the whole way down is what makes it read as a border instead.
   // Far enough in that all four sides have more map beyond them.

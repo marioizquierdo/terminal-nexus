@@ -112,7 +112,7 @@ puts before any level's balance:
 
 - **Look at units during a Battle Round** (promoted on 2026-11-12 into Milestone 20's "Reading the opponent"). "I should be able to hover over units and see their details, same as with
   the Explore feature": pointing at a unit while a Battle Round plays (the mouse, or a cursor the keyboard moves)
-  shows the card Explore Map shows in the Build Phase. Playback stays read-only.
+  shows the card the cursor shows in the Build Phase. Playback stays read-only.
 - **Fewer numbers** (promoted on 2026-11-12 into Milestone 20's "The battle screen reads"). "The pulse doesn't need to track that many stats": today the panel shows, for each side,
   a count of units, a health bar and a health total, and a feed line for every shot and death. Keep what a
   player reads in a fight; drop the rest.

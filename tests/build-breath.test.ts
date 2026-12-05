@@ -3,7 +3,7 @@
 // because it is very unobtrusive"), and a popup may first **open with a double flash** (the Battle Round screen did,
 // until the rally point replaced it: "an initial double flash pulse, with more contrast range, that works as a
 // highlight, then it stays on the default pulse animation"; no popup opens with one today, and the flash's timing now
-// paces the rally point's call). An opening, from a table, then the breath: presentation alone, a pure
+// paced the retired rally point flash). An opening, from a table, then the breath: presentation alone, a pure
 // function of the time since the popup opened, drawn at rest in every still frame, still under reduced
 // motion and in monochrome, and the frame timer runs for it only while a popup is open.
 

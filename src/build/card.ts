@@ -1,7 +1,7 @@
 // A card, as data (the owner: "the cards have title, subtitle, description, stats"): what the info panel always shows —
 // the building being placed, or else whatever is under the cursor. Built here, in one place,
 // from the content's own words (`src/content/cards.ts`) and numbers (the content definition, the
-// catalog); drawn by one function (`src/view/build-card.ts`), which is where a later round would make it
+// build menu); drawn by one function (`src/view/build-card.ts`), which is where a later round would make it
 // look different while placing, exploring in the Build Phase, or exploring during a Pulse.
 //
 // No status line: whether a building is planned, standing or about to be placed "is obvious from the
@@ -83,7 +83,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   // A building being placed, or planned, gives its build range only once it stands, next round; a standing one
   // gives it now, unless it is cut off from the Nexus.
   if (state.armed !== null) {
-    const item = context.catalog[state.armed]
+    const item = context.buildMenu[state.armed]
     if (item === undefined) return null
     return withActions(rangeSays(entityCard(context, item.contentId, state), nextRound), [
       { hotkey: "enter", label: "Place", command: { kind: "place" } },
@@ -221,7 +221,7 @@ export function counted(context: Pick<BuildContext, "registry">, contentId: stri
  * what, and when it comes ("WAVE 4 troopers at 5s"); several say how many each and when each comes ("WAVES 4 at
  * 5s, 15s, 25s"). When the first comes is the tuned `firstWave`, the same for every building.
  */
-export function wavesStat(context: Pick<BuildContext, "registry" | "catalog">, contentId: string, state: SettingSource): CardStat | null {
+export function wavesStat(context: Pick<BuildContext, "registry" | "buildMenu">, contentId: string, state: SettingSource): CardStat | null {
   const spawns = fittedSpawns(context, contentId)
   if (spawns === undefined) return null
   const first = setting(state, "firstWave")
@@ -235,9 +235,9 @@ export function wavesStat(context: Pick<BuildContext, "registry" | "catalog">, c
  * with each upgrade and mode it carries applied to the recipe they become in a battle — a Barracks with its production
  * line sends five troopers a wave, not four. `undefined` for one that spawns nothing.
  */
-export function fittedSpawns(context: Pick<BuildContext, "registry" | "catalog">, contentId: string): BuildingSpawns | undefined {
+export function fittedSpawns(context: Pick<BuildContext, "registry" | "buildMenu">, contentId: string): BuildingSpawns | undefined {
   const base = baseContentId(contentId)
-  const spawns = context.catalog.find((item) => item.contentId === base)?.spawns
+  const spawns = context.buildMenu.find((item) => item.contentId === base)?.spawns
   const fittings = fittingsOf(contentId)
   if (spawns === undefined || fittings.length === 0) return spawns
   const recipe = { output: spawns.unit, perWave: spawns.perWave, waves: spawns.waves, firstTicks: 1, intervalTicks: spawns.secondsBetween * TICKS_PER_SECOND }
@@ -282,12 +282,12 @@ function linkedHere(context: BuildContext, state: BuildState, structure: Readonl
  *  wave it spawns where it makes units, and its build range where it projects one ("6 (next round)" for one
  *  not standing yet, "cut off" for a standing one cut off from the Nexus). */
 export function entityCard(
-  context: Pick<BuildContext, "registry" | "catalog">,
+  context: Pick<BuildContext, "registry" | "buildMenu">,
   contentId: string,
   state?: SettingSource,
 ): Card {
   const definition = context.registry.get(contentId)
-  const item = context.catalog.find((candidate) => candidate.contentId === baseContentId(contentId))
+  const item = context.buildMenu.find((candidate) => candidate.contentId === baseContentId(contentId))
   const size = footprintExtent(definition.footprint)
   const stats: CardStat[] = []
   if (item !== undefined) stats.push({ label: "COST", value: String(item.cost) })

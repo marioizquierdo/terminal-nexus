@@ -58,7 +58,7 @@ the same pull request and says why. **Numbers live in the code, not here** — t
 | A flash, a glow, a particle, a colour that means something | *Effects*, then [`effects.md`](effects.md) |
 | Anything on the Battle Round screen, a Commander's moment | *The Battle Round on screen* |
 | A question for the owner | *Feedback loops* |
-| A word on screen | *Words*, and the [glossary](../game-design/glossary.md) |
+| A word on screen | *Words*, and the [glossary](../../GLOSSARY.md) |
 
 ## The goals
 
@@ -379,7 +379,7 @@ actions and the context popups.
 ### Cards
 
 - **The card says what is under the cursor as it moves**, or, while a building is armed, the building being placed.
-  It opens on the panel's first line with its icon; no header row, no credits line (the top bar has them).
+  It opens on the panel's first line with its icon; no header row, no credits (the top bar has them).
   (RULE — `tests/build-card.test.ts`)
 - **A card is four parts, as data: a title, a subtitle, a description and its numbers.** The icon is the
   thing's own glyphs, or a bare tile's; the title sits beside it with the subtitle under it — one short line
@@ -973,7 +973,7 @@ that way.
 
 ## Words
 
-The project's words are the [glossary](../game-design/glossary.md); these are the rules for the screen.
+The project's words are the [glossary](../../GLOSSARY.md); these are the rules for the screen.
 
 - **Plain words on screen**, no internal ids; each Nexus named for its faction ("Citizen Nexus").
 - **The build is named the same way everywhere it appears** — its commit, with `+changes` for a build
@@ -989,6 +989,12 @@ The project's words are the [glossary](../game-design/glossary.md); these are th
   `[n] Nexus Pulse` and the popup it opens. The code still calls the battle step `pulse`, which a player never reads. A mission's cycles are
   **rounds** to the player. The "Popup pulse" Experiment is a breath of light on a popup's border and has nothing to do
   with the Nexus Pulse.
+- **The screen's own words** live here, not in the [glossary](../../GLOSSARY.md), and where the two disagree this page
+  wins: the controller actions (*The controller*), the states (*States*), the card and its quick actions (*Cards*), the
+  popups (*The context popup*, *Popups*), the notice, the info panel, the map at rest (*The map*), list movement
+  (*Moving in lists*) and the effect words (*Words for effects*). Two more: the **resize gate** is the TERMINAL TOO SMALL
+  screen shown below the minimum size instead of a cropped battlefield; a **playtest note** is a moment saved with `!`
+  (*The note key*), and `--note <file>` opens it.
 
 ## Where the rules came from
 
