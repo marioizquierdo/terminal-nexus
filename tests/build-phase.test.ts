@@ -10,7 +10,7 @@ import assert from "node:assert/strict"
 import { STARTER_ALLOTMENT, STARTER_CATALOG, STARTER_NEXUS_DRAFT, starterTerrain, testBase } from "./starter-fixture.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
-import { buildLayout, cellForTile, constructLines } from "../src/build/layout.ts"
+import { buildLayout, cellForTile } from "../src/build/layout.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
 import type { KeyboardContext } from "../src/build/keyboard.ts"
 import { TUNING } from "../src/build/tuning.ts"
@@ -26,10 +26,9 @@ import {
 } from "../src/build/mouse.ts"
 import { BuildSession } from "../src/view/build-session.ts"
 import type { BuildSessionOptions } from "../src/view/build-session.ts"
-import { anchorForCursor, applyBuildCommand, armedPreview, createBuildState, entryOfConstruct, legalityAt, nexusTile, remaining, spent } from "../src/build/state.ts"
+import { anchorForCursor, applyBuildCommand, createBuildState, legalityAt, nexusTile, remaining, spent } from "../src/build/state.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import { cardText } from "../src/build/card.ts"
-import { bottomLine } from "../src/build/help.ts"
 import type { BuildCommand, PlannedPlacement } from "../src/build/types.ts"
 import { fitViewport, marginForView } from "../src/build/camera.ts"
 import { DOWN, ENTER, ESC, LEFT, MAXIMUM, MINIMUM, PAGE_DOWN, PAGE_UP, RIGHT, SHIFT_LEFT, SHIFT_RIGHT, UP, screenText } from "./build-helpers.ts"
@@ -50,10 +49,6 @@ const NEUTRAL_NEXUS_DRAFT = [
 function readyBuildSession(options: BuildSessionOptions): BuildSession {
   const build = new BuildSession(options)
   build.dispatch({ kind: "pick-nexus", index: 0 })
-  // Keyboard focus starts on the menu; every test here that presses an arrow means the
-  // battlefield's cursor, the way every one of them was written before focus existed. The focus model's own
-  // tests are in `tests/build-focus.test.ts`.
-  build.dispatch({ kind: "focus", target: "map" })
   return build
 }
 
@@ -90,23 +85,10 @@ function clickTileBytes(
   return formatMouseEvent(MOUSE_LEFT, cell.x + 1, cell.y + 1)
 }
 
-/** Likewise for a building row, from `constructLines` — the same function the panel draws with,
- *  which is what makes a click that lands on a row nobody drew impossible to mistake for a click on
- *  an item. */
-function clickRowBytes(layout: ReturnType<typeof buildLayout>, index: number): string {
-  const line = constructLines(layout, STARTER_CATALOG).find((candidate) => candidate.index === index)
-  assert.ok(line !== undefined, `no building row is drawn for item ${index}`)
-  const item = STARTER_CATALOG[index]!
-  // Anywhere inside the row's own drawn text; the middle proves the whole row is live, not just its
-  // first cell.
-  const column = layout.panelColumn + Math.floor(`[${item.hotkey}] ${item.label}`.length / 2)
-  return formatMouseEvent(MOUSE_LEFT, column + 1, line.row + 1)
-}
-
 test("the same plan by hotkeys, by clicks, and from a script is the same plan and the same screen", () => {
   // Two barracks, one behind the other, at tiles that are on screen from the start: 1 arms it where the
   // cursor is, the cursor walks to 26,13 (south of the standing Barracks, inside the build range), Enter
-  // places (and leaves the keyboard on the map, where the arming began); 1 arms it again, which moves the
+  // places; 1 arms it again, which moves the
   // cursor off the new one to the nearest spot inside the build range with a free tile around it — 30,13,
   // east of it, on ground the standing Barracks's range reaches (the first gives no range until it
   // stands) — and one more Enter places the second there.
@@ -122,9 +104,7 @@ test("the same plan by hotkeys, by clicks, and from a script is the same plan an
   byKeyboard.build.handleData(ENTER, byKeyboard.layout)
 
   const byMouse = session()
-  // Digits are the path both players share, so both armings began on the map and both placements
-  // leave the keyboard there (a click on a row is the menu's, and goes back to it — the focus tests
-  // hold that); the rest is clicks.
+  // Digits are the path both players share; the rest is clicks.
   byMouse.build.handleData("1", byMouse.layout)
   // A click only arms the preview at a tile; a second click on that same tile is what places it
   // — so each of the two placements below is two clicks, not one. Recomputed fresh each time
@@ -139,7 +119,6 @@ test("the same plan by hotkeys, by clicks, and from a script is the same plan an
   byMouse.build.handleData("1", byMouse.layout)
   // Arming already put the cursor on 30,13, so one click there is the confirming second click.
   clickTile({ x: 30, y: 13 })
-  assert.equal(byMouse.build.state.focus, "map", "a placement armed on the map left the map")
 
   const script: readonly BuildCommand[] = [
     { kind: "arm", index: 0 },
@@ -167,24 +146,17 @@ test("the same plan by hotkeys, by clicks, and from a script is the same plan an
   )
 })
 
-test("after a placement the keyboard goes back to where the arming came from, disarmed (owner, 2026-09-29)", () => {
-  // The owner answered "always back to the menu" (2026-09-27), replacing the first build's "stays armed after
-  // placing", and refined it: armed on the map, the keyboard stays on the map in plain
-  // navigation; armed from the menu, it goes back to the menu.
-  for (const start of ["map", "menu"] as const) {
-    const { build, layout } = session()
-    build.dispatch({ kind: "focus", target: start })
-    build.handleData("1", layout)
-    assert.equal(build.state.armed, 0)
-    build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
-    build.handleData(ENTER, layout)
-    assert.equal(build.state.planned.length, 1)
-    assert.equal(build.state.armed, null, "a placement disarms")
-    assert.equal(build.state.focus, start)
-    assert.equal(build.state.exploreMap, false)
-    assert.equal(build.state.menuHighlight, entryOfConstruct(0), "the highlight stays on the row just built from")
-    assert.match(build.state.status.text, /Barracks placed \(credits: 60\) - \[u\] undo/)
-  }
+test("a placement disarms onto the map at rest, and the notice says what was placed and how to undo it", () => {
+  // The owner answered "always back" (2026-09-27), replacing the first build's "stays armed after placing".
+  const { build, layout } = session()
+  build.handleData("1", layout)
+  assert.equal(build.state.armed, 0)
+  build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
+  build.handleData(ENTER, layout)
+  assert.equal(build.state.planned.length, 1)
+  assert.equal(build.state.armed, null, "a placement disarms")
+  assert.equal(build.state.popup, null)
+  assert.match(build.state.status.text, /Barracks placed \(credits: 60\) - \[u\] undo/)
 })
 
 test("keyboard: Space places, exactly like Enter", () => {
@@ -203,28 +175,14 @@ test("keyboard: Space places, exactly like Enter", () => {
 })
 
 test("a second Enter after a placement never places a second building", () => {
-  // Armed from the menu, Enter places and returns the keyboard to the menu, on the same row; a second
-  // Enter there arms that row again (moving the cursor to the next free spot), and only a third
-  // places. Armed on the map, a second Enter in plain navigation opens Explore Map. A double press can
-  // never build twice.
+  // Placing disarms, so a double press selects what is under the cursor then: it can never build twice.
   const { build, layout } = session()
-  build.dispatch({ kind: "focus", target: "menu" })
   build.handleData("1", layout)
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
   build.handleData(ENTER, layout)
   build.handleData(ENTER, layout)
   assert.equal(build.state.planned.length, 1)
-  assert.equal(build.state.armed, 0)
-  assert.equal(build.state.focus, "map")
-
-  const onMap = session()
-  onMap.build.handleData("1", onMap.layout)
-  onMap.build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
-  onMap.build.handleData(ENTER, onMap.layout)
-  onMap.build.handleData(ENTER, onMap.layout)
-  assert.equal(onMap.build.state.planned.length, 1)
-  assert.equal(onMap.build.state.armed, null)
-  assert.equal(onMap.build.state.exploreMap, true)
+  assert.equal(build.state.armed, null)
 })
 
 test("keyboard: Shift+Arrow and its modifier-free fallback are both the fast move, a jump of the Shift jump", () => {
@@ -263,7 +221,6 @@ test("keyboard: Option+Arrow as macOS terminals send it is the fast move, never 
   const layout = buildLayout(MINIMUM, context2.terrain)
   const build = readyBuildSession({ context: context2, cursor: { x: 18, y: 13 }, viewport: layout.viewport })
   build.handleData(`${ESC}f`, layout)
-  assert.equal(build.state.focus, "map", "Option+Right was read as an Esc")
   assert.equal(build.state.popup, null, "Option+Right was read as an Esc")
   assert.equal(build.state.cursor.x, 18 + defaultValue("jumpStep"))
 })
@@ -275,14 +232,12 @@ test("keyboard: digits always address the list, and a digit past its end means n
   assert.equal(buildKeyboardCommand("0", context), null)
 })
 
-test("keyboard: Esc is cancel and x is back in every focus, and q opens the game menu rather than quits", () => {
+test("keyboard: Esc is cancel and x is back, armed or not, and q opens the game menu rather than quits", () => {
   // `x` walks back like Esc but never opens the game menu (tests/build-cancel.test.ts has what each does).
-  for (const focus of ["menu", "map"] as const) {
-    for (const armed of [true, false]) {
-      assert.deepEqual(buildKeyboardCommand(ESC, { itemCount: 3, armed, focus }), { kind: "cancel" })
-      assert.deepEqual(buildKeyboardCommand("x", { itemCount: 3, armed, focus }), { kind: "back" })
-      assert.deepEqual(buildKeyboardCommand("q", { itemCount: 3, armed, focus }), { kind: "open-game-menu" })
-    }
+  for (const armed of [true, false]) {
+    assert.deepEqual(buildKeyboardCommand(ESC, { itemCount: 3, armed }), { kind: "cancel" })
+    assert.deepEqual(buildKeyboardCommand("x", { itemCount: 3, armed }), { kind: "back" })
+    assert.deepEqual(buildKeyboardCommand("q", { itemCount: 3, armed }), { kind: "open-game-menu" })
   }
   // Inside the game menu, q is its Quit row's key; Ctrl+C always quits outright.
   const context = testBase()
@@ -299,7 +254,7 @@ test("keyboard: a letter this screen does not bind means nothing at all", () => 
 
 test("keyboard: h j k l are the arrows everywhere, and H J K L the fast move", () => {
   // The right hand's keys may be navigation, the left hand's are hotkeys (input.md): vim's four are
-  // the arrows on the map, in the menu and in every popup, so no row may ever take one as its hotkey.
+  // the arrows on the map, in a Battle Round and in every popup, so no row may ever take one as its hotkey.
   const pairs: ReadonlyArray<readonly [string, string]> = [
     ["h", LEFT],
     ["j", DOWN],
@@ -313,15 +268,14 @@ test("keyboard: h j k l are the arrows everywhere, and H J K L the fast move", (
   const context = testBase()
   const menu = applyBuildCommand(context, createBuildState(context, { x: 18, y: 13 }, { width: 48, height: 16 }), { kind: "open-game-menu" })
   const contexts: readonly KeyboardContext[] = [
-    { itemCount: 3, armed: false, focus: "map" },
-    { itemCount: 3, armed: true, focus: "map" },
-    { itemCount: 3, armed: false, focus: "menu" },
-    { itemCount: 3, armed: false, focus: "map", pulse: true },
+    { itemCount: 3, armed: false },
+    { itemCount: 3, armed: true },
+    { itemCount: 3, armed: false, pulse: true },
     { itemCount: 3, armed: false, popup: "game-menu", popupSpec: popupSpec(context, menu) },
   ]
   for (const keyContext of contexts) {
     for (const [vim, arrow] of pairs) {
-      assert.deepEqual(buildKeyboardCommand(vim, keyContext), buildKeyboardCommand(arrow, keyContext), `${vim} in ${JSON.stringify(keyContext.focus ?? keyContext.popup)}`)
+      assert.deepEqual(buildKeyboardCommand(vim, keyContext), buildKeyboardCommand(arrow, keyContext), `${vim} in ${JSON.stringify(keyContext)}`)
     }
   }
   // On the map they really move the cursor, and Shift really jumps.
@@ -340,12 +294,10 @@ test("mouse: the wheel moves the cursor five tiles and drags the camera with it"
   assert.equal(build.state.cursor.y, startY)
 })
 
-test("mouse: a click on a menu row arms it at once, and a right click goes back, disarming", () => {
+test("mouse: a right click goes back, disarming", () => {
   const { build, layout } = session()
-  // The session starts in plain navigation, with the menu drawn beside the map: one click arms.
-  build.handleData(clickRowBytes(layout, 1), layout)
+  build.handleData("2", layout)
   assert.equal(build.state.armed, 1)
-  assert.equal(build.state.menuHighlight, entryOfConstruct(1))
   build.handleData(formatMouseEvent(MOUSE_RIGHT, 10, 10), layout)
   assert.equal(build.state.armed, null)
 })
@@ -353,13 +305,14 @@ test("mouse: a click on a menu row arms it at once, and a right click goes back,
 test("mouse: a click on the side panel is not a click on the battlefield", () => {
   const { build, layout } = session()
   const cursorBefore = { ...build.state.cursor }
-  // Well below the building rows and above the Start row, inside the panel: neither a row nor a tile. (One row lower
-  // is the Start row, whose click now moves the cursor to the rally point.)
+  // The card's blank line under its subtitle, inside the panel: neither a quick action nor a tile.
+  const before = build.state
   build.handleData(
-    formatMouseEvent(MOUSE_LEFT, layout.panelColumn + 3, layout.footerRow - 3),
+    formatMouseEvent(MOUSE_LEFT, layout.panelColumn + 3, layout.panelRow + 3),
     layout,
   )
   assert.deepEqual(build.state.cursor, cursorBefore)
+  assert.deepEqual({ ...build.state, status: null }, { ...before, status: null })
 })
 
 test("parseMouseEvent: a release is not a press, and the bytes round-trip", () => {
@@ -393,14 +346,8 @@ test("a click on a tile only arms the preview there - a second click on the same
   byKeyboard.build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
   byKeyboard.build.handleData(ENTER, byKeyboard.layout)
   // The same plan, cursor and everything else. Only the camera may differ — a click scrolls the view
-  // by its edge zones, the keyboard's move by the scroll margin — and a placement by the mouse leaves
-  // no highlight bar on the menu.
-  assert.deepEqual(
-    { ...byClick.build.state, camera: null, highlightHidden: false },
-    { ...byKeyboard.build.state, camera: null },
-  )
-  // Armed by its digit on the map, placed by the mouse: back on the map, where the arming began.
-  assert.equal(byClick.build.state.focus, "map")
+  // by its edge zones, the keyboard's move by the scroll margin.
+  assert.deepEqual({ ...byClick.build.state, camera: null }, { ...byKeyboard.build.state, camera: null })
 })
 
 test("a click that scrolled the camera is a fresh first click, not a mis-place on the wrong tile", () => {
@@ -506,9 +453,13 @@ test("a plan is revisable: remove under the cursor, and undo the last one", () =
   assert.equal(build.state.planned.length, 2)
   build.handleData("u", layout)
   assert.equal(build.state.planned.length, 1)
-  // Backspace, on the battlefield, removes whatever is under the cursor, wherever in the plan it came from.
-  build.run([{ kind: "focus", target: "map" }, { kind: "move-cursor", dx: 5, dy: 0 }])
-  build.handleData(String.fromCharCode(127), layout)
+  // Select on a planned building and its Delete remove it, wherever in the plan it came from.
+  const left = build.state.planned[0]
+  assert.ok(left !== undefined)
+  moveTo(build, left.anchor)
+  build.handleData(ENTER, layout)
+  assert.equal(build.state.popup, "building-actions")
+  build.handleData("d", layout)
   assert.equal(build.state.planned.length, 0)
   build.handleData("u", layout)
   assert.match(build.state.status.text, /Nothing to undo/)
@@ -573,11 +524,12 @@ test("spending is exactly as revisable as the plan: placing spends, removing and
   assert.equal(spent(context, build.state), barracks.cost + turret.cost)
   assert.equal(remaining(context, build.state), STARTER_ALLOTMENT - barracks.cost - turret.cost)
 
-  // Undo refunds the last one exactly, and Backspace refunds whichever is under the cursor.
+  // Undo refunds the last one exactly, and Delete in a building's popup refunds whichever it is.
   build.handleData("u", layout)
   assert.equal(spent(context, build.state), barracks.cost)
-  build.run([{ kind: "focus", target: "map" }, { kind: "move-cursor", dx: -3, dy: 1 }])
-  build.handleData(String.fromCharCode(127), layout)
+  moveTo(build, build.state.planned[0]?.anchor ?? { x: 0, y: 0 })
+  build.handleData(ENTER, layout)
+  build.handleData("d", layout)
   assert.equal(spent(context, build.state), 0)
   assert.equal(remaining(context, build.state), STARTER_ALLOTMENT, "the allotment came back whole")
 })
@@ -636,19 +588,6 @@ test("the buildings' digits run straight through the one list, with no mode to t
   const { build, layout } = session()
   build.handleData("3", layout)
   assert.equal(build.state.armed, 2, "the third digit armed the third row of the whole menu")
-})
-
-test("the buildings are one list in catalog order, one row each, with no group headings", () => {
-  const context = testBase()
-  const layout = buildLayout(MINIMUM, context.terrain)
-  const lines = constructLines(layout, context.catalog)
-  // Every building has its row, in catalog order, on consecutive rows — which is what a click relies on.
-  assert.deepEqual(
-    lines.map((line) => line.index),
-    context.catalog.map((_, index) => index),
-  )
-  const itemRows = lines.map((line) => line.row)
-  assert.deepEqual(itemRows, itemRows.map((_, index) => (itemRows[0] as number) + index))
 })
 
 test("scrolling: the whole battlefield is reachable, at the smallest terminal and the largest", () => {
@@ -723,9 +662,7 @@ test("Esc walks back to the game menu; only its q quits, and neither touches the
     },
   })
   const planned = build.state.planned
-  build.handleData(ESC, layout) // battlefield -> menu
-  assert.equal(build.state.focus, "menu")
-  build.handleData(ESC, layout) // menu -> the game menu
+  build.handleData(ESC, layout) // at rest, the game menu
   assert.equal(build.state.popup, "game-menu")
   build.handleData(ESC, layout) // Esc again keeps playing
   assert.equal(build.state.popup, null)
@@ -791,53 +728,18 @@ test("a refusal's message clears once the cursor leaves the tile it was about", 
   assert.equal(build.state.status.text, "", "an answer outlived the next command, which said nothing")
 })
 
-test("a move clamped back to the same tile keeps the refusal on screen, read quietly once the attempt has lapsed", () => {
-  // Pressing further into the battlefield's own edge does not move the cursor at all — clampToMap leaves
-  // it exactly where it was. That is not "the cursor left the tile the refusal was about", so the
-  // bottom line still says why Enter is refused there. But the move is a command that said nothing, so
-  // the attempt's own red answer lapses: the same sentence reads as looking, not trying.
-  const width = 10
-  const height = 10
-  const tiles: TerrainId[] = new Array<TerrainId>(width * height).fill("terrain.plain")
-  tiles[9 * width + 9] = "terrain.rock"
-  const terrain: MapTerrain = { width, height, tiles }
-  const context = {
-    terrain,
-    registry: FIXTURE_REGISTRY,
-    catalog: STARTER_CATALOG,
-    // A Nexus to build from, so the refusal is the rock's and names its tile.
-    standing: [{ contentId: "structure.citizen.nexus", anchor: { x: 6, y: 7 } }],
-    allotment: STARTER_ALLOTMENT,
-    nexusDraft: STARTER_NEXUS_DRAFT,
-  }
-  const build = readyBuildSession({ context, cursor: { x: 8, y: 9 }, viewport: { width: 10, height: 10 } })
-  build.dispatch({ kind: "arm", index: 2 })
-  build.dispatch({ kind: "move-cursor", dx: 1, dy: 0 })
-  build.dispatch({ kind: "place" })
-  assert.match(build.state.status.text, /Cannot build here/)
-
-  assert.equal(bottomLine(context, build.state, armedPreview(context, build.state)).tone, "danger")
-
-  build.dispatch({ kind: "move-cursor", dx: 1, dy: 1 })
-  assert.deepEqual(build.state.cursor, { x: 9, y: 9 }, "the move should have been clamped to a no-op")
-  const line = bottomLine(context, build.state, armedPreview(context, build.state))
-  assert.match(line.text, /Cannot build here/, "the cursor never left the tile the refusal named")
-  assert.equal(line.tone, undefined, "the lapsed attempt still reads as an attempt")
-})
-
-test("keyboard: g goes to the player's Nexus from the menu or the map, and the keyboard goes to the map", () => {
+test("keyboard: g is Back to base — from far away into the base, and from there onto the Nexus", () => {
   const context = testBase()
   const nexus = nexusTile(context)
   assert.ok(nexus !== null)
-  assert.deepEqual(buildKeyboardCommand("g", { itemCount: 3, armed: false, focus: "menu" }), { kind: "go-nexus" })
-  assert.deepEqual(buildKeyboardCommand("g", { itemCount: 3, armed: false, focus: "map" }), { kind: "go-nexus" })
+  assert.deepEqual(buildKeyboardCommand("g", { itemCount: 3, armed: false }), { kind: "go-base" })
   const layout = buildLayout(MINIMUM, context.terrain)
-  // From the menu, the cursor far away: one key, and the cursor stands on the Nexus with the view on it.
+  // The cursor far away: one key brings it back to the base, a second onto the Nexus, with the view on it.
   const build = readyBuildSession({ context, cursor: { x: 0, y: 0 }, viewport: layout.viewport })
-  build.dispatch({ kind: "focus", target: "menu" })
+  build.handleData("g", layout)
+  assert.notDeepEqual(build.state.cursor, { x: 0, y: 0 }, "g did not bring the cursor back")
   build.handleData("g", layout)
   assert.deepEqual(build.state.cursor, nexus)
-  assert.equal(build.state.focus, "map")
   const { camera, viewport } = build.state
   assert.ok(nexus.x >= camera.x && nexus.x < camera.x + viewport.width && nexus.y >= camera.y && nexus.y < camera.y + viewport.height, "the Nexus is not in view")
   // Inside a popup it means nothing.
