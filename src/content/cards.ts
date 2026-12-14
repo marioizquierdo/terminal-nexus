@@ -27,34 +27,34 @@ export type CardText = Readonly<{
 
 const BUILT_IN_CARD_TEXT: Readonly<Record<string, CardText>> = {
   // --- What the Build Phase can build (the build menu's rows; the title is the menu row's label) --------
-  "structure.citizen.barracks": {
+  "building.citizen.barracks": {
     title: "Barracks",
     subtitle: "Trains troopers",
     description: "Trains a wave of troopers, a few seconds into each Battle Round. They fight, and come home to it after.",
   },
-  "structure.bench.barracks": {
+  "building.bench.barracks": {
     title: "Practice Barracks",
     subtitle: "A wall that trains nothing",
     description: "A Barracks for the engine's own test maps: the same body, but it trains no troopers.",
   },
-  "structure.bench.nexus": {
+  "building.bench.nexus": {
     title: "Practice Nexus",
     subtitle: "A target that never shoots",
     description: "A Nexus for the engine's own test maps. If it falls, the battle is lost, but it never fights back.",
   },
-  "structure.bench.hatchery": {
+  "building.bench.hatchery": {
     title: "Hatchery",
     subtitle: "Spawns swarmers",
     description: "Breeds a wave of small biting swarmers a few seconds into each Battle Round, all at once. They rush the enemy.",
   },
-  "structure.bench.beamturret": {
+  "building.bench.beamturret": {
     title: "Turret",
     subtitle: "Shoots what comes close",
     description: "A gun on one tile. Its beam hits harder the longer it holds a target.",
   },
 
   // --- Already on the map ---------------------------------------------------------------------------
-  "structure.citizen.nexus": {
+  "building.citizen.nexus": {
     title: "Citizen Nexus",
     subtitle: "Your base: guard it",
     description: "The heart of everything you build. It shoots one unit near it every few seconds and mends a little between rounds. If it falls, the battle is lost: put your defences in front of it.",
@@ -91,12 +91,12 @@ const BUILT_IN_CARD_TEXT: Readonly<Record<string, CardText>> = {
     subtitle: "Raid's ranged thrower",
     description: "Throws from a few tiles away, so it can hurt a building from behind the others.",
   },
-  "structure.ravel.den": {
+  "building.ravel.den": {
     title: "Den",
     subtitle: "Ravel runner camp",
     description: "Scrap welded into a shelter. A Den of yours sends a wave of runners each Battle Round. It bursts when it falls.",
   },
-  "structure.ravel.nexus": {
+  "building.ravel.nexus": {
     title: "Ravel Nexus",
     subtitle: "Their base: guard it",
     description: "The Ravel heart of a base. It shoots one unit near it every few seconds and mends a little between rounds. If it falls, the battle is lost, and it takes what stands beside it down with it.",
@@ -126,7 +126,7 @@ const BUILT_IN_CARD_TEXT: Readonly<Record<string, CardText>> = {
 }
 
 /** Every card's words: the engine's own content and the terrain, and what each army file writes for the units and
- *  structures it defines (`./army-content.ts`). */
+ *  buildings it defines (`./army-content.ts`). */
 export const CARD_TEXT: Readonly<Record<string, CardText>> = {
   ...BUILT_IN_CARD_TEXT,
   ...Object.fromEntries(ARMY_CONTENT.map((content) => [content.definition.id, content.card])),

@@ -132,7 +132,7 @@ So: same five names, same cumulative-threshold mechanism (`src/report/levels.ts`
 | --- | --- |
 | `ERROR` | Invariant violations. Always included regardless of configured level: an unsound run is never silently downgraded out of the file |
 | `WARN` | **Engagement detection** (below), plus the anomalies the live report already calls `WARN`: an actor stuck for many ticks, arbitration hitting its pass bound, a target that vanished. Both are "noteworthy without full mechanical detail", so they share the level |
-| `INFO` | `entity.spawned`, `entity.died`, `structure.destroyed`, `entity.detonated`, `salvage.dropped`, `pulse.ended`: spawns, deaths and the outcome. "Used skills" has no system to log yet (Nexus powers); when it does, its events belong here, next to death and spawn |
+| `INFO` | `entity.spawned`, `entity.died`, `building.destroyed`, `entity.detonated`, `salvage.dropped`, `pulse.ended`: spawns, deaths and the outcome. "Used skills" has no system to log yet (Nexus powers); when it does, its events belong here, next to death and spawn |
 | `DEBUG` | Everything mechanical, one step short of a full per-tick dump: `attack.launched`, `damage.applied`, plus `entity.moved`, `move.blocked`, `move.contested`, `target.selected`, `target.lost`, `behavior.flee`, `arbitration.bounded`: the granularity the live report already calls `DEBUG`, since a stored mechanical trace and a printed one are the same information at the same cost |
 | `TRACE` | Every `DomainEvent` kind, **plus** `ticksRecorded`: a full state snapshot every tick, not just the final one. This is what makes exact scrubbing to any tick possible without re-simulating. Expect it to be enormous |
 

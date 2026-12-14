@@ -14,7 +14,7 @@ import type { ShownName } from "./all-settings.ts"
  * One building on the Build Phase menu, in build menu order (it has no group headings). `hotkey` addresses
  * the row's position in the **whole menu**: the first convention in docs/system-design/input.md is
  * that digits always address the list and never mean anything else, so should the menu grow groups
- * again — a faction's common structures and one Commander's own — one digit sequence runs through them.
+ * again — a faction's common buildings and one Commander's own — one digit sequence runs through them.
  */
 export type BuildMenuItem = Readonly<{
   hotkey: string
@@ -26,7 +26,7 @@ export type BuildMenuItem = Readonly<{
    *  shows, and what the shell gives it to spawn when a battle starts (`src/cli/pulse-run.ts`). Absent: it
    *  spawns nothing. */
   spawns?: BuildingSpawns
-  /** The structures, by content id, that must stand for the player as the Build Phase opens before it can be built:
+  /** The buildings, by content id, that must stand for the player as the Build Phase opens before it can be built:
    *  its place in the tech tree (`requires` on its card). Absent: none, open from the start. */
   needs?: readonly string[]
   /** What a building of it lets the player do once it is planned or stands, selected with the cursor, as its army's card
@@ -321,7 +321,7 @@ export type ExportKind = "settings" | "activity"
  */
 export type PopupMessage = Readonly<{ title: string; text: string }>
 
-/** A structure the player has planned but not committed. Nothing here ever reaches the battle engine: a
+/** A building the player has planned but not committed. Nothing here ever reaches the battle engine: a
  *  build actions are build actions on a screen, and committing it is what turns it into one. */
 export type PlannedPlacement = Readonly<{
   ordinal: number
@@ -331,15 +331,15 @@ export type PlannedPlacement = Readonly<{
 
 /** Something already standing on the battlefield when the screen opens. The starter map has two, so there is
  *  something to build next to and something a placement can illegally overlap. */
-export type StandingStructure = Readonly<{
+export type StandingBuilding = Readonly<{
   contentId: string
   anchor: Coord
 }>
 
 /**
  * Something on the map the player did not build and does not own build actions for: a unit of
- * either side that survived the last round, or a scripted side's structure. Drawn in its side's colour,
- * read by the card under the cursor; a structure blocks a placement, a unit steps aside for one when the Pulse
+ * either side that survived the last round, or a scripted side's building. Drawn in its side's colour,
+ * read by the card under the cursor; a building blocks a placement, a unit steps aside for one when the Pulse
  * starts (`src/between-rounds/opening.ts`).
  */
 export type FieldEntity = Readonly<{

@@ -175,7 +175,7 @@ export function drawFire(cells: BandCell[], fire: readonly FireTile[], pack: Gly
     if (!inBounds(view.terrain, tile) || !view.visible(tile)) continue
     const { x, y } = view.cellOf(tile)
     if (view.standing(tile)) {
-      // Over the units' and the structures' bands, so it lands on their own cells; an effect over it still restyles it.
+      // Over the units' and the buildings' bands, so it lands on their own cells; an effect over it still restyles it.
       cells.push({ band: BANDS.air, x, y, style: SCORCHED })
       continue
     }

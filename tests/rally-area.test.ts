@@ -19,7 +19,7 @@ import type { BattlefieldState, PlayerId, RallyArea } from "../src/engine/state/
 
 type Placed = readonly [x: number, y: number, content: string]
 
-/** One side's placement block: each content at its tile (a structure by its centre tile, as a map writes it). */
+/** One side's placement block: each content at its tile (a building by its centre tile, as a map writes it). */
 function block(placed: readonly Placed[]): PlacementBlock {
   const symbols = "abcdefghijklmnopqrstuvwxyz"
   const rows: string[][] = []
@@ -81,8 +81,8 @@ test("a unit turns from its side's rally area on what comes within its range, an
   assert.ok(followsRally(FIXTURE_REGISTRY.get("unit.citizen.vasse")))
   assert.ok(!followsRally(FIXTURE_REGISTRY.get("unit.citizen.worker")))
   assert.ok(!followsRally(FIXTURE_REGISTRY.get("unit.bench.medic")))
-  assert.ok(!followsRally(FIXTURE_REGISTRY.get("structure.citizen.barracks")))
-  assert.ok(!followsRally(FIXTURE_REGISTRY.get("structure.bench.beamturret")))
+  assert.ok(!followsRally(FIXTURE_REGISTRY.get("building.citizen.barracks")))
+  assert.ok(!followsRally(FIXTURE_REGISTRY.get("building.bench.beamturret")))
 })
 
 test("an army group that arrives at its rally area forms up on it in ranks facing the enemy, and then nobody presses: no step, no blocked claim", () => {
@@ -93,7 +93,7 @@ test("an army group that arrives at its rally area forms up on it in ranks facin
   // east; from then on still. This replaced the rule that filled the rally area and gathered the rest beside it.
   const area = { x: 12, y: 5, width: 2, height: 1 }
   const squad: Placed[] = [[2, 3, TROOPER], [2, 4, TROOPER], [2, 5, TROOPER], [2, 6, TROOPER], [2, 7, TROOPER], [3, 5, TROOPER]]
-  const { states, events } = run({ A: squad, B: [[22, 0, "structure.ravel.nexus"]] }, area, 240)
+  const { states, events } = run({ A: squad, B: [[22, 0, "building.ravel.nexus"]] }, area, 240)
   const last = states.at(-1) as BattlefieldState
   const troops = last.entities.filter((entity) => entity.player === "A")
   const columns = troops.map((entity) => entity.anchor.x).sort((a, b) => a - b)
@@ -110,7 +110,7 @@ test("a building of the side standing in its rally area is where they gather rou
   // A Turret on the rally area's only tile: the troopers come up against it and stand round it.
   const area = { x: 12, y: 5, width: 1, height: 1 }
   const { states, events } = run(
-    { A: [[2, 4, TROOPER], [2, 5, TROOPER], [2, 6, TROOPER], [12, 5, "structure.bench.beamturret"]], B: [[22, 0, "structure.ravel.nexus"]] },
+    { A: [[2, 4, TROOPER], [2, 5, TROOPER], [2, 6, TROOPER], [12, 5, "building.bench.beamturret"]], B: [[22, 0, "building.ravel.nexus"]] },
     area,
     240,
   )
@@ -123,7 +123,7 @@ test("a building of the side standing in its rally area is where they gather rou
 })
 
 test("a state carries a side's rally area only when it has one, round-trips it byte for byte, and refuses a malformed one", () => {
-  const { states } = run({ A: [[2, 5, TROOPER]], B: [[22, 0, "structure.ravel.nexus"]] }, { x: 12, y: 5, width: 2, height: 1 }, 2)
+  const { states } = run({ A: [[2, 5, TROOPER]], B: [[22, 0, "building.ravel.nexus"]] }, { x: 12, y: 5, width: 2, height: 1 }, 2)
   const state = states.at(-1) as BattlefieldState
   assert.deepEqual(state.rallyAreas, { A: { x: 12, y: 5, width: 2, height: 1 } })
   const text = serializeState(state)

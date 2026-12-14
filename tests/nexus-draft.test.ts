@@ -30,7 +30,7 @@ const POOL = ARMIES.arsenals["vasse"]?.powers ?? []
 const play = STARTER_LEVEL.play
 const VASSE = "unit.citizen.vasse"
 const TROOPER = "unit.citizen.trooper"
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 
 /** One of Vasse's powers, by id. */
 function power(id: string): PowerCard {
@@ -319,7 +319,7 @@ test("Drill Schedule sends every Barracks a second wave: its card says so, and t
       ...opened(first),
       planned: [
         { ordinal: 0, contentId: BARRACKS, anchor: { x: 21, y: 13 } },
-        { ordinal: 1, contentId: "structure.citizen.depot", anchor: { x: 13, y: 13 } },
+        { ordinal: 1, contentId: "building.citizen.depot", anchor: { x: 13, y: 13 } },
       ],
     }
     const resolved = level.play.startPulse(first, state)

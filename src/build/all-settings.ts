@@ -352,7 +352,7 @@ export const ALL_SETTINGS = {
 
   /** How far the Nexus and every building linked to it let the player build from them, in tiles, as range
    *  is measured (`src/build/territory.ts`): a row counts two columns, so 6 reaches 6 columns either side and 3
-   *  rows up and down. It replaces each projecting structure's own `constructionRadius` while it is felt. Every
+   *  rows up and down. It replaces each projecting building's own `constructionRadius` while it is felt. Every
    *  value is a whole number of rows, so two buildings' ranges meet exactly where the buildings are no further
    *  apart than the two ranges. Measured on PERIMETER's starter map at the start of round 1, where the Barracks
    *  beside the Nexus is linked at every value: at 4, 66 tiles are buildable, a Barracks fits in 55 places and the

@@ -16,6 +16,7 @@ import type { ColorDepth } from "./roles.ts"
 import type { HeldCorpse } from "./map-layers.ts"
 import type { FireTile } from "./burning.ts"
 import { fireAt } from "./burning.ts"
+import { isBuilding } from "../content/types.ts"
 
 export type PulseTimeline = Readonly<{
   battleId: string
@@ -84,7 +85,7 @@ export type PulseView = Readonly<{
   lastTick: number
   durationMs: number
   tickDurationMs: number
-  /** Each side's health at tick zero, structures excluded — what a force bar is measured against. */
+  /** Each side's health at tick zero, buildings excluded — what a force bar is measured against. */
   openingHealth: ReadonlyMap<PlayerId, number>
   /** When the last effect finishes: everything still "in flight" at the end of the fight has landed by
    *  then — the Pulse's ending waits for it before the result shows. At least the
@@ -96,7 +97,7 @@ export type PulseView = Readonly<{
 }>
 
 /** What the feed tells, besides a unit a building trained. */
-const FEED_KINDS: readonly DomainEvent["kind"][] = ["attack.launched", "entity.died", "structure.destroyed", "pulse.ended"]
+const FEED_KINDS: readonly DomainEvent["kind"][] = ["attack.launched", "entity.died", "building.destroyed", "pulse.ended"]
 
 export function createView(
   timeline: PulseTimeline,
@@ -140,15 +141,15 @@ export function createView(
    * keeps travelling for the rest of its flight window (`fx.ranged.tracer`, held to the same beat
    * `fx.death.collapse` already waits for) — so without this, the unit disappeared before the shot
    * that killed it arrived (owner playtest, 2026-08-22: "the enemy dies instantly while the
-   * projectile arrives later"). One record per `entity.died`/`structure.destroyed`, built once
+   * projectile arrives later"). One record per `entity.died`/`building.destroyed`, built once
    * rather than re-scanned every frame; `holdTicks` is 0 for anything not killed by a ranged attack
    * this same tick (melee, or a chain death from a blast), so this is a no-op for those.
    */
   const flightHolds = buildFlightHoldTicks(timeline.events)
   const deathRecords = timeline.events
-    .filter((event) => event.kind === "entity.died" || event.kind === "structure.destroyed")
+    .filter((event) => event.kind === "entity.died" || event.kind === "building.destroyed")
     .map((event) => {
-      if (event.kind !== "entity.died" && event.kind !== "structure.destroyed") {
+      if (event.kind !== "entity.died" && event.kind !== "building.destroyed") {
         throw new Error("unreachable")
       }
       return {
@@ -164,7 +165,7 @@ export function createView(
 
   const openingHealth = new Map<PlayerId, number>()
   for (const entity of timeline.states[0]?.entities ?? []) {
-    if (timeline.registry.get(entity.contentId).layer === "obstacles") continue
+    if (isBuilding(timeline.registry.get(entity.contentId))) continue
     openingHealth.set(entity.player, (openingHealth.get(entity.player) ?? 0) + entity.hp)
   }
 

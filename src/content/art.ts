@@ -2,7 +2,7 @@
 //
 // **This lives next to the content definitions and nowhere near the battle engine, on purpose.**
 // presentation.md has a RULE: "The simulation knows semantic ids such as `unit.worker` and
-// `structure.nexus`. **It never knows a glyph.**" So the art is not a field on `ContentDef` — the
+// `building.nexus`. **It never knows a glyph.**" So the art is not a field on `ContentDef` — the
 // engine reads those — it is a separate table keyed by the same ids, imported only by the view.
 // `tests/architecture.test.ts` asserts `src/engine/pulse` can never reach this file, which is a stronger
 // guarantee than the old arrangement had: the glyph table used to live in `src/view/theme.ts`, which
@@ -10,7 +10,7 @@
 //
 // What co-locating buys is the other half: a unit's **shape** (`footprint`, in citizen.ts /
 // ravel.ts) and its **drawing** are authored in the same folder, and `tests/content.test.ts` fails
-// the build if they ever disagree about how big the thing is. Before, a 3x2 structure's six glyphs
+// the build if they ever disagree about how big the thing is. Before, a 3x2 building's six glyphs
 // were a flat array in another directory whose length nothing checked.
 //
 // Rows read north to south, one character per tile, every row the same length as the footprint is
@@ -42,14 +42,14 @@ const BUILT_IN_ART: Readonly<Record<string, UnitArt>> = {
    * big enough that its silhouette, not its letter, is what you recognise at a glance.
    */
   "unit.citizen.colossus": ["[=]", "|c|", "/_\\"],
-  /** A domed core over a sealed, bracketed base — the hauler's language at structure scale. */
-  "structure.citizen.nexus": [".n.", "[=]"],
+  /** A domed core over a sealed, bracketed base — the hauler's language at building scale. */
+  "building.citizen.nexus": [".n.", "[=]"],
   /**
    * Three by two, like both Nexuses — and drawn that way at last. It was declared a single `"b"`
    * while its footprint said 3x2, so all six of its tiles rendered the same letter; the art/footprint
    * agreement test in tests/content.test.ts caught it the first time it ran.
    */
-  "structure.citizen.barracks": ["[b]", "|_|"],
+  "building.citizen.barracks": ["[b]", "|_|"],
   /**
    * Two by two, between the trooper and the hauler in scale as well as in the roster. A sealed
    * turret over two struts - the bracket vocabulary at its smallest multi-tile size, still reading
@@ -79,9 +79,9 @@ const BUILT_IN_ART: Readonly<Record<string, UnitArt>> = {
    */
   "unit.ravel.corsair": ["<>"],
   /** A jagged canopy over arrowheads radiating from a spark: welded, not engineered. */
-  "structure.ravel.nexus": ["/n\\", "<*>"],
+  "building.ravel.nexus": ["/n\\", "<*>"],
   /** The Ravel Nexus's language one size down and a lot cheaper: same jaw, no spark. */
-  "structure.ravel.den": ["/d\\", "<_>"],
+  "building.ravel.den": ["/d\\", "<_>"],
 
   // --- Proving Grounds -------------------------------------------------------------------------
   // A third, neutral vocabulary — no faction owns this roster (content/proving-grounds.ts), so its
@@ -131,11 +131,11 @@ const BUILT_IN_ART: Readonly<Record<string, UnitArt>> = {
   /** The runner's own `x`, kept a letter of its own: the runner that goes beyond the line. */
   "unit.bench.flanker": ["k"],
   /** An egg sac, split down the middle - a diamond hull built to open, not to fight. */
-  "structure.bench.hatchery": ["/\\", "\\/"],
+  "building.bench.hatchery": ["/\\", "\\/"],
   /** The Citizen Barracks' own shape: the bench's wall is the same building with nothing to train. */
-  "structure.bench.barracks": ["[b]", "|_|"],
+  "building.bench.barracks": ["[b]", "|_|"],
   /** The Citizen Nexus's own shape: the bench's passive one is a target for the battle engine's sandboxes, not a new look. */
-  "structure.bench.nexus": [".n.", "[=]"],
+  "building.bench.nexus": [".n.", "[=]"],
   /** The smallest possible mark - a comma-sized thing, spawned by the hatch or spilled by the
    * shard-giant's death alike. */
   "unit.bench.spawnling": [";"],
@@ -144,7 +144,7 @@ const BUILT_IN_ART: Readonly<Record<string, UnitArt>> = {
   "unit.bench.shardgiant": ["[*]"],
   /** An alarm mark: the glyph gets no less urgent the longer it stays locked on, even though the
    * damage behind it does. */
-  "structure.bench.beamturret": ["!"],
+  "building.bench.beamturret": ["!"],
 }
 
 /** Every piece of content's art: the engine's own and the glyphs each army file writes for what it defines
@@ -230,14 +230,14 @@ export function deathFramesFor(contentId: string): readonly UnitArt[] | undefine
 }
 
 /**
- * A short, ordered sequence a structure plays as it is placed in the Build Phase. Mario's own words
+ * A short, ordered sequence a building plays as it is placed in the Build Phase. Mario's own words
  * for the idea: "every building should define an array of frames played when it is placed".
  * The finished building is `CONTENT_ART` and is not repeated here: these are the frames *before* it,
  * foundation first. Each frame is a `UnitArt` the size of the footprint — `tests/content.test.ts`
  * holds it to that, as it does `DEATH_ART` — and a space means "nothing standing here yet", so the
  * ground shows through.
  *
- * Optional and purely additive: a structure with no entry gets a generic run derived from its own
+ * Optional and purely additive: a building with no entry gets a generic run derived from its own
  * finished art (`src/view/placement.ts`), so no content ever waits on an artist. Read only by the
  * Build Phase view, never by the battle engine (presentation.md: the simulation never knows a glyph).
  *
@@ -248,7 +248,7 @@ export const PLACEMENT_ART: Readonly<Record<string, readonly UnitArt[]>> = {
    * Footings, then the walls go up around an open yard, then the roof beam closes over it before the
    * `b` moves in: the Citizen bracket assembled from the ground, one course at a time.
    */
-  "structure.citizen.barracks": [
+  "building.citizen.barracks": [
     ["   ", "._."],
     [". .", "|_|"],
     ["[ ]", "|_|"],
@@ -257,16 +257,16 @@ export const PLACEMENT_ART: Readonly<Record<string, readonly UnitArt[]>> = {
    * Not built — grown. Seeds, a sac swelling in two halves, the upper half splitting into the peak it
    * keeps: the bench's egg-sac diamond arriving the way something organic would.
    */
-  "structure.bench.hatchery": [
+  "building.bench.hatchery": [
     ["  ", ".,"],
     [",.", "()"],
     ["/\\", "()"],
   ],
   /** One tile, so the frames are a mark rising in place: a dot, a stack, a mast, then the alarm. */
-  "structure.bench.beamturret": [["."], [":"], ["|"]],
+  "building.bench.beamturret": [["."], [":"], ["|"]],
   /** One tile, so the frames are its cross put together in place: a peg, the crossbar laid on the ground, the
    *  crossbar raised, then the upright through it — the finished `+`. */
-  "structure.citizen.aidstation": [["."], ["_"], ["-"]],
+  "building.citizen.aidstation": [["."], ["_"], ["-"]],
 }
 
 /** The placement frames authored for a content id, or `undefined` (the view derives a generic run). */

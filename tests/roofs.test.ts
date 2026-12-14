@@ -18,19 +18,19 @@ import type { EntityState, BattlefieldState, PlayerId } from "../src/engine/stat
 
 type Placed = readonly [x: number, y: number, content: string]
 
-const BARRACKS = "structure.citizen.barracks"
-const DEN = "structure.ravel.den"
+const BARRACKS = "building.citizen.barracks"
+const DEN = "building.ravel.den"
 const TROOPER = "unit.citizen.trooper"
 const MARKSMAN = "unit.citizen.marksman"
 const RAIDER = "unit.ravel.raider"
 const SLINGER = "unit.ravel.slinger"
-const CITIZEN_NEXUS = "structure.citizen.nexus"
-const RAVEL_NEXUS = "structure.ravel.nexus"
+const CITIZEN_NEXUS = "building.citizen.nexus"
+const RAVEL_NEXUS = "building.ravel.nexus"
 
 const WIDTH = 48
 const HEIGHT = 16
 
-/** One side's placement block: each content at its tile (a structure by its centre tile, as a map writes it). */
+/** One side's placement block: each content at its tile (a building by its centre tile, as a map writes it). */
 function block(placed: readonly Placed[]): PlacementBlock {
   const symbols = "abcdefghijklmnopqrstuvwxyz"
   const rows: string[][] = []
@@ -232,18 +232,18 @@ test("in a first round with the defence build actions, every unit that walks out
   const { openingState, spawningRegistry } = await import("../src/between-rounds/index.ts")
   const { ARMIES } = await import("../src/armies/index.ts")
   const { resolvePulse } = await import("../src/engine/pulse/index.ts")
-  const spawns = Object.fromEntries((ARMIES.arsenals["vasse"]?.buildings ?? []).flatMap((card) => (card.spawns === undefined ? [] : [[card.structure, card.spawns] as const])))
+  const spawns = Object.fromEntries((ARMIES.arsenals["vasse"]?.buildings ?? []).flatMap((card) => (card.spawns === undefined ? [] : [[card.contentId, card.spawns] as const])))
   const registry = spawningRegistry(FIXTURE_REGISTRY, spawns, defaultValue("firstWave") * 12)
   // Three Barracks side by side, which may touch, beside the starter map's Nexus, and Vasse's starting package ahead.
   const initialState = openingState({
     terrain: starterTerrain(),
     registry,
-    structures: [
-      { contentId: "structure.citizen.nexus", anchor: { x: 17, y: 10 } },
+    buildings: [
+      { contentId: "building.citizen.nexus", anchor: { x: 17, y: 10 } },
       { contentId: BARRACKS, anchor: { x: 25, y: 10 } },
       { contentId: BARRACKS, anchor: { x: 22, y: 13 } },
       { contentId: BARRACKS, anchor: { x: 25, y: 12 } },
-      { contentId: "structure.citizen.depot", anchor: { x: 29, y: 12 } },
+      { contentId: "building.citizen.depot", anchor: { x: 29, y: 12 } },
     ],
     setup: { seed: 7, pulseTicks: 360, forces: [{ player: "A", muster: { x: 34, y: 12 }, units: ["unit.citizen.vasse", TROOPER, TROOPER, TROOPER, "unit.citizen.marksman", "unit.citizen.marksman"] }] },
   })

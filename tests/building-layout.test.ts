@@ -42,7 +42,7 @@ for (const [commander, building] of [
   ["dob", "den"],
 ] as const) {
   test(`each layout places ${commander}'s ${building}s within the rules from both ends of the Crossing, one side the other's mirror`, () => {
-    const footprint = loadoutOf(battleArmy(commander), { kept: [] }).registry.get(battleArmy(commander).buildings.find((card) => card.id === building)?.structure ?? "").footprint
+    const footprint = loadoutOf(battleArmy(commander), { kept: [] }).registry.get(battleArmy(commander).buildings.find((card) => card.id === building)?.contentId ?? "").footprint
     const width = Math.max(...footprint.map((tile) => tile.x)) + 1
     for (const layout of ["block", "apart"] as const) {
       const reports = twoRounds(commander, building, layout)

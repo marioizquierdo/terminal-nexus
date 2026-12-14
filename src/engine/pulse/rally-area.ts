@@ -3,7 +3,7 @@
 // standing in for the area (`headsForNexus`, `perception.ts`).
 //
 // A side's **fighting units** (on the move, `advance` behaviour: not a worker that flees, not a healer, not
-// a structure) follow it:
+// a building) follow it:
 //
 // - **they engage what comes within range on the way**: the nearest enemy within `vision` of them, by
 //   the ordinary scoring (`perception.ts`);
@@ -28,6 +28,7 @@ const ONE_TILE: Footprint = [{ x: 0, y: 0 }]
 import type { PlayerId, RallyArea } from "../state/types.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { stepsBetween } from "./shared.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /**
  * How near an enemy must come before a unit heading for its side's rally area turns to fight it,
@@ -48,7 +49,7 @@ export function visionOf(definition: ContentDef): number {
 /** Whether a unit of this content follows its side's rally area: one that moves and fights (`advance`), not a
  *  worker that flees, a healer or a building. */
 export function followsRally(definition: ContentDef): boolean {
-  return definition.behavior === "advance" && definition.layer !== "obstacles"
+  return definition.behavior === "advance" && !isBuilding(definition)
 }
 
 /** The rally area `actor` heads for, or `null` when its side has none or it is not a unit that follows one. */
@@ -97,7 +98,7 @@ export function areaGoal(anchor: Coord, footprint: Footprint, area: RallyArea, m
  */
 export function gatheredAt(context: TickContext, player: PlayerId, area: RallyArea): ReadonlySet<number> {
   const followers = context.actors.filter((actor) => actor.player === player && !actor.pendingDead && rallyAreaFor(context, actor) !== null)
-  const buildings = context.actors.filter((actor) => actor.player === player && !actor.pendingDead && actor.definition.layer === "obstacles" && insideArea(actor, area))
+  const buildings = context.actors.filter((actor) => actor.player === player && !actor.pendingDead && isBuilding(actor.definition) && insideArea(actor, area))
   const gathered = new Set<number>()
   const queue: Actor[] = []
   for (const follower of followers) {

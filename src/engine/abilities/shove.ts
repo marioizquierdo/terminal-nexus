@@ -6,6 +6,7 @@
 import type { Shape } from "../../content/shape.ts"
 import { literal, positiveWholeNumber, record, text } from "../../content/shape.ts"
 import type { AbilityKind } from "./types.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /** A shove's numbers: its name on a card, how far it pushes, and how often. */
 export type Shove = Readonly<{ kind: "shove"; name: string; tiles: number; everyTicks: number }>
@@ -20,7 +21,7 @@ export const SHOVE: AbilityKind<Shove> = {
   tick: (bearer, shove, world) => {
     if (world.tick % shove.everyTicks !== 0) return
     for (const body of world.bodies()) {
-      if (body.player === bearer.player || body.layer === "obstacles" || !world.within(bearer, body, 1)) continue
+      if (body.player === bearer.player || isBuilding(body) || !world.within(bearer, body, 1)) continue
       world.push(body, bearer, shove.tiles)
       world.note(bearer, shove, { target: body })
     }

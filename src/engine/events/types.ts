@@ -198,7 +198,7 @@ export type DomainEvent =
       }>)
   | (Base &
       Readonly<{
-        kind: "structure.destroyed"
+        kind: "building.destroyed"
         entity: string
         ordinal: number
         player: PlayerId
@@ -317,7 +317,7 @@ export const DOMAIN_EVENT_KINDS: readonly DomainEventKind[] = [
   "damage.applied",
   "heal.applied",
   "entity.died",
-  "structure.destroyed",
+  "building.destroyed",
   "entity.detonated",
   "ability.triggered",
   "ground.lit",

@@ -22,14 +22,14 @@ export function constructMenu(offer: Pick<Offer, "buildings" | "addable">): Buil
   return offer.buildings.map((card, index) => constructItem(card, index, cards))
 }
 
-/** A building card as the build menu's row number `index` (from 0): its digit, its structure, its card
- *  title, its cost, what it spawns, and the structures it needs standing (its `requires`, found among `cards`). */
+/** A building card as the build menu's row number `index` (from 0): its digit, its building, its card
+ *  title, its cost, what it spawns, and the buildings it needs standing (its `requires`, found among `cards`). */
 export function constructItem(card: BuildingCard, index: number, cards: readonly BuildingCard[] = []): BuildMenuItem {
-  const needs = (card.requires ?? []).flatMap((id) => cards.find((other) => other.id === id)?.structure ?? [])
+  const needs = (card.requires ?? []).flatMap((id) => cards.find((other) => other.id === id)?.contentId ?? [])
   return {
     hotkey: String(index + 1),
-    contentId: card.structure,
-    label: CARD_TEXT[card.structure]?.title ?? card.structure,
+    contentId: card.contentId,
+    label: CARD_TEXT[card.contentId]?.title ?? card.contentId,
     cost: card.cost,
     ...(card.spawns === undefined ? {} : { spawns: card.spawns }),
     ...(needs.length === 0 ? {} : { needs }),

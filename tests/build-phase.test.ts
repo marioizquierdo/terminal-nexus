@@ -131,7 +131,7 @@ test("the same build actions by hotkeys, by clicks, and from a script is the sam
   const byDriver = session()
   byDriver.build.run(script)
 
-  assert.equal(byKeyboard.build.state.planned.length, 2, "two structures were actually planned")
+  assert.equal(byKeyboard.build.state.planned.length, 2, "two buildings were actually planned")
   assert.deepEqual(byMouse.build.state.planned, byKeyboard.build.state.planned)
   assert.deepEqual(byDriver.build.state.planned, byKeyboard.build.state.planned)
   // Not just the build actions: the whole state, camera and cursor and message included.
@@ -418,8 +418,8 @@ test("legality: an illegal placement is refused with a reason and nothing is mov
 
   // The battlefield's own edge, where a 3x2 footprint hangs off it: a Nexus standing at the north-west corner, so the
   // range reaches the edge.
-  const corner = { ...context, standing: [{ contentId: "structure.citizen.nexus", anchor: { x: 0, y: 3 } }] }
-  const hanging = legalityAt(corner, [], "structure.citizen.barracks", anchorForCursor({ x: 0, y: 1 }, context.registry.get("structure.citizen.barracks").footprint))
+  const corner = { ...context, standing: [{ contentId: "building.citizen.nexus", anchor: { x: 0, y: 3 } }] }
+  const hanging = legalityAt(corner, [], "building.citizen.barracks", anchorForCursor({ x: 0, y: 1 }, context.registry.get("building.citizen.barracks").footprint))
   assert.match(hanging.ok ? "" : hanging.reason, /off the battlefield/)
 
   // And a legal one, for contrast: the refusals above are about the tile, not about placement.
@@ -433,7 +433,7 @@ test("legality: an illegal placement is refused with a reason and nothing is mov
   )
 })
 
-test("legality: a second structure may not overlap the first one planned", () => {
+test("legality: a second building may not overlap the first one planned", () => {
   const { build, layout } = session()
   build.handleData("1", layout)
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
@@ -466,12 +466,12 @@ test("build actions are revisable: remove under the cursor, and undo the last on
   assert.match(build.state.status.text, /Nothing to undo/)
 })
 
-test("the cursor points at a structure's centre tile, the way a sandbox's start already does", () => {
+test("the cursor points at a building's centre tile, the way a sandbox's start already does", () => {
   const context = testBase()
-  const barracks = context.registry.get("structure.citizen.barracks")
+  const barracks = context.registry.get("building.citizen.barracks")
   // A 3x2 footprint centres on its second column and its first row.
   assert.deepEqual(anchorForCursor({ x: 30, y: 14 }, barracks.footprint), { x: 29, y: 14 })
-  const turret = context.registry.get("structure.bench.beamturret")
+  const turret = context.registry.get("building.bench.beamturret")
   assert.deepEqual(anchorForCursor({ x: 30, y: 14 }, turret.footprint), { x: 30, y: 14 })
 })
 
@@ -703,7 +703,7 @@ test("a refusal's message clears once the cursor leaves the tile it was about", 
     registry: FIXTURE_REGISTRY,
     buildMenu: STARTER_BUILD_MENU,
     // A Nexus to build from, two rows below the tiles the test uses, so all of them are in its build range.
-    standing: [{ contentId: "structure.citizen.nexus", anchor: { x: 4, y: 7 } }],
+    standing: [{ contentId: "building.citizen.nexus", anchor: { x: 4, y: 7 } }],
     allotment: STARTER_ALLOTMENT,
     nexusDraft: STARTER_NEXUS_DRAFT,
   }

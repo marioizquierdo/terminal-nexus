@@ -22,6 +22,7 @@ import { dealtOf, lostCount, lostOf, namedCounts, readingLines, scoreLine, score
 import type { BattleState, RoundReport, Side, SideReport } from "./types.ts"
 import { APART_GAP, BUILDING_LAYOUTS, RALLY_PLACES, ZONES } from "./types.ts"
 import { rallyWords } from "../between-rounds/rally.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** A building the side can build: its card id, name, cost, what it needs standing, and what it does. */
 export type BriefBuilding = Readonly<{
@@ -182,9 +183,9 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
         ? "restored beside the Nexus as this round opens"
         : `out this round: ${pronouns.subject} fell in round ${absence.fellInRound} and is back for round ${absence.returnsInRound}`
   const standing = standingOf(state, side)
-  const standingIds = new Set(standing.map((structure) => baseContentId(structure.contentId)))
+  const standingIds = new Set(standing.map((building) => baseContentId(building.contentId)))
   const buildings: BriefBuilding[] = loadout.buildMenu.map((item) => {
-    const building = army.buildings.find((candidate) => candidate.structure === item.contentId)
+    const building = army.buildings.find((candidate) => candidate.contentId === item.contentId)
     const definition = loadout.registry.get(item.contentId)
     const needs = item.needs ?? []
     return {
@@ -202,17 +203,17 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
       about: CARD_TEXT[item.contentId]?.description ?? "",
     }
   })
-  const actions: BriefAction[] = standing.flatMap((structure) => {
-    const base = baseContentId(structure.contentId)
+  const actions: BriefAction[] = standing.flatMap((entity) => {
+    const base = baseContentId(entity.contentId)
     const own = loadout.buildMenu.find((item) => item.contentId === base)?.actions ?? []
-    const fittings = fittingsOf(structure.contentId)
-    const building = army.buildings.find((candidate) => candidate.structure === base)?.id ?? base
+    const fittings = fittingsOf(entity.contentId)
+    const card = army.buildings.find((candidate) => candidate.contentId === base)?.id ?? base
     return own.map((action) => {
       const has = action.kind === "upgrade" ? fittings.includes(action.id) : action.kind === "mode" && modeIn(own, fittings, modeSet(action)) === action.id
       return {
-        x: structure.anchor.x,
-        y: structure.anchor.y,
-        building,
+        x: entity.anchor.x,
+        y: entity.anchor.y,
+        building: card,
         name: titleOf(base),
         action: action.id,
         kind: action.kind,
@@ -224,7 +225,7 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
   })
   const hand = handOf(state, side).map((power, index) => cardOf(power, index + 1))
   const ours = state.carried === null ? [] : state.carried.entities.filter((entity) => entity.player === side)
-  const supply = supplyOf([...ours.map((entity) => loadout.registry.get(entity.contentId)), ...(state.carried === null ? standing.map((structure) => loadout.registry.get(structure.contentId)) : [])])
+  const supply = supplyOf([...ours.map((entity) => loadout.registry.get(entity.contentId)), ...(state.carried === null ? standing.map((building) => loadout.registry.get(building.contentId)) : [])])
   const nexusEntity = (who: Side) => (state.carried === null ? undefined : state.carried.entities.find((entity) => entity.player === who && registryOf(who).get(entity.contentId).nexus === true))
   const nexusHealth = (who: Side): Readonly<{ health: number; most: number }> => {
     const most = registryOf(who).get(armyOf(state, who).nexus).maxHp
@@ -239,7 +240,7 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
       return units
     }
     for (const entity of state.carried.entities) {
-      if (entity.player !== who || registryOf(who).get(entity.contentId).layer === "obstacles") continue
+      if (entity.player !== who || isBuilding(registryOf(who).get(entity.contentId))) continue
       units[titleOf(entity.contentId)] = (units[titleOf(entity.contentId)] ?? 0) + 1
     }
     return units
@@ -267,13 +268,13 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
     buildings,
     actions,
     kept: state.sides[side].kept.flatMap((id) => powerOf(army, id)?.name ?? []),
-    yours: { buildings: standing.map((structure) => `${titleOf(structure.contentId)} at ${structure.anchor.x},${structure.anchor.y}`), units: unitsOf(side) },
+    yours: { buildings: standing.map((building) => `${titleOf(building.contentId)} at ${building.anchor.x},${building.anchor.y}`), units: unitsOf(side) },
     zones,
     enemy: {
       commander: enemyArmy.commander.name,
       nexus: nexusHealth(enemy),
       kept: state.sides[enemy].kept.flatMap((id) => powerOf(enemyArmy, id)?.name ?? []),
-      buildings: standingOf(state, enemy).map((structure) => `${titleOf(structure.contentId)} at ${structure.anchor.x},${structure.anchor.y}`),
+      buildings: standingOf(state, enemy).map((building) => `${titleOf(building.contentId)} at ${building.anchor.x},${building.anchor.y}`),
       units: theirUnits,
       trains: enemyLoadout.buildMenu.flatMap((item) =>
         item.spawns === undefined ? [] : [`${item.label}: ${item.spawns.perWave * item.spawns.waves} ${titleOf(item.spawns.unit)} a round (${statsOf(enemyLoadout.registry.get(item.spawns.unit))})`],

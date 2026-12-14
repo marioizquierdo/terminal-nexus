@@ -20,6 +20,7 @@ import type { DomainEvent } from "../engine/events/types.ts"
 import type { EndingTimes } from "./ending.ts"
 import { openingEndMs } from "./ending.ts"
 import type { PulseTimeline } from "./snapshot.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** The owner's rule for "close to the final state", as named numbers: the share of units that must stand exactly
  *  where they end, how near the rest must be, and how many may be a step further. Distances are in tiles, a diagonal
@@ -36,12 +37,12 @@ export const SETTLED = {
 
 /** What counts as a hit, of either side: a shot or blow started, damage done, a death, a blast, a building down. A heal
  *  is not one. */
-const HITS: ReadonlySet<DomainEvent["kind"]> = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "structure.destroyed"])
+const HITS: ReadonlySet<DomainEvent["kind"]> = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "building.destroyed"])
 
-/** The units the rule counts: every unit (a structure stands still, and a 400-point Nexus is not a unit) of either
+/** The units the rule counts: every unit (a building stands still, and a 400-point Nexus is not a unit) of either
  *  side. Workers, when they exist, are left out here: they keep moving and collecting. */
 function counted(state: BattlefieldState, registry: ContentRegistry): BattlefieldState["entities"] {
-  return state.entities.filter((entity) => registry.has(entity.contentId) && registry.get(entity.contentId).layer !== "obstacles")
+  return state.entities.filter((entity) => registry.has(entity.contentId) && !isBuilding(registry.get(entity.contentId)))
 }
 
 /** How far apart two tiles are, a diagonal step counting one. */

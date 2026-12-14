@@ -64,7 +64,7 @@
       ],
       "legend": {
         "r": {"content":"unit.ravel.runner"},
-        "n": {"content":"structure.ravel.nexus"}
+        "n": {"content":"building.ravel.nexus"}
       },
       "rallyArea": {"x":1,"y":5,"width":2,"height":3}
     }

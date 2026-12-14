@@ -60,7 +60,7 @@
         ""
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"},
+        "n": {"content":"building.bench.nexus"},
         "a": {"content":"unit.citizen.trooper"}
       },
       "rallyArea": {"x":45,"y":7,"width":3,"height":2}
@@ -78,7 +78,7 @@
         "ab"
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"},
+        "n": {"content":"building.bench.nexus"},
         "a": {"content":"unit.citizen.trooper"},
         "b": {"content":"unit.citizen.marksman"}
       },

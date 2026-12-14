@@ -105,7 +105,7 @@ export type BuildActions = Readonly<{
   /**
    * **The rally point**: where the side's troops head this round, and hold — a tile, or a place named for the side,
    * its own Nexus (`HOME_NEXUS`) or the enemy's (`ENEMY_NEXUS`) (`RallySpot`, `src/between-rounds/rally.ts`). The area is the
-   * structure standing on the tile and a ring of one, or the 3 × 3 round it; a Nexus's footprint and a ring of one.
+   * building standing on the tile and a ring of one, or the 3 × 3 round it; a Nexus's footprint and a ring of one.
    * Absent: the default, in front of the side's base (`defaultRallyTile`, `rally.ts`); refused (off the battlefield,
    * rock with nothing built, no ground, no way there) the default too, and the refusal said in the side's report.
    */

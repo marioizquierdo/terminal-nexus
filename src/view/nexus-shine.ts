@@ -9,7 +9,7 @@
 import { tilesOf } from "../engine/geometry/coords.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
-import { nexusTile, pendingPicks, structureAtTile } from "../build/state.ts"
+import { nexusTile, pendingPicks, buildingAtTile } from "../build/state.ts"
 import type { BandCell } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import type { BuildCompositionInput } from "./build.ts"
@@ -37,11 +37,11 @@ export function drawNexusShine(cells: BandCell[], input: BuildCompositionInput):
   const into = shine.elapsedMs % SHINE_EVERY_MS
   if (into >= SHINE_MS) return
   const nexus = nexusTile(context)
-  const structure = nexus === null ? null : structureAtTile(context, state.planned, nexus)
-  if (structure === null) return
+  const building = nexus === null ? null : buildingAtTile(context, state.planned, nexus)
+  if (building === null) return
   const t = into / SHINE_MS
   const range = visibleRange(state.camera, state.viewport)
-  const roof = tilesOf(structure.anchor, context.registry.get(structure.contentId).footprint)
+  const roof = tilesOf(building.anchor, context.registry.get(building.contentId).footprint)
   // The shine: the Nexus's glyphs lit for the burst's first half, a restyle that keeps them.
   if (t < 0.5) {
     for (const tile of roof) {

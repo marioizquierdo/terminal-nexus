@@ -47,18 +47,18 @@ test("who is in one: units that fight, flyers too, and buildings that shoot; nev
   assert.equal(armyGroupRole(FIXTURE_REGISTRY.get(TROOPER)), "member")
   assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("unit.bench.skyraider")), "member")
   assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("unit.bench.bomber")), "member")
-  assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("structure.bench.beamturret")), "member")
+  assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("building.bench.beamturret")), "member")
   assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("unit.citizen.worker")), null)
-  assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("structure.bench.barracks")), null)
-  assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("structure.bench.nexus")), "nexus")
+  assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("building.bench.barracks")), null)
+  assert.equal(armyGroupRole(FIXTURE_REGISTRY.get("building.bench.nexus")), "nexus")
   // A Barracks between two squads joins nothing; a turret between them chains them; a Nexus beside them chains nobody.
   const west = body("A", TROOPER, 10, 5)
   const east = body("A", TROOPER, 20, 5)
-  const barracks = body("A", "structure.bench.barracks", 14, 5)
+  const barracks = body("A", "building.bench.barracks", 14, 5)
   assert.equal(armyGroupsOf([west, east, barracks]).length, 2)
-  const turret = body("A", "structure.bench.beamturret", 15, 5)
+  const turret = body("A", "building.bench.beamturret", 15, 5)
   assert.deepEqual(armyGroupsOf([west, east, turret]).map((group) => group.members.length), [3])
-  const nexus = body("A", "structure.bench.nexus", 12, 4)
+  const nexus = body("A", "building.bench.nexus", 12, 4)
   const withNexus = armyGroupsOf([west, nexus])
   assert.deepEqual(withNexus.map((group) => [group.nexus, group.members.length]), [[true, 1], [false, 1]])
   // Two sides never chain, however near.
@@ -74,8 +74,8 @@ test("its centre is its Commander when she is in it, else the member nearest its
 
 test("the nearest enemy army group is the one with the smallest gap, body to body; a lone building that shoots is one", () => {
   const squad = armyGroupsOf([body("A", TROOPER, 20, 10), body("A", MARKSMAN, 18, 10)])
-  const nexus = body("B", "structure.bench.nexus", 40, 10)
-  const turret = body("B", "structure.bench.beamturret", 20, 4)
+  const nexus = body("B", "building.bench.nexus", 40, 10)
+  const turret = body("B", "building.bench.beamturret", 20, 4)
   const groups = [...squad, ...armyGroupsOf([nexus, turret])]
   const own = groups.find((group) => group.player === "A") as (typeof groups)[number]
   const nearest = nearestEnemyGroup(own, groups)
@@ -92,7 +92,7 @@ test("army groups are the same whatever order the bodies come in, and a mirrored
     ["A", TROOPER, { x: 7, y: 3 }],
     ["A", MARKSMAN, { x: 12, y: 3 }],
     ["A", TROOPER, { x: 20, y: 8 }],
-    ["A", "structure.bench.beamturret", { x: 24, y: 8 }],
+    ["A", "building.bench.beamturret", { x: 24, y: 8 }],
   ]
   const make = (mirror: boolean): Body[] =>
     placed.map(([player, content, at], index) => ({ ordinal: index + 1, player, anchor: mirror ? { x: width - 1 - at.x, y: at.y } : at, definition: FIXTURE_REGISTRY.get(content) }))

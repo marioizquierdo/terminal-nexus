@@ -16,7 +16,7 @@ const DEFAULT_LEVEL = barracksLevel()
 import { frameToText } from "../src/view/frame.ts"
 import { buildSide, clickCell, compose, keys } from "./build-helpers.ts"
 
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 
 /** The cursor moved onto `tile`. */
 function cursorOn(side: ReturnType<typeof buildSide>, tile: Readonly<{ x: number; y: number }>): void {

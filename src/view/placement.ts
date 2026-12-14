@@ -5,7 +5,7 @@
 // Since the presentation toolkit was formalised this file only *says what a
 // placement is* in the toolkit's terms; the toolkit draws it:
 //
-//   - an **Animation** (`animation.ts`): the structure's placement frames, played once on the
+//   - an **Animation** (`animation.ts`): the building's placement frames, played once on the
 //     placement's own track — `placementRequest`, a `play` with the default `replace` policy;
 //   - two **follow-ups** of that play, scheduled at the moment its last frame ends: a **Shading**
 //     light over the footprint (`fx.light.flash`, `effects/shading.ts`) and a **Particles** burst
@@ -48,7 +48,7 @@ export type PlacementClock = Readonly<{ ordinal: number; elapsedMs: number }>
 
 /** A building that just left the build actions (undone or removed), still throwing its sparks: which one, where
  *  it stood, and how long ago it went. */
-export type RemovalClock = PlacedStructure & Readonly<{ elapsedMs: number }>
+export type RemovalClock = PlacedBuilding & Readonly<{ elapsedMs: number }>
 
 export type PlacementTiming = Readonly<{
   /** How long the placement frames run; 0 when there are none to show. */
@@ -76,7 +76,7 @@ export function placementTiming(reducedMotion: boolean, tuning: PlacementTuning 
 }
 
 /**
- * The frames a structure plays before it stands finished: its own, authored beside its art
+ * The frames a building plays before it stands finished: its own, authored beside its art
  * (`PLACEMENT_ART`), or — so no content ever waits on an artist — a generic run derived from its
  * finished glyphs: footings along the bottom row, then the finished rows revealed from the ground up
  * with footings under whatever has not gone up yet.
@@ -101,11 +101,11 @@ export function placementRun(contentId: string, footprint: Footprint): readonly 
 }
 
 /** A planned placement — which one, what, where: everything its animation and its effects hash. */
-export type PlacedStructure = Readonly<{ ordinal: number; contentId: string; anchor: Coord }>
+export type PlacedBuilding = Readonly<{ ordinal: number; contentId: string; anchor: Coord }>
 
 /**
- * The structure's placement frames as an Animation: played once over `placeFramesMs`, then cleared, so
- * the structure's own finished art shows. Frames are drawn plain — a scaffold, lighter than the bold
+ * The building's placement frames as an Animation: played once over `placeFramesMs`, then cleared, so
+ * the building's own finished art shows. Frames are drawn plain — a scaffold, lighter than the bold
  * building it becomes, which is all of the light that survives monochrome.
  */
 export function placementAnimation(contentId: string, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): Animation {
@@ -114,10 +114,10 @@ export function placementAnimation(contentId: string, footprint: Footprint, redu
 
 /**
  * What happens the moment the frames end: a light over the footprint and a burst of sparks around it,
- * each lasting the glow. The sparks' randomness hashes the placement's identity — ordinal, structure,
+ * each lasting the glow. The sparks' randomness hashes the placement's identity — ordinal, building,
  * anchor — never the moment it happened.
  */
-export function placementFollowUps(placement: PlacedStructure, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): FollowUp[] {
+export function placementFollowUps(placement: PlacedBuilding, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): FollowUp[] {
   const { glowMs } = placementTiming(reducedMotion, tuning)
   if (glowMs <= 0) return []
   const { width, height } = footprintExtent(footprint)
@@ -144,7 +144,7 @@ export function placementFollowUps(placement: PlacedStructure, footprint: Footpr
  * The burst of sparks around a footprint, `glowMs` long — a placement's, and a removal's — or `null` when there are none to throw. `key` is the identity its scatter hashes, with the
  * placement's ordinal: a placement and the removal of the same building throw different sparks.
  */
-function sparksFollowUp(placement: PlacedStructure, footprint: Footprint, glowMs: number, key: string, tuning: PlacementTuning): FollowUp | null {
+function sparksFollowUp(placement: PlacedBuilding, footprint: Footprint, glowMs: number, key: string, tuning: PlacementTuning): FollowUp | null {
   if (tuning.placeSparks <= 0 || glowMs <= 0) return null
   const { width, height } = footprintExtent(footprint)
   return {
@@ -176,7 +176,7 @@ function sparksFollowUp(placement: PlacedStructure, footprint: Footprint, glowMs
  * placement, it is presentation alone: the live loop notes when an ordinal left the build actions and hands the
  * view "this one, removed this long ago"; the build actions never learns it.
  */
-export function removalSchedule(placement: PlacedStructure, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): TrackSchedule {
+export function removalSchedule(placement: PlacedBuilding, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): TrackSchedule {
   const glowMs = placementTiming(reducedMotion, tuning).glowMs
   const sparks = sparksFollowUp(placement, footprint, glowMs, `remove:${placement.contentId}`, tuning)
   // An animation with no frames completes the moment it plays, so its follow-up starts at once.
@@ -187,7 +187,7 @@ export function removalSchedule(placement: PlacedStructure, footprint: Footprint
 
 /** The one request a placement makes of its track: play its frames at `atMs`, then light and sparks. */
 export function placementRequest(
-  placement: PlacedStructure,
+  placement: PlacedBuilding,
   footprint: Footprint,
   reducedMotion: boolean,
   atMs = 0,
@@ -200,7 +200,7 @@ export function placementRequest(
 }
 
 /** A placement's track on its own clock — time 0 is the moment it was placed. */
-export function placementSchedule(placement: PlacedStructure, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): TrackSchedule {
+export function placementSchedule(placement: PlacedBuilding, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): TrackSchedule {
   return scheduleTrack([placementRequest(placement, footprint, reducedMotion, 0, tuning)])
 }
 

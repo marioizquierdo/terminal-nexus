@@ -186,6 +186,7 @@ retired_terms=(
   'project-governance\.md'
   'milestones/completed/'
   # Renamed words (docs/history/retired-words.md; GLOSSARY.md lists what to say instead).
+  'structure\.(bench|citizen|ravel|test)\.'
   '\btesting saves?\b'
   'skirmish-testing'
   '(^|[^-])--turn\b'

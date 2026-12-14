@@ -50,7 +50,7 @@ const buildingAction = record<BuildingActionCard>(
   },
 )
 const buildingCard = record<BuildingCard>(
-  { id: text, structure: text, cost: wholeNumber },
+  { id: text, contentId: text, cost: wholeNumber },
   { spawns: buildingSpawns, tier: positiveWholeNumber, rarity: literal(...RARITIES), role: literal(...ROLES), requires: list(text), actions: list(buildingAction), notes: text },
 )
 const rarity = literal(...RARITIES)

@@ -193,7 +193,7 @@ const PALETTE: Readonly<Record<Theme, Record<StyleRole, Rgb>>> = {
   // A second, independent table rather than a formula on the dark one (invert-and-clamp reliably
   // ruins exactly the saturated faction colours that matter most) - every entry chosen by hand
   // against BACKGROUND_RGB.light, keeping each role's hue identity but moving its lightness to the
-  // other end. Same structure as `dark`, so a future third theme is a table, not a redesign.
+  // other end. Same building as `dark`, so a future third theme is a table, not a redesign.
   light: {
     // Same as dark's chrome.frame, above: this theme's own `chrome.muted` (already proven legible dimmed).
     "chrome.frame": [110, 104, 96],

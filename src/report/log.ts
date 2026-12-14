@@ -60,7 +60,7 @@ export function buildLog(input: ReportInput, level: LogLevel): string[] {
   for (const [tick, events] of byTick) {
     const deathsThisTick = new Set<number>()
     for (const event of events) {
-      if (event.kind === "entity.died" || event.kind === "structure.destroyed") {
+      if (event.kind === "entity.died" || event.kind === "building.destroyed") {
         deathsThisTick.add(event.ordinal)
       }
     }
@@ -298,7 +298,7 @@ export function buildLog(input: ReportInput, level: LogLevel): string[] {
           })
           break
 
-        case "structure.destroyed":
+        case "building.destroyed":
           emit({
             tick,
             level: "info",

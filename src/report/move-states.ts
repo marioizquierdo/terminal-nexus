@@ -26,6 +26,7 @@ import { footprintWithin } from "../engine/geometry/coords.ts"
 import { wholeRows } from "../engine/geometry/range.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** What a unit is doing, in a word: the battle engine's `MoveState`. */
 export type MoveStateName = "marching" | "in-combat" | "retreating"
@@ -53,7 +54,7 @@ export function visionRange(definition: ContentDef): number {
 /** Whether this entity is a unit whose state is worth a line: one that walks. A turret has a state by the battle engine's
  *  word too, in combat whenever it has a target, but it never moves, so it is left out. */
 function hasState(definition: ContentDef): boolean {
-  return definition.layer !== "obstacles" && definition.movementRate !== undefined && definition.behavior !== "static"
+  return !isBuilding(definition) && definition.movementRate !== undefined && definition.behavior !== "static"
 }
 
 /** The state an entity was in during the tick that settled it, `start` holding everyone as that tick began. */

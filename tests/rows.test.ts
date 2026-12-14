@@ -47,14 +47,14 @@ import { loadSandbox, sandboxFiles } from "./helpers.ts"
 
 const ONE: Footprint = [{ x: 0, y: 0 }]
 const ORIGIN: Coord = { x: 10, y: 10 }
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 const TROOPER = "unit.citizen.trooper"
 const RAIDER = "unit.ravel.raider"
 const FLAK = "unit.bench.flaktrooper"
 const HOG = "unit.bench.hogrider"
 const RUNNER = "unit.ravel.runner"
 const SPITTER = "unit.bench.spitter"
-const NEXUS = "structure.citizen.nexus"
+const NEXUS = "building.citizen.nexus"
 
 /** Every tile within `span` columns and `span` rows of `centre`, in reading order. */
 function around(centre: Coord, span: number): Coord[] {
@@ -545,7 +545,8 @@ test("the battle with the most rules in it resolves the same way on every run, a
 // (commitment), the healer to keep its patient while it is wounded, and a building to take only what its attack reaches.
 // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
 // Pinned again when army groups came: the half-speed rule within an army group, ahead meaning nearer its nearest enemy army group, and an army group that arrives at its rally point forming up there.
-const PINNED_BATTLE = ["c5134eb3e2aee77a9ca517a9d6a7fce10305a88bb62dd1efe11a8dc95f39663d", "fb380f47d61af5398c954cd7ef3c2f46a764a080146f337b6062b5460950538b"] as const
+// Pinned again because content ids came to say building instead of structure: the same battle, hashed under the new ids.
+const PINNED_BATTLE = ["f494cd88d863d90ded214038ced54b520bf565a9b03902fac6b0e2abbc98bb34", "6a107e72cd3df1530c7d9bafc05fa41e9f00c4d71c726908ae200af07cdc370a"] as const
 
 test("every range the content and the Experiments offer is a whole number of rows, 1, which is touching, or even, and so is every range the rules work out from them", () => {
   // A range of R covers R / 2 rows up and down, rounded down, so an odd range above 1 buys a column at each end of

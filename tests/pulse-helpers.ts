@@ -8,7 +8,7 @@ import type { BuildLayout } from "../src/build/layout.ts"
 import type { BuildSession } from "../src/view/build-session.ts"
 import type { BuildContext, BuildState } from "../src/build/state.ts"
 import { nexusTile, remaining, withoutScene } from "../src/build/state.ts"
-import type { FieldEntity, StandingStructure } from "../src/build/types.ts"
+import type { FieldEntity, StandingBuilding } from "../src/build/types.ts"
 import type { LevelPlay, PlayableLevel } from "../src/cli/levels.ts"
 import { starterContext } from "../src/cli/starter.ts"
 import { testBase } from "./starter-fixture.ts"
@@ -110,11 +110,11 @@ export function testPlay(setup: TestSetup = {}): Pick<LevelPlay, "startPulse" | 
     startPulse(context: BuildContext, state: BuildState) {
       const round = context.round?.number ?? 1
       const { registry } = context
-      const standing = context.carried == null ? context.standing.map((structure) => ({ contentId: structure.contentId, anchor: structure.anchor })) : []
+      const standing = context.carried == null ? context.standing.map((building) => ({ contentId: building.contentId, anchor: building.anchor })) : []
       const initialState = openingState({
         terrain: context.terrain,
         registry,
-        structures: [...standing, ...state.planned.map((placement) => ({ contentId: placement.contentId, anchor: placement.anchor }))],
+        buildings: [...standing, ...state.planned.map((placement) => ({ contentId: placement.contentId, anchor: placement.anchor }))],
         setup: { seed: SEED, pulseTicks: ROUND_TICKS, forces: round === 1 ? forcesOf(setup) : [] },
         ...(context.carried == null ? {} : { carried: context.carried }),
       })
@@ -134,7 +134,7 @@ export function testPlay(setup: TestSetup = {}): Pick<LevelPlay, "startPulse" | 
     nextRound(context, state, resolved) {
       if (resolved.mission?.verdict.kind !== "continue") return null
       const carried = resolved.regroup.state
-      const standing: StandingStructure[] = []
+      const standing: StandingBuilding[] = []
       const field: FieldEntity[] = []
       for (const entity of carried.entities) {
         if (entity.player === "A" && context.registry.get(entity.contentId).layer === "obstacles") standing.push({ contentId: entity.contentId, anchor: entity.anchor })
@@ -176,7 +176,7 @@ export function placeholderContext(setup: TestSetup = {}): BuildContext {
   const opened = openingState({
     terrain: context.terrain,
     registry: context.registry,
-    structures: context.standing.map((structure) => ({ contentId: structure.contentId, anchor: structure.anchor })),
+    buildings: context.standing.map((building) => ({ contentId: building.contentId, anchor: building.anchor })),
     setup: { seed: SEED, pulseTicks: ROUND_TICKS, forces: forcesOf(setup) },
   })
   const incoming = opened.entities

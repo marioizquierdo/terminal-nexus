@@ -13,7 +13,7 @@ import { rectFootprint } from "./types.ts"
 
 const GROUND_UNIT_COLLISIONS = ["obstacles", "units"] as const
 const WORKER_COLLISIONS = ["obstacles", "workers"] as const
-const STRUCTURE_COLLISIONS = ["obstacles", "workers", "units"] as const
+const BUILDING_COLLISIONS = ["obstacles", "workers", "units"] as const
 
 export const CITIZEN_CONTENT: readonly ContentDef[] = [
   {
@@ -128,7 +128,7 @@ export const CITIZEN_CONTENT: readonly ContentDef[] = [
     salvage: 26,
   },
   {
-    id: "structure.citizen.nexus",
+    id: "building.citizen.nexus",
     short: "nexus",
     nexus: true,
     layer: "obstacles",
@@ -142,7 +142,7 @@ export const CITIZEN_CONTENT: readonly ContentDef[] = [
     attack: { kind: "ranged", range: 6, damage: 40, cooldownTicks: 36, projectileTilesPerTick: 5 },
     targetLayers: ["units", "workers", "air"],
     mends: 40,
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 100,
     constructionRadius: 6,
@@ -150,13 +150,13 @@ export const CITIZEN_CONTENT: readonly ContentDef[] = [
     supplyProvided: 12,
   },
   {
-    id: "structure.citizen.barracks",
+    id: "building.citizen.barracks",
     short: "barracks",
     layer: "obstacles",
     footprint: rectFootprint(3, 2),
     maxHp: 120,
     speedTier: 9,
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 30,
     constructionRadius: 6,

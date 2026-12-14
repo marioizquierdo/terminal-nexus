@@ -22,6 +22,7 @@ import { isPressed } from "./pressed.ts"
 import { popupSpec } from "../build/popup.ts"
 import type { BuildCommand } from "../build/types.ts"
 import { CONTEXT_POPUPS } from "../build/types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /**
  * The card changing, as the live loop times it: `elapsedMs` into a reveal `lengthMs` long (the tuned `cardRevealMs`).
@@ -311,7 +312,7 @@ function drawCardIcon(
   const art = artFor(contentId) ?? [definition.short.charAt(0)]
   // Only a building rises through placement frames as its card opens; a unit's icon is simply itself.
   const rising =
-    look.icon === null || definition.layer !== "obstacles"
+    look.icon === null || !isBuilding(definition)
       ? null
       : placementSchedule(
           { ordinal: 0, contentId, anchor: { x: 0, y: 0 } },

@@ -17,10 +17,11 @@ import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { CARD_TEXT, cardTextFor } from "../content/cards.ts"
 import type { CardText } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { anchorKey, buildRange, buildingActions, carriedStats, fittedContentOf, nearBase, nexusUnder, openGroundNear, structureAtTile } from "./state.ts"
+import { anchorKey, buildRange, buildingActions, carriedStats, fittedContentOf, nearBase, nexusUnder, openGroundNear, buildingAtTile } from "./state.ts"
 import type { BuildingSpawns } from "../armies/types.ts"
 import { baseContentId, fittingsOf, refitted } from "../content/index.ts"
 import { constructionRadiusOf } from "./territory.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** What a card's icon is: a thing's own glyphs, or a bare tile's. The view resolves either to glyphs. */
 export type CardIcon =
@@ -90,9 +91,9 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
       { hotkey: "esc", label: "Cancel", command: { kind: "cancel" } },
     ])
   }
-  const structure = structureAtTile(context, state.planned, state.cursor)
-  if (structure !== null) {
-    const own = buildingActions(context, state, structure).map(({ hotkey, label, value, refusal }): CardAction => ({
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  if (building !== null) {
+    const own = buildingActions(context, state, building).map(({ hotkey, label, value, refusal }): CardAction => ({
       hotkey,
       label,
       ...(value === undefined ? {} : { value }),
@@ -109,13 +110,13 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
         ? context.spectating === true ? [WATCH_START_ACTION] : [NEXUS_ACTION, START_ACTION]
         : [{ hotkey: "enter", label: "Actions", command: { kind: "select" } }, ...own]
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
-    const entity = entityCard(context, fittedContentOf(context, state, structure), state)
+    const entity = entityCard(context, fittedContentOf(context, state, building), state)
     // A building holding its wave says so where its wave is written.
-    const held = state.held.includes(anchorKey(structure.anchor))
+    const held = state.held.includes(anchorKey(building.anchor))
     const stats = held ? entity.stats.map((stat) => (stat.label === "WAVE" ? { ...stat, value: "held this round" } : stat)) : entity.stats
-    const card = { ...entity, stats: [...stats, ...carriedStats(context, structure), ...onItsRoof(context, structure)], ...(actions.length === 0 ? {} : { actions }) }
-    if (structure.planned) return rangeSays(card, nextRound)
-    return linkedHere(context, state, structure) ? card : rangeSays(card, cutOff)
+    const card = { ...entity, stats: [...stats, ...carriedStats(context, building), ...onItsRoof(context, building)], ...(actions.length === 0 ? {} : { actions }) }
+    if (building.planned) return rangeSays(card, nextRound)
+    return linkedHere(context, state, building) ? card : rangeSays(card, cutOff)
   }
   // Anything else — a unit, rock, ground outside the base — offers Enter's tile popup first (where to go from here).
   // A unit's card has its numbers to show, so it offers Enter's alone.
@@ -148,11 +149,11 @@ function startAction(context: BuildContext): CardAction {
  * regrouped there, `src/between-rounds/regroup.ts`): how many of yours stand there, which the map draws over the building. They
  * step down to make way for its wave (`src/engine/pulse/make-way.ts`). None for a planned building, or an empty roof.
  */
-function onItsRoof(context: BuildContext, structure: Readonly<{ contentId: string; anchor: Coord; planned: boolean }>): CardStat[] {
-  if (structure.planned) return []
-  const roof = tilesOf(structure.anchor, context.registry.get(structure.contentId).footprint)
+function onItsRoof(context: BuildContext, building: Readonly<{ contentId: string; anchor: Coord; planned: boolean }>): CardStat[] {
+  if (building.planned) return []
+  const roof = tilesOf(building.anchor, context.registry.get(building.contentId).footprint)
   const home = (context.field ?? []).filter(
-    (entity) => entity.player === "A" && context.registry.get(entity.contentId).layer !== "obstacles" && roof.some((tile) => covers(context, entity, tile)),
+    (entity) => entity.player === "A" && !isBuilding(context.registry.get(entity.contentId)) && roof.some((tile) => covers(context, entity, tile)),
   ).length
   return home === 0 ? [] : [{ label: "ON ROOF", value: `${home} of yours` }]
 }
@@ -183,7 +184,7 @@ function fightStats(context: Pick<BuildContext, "registry">, contentId: string, 
   return stats
 }
 
-/** Something on the map after a round — a survivor of either side, or the raid's structure: its
+/** Something on the map after a round — a survivor of either side, or the raid's building: its
  *  words, whose it is, and its health as it stands now. */
 export function fieldCard(context: Pick<BuildContext, "registry">, entity: FieldEntity, state?: SettingSource): Card {
   return {
@@ -268,11 +269,11 @@ const nextRound = (stat: CardStat): CardStat => ({ ...stat, value: `${stat.value
 /** The build range of a standing building cut off from the Nexus: it gives none. */
 const cutOff = (stat: CardStat): CardStat => ({ label: stat.label, value: "cut off" })
 
-/** Whether the standing structure under the cursor is linked to the Nexus, so its build range counts — or,
+/** Whether the standing building under the cursor is linked to the Nexus, so its build range counts — or,
  *  cut off from it, gives none (`src/build/territory.ts`). */
-function linkedHere(context: BuildContext, state: BuildState, structure: Readonly<{ contentId: string; anchor: Coord }>): boolean {
+function linkedHere(context: BuildContext, state: BuildState, building: Readonly<{ contentId: string; anchor: Coord }>): boolean {
   const member = buildRange(context, state).members.find(
-    (candidate) => candidate.contentId === structure.contentId && candidate.anchor.x === structure.anchor.x && candidate.anchor.y === structure.anchor.y,
+    (candidate) => candidate.contentId === building.contentId && candidate.anchor.x === building.anchor.x && candidate.anchor.y === building.anchor.y,
   )
   return member === undefined || member.linked
 }

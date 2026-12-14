@@ -5,6 +5,7 @@ import { afterDeaths, bodyOf } from "./abilities.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { actorsWithin, applyDamage } from "./shared.ts"
 import { spawnOnDeath } from "./spawn.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /**
  * Ticks a vacated tile stays blocked after a death — the owner's playtest finding that another
@@ -82,11 +83,11 @@ function detonate(context: TickContext, actor: Actor): void {
 
 function resolveDeaths(context: TickContext, dying: readonly Actor[]): void {
   for (const actor of dying) {
-    const structure = actor.definition.layer === "obstacles"
+    const building = isBuilding(actor.definition)
     context.events.push(
-      structure
+      building
         ? {
-            kind: "structure.destroyed",
+            kind: "building.destroyed",
             tick: context.tick,
             entity: actor.id,
             ordinal: actor.ordinal,

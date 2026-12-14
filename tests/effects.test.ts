@@ -91,7 +91,7 @@ function sampleInstances(): EffectInstance[] {
       ...common,
     },
     {
-      recipe: "fx.structure.collapse",
+      recipe: "fx.building.collapse",
       band: "effects",
       durationMs: 600,
       params: { width: 3, height: 2 },
@@ -118,7 +118,7 @@ function sampleInstances(): EffectInstance[] {
       recipe: "fx.sparks.burst",
       band: "effects",
       durationMs: 400,
-      params: { width: 3, height: 2, count: 6, travel: 2, key: "structure.citizen.barracks", id: 1 },
+      params: { width: 3, height: 2, count: 6, travel: 2, key: "building.citizen.barracks", id: 1 },
       ...common,
     },
     {
@@ -175,7 +175,7 @@ test("the starter vocabulary is authored, all of it", () => {
     "fx.impact.burst",
     "fx.damage.flash",
     "fx.death.collapse",
-    "fx.structure.collapse",
+    "fx.building.collapse",
     "fx.nexus.critical",
   ]
   for (const id of starterVocabulary) {
@@ -681,7 +681,7 @@ test("a same-tick ranged kill holds its death and blast until the tracer lands, 
 
     const death = resolved.run.events.find(
       (candidate): candidate is typeof candidate & { at: { x: number; y: number } } =>
-        (candidate.kind === "entity.died" || candidate.kind === "structure.destroyed") &&
+        (candidate.kind === "entity.died" || candidate.kind === "building.destroyed") &&
         candidate.tick === event.tick &&
         candidate.ordinal === event.targetOrdinal,
     )
@@ -689,14 +689,14 @@ test("a same-tick ranged kill holds its death and blast until the tracer lands, 
 
     const collapse = derived.find(
       (instance) =>
-        (instance.recipe === "fx.death.collapse" || instance.recipe === "fx.structure.collapse") &&
+        (instance.recipe === "fx.death.collapse" || instance.recipe === "fx.building.collapse") &&
         instance.startMs >= impactMs - 1 &&
         instance.origin.x === death.at.x &&
         instance.origin.y === death.at.y,
     )
     assert.ok(
       collapse !== undefined,
-      `no death/structure collapse held to the tick-${event.tick} impact beat for ordinal ${event.targetOrdinal}`,
+      `no death/building collapse held to the tick-${event.tick} impact beat for ordinal ${event.targetOrdinal}`,
     )
     assert.ok(
       collapse.startMs >= impactMs,

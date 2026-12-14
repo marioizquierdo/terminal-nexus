@@ -415,7 +415,7 @@ map take a third of a frame at most, and a battle's stop far sooner ([`movement.
 
 **A Nexus is a flag on a content definition**, never a content id the battle engine recognises (RULE —
 [`architecture.md`](architecture.md), invariants; `tests/ravel.test.ts`, `src/engine/pulse/victory.ts`): a victory
-condition keyed on the id `structure.citizen.nexus` broke the moment the second faction existed. Anything a
+condition keyed on the id `building.citizen.nexus` broke the moment the second faction existed. Anything a
 faction calls its Nexus declares itself one, and the rules read the flag.
 
 A battle alternates a Build Phase and a Battle Round, the Battle Round being the ticks this document describes (RULE —
@@ -434,7 +434,7 @@ battle with no declared objective lands on: every Skirmish battle (RULE —
 `src/engine/pulse/victory.ts`).
 
 Both players see the resolved battlefield: terrain, deposits, neutral zones, known actors, health,
-structures, public construction coverage. Newly committed construction and upgrade choices stay
+buildings, public construction coverage. Newly committed construction and upgrade choices stay
 hidden until reveal.
 
 At Pulse start build actions reveal together and valid construction becomes operational. Workers pick jobs,
@@ -471,7 +471,7 @@ recipe that Pulse runs (RULE — `src/between-rounds/regroup.ts`, `src/between-r
 `tests/area-damage.test.ts`): the next Battle Round opens with nothing burning.
 
 **The Nexus mends between rounds** (RULE — the owner, 2026-10-21: "perhaps we add like a little bit of
-self-healing"; `ContentDef.mends`, `src/between-rounds/regroup.ts`, `tests/between-rounds.test.ts`). Between rounds a structure whose
+self-healing"; `ContentDef.mends`, `src/between-rounds/regroup.ts`, `tests/between-rounds.test.ts`). Between rounds a building whose
 definition `mends` regains that much health, never past its full: the Citizen and the Ravel Nexus 40 of their
 400, so an early raid that hurt the Nexus is not a wound it carries all battle. Nothing else mends between rounds; a
 building or a unit stays as hurt as it was. How much a Nexus mends may differ by faction and be raised by a
@@ -488,7 +488,7 @@ shoots: 40 damage every three seconds, at a marksman's range of 6, at units, wor
 building. A trooper or a runner falls to one shot; a raider takes two. It matters most early, when a raid is a few
 units and the Nexus alone can turn it, and less as armies grow. The Citizen and the Ravel Nexus are alike for now;
 the factions' Nexuses may differ, and a Nexus power may raise either, later. The engine's own test maps that ask
-about routes and endings stand the bench's passive Nexus (`structure.bench.nexus`) instead, the Nexus as it
+about routes and endings stand the bench's passive Nexus (`building.bench.nexus`) instead, the Nexus as it
 was before, so a lone trooper sent round a wall is not shot on arrival.
 
 **A side whose Nexus stands is never wiped out** (RULE — Mario, 2026-10-01; `src/engine/pulse/victory.ts`,
@@ -513,15 +513,15 @@ What is built is that cadence, for the Commanders in `armies/`. A unit is a Comm
 
 A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a rally area for the player's troops she heads there with them, fights what comes within range and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
 
-### 2.2 Structures
+### 2.2 Buildings
 
 Common roles: Nexus (victory target, construction root, upgrade draft, Commander anchor);
-economic structures with worker slots; warehouses for global storage; supply structures for the
+economic buildings with worker slots; warehouses for global storage; supply buildings for the
 shared population cap; worker producers; military producers; defences; research facilities that are
-themselves tech tree nodes (below); outposts that project construction coverage; capture structures
+themselves tech tree nodes (below); outposts that project construction coverage; capture buildings
 that claim a neutral-zone bonus while connected.
 
-Structures live on the `obstacles` layer, are operational immediately after reveal, cannot move or
+Buildings live on the `obstacles` layer, are operational immediately after reveal, cannot move or
 be sold, and keep working while disconnected but stop projecting coverage.
 
 **The Prime Nexus remains at its home location and replicates a smaller Nexus onto the battlefield;
@@ -586,17 +586,17 @@ Players shape composition by building, protecting, upgrading, pausing, or losing
 
 ### 2.4 Research, the tech tree, and Nexus powers
 
-A Commander Army's buildable structures form a real, inspectable tech tree (see
+The buildings a Commander Army may place form a real, inspectable tech tree (see
 [`commander-armies.md`](../game-design/commander-armies.md)), mostly shared across a faction's
 Commanders with a few Commander-specific branches. It holds buildings and building upgrades, and the
 answers to a threat, the hard counters, are its buildings: always reachable by building, never by a deal.
 Research facilities are not an alternative to a "linear tech menu"; they are tree nodes like any other
-structure, and completing one unlocks its dependents. Only the tree unlocks: a Nexus power adds, never
-unlocks, and what it adds the tree does not hold. The tree is limited entirely by which structures exist,
+building, and completing one unlocks its dependents. Only the tree unlocks: a Nexus power adds, never
+unlocks, and what it adds the tree does not hold. The tree is limited entirely by which buildings exist,
 never by a second resource (the one-resource rule in the economy below is untouched).
 
 The Nexus also offers a small draft of upgrades; research facilities modify that draft's tier,
-breadth, redraws, weighting, or visibility. A structure has no levels: it has actions of its own — an upgrade kept by
+breadth, redraws, weighting, or visibility. A building has no levels: it has actions of its own — an upgrade kept by
 that building alone, a mode, an order for one round ([`commander-armies.md`](../game-design/commander-armies.md), what
 changes between rounds). Nexus powers are
 content-defined legal actions or passive rules that execute through validated engine commands.
@@ -665,20 +665,20 @@ or produce in place); the recommendation is that it stalls in place.
 its four orthogonal neighbours, so five may work one deposit. A depleted tile becomes ordinary
 buildable terrain.
 
-**Destruction** returns half a structure's value to its owner automatically and drops the other half
+**Destruction** returns half a building's value to its owner automatically and drops the other half
 as salvage on the battlefield. Workers from either side drain salvage. Building over remaining salvage
 destroys it.
 
 **Construction territory** (RULE — `src/build/territory.ts`, `tests/build-territory.test.ts`). The player may
 build only inside their *build range* (the owner, 2026-10-04: "they also can only be built within the
-build-range of the other buildings"). The Nexus roots it, and every structure that projects one (a
+build-range of the other buildings"). The Nexus roots it, and every building that projects one (a
 content definition with a `constructionRadius`; today every building the player places) lets its player build
 within that range of it, measured as range is, to the nearest tile of its footprint, a row counting two
 columns: a build range of 6 reaches 6 columns across and 3 rows up and down (`tests/rows-view.test.ts`). Two of
-the player's structures are linked when their ranges meet, sharing a tile, so their footprints are at most the
-two radii apart. Everything linked to the Nexus, step by step, is the network, and only a structure in the
+the player's buildings are linked when their ranges meet, sharing a tile, so their footprints are at most the
+two radii apart. Everything linked to the Nexus, step by step, is the network, and only a building in the
 network projects. One cut off from it keeps working (it trains, it shoots) and gives no build range; a
-structure that projects nothing joins only where the network's range reaches it. **Only what stands projects**
+building that projects nothing joins only where the network's range reaches it. **Only what stands projects**
 (the owner, 2026-10-05: "building range should only count for buildings already placed from previous round ...
 Expansing territory is only done at next round"): a building planned in this Build Phase gives no build range
 until it stands, next round, so the range is the same all phase, and removing or undoing a planned building
@@ -686,7 +686,7 @@ never leaves another outside it. **A new building may be placed where at least o
 inside the range** (the owner: "This is important for large buildings otherwise they have no space to build");
 rock, another building and the map's edge are still refused tile by tile. A range passes over rock, which is
 refused on its own. While the "Build range" Experiment is felt, its value (4, 6 or 8; 6 to begin with)
-is every projecting structure's radius; outposts that reach farther wait for outposts (Q5). With no Nexus
+is every projecting building's radius; outposts that reach farther wait for outposts (Q5). With no Nexus
 of the player's standing there is no network and nothing can be built. The Build Phase enforces this and the
 engine never reads it, since the Build Phase is the only way a player's build actions are made.
 

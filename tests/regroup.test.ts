@@ -9,14 +9,14 @@ import type { ContentRegistry } from "../src/content/index.ts"
 import { tileDistance, tilesOf } from "../src/engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
 import { FRONT_GAP, REGROUP_TICKS, centreTile, openingState, regroup, regroupAt, standDown } from "../src/between-rounds/index.ts"
-import type { Force, RegroupResult, StructurePlacement } from "../src/between-rounds/index.ts"
+import type { Force, RegroupResult, BuildingPlacement } from "../src/between-rounds/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
 import type { EntityState, BattlefieldState, RallyArea } from "../src/engine/state/types.ts"
 import { BATTLE_ROUND_TICKS, briefOf, beginBattle, playRound, scriptedPlayer } from "../src/battle/index.ts"
 import type { BattleState, Side } from "../src/battle/index.ts"
 import { createHash } from "node:crypto"
 
-const NEXUS = "structure.citizen.nexus"
+const NEXUS = "building.citizen.nexus"
 const TROOPER = "unit.citizen.trooper"
 const MARKSMAN = "unit.citizen.marksman"
 const VASSE = "unit.citizen.vasse"
@@ -28,13 +28,13 @@ function terrainOf(rows: readonly string[]): MapTerrain {
 
 /** A field 60 wide and 21 tall, open, a Nexus at each end of the middle row. */
 const FIELD = terrainOf(Array.from({ length: 21 }, () => ".".repeat(60)))
-const NEXUSES: readonly StructurePlacement[] = [
+const NEXUSES: readonly BuildingPlacement[] = [
   { contentId: NEXUS, player: "A", anchor: { x: 2, y: 9 } },
   { contentId: NEXUS, player: "B", anchor: { x: 55, y: 9 } },
 ]
 
-function stateOf(forces: readonly Force[], structures: readonly StructurePlacement[] = NEXUSES): BattlefieldState {
-  return openingState({ terrain: FIELD, registry: FIXTURE_REGISTRY, structures, setup: { seed: 11, pulseTicks: 360, forces } })
+function stateOf(forces: readonly Force[], buildings: readonly BuildingPlacement[] = NEXUSES): BattlefieldState {
+  return openingState({ terrain: FIELD, registry: FIXTURE_REGISTRY, buildings, setup: { seed: 11, pulseTicks: 360, forces } })
 }
 
 const definitionOf = (entity: EntityState) => FIXTURE_REGISTRY.get(entity.contentId)
@@ -141,7 +141,7 @@ test("between rounds a unit outside the main army group walks two seconds toward
   // stand in there." Side A's main army group, three troopers on its rally point; a trooper 8 columns behind it (its
   // own group, nearer the main group than any building); a marksman by a Barracks that trained it; a marksman with no
   // building of its own left, far from everything.
-  const BARRACKS = "structure.bench.barracks"
+  const BARRACKS = "building.bench.barracks"
   const forces: Force[] = [
     { player: "A", muster: { x: 40, y: 10 }, units: [TROOPER, TROOPER, TROOPER] },
     { player: "A", muster: { x: 31, y: 10 }, units: [TROOPER] },
@@ -193,7 +193,7 @@ test("two armies back to back, each at the other's base, keep their ground: neit
 })
 
 test("the regroup faces the main army group's nearest enemy army group: a lone turret north of the rally point turns the ranks north", () => {
-  const TURRET = "structure.bench.beamturret"
+  const TURRET = "building.bench.beamturret"
   const forces: Force[] = [{ player: "A", muster: { x: 30, y: 12 }, units: [TROOPER, TROOPER, TROOPER, MARKSMAN, MARKSMAN, MARKSMAN] }]
   const opened = stateOf(forces, [...NEXUSES, { contentId: TURRET, player: "B", anchor: { x: 30, y: 2 } }])
   const result = regroup({ ...opened, rallyAreas: { A: { x: 29, y: 11, width: 3, height: 3 } } }, FIXTURE_REGISTRY)
@@ -379,7 +379,8 @@ test("the regroup of a played battle round is pinned, on Node and on Bun", { tim
   // And again when the stance gave way to the rally point, when the regroup came to face the enemy, and when army groups
   // came, and again with the regroup by army group and the alert range (the paths hash above says why). And when the
   // state's targets field came to be named rallyAreas: the same regroup, hashed under the new name.
-  assert.equal(hashState(result.state), "b006b138d9b27aef45bbf4e3ca1fc1054ee6048ac7348ebd7e6dcda7cf5531a3")
+  // And because content ids came to say building instead of structure: the same battle, hashed under the new ids.
+  assert.equal(hashState(result.state), "689383af4c4d25739042409a76a67a6c0ab1df02325c0ff00f6b78ca1dbe4ee6")
 })
 
 test("the round's end settled where everyone stands: the regroup's first frame, what a battle that is over keeps", () => {

@@ -60,7 +60,7 @@ Terminal Nexus, not what makes it playable, and Story's endless stand asks the p
 ## Out of scope
 
 - A second resource.
-- Storage or warehouse structures.
+- Storage or warehouse buildings.
 - Target scoring for combat (a separate backlog item with its own design guidance).
 - Worker flight or danger behaviour beyond what Milestone 1 shipped (fleeing when a hostile is within its range
   and two more, rounded up to whole rows).

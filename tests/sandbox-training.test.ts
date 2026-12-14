@@ -13,7 +13,7 @@ import { openBattle } from "../src/skirmish/opening/index.ts"
 import { playSandboxRound } from "../src/skirmish/sandbox-round.ts"
 
 const ground = Array.from({ length: 16 }, () => ".".repeat(40))
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 
 function opening(content = BARRACKS): BattleOpening {
   return {
@@ -32,9 +32,9 @@ function opening(content = BARRACKS): BattleOpening {
   }
 }
 
-const card = (structure: string) => {
-  for (const army of ARMIES.armies) for (const each of army.buildings ?? []) if (each.structure === structure && each.spawns !== undefined) return each.spawns
-  throw new Error(`no card with spawns for ${structure}`)
+const card = (building: string) => {
+  for (const army of ARMIES.armies) for (const each of army.buildings ?? []) if (each.contentId === building && each.spawns !== undefined) return each.spawns
+  throw new Error(`no card with spawns for ${building}`)
 }
 
 const spawnedLater = (events: readonly { kind: string; tick?: number }[]) => events.filter((event) => event.kind === "entity.spawned" && (event.tick ?? 0) > 0)
@@ -50,7 +50,7 @@ test("a Barracks in a Battle Round sandbox trains its card's units: perWave time
 })
 
 test("a building with no card that spawns stays idle, and a recipe a caller gave is not doubled up", () => {
-  assert.equal(openBattle(opening("structure.citizen.nexus")).registry.get("structure.citizen.nexus").production, undefined)
+  assert.equal(openBattle(opening("building.citizen.nexus")).registry.get("building.citizen.nexus").production, undefined)
   const own = withProduction(FIXTURE_REGISTRY, { [BARRACKS]: { output: "unit.citizen.trooper", perWave: 1, waves: 2, firstTicks: 60, intervalTicks: 120 } })
   const round = playSandboxRound(opening(), { registry: own })
   assert.equal(spawnedLater(round.run.events as never).length, 2)

@@ -31,9 +31,9 @@ import { CHROME_GLYPHS } from "../src/view/theme.ts"
 import { ENTER, MAXIMUM, MINIMUM, WIDE, buildSide, compose, keys } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
-const NEXUS = "structure.citizen.nexus"
-const BARRACKS = "structure.citizen.barracks"
-const TURRET = "structure.bench.beamturret"
+const NEXUS = "building.citizen.nexus"
+const BARRACKS = "building.citizen.barracks"
+const TURRET = "building.bench.beamturret"
 const TROOPER = "unit.citizen.trooper"
 const VASSE = "unit.citizen.vasse"
 const ONE: readonly Coord[] = [{ x: 0, y: 0 }]

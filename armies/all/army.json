@@ -3,11 +3,11 @@
   "title": "All armies",
   "notes": "What any army may use, whatever its Nexus: the faction-neutral bench buildings PERIMETER has always offered (the Hatchery and the Turret, with the swarmers the Hatchery breeds) and War Chest, the owner's testing tool. A faction's own units, buildings and Nexus powers are in its faction army (citizen, ravel), and a Commander's in hers. Costs are round numbers, not balance.",
   "requires": [],
-  "content": ["structure.bench.hatchery", "structure.bench.beamturret", "unit.bench.spawnling"],
+  "content": ["building.bench.hatchery", "building.bench.beamturret", "unit.bench.spawnling"],
   "buildings": [
     {
       "id": "hatchery",
-      "structure": "structure.bench.hatchery",
+      "contentId": "building.bench.hatchery",
       "rarity": "common",
       "role": "troops",
       "cost": 30,
@@ -17,7 +17,7 @@
     },
     {
       "id": "turret",
-      "structure": "structure.bench.beamturret",
+      "contentId": "building.bench.beamturret",
       "rarity": "common",
       "role": "defense",
       "cost": 15,
@@ -27,7 +27,7 @@
           "kind": "upgrade",
           "label": "Heavy rounds",
           "cost": 10,
-          "effects": [{"modifyAttack": {"content": "structure.bench.beamturret", "add": {"damage": 3}}}],
+          "effects": [{"modifyAttack": {"content": "building.bench.beamturret", "add": {"damage": 3}}}],
           "notes": "A better gun, this Turret's alone: each shot hits for 9, not 6, and its lock-on ramp grows from 9. Half again its damage for two thirds of a Turret's price, with no more health and no new ground: a little worse value a credit than a second Turret (15 for a second gun and 60 health), by design, since what it buys is one spot made to hold. A first guess, to measure."
         },
         {"id": "nearest-first", "kind": "mode", "set": "aim", "label": "Nearest first", "notes": "The Turret as it is written: it fires at the nearest enemy, building or unit."},
@@ -36,7 +36,7 @@
           "kind": "mode",
           "set": "aim",
           "label": "Units first",
-          "effects": [{"setTargetPreference": {"content": "structure.bench.beamturret", "prefer": ["units", "air", "workers"]}}],
+          "effects": [{"setTargetPreference": {"content": "building.bench.beamturret", "prefer": ["units", "air", "workers"]}}],
           "notes": "Fires at the units in range before a building, nearest first among them: a Turret that would spend a round on the enemy's wall shoots the wave walking past it instead. Free to switch, between rounds. A mode on bench content until a real building needs one."
         }
       ]

@@ -32,7 +32,7 @@ test("a squad that reaches its target is measured by when it first struck and ho
   const run = measureSave(opening, 1)
   assert.equal(run.battle.winner, "A")
   assert.equal(run.battle.reason, "nexus-destroyed")
-  assert.equal(run.battle.sides.B.structuresLost, 1)
+  assert.equal(run.battle.sides.B.buildingsLost, 1)
   assert.ok(run.battle.sides.A.firstContact !== null && run.battle.sides.A.firstContact > 0)
   assert.equal(run.battle.sides.A.unitsAtContact, 8)
   assert.ok((run.battle.sides.A.spreadAtContact ?? 0) > 0)

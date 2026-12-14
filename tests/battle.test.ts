@@ -39,8 +39,8 @@ test("a battle resolves the same every run: the same setup and build actions giv
 test("each side fields its own army: its Commander, its faction's Nexus, its buildings and a starting package", () => {
   const vasse = battleArmy("vasse")
   const dob = battleArmy("dob")
-  assert.equal(vasse.nexus, "structure.citizen.nexus")
-  assert.equal(dob.nexus, "structure.ravel.nexus")
+  assert.equal(vasse.nexus, "building.citizen.nexus")
+  assert.equal(dob.nexus, "building.ravel.nexus")
   assert.ok(vasse.buildings.some((card) => card.id === "barracks") && !vasse.buildings.some((card) => card.id === "den"))
   assert.ok(dob.buildings.some((card) => card.id === "den") && !dob.buildings.some((card) => card.id === "barracks"))
   // War Chest, the owner's testing tool, is never dealt in a battle.
@@ -148,7 +148,7 @@ test("a battle is played on the roster: a Doctrine is kept from round one, and w
   assert.ok(!army.buildings.some((card) => card.id === "garrison" || card.id === "battery"), "the Garrison was not drafted")
   const whole = loadoutOf(armyOf(beginBattle({ map: "crossing", seed: 3, rounds: 6, pulseTicks: 600, commanders: { A: "vasse", B: "dob" } }), "A"), { kept: [] })
   const fielded = loadoutOf(army, battle.sides.A)
-  const damage = (loadout: typeof whole): number => (loadout.registry.get("structure.bench.beamturret").attack?.damage ?? 0)
+  const damage = (loadout: typeof whole): number => (loadout.registry.get("building.bench.beamturret").attack?.damage ?? 0)
   assert.equal(damage(fielded), damage(whole) + 3, "the Doctrine's three damage is on every Turret from the first round")
   assert.equal(whole.buildMenu.length > fielded.buildMenu.length, true, "a side on a roster builds from a smaller menu")
   // Neither the Pulse nor the roster's pool deals a Doctrine or a power the army lacks.

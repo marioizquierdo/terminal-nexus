@@ -96,7 +96,7 @@ const STILL: readonly ContentDef[] = [
   { id: "unit.test.post", short: "post", layer: "units", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 2, collidesWith: ["obstacles", "units"], behavior: "static", salvage: 0 },
   { id: "unit.test.digger", short: "digger", layer: "workers", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 2, collidesWith: ["obstacles", "workers"], behavior: "static", salvage: 0 },
   { id: "unit.test.kite", short: "kite", layer: "air", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 2, collidesWith: ["air"], behavior: "static", salvage: 0 },
-  { id: "structure.test.wall", short: "wall", layer: "obstacles", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 9, collidesWith: ["obstacles", "workers", "units"], behavior: "static", salvage: 0 },
+  { id: "building.test.wall", short: "wall", layer: "obstacles", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 9, collidesWith: ["obstacles", "workers", "units"], behavior: "static", salvage: 0 },
 ]
 const STILL_REGISTRY = createRegistry([...FIXTURE_REGISTRY.ids().map((id) => FIXTURE_REGISTRY.get(id)), ...STILL])
 
@@ -276,7 +276,7 @@ test("burning ground burns every unit and worker on it, of either side, each bea
   const state: BattlefieldState = {
     ...field(
       {
-        A: [[20, 10, "unit.test.post"], [22, 10, "unit.test.kite"], [20, 11, "structure.test.wall"], [30, 10, "unit.test.post"]],
+        A: [[20, 10, "unit.test.post"], [22, 10, "unit.test.kite"], [20, 11, "building.test.wall"], [30, 10, "unit.test.post"]],
         B: [[21, 10, "unit.test.post"], [19, 10, "unit.test.digger"], [24, 10, "unit.test.post"], [20, 12, "unit.test.post"]],
       },
       { registry: STILL_REGISTRY },

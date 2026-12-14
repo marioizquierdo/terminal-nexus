@@ -25,6 +25,7 @@ import { contentOf } from "./context.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { distanceBetween, drawAmong, ownSideLayers } from "./shared.ts"
 import { followsRally } from "./rally-area.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /**
  * Sets one new entity of `contentId` down for `origin`'s player: a building's on its own roof (`onItsRoof`), a unit's
@@ -50,7 +51,7 @@ export function spawnOneNear(
   const registry = contentOf(context.pulse, origin.player)
   if (!registry.has(contentId)) return null
   const childDef = registry.get(contentId)
-  const free = origin.definition.layer === "obstacles" && childDef.layer !== "air" ? onItsRoof(context, origin, childDef) : roundIt(context, origin, childDef)
+  const free = isBuilding(origin.definition) && childDef.layer !== "air" ? onItsRoof(context, origin, childDef) : roundIt(context, origin, childDef)
   const toward = nearestHeading(context, origin, childDef, free)
   // With nowhere to head there is no side to favour: the ring's own order, so a wave still stands together.
   const anchor = toward === null ? free[0] : drawAmong(context, toward)

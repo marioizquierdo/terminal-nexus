@@ -15,9 +15,9 @@ type Placed = readonly [x: number, y: number, content: string]
 
 const TROOPER = "unit.citizen.trooper"
 const RAIDER = "unit.ravel.runner"
-const RAVEL_NEXUS = "structure.ravel.nexus"
+const RAVEL_NEXUS = "building.ravel.nexus"
 
-/** One side's placement block: each content at its tile (a structure by its centre tile, as a map writes it). */
+/** One side's placement block: each content at its tile (a building by its centre tile, as a map writes it). */
 function block(placed: readonly Placed[]): PlacementBlock {
   const symbols = "abcdefghijklmnopqrstuvwxyz"
   const rows: string[][] = []

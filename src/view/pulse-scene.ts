@@ -43,12 +43,13 @@ import { chromeGlyph, entityGlyph, playerRole } from "./theme.ts"
 import { trailGlyph } from "./build-map.ts"
 import type { RallyMark } from "./rally-arrows.ts"
 import type { PreludeFrame } from "./prelude.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** What the Pulse's scene needs for one presentation instant. Built by `PulsePresenter.frame`. */
 export type PulseFrame = Readonly<{
   sample: PulseSample
   registry: ContentRegistry
-  /** Each side's health at tick zero, structures excluded — what a force bar is measured against. */
+  /** Each side's health at tick zero, buildings excluded — what a force bar is measured against. */
   openingHealth: ReadonlyMap<PlayerId, number>
   ticksPerSecond: number
   paused: boolean
@@ -65,7 +66,7 @@ export type PulseFrame = Readonly<{
   /** Where every entity is drawn: the fight's own interpolated positions. */
   positions: ReadonlyMap<number, Coord>
   result: PulseResult
-  /** What each side has in the field right now: its mobile units and their health, structures excluded. */
+  /** What each side has in the field right now: its mobile units and their health, buildings excluded. */
   forces: Readonly<Record<PlayerId, Readonly<{ units: number; hp: number }>>>
   /** What the other side is called: "raid" unless the Pulse names it (`ResolvedPulse.enemy`). */
   enemy?: string
@@ -125,7 +126,7 @@ type SceneView = Readonly<{ camera: Camera; viewport: Viewport; layout: BuildLay
 
 /**
  * Every entity, drawn where the frame says it is, through the camera and clipped to the view. Both sides,
- * structures bold, the same glyphs and colours as the Pulse view has always drawn them. Returns the tiles
+ * buildings bold, the same glyphs and colours as the Pulse view has always drawn them. Returns the tiles
  * they cover (as `tileIndex` numbers), which the effects must not paint a glyph onto (the corruption law).
  */
 export function drawPulseEntities(cells: BandCell[], view: SceneView, pulse: PulseFrame): ReadonlySet<number> {
@@ -138,7 +139,7 @@ export function drawPulseEntities(cells: BandCell[], view: SceneView, pulse: Pul
     const rising = prelude?.rising.get(entity.ordinal)
     const definition = pulse.registry.get(entity.contentId)
     const at = pulse.positions.get(entity.ordinal) ?? entity.anchor
-    const band = definition.layer === "obstacles" ? BANDS.structures : definition.layer === "air" ? BANDS.air : BANDS.units
+    const band = isBuilding(definition) ? BANDS.buildings : definition.layer === "air" ? BANDS.air : BANDS.units
     for (const offset of definition.footprint) {
       const tile = { x: at.x + offset.x, y: at.y + offset.y }
       if (!inBounds(view.terrain, tile)) continue
@@ -176,7 +177,7 @@ export function drawPulseFire(cells: BandCell[], view: SceneView, pulse: PulseFr
 /**
  * What every effect is painting, through the camera — over her aura's range, and under what she is saying beside
  * her. The corruption law, enforced here as the Pulse view enforces it and the Build Phase's placement effects
- * do: a glyphless cell only restyles what is beneath it, and one that would replace a unit's or a structure's
+ * do: a glyphless cell only restyles what is beneath it, and one that would replace a unit's or a building's
  * glyph is dropped on that tile — the screen may look wrong, but the player can always see what is attacking
  * them. Two effects on one tile merge the way they always have.
  */
@@ -507,7 +508,7 @@ function feedLine(pulse: PulseFrame, event: DomainEvent): Readonly<{ text: strin
     // Only what a building trained: an arrival or a spawner's brood is not news the feed has room for.
     case "entity.spawned":
       return event.trainedBy === undefined ? null : { text: `${at} ${feedName(pulse, event.entity)} trained`, role: sideRole(event.player) }
-    case "structure.destroyed":
+    case "building.destroyed":
       return { text: `${at} ${feedName(pulse, event.entity)} falls`, role: sideRole(whoIs(event.entity).player) }
     case "pulse.ended":
       return { text: `${at} the battle ends`, role: "chrome.title" }

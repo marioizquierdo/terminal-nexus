@@ -7,7 +7,7 @@
 // One area, one refusal and one route, read by everyone who needs them: the round (`src/battle/round.ts`) on the
 // battlefield as it opens; the Build Phase's preview (`src/build/rally-point.ts`) on its own map; and the Battle
 // Round's arrows (`src/view/rally-arrows.ts`). Each hands in the ground as it sees it —
-// the terrain and the structures standing on it — so the same spot reads the same everywhere.
+// the terrain and the buildings standing on it — so the same spot reads the same everywhere.
 
 import type { ContentRegistry } from "../content/index.ts"
 import { footprintBox, inBounds, tileDistance, tilesOf } from "../engine/geometry/coords.ts"
@@ -16,6 +16,7 @@ import { TERRAIN } from "../engine/geometry/types.ts"
 import { DistanceField, UNREACHABLE, goalsInside, goalsNear, groundFor, rankSteps, wallsOf, weightsFor } from "../engine/routing/index.ts"
 import type { RankedStep } from "../engine/routing/index.ts"
 import type { BattlefieldState, PlayerId, RallyArea } from "../engine/state/types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /**
  * **Where a side's build actions send its troops**: a tile of the battlefield, or a place named for the side that makes them — its own
@@ -34,30 +35,30 @@ export const isRallyPlace = (spot: RallySpot): spot is RallyPlace => typeof spot
 /** A rally spot in a line of text: `25,3`, `HOME_NEXUS`. */
 export const rallyWords = (spot: RallySpot): string => (isRallyPlace(spot) ? spot : `${spot.x},${spot.y}`)
 
-/** A structure on the ground, as a rally point reads it: where it stands and the tiles it covers. */
-export type RallyStructure = Readonly<{ anchor: Coord; footprint: Footprint }>
+/** A building on the ground, as a rally point reads it: where it stands and the tiles it covers. */
+export type RallyBuilding = Readonly<{ anchor: Coord; footprint: Footprint }>
 
-/** The ground a rally point is read on: the terrain and every structure standing on it, either side's. */
-export type RallyGround = Readonly<{ terrain: MapTerrain; structures: readonly RallyStructure[] }>
+/** The ground a rally point is read on: the terrain and every building standing on it, either side's. */
+export type RallyGround = Readonly<{ terrain: MapTerrain; buildings: readonly RallyBuilding[] }>
 
-/** The ground of a battlefield: its terrain and its structures (the obstacles layer), each on its own side's content. */
+/** The ground of a battlefield: its terrain and its buildings (the obstacles layer), each on its own side's content. */
 export function rallyGroundOf(state: BattlefieldState, registryOf: (player: PlayerId) => ContentRegistry): RallyGround {
-  const structures: RallyStructure[] = []
+  const buildings: RallyBuilding[] = []
   for (const entity of state.entities) {
     const definition = registryOf(entity.player).get(entity.contentId)
-    if (definition.layer === "obstacles") structures.push({ anchor: entity.anchor, footprint: definition.footprint })
+    if (isBuilding(definition)) buildings.push({ anchor: entity.anchor, footprint: definition.footprint })
   }
-  return { terrain: state.terrain, structures }
+  return { terrain: state.terrain, buildings }
 }
 
-const covers = (structure: RallyStructure, tile: Coord): boolean => tilesOf(structure.anchor, structure.footprint).some((each) => each.x === tile.x && each.y === tile.y)
+const covers = (building: RallyBuilding, tile: Coord): boolean => tilesOf(building.anchor, building.footprint).some((each) => each.x === tile.x && each.y === tile.y)
 
-/** The structure standing on `tile`, if any. */
-export const structureOn = (ground: RallyGround, tile: Coord): RallyStructure | undefined => ground.structures.find((structure) => covers(structure, tile))
+/** The building standing on `tile`, if any. */
+export const buildingOn = (ground: RallyGround, tile: Coord): RallyBuilding | undefined => ground.buildings.find((building) => covers(building, tile))
 
-/** A structure's footprint and a ring of one round it, clipped to the battlefield. */
-export function ringedArea(terrain: Pick<MapTerrain, "width" | "height">, structure: RallyStructure): RallyArea {
-  return ringed(terrain, footprintBox(structure.anchor, structure.footprint))
+/** A building's footprint and a ring of one round it, clipped to the battlefield. */
+export function ringedArea(terrain: Pick<MapTerrain, "width" | "height">, building: RallyBuilding): RallyArea {
+  return ringed(terrain, footprintBox(building.anchor, building.footprint))
 }
 
 function ringed(terrain: Pick<MapTerrain, "width" | "height">, box: Readonly<{ left: number; right: number; top: number; bottom: number }>): RallyArea {
@@ -69,13 +70,13 @@ function ringed(terrain: Pick<MapTerrain, "width" | "height">, box: Readonly<{ l
 }
 
 /**
- * **The area a rally point on a tile sends its troops to**: the footprint of the structure standing on the tile
+ * **The area a rally point on a tile sends its troops to**: the footprint of the building standing on the tile
  * (either side's) and a ring of one tile round it, so they gather at its walls; or the 3 × 3 round the tile; clipped to
  * the battlefield.
  */
 export function rallyArea(ground: RallyGround, tile: Coord): RallyArea {
-  const structure = structureOn(ground, tile)
-  return structure === undefined ? ringed(ground.terrain, { left: tile.x, right: tile.x, top: tile.y, bottom: tile.y }) : ringedArea(ground.terrain, structure)
+  const building = buildingOn(ground, tile)
+  return building === undefined ? ringed(ground.terrain, { left: tile.x, right: tile.x, top: tile.y, bottom: tile.y }) : ringedArea(ground.terrain, building)
 }
 
 /** Why a rally point on a tile cannot be kept, as a code each reader words its own way: off the battlefield; rock
@@ -89,16 +90,16 @@ export type RallyRefusal = "off" | "rock" | "crowded" | "unreachable"
  * The Build Phase refuses a spot for any of these; the round, which sees what the enemy built in secret that round,
  * refuses only one off the battlefield, and takes a rock tile as its nearest open ground (F338, `src/battle/rally.ts`).
  */
-export function rallyRefusal(ground: RallyGround, tile: Coord, home?: RallyStructure): RallyRefusal | null {
+export function rallyRefusal(ground: RallyGround, tile: Coord, home?: RallyBuilding): RallyRefusal | null {
   const { terrain } = ground
   if (!inBounds(terrain, tile)) return "off"
-  const built = structureOn(ground, tile) !== undefined
+  const built = buildingOn(ground, tile) !== undefined
   if (!built && impassableAt(terrain, tile)) return "rock"
   const area = rallyArea(ground, tile)
   let open = false
   for (let y = area.y; y < area.y + area.height && !open; y += 1) {
     for (let x = area.x; x < area.x + area.width && !open; x += 1) {
-      if (!impassableAt(terrain, { x, y }) && structureOn(ground, { x, y }) === undefined) open = true
+      if (!impassableAt(terrain, { x, y }) && buildingOn(ground, { x, y }) === undefined) open = true
     }
   }
   if (!open) return "crowded"
@@ -123,7 +124,7 @@ const ONE_TILE: readonly Coord[] = [{ x: 0, y: 0 }]
  * battle engine's march: that is walked by every unit at once, round each other and the buildings. Empty when there is
  * no way there.
  */
-export function rallyRoute(terrain: MapTerrain, from: RallyStructure, area: RallyArea): Coord[] {
+export function rallyRoute(terrain: MapTerrain, from: RallyBuilding, area: RallyArea): Coord[] {
   const ground = groundFor(wallsOf(terrain, "impassable", []), ONE_TILE)
   const field = new DistanceField(ground, goalsInside(ground, ONE_TILE, area), weightsFor(terrain, ONE_TILE, "impassable") ?? undefined)
   const start = goalsNear(ground, ONE_TILE, from.anchor, from.footprint, { kind: "touch", steps: 1 })

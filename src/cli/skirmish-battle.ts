@@ -39,6 +39,7 @@ import { playStrategies } from "./play-strategies.ts"
 import type { SkirmishRequest } from "./skirmish.ts"
 import { readGameFile } from "./skirmish-files.ts"
 import { playSandbox } from "./skirmish-sandbox.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** How many rounds `--play-to end` plays at most, unless `--rounds` says otherwise. */
 export const UNTIL_END_ROUNDS = 100
@@ -200,7 +201,7 @@ function standingLine(state: Pick<BattlefieldState, "entities">, registry: Conte
   const side = (player: "A" | "B", label: string): string => {
     const own = state.entities.filter((entity) => entity.player === player)
     const nexus = own.find((entity) => registry.get(entity.contentId).nexus === true)
-    const units = own.filter((entity) => registry.get(entity.contentId).layer !== "obstacles").length
+    const units = own.filter((entity) => !isBuilding(registry.get(entity.contentId))).length
     return `${label} Nexus ${nexus === undefined ? "fallen" : `${nexus.hp}/${registry.get(nexus.contentId).maxHp}`}, ${units} unit${units === 1 ? "" : "s"}`
   }
   return `Standing: ${side("A", "p1")}; ${side("B", "p2")}.`

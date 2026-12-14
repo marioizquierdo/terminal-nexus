@@ -35,7 +35,7 @@ Today a `spawn` is units at a region with an optional order and intention. The n
     plan: [
       { hold: "ridge", untilTick: 60 },          // wait at the ridge for five seconds
       { advance: "east-gate" },                  // then head for the east gate, engaging on the way
-      { target: "structure", prefer: "turret" }, // and go for turrets first
+      { target: "building", prefer: "turret" }, // and go for turrets first
     ],
     intent: "Wait for the flank, then hit the east gate's turrets.",
 } }

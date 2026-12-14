@@ -40,6 +40,7 @@ import { onRoof, resolveTarget, within } from "./shared.ts"
 import { visionOf } from "./rally-area.ts"
 import type { ArmyGroup } from "./army-groups.ts"
 import { armyGroupsFor } from "./army-groups.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /** What a unit is doing this tick, as its movement goes (movement.md, the three states): it marches when it has no enemy
  *  to turn to, is in combat when it walks to an enemy or fights one, and retreats when it runs. */
@@ -164,7 +165,7 @@ export function marchOf(context: TickContext): March {
   const marching = new Set<number>()
   const bySide = new Map<PlayerId, Actor[]>()
   for (const actor of context.actors) {
-    if (actor.pendingDead || actor.definition.layer === "obstacles") continue
+    if (actor.pendingDead || isBuilding(actor.definition)) continue
     if (!isMarch(actor, purposeOf(context, actor, resolveTarget(context, actor)))) continue
     marching.add(actor.ordinal)
     const side = bySide.get(actor.player)

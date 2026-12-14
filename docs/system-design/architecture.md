@@ -129,7 +129,7 @@ rounds, projection, presentation, adapters and the shell never reach into one an
 | Layer | Owns | Must not own |
 | --- | --- | --- |
 | Battle engine | ticks, state transitions, randomness, occupancy, movement, targeting, damage, economy, legality, victory | terminal objects, wall clocks, network calls, glyphs, prose |
-| Content definitions | units, attacks, structures, upgrades, Commanders, armies, factions, maps, semantic themes | mutable battle authority, backend classes |
+| Content definitions | units, attacks, buildings, upgrades, Commanders, armies, factions, maps, semantic themes | mutable battle authority, backend classes |
 | Rules between rounds | starting state, objectives, triggers, mission progress, win/loss requests, unlocks | direct mutation bypassing the engine |
 | Player projection | visibility-filtered state, legal public actions, visible ordered events | hidden-actions leakage, invented facts |
 | Presentation | semantic cues, animation state, portraits, cell frames or graphical scenes, accessibility | damage, targeting, legal placement, victory |
@@ -181,7 +181,7 @@ The three worlds and the layers above are not repeated here.
 | The simulation never knows a glyph; it knows semantic ids such as `unit.worker` | `tests/architecture.test.ts` | [`presentation.md`](presentation.md) |
 | `(0,0)` is the north-west tile, `x` grows east, `y` grows south, a battlefield's rows read north to south: one convention in every module | `tests/sandboxes.test.ts` | [`battlefield.md`](battlefield.md) |
 | The battlefield has five layers; layers define render order only, and collision is a mask composed from a chosen set of layers | `tests/layers.test.ts` | [`battlefield.md`](battlefield.md) |
-| Every entity has an anchor, a footprint and a facing; units as well as structures may span tiles, a mover tests its whole footprint, range measures to the nearest occupied tile | `tests/layers.test.ts` | [`battlefield.md`](battlefield.md) |
+| Every entity has an anchor, a footprint and a facing; units as well as buildings may span tiles, a mover tests its whole footprint, range measures to the nearest occupied tile | `tests/layers.test.ts` | [`battlefield.md`](battlefield.md) |
 | A unit stands two squares tall: every distance, range, reach and radius counts a row up or down as two columns (`ROW_DISTANCE`), a step takes as long as the distance it covers, a range is a diamond as wide as it is tall on screen, and touching is a side shared, which melee reaches with its range of 1 | `tests/rows.test.ts`, `tests/battlefield-pictures.test.ts` | [`battlefield.md`](battlefield.md), [`pulse.md`](pulse.md) |
 | The viewport is clamped between 48 × 16 and 72 × 24 tiles, the cursor drives scrolling, there is no minimap, and 80 × 24 is the floor and the acceptance target | `tests/build-camera.test.ts` | [`battlefield.md`](battlefield.md) |
 | Orientation is a rendering choice; portrait and landscape change no coordinate | (RULE — settled; no code holds it yet) | [`battlefield.md`](battlefield.md) |
@@ -203,7 +203,7 @@ The three worlds and the layers above are not repeated here.
 The game documents own these, GUIDANCE until built and played:
 
 - A Commander Army is the playable content boundary: a faction and Nexus, a Commander, starting
-  units and structures, blueprints and a real tech tree, upgrades, Nexus powers and Specials. A
+  units and buildings, blueprints and a real tech tree, upgrades, Nexus powers and Specials. A
   faction is a wide pool and an army fields a few of them; the battle only ever sees an army. "A deck
   of cards" is not the model ([`commander-armies.md`](../game-design/commander-armies.md)).
 - A mode is data over one battle: Skirmish, Story and Versus; nothing below the mode knows which it serves, and

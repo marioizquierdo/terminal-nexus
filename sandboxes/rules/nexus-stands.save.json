@@ -41,7 +41,7 @@
         "n   t"
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"},
+        "n": {"content":"building.bench.nexus"},
         "t": {"content":"unit.citizen.trooper"}
       },
       "rallyArea": {"x":16,"y":4,"width":3,"height":3}

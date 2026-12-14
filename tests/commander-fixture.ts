@@ -12,7 +12,7 @@
 import { FIXTURE_REGISTRY, createRegistry } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { fallen, openingState, regroup, restoreCommanders } from "../src/between-rounds/index.ts"
-import type { Absence, Force, Restoration, StructurePlacement } from "../src/between-rounds/index.ts"
+import type { Absence, Force, Restoration, BuildingPlacement } from "../src/between-rounds/index.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import type { EntityState, BattlefieldState } from "../src/engine/state/types.ts"
@@ -24,7 +24,7 @@ const MARKSMAN = "unit.citizen.marksman"
 const RUNNER = "unit.ravel.runner"
 
 /** The starter map's Nexus, where she is restored. */
-export const FIXTURE_BASE: readonly StructurePlacement[] = [{ contentId: "structure.citizen.nexus", player: "A", anchor: { x: 17, y: 10 } }]
+export const FIXTURE_BASE: readonly BuildingPlacement[] = [{ contentId: "building.citizen.nexus", player: "A", anchor: { x: 17, y: 10 } }]
 
 /** How long each round lasts at most, in ticks. */
 export const FIXTURE_ROUND_TICKS = 360
@@ -66,7 +66,7 @@ export function playWithCommanders(registry: ContentRegistry = FIXTURE_REGISTRY,
     const initialState = openingState({
       terrain,
       registry,
-      structures: number === 1 ? FIXTURE_BASE : [],
+      buildings: number === 1 ? FIXTURE_BASE : [],
       setup: { seed: 11, pulseTicks: FIXTURE_ROUND_TICKS, forces: fixtureForces(number, ambush) },
       ...(carried === null ? {} : { carried }),
     })

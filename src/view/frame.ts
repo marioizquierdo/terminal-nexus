@@ -76,7 +76,7 @@ export const BANDS = {
   terrain: 1,
   territory: 2,
   groundItems: 3,
-  structures: 4,
+  buildings: 4,
   units: 5,
   air: 6,
   projectiles: 7,

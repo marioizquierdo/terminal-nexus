@@ -10,6 +10,7 @@ import type { DomainEvent } from "../engine/events/types.ts"
 import { ROW_DISTANCE } from "../engine/geometry/coords.ts"
 import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import { PLAYERS } from "../engine/state/types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** A run of blocked ticks this long or longer is a unit that stood still for good, in all but name: five seconds. */
 export const STALL_TICKS = 60
@@ -24,7 +25,7 @@ export type SideRecord = Readonly<{
   /** Of them, how many fell. */
   lost: number
   /** Buildings of its that fell. */
-  structuresLost: number
+  buildingsLost: number
   /** The tick its Commander fell, or null. */
   commanderFellAt: number | null
   /** The first tick one of its units struck or shot, or null when none did. */
@@ -63,7 +64,7 @@ export type BattleRecord = Readonly<{
 type Tally = {
   fielded: Set<string>
   lost: number
-  structuresLost: number
+  buildingsLost: number
   commanderFellAt: number | null
   firstContact: number | null
   spreadAtContact: number | null
@@ -106,7 +107,7 @@ export class BattleRecorder {
     const tally = (): Tally => ({
       fielded: new Set(),
       lost: 0,
-      structuresLost: 0,
+      buildingsLost: 0,
       commanderFellAt: null,
       firstContact: null,
       spreadAtContact: null,
@@ -126,7 +127,7 @@ export class BattleRecorder {
     const before = this.last
     this.last = state
     for (const entity of state.entities) {
-      if (this.registry(entity.player).get(entity.contentId).layer !== "obstacles") this.tallies[entity.player].fielded.add(entity.id)
+      if (!isBuilding(this.registry(entity.player).get(entity.contentId))) this.tallies[entity.player].fielded.add(entity.id)
     }
     const contact: PlayerId[] = []
     for (const event of events) {
@@ -162,8 +163,8 @@ export class BattleRecorder {
       } else if (event.kind === "damage.applied") {
         const player = playerOf(event.source)
         if (player !== null && playerOf(event.entity) !== player) this.tallies[player].dealt += event.amount
-      } else if (event.kind === "structure.destroyed") {
-        this.tallies[event.player].structuresLost += 1
+      } else if (event.kind === "building.destroyed") {
+        this.tallies[event.player].buildingsLost += 1
       } else if (event.kind === "entity.died") {
         const tally = this.tallies[event.player]
         tally.lost += 1
@@ -174,7 +175,7 @@ export class BattleRecorder {
     if (state.outcome === null) {
       for (const entity of state.entities) {
         const definition = this.registry(entity.player).get(entity.contentId)
-        if (definition.layer === "obstacles" || definition.attack === undefined) continue
+        if (isBuilding(definition) || definition.attack === undefined) continue
         const since = this.lastActive.get(entity.id)
         if (since === undefined) this.lastActive.set(entity.id, state.tick)
         else if (state.tick - since >= IDLE_TICKS) this.tallies[entity.player].idle.add(entity.id)
@@ -186,7 +187,7 @@ export class BattleRecorder {
       const fighters = state.entities.filter((entity) => {
         if (entity.player !== player) return false
         const definition = this.registry(player).get(entity.contentId)
-        return definition.layer !== "obstacles" && definition.attack !== undefined && definition.attack.kind !== "heal"
+        return !isBuilding(definition) && definition.attack !== undefined && definition.attack.kind !== "heal"
       })
       tally.unitsAtContact = fighters.length
       tally.spreadAtContact = spreadOf(fighters.map((entity) => entity.anchor))
@@ -200,7 +201,7 @@ export class BattleRecorder {
       return {
         fielded: tally.fielded.size,
         lost: tally.lost,
-        structuresLost: tally.structuresLost,
+        buildingsLost: tally.buildingsLost,
         commanderFellAt: tally.commanderFellAt,
         firstContact: tally.firstContact,
         spreadAtContact: tally.spreadAtContact,

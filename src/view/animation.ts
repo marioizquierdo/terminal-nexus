@@ -72,7 +72,7 @@ export type AnimationFrame = Readonly<{
 }>
 
 export type Animation = Readonly<{
-  /** What it is, for tests and debugging — `place:structure.citizen.barracks`. */
+  /** What it is, for tests and debugging — `place:building.citizen.barracks`. */
   id: string
   frames: readonly AnimationFrame[]
   /** How long one pass takes at speed 1. `0` passes at once. */

@@ -423,7 +423,7 @@ function deathFrameGlyphAt(
  * prefer direct code, extract only after a second real use reveals the boundary).
  *
  * Deliberately NOT applied to `rangedTracer`: a projectile travels at constant speed, and easing it
- * would read as a bullet slowing down in flight. Deliberately NOT applied to `structureCollapse`'s
+ * would read as a bullet slowing down in flight. Deliberately NOT applied to `buildingCollapse`'s
  * `collapsedRows`: that is a progressive top-down reveal, not an expansion from a centre.
  */
 export const easeOut: (t: number) => number = EASINGS.easeOutQuad
@@ -625,7 +625,7 @@ const deathCollapse: EffectRecipe = (instance, context) => {
 }
 
 /** Footprint-sized, slower, settling downward. Scales with area, not with a constant. */
-const structureCollapse: EffectRecipe = (instance, context) => {
+const buildingCollapse: EffectRecipe = (instance, context) => {
   const family = familyOf(instance)
   const width = paramNumber(instance, "width", 3)
   const height = paramNumber(instance, "height", 2)
@@ -634,7 +634,7 @@ const structureCollapse: EffectRecipe = (instance, context) => {
   const cells: PositionedCell[] = []
 
   // Rows fail from the top down, which is what makes it read as settling rather than dissolving.
-  // The top row is already gone in the first frame: a structure that stands intact for a third of
+  // The top row is already gone in the first frame: a building that stands intact for a third of
   // its own collapse reads as a pause, not as weight.
   const collapsedRows = Math.min(height, Math.floor(progress * height) + 1)
   for (let y = 0; y < height; y += 1) {
@@ -873,7 +873,7 @@ export const EFFECT_RECIPES: Readonly<Record<string, EffectRecipe>> = {
   "fx.impact.burst": impactBurst,
   "fx.damage.flash": damageFlash,
   "fx.death.collapse": deathCollapse,
-  "fx.structure.collapse": structureCollapse,
+  "fx.building.collapse": buildingCollapse,
   "fx.blast.detonation": blastDetonation,
   "fx.nexus.critical": nexusCritical,
   // The toolkit's generic recipes, usable by anything with a footprint (made for a

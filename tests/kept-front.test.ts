@@ -27,8 +27,8 @@ import { DEFENCE, play } from "./pulse-helpers.ts"
 
 const TROOPER = "unit.citizen.trooper"
 const SKYRAIDER = "unit.bench.skyraider"
-const NEXUS = "structure.citizen.nexus"
-const BARRACKS = "structure.citizen.barracks"
+const NEXUS = "building.citizen.nexus"
+const BARRACKS = "building.citizen.barracks"
 
 /** A spot near the player's Nexus where a Barracks may go, in the starter level. */
 function openSpot(context: BuildContext): Coord {
@@ -67,7 +67,7 @@ test("troops under a new building walk out to the nearest free ground as the rou
   const carried = openingState({
     terrain: OPEN,
     registry: FIXTURE_REGISTRY,
-    structures: [
+    buildings: [
       { contentId: NEXUS, player: "A", anchor: { x: 2, y: 7 } },
       { contentId: NEXUS, player: "B", anchor: { x: 35, y: 7 } },
     ],
@@ -77,7 +77,7 @@ test("troops under a new building walk out to the nearest free ground as the rou
   const footprint = FIXTURE_REGISTRY.get(BARRACKS).footprint
   const first = troopers[0] as EntityState
   const barracks = { contentId: BARRACKS, player: "A" as const, anchor: first.anchor }
-  const next = (): BattlefieldState => openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, structures: [barracks], carried, setup: { seed: 3, pulseTicks: 360, forces: [] } })
+  const next = (): BattlefieldState => openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, buildings: [barracks], carried, setup: { seed: 3, pulseTicks: 360, forces: [] } })
   const opened = next()
   assert.deepEqual(next().entities, opened.entities, "the same every time")
   const building = new Set(tilesOf(first.anchor, footprint).map((tile) => `${tile.x},${tile.y}`))
@@ -101,7 +101,7 @@ test("a building on a crowd walks everyone out by the way, friend and foe alike,
     { player: "A", muster: { x: 18, y: 8 }, units: Array.from({ length: 12 }, () => TROOPER) },
     { player: "B", muster: { x: 22, y: 8 }, units: Array.from({ length: 12 }, () => TROOPER) },
   ]
-  const state = openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, structures: [{ contentId: NEXUS, player: "A", anchor: { x: 2, y: 7 } }], setup: { seed: 3, pulseTicks: 360, forces: block } })
+  const state = openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, buildings: [{ contentId: NEXUS, player: "A", anchor: { x: 2, y: 7 } }], setup: { seed: 3, pulseTicks: 360, forces: block } })
   const barracks = { contentId: BARRACKS, player: "A" as const, anchor: { x: 19, y: 7 } }
   const made = makeRoom(state, [barracks], FIXTURE_REGISTRY)
   assert.deepEqual(makeRoom(state, [barracks], FIXTURE_REGISTRY), made, "the same every time")

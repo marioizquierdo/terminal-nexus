@@ -60,7 +60,7 @@
         ""
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"},
+        "n": {"content":"building.bench.nexus"},
         "a": {"content":"unit.citizen.trooper"},
         "b": {"content":"unit.bench.skyraider"}
       },
@@ -79,7 +79,7 @@
         "ab"
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"},
+        "n": {"content":"building.bench.nexus"},
         "a": {"content":"unit.citizen.trooper"},
         "b": {"content":"unit.citizen.marksman"}
       },

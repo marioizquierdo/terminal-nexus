@@ -118,7 +118,7 @@ test("src/armies is data: it never reaches the battle engine's tick, the rules l
 
 test("the simulation never reaches a glyph", () => {
   // docs/system-design/presentation.md, RULE: "The simulation knows semantic ids such as `unit.worker` and
-  // `structure.nexus`. **It never knows a glyph.**" src/content/art.ts sits *inside* a folder the
+  // `building.nexus`. **It never knows a glyph.**" src/content/art.ts sits *inside* a folder the
   // engine reads all the time, so the rule holds only as long as nothing on the battle engine's side of
   // that folder imports it — which is exactly the kind of thing that lasts until someone wants a
   // glyph "just for one log line". Checked from every door the battle engine actually comes through,

@@ -1,12 +1,12 @@
 // Supply (Commander Armies, the curve on the battlefield; the owner, 2026-10-16: "go with your recommendation, supply cap",
 // and "Supply should be controlled by another building"): how many units a side may field at once. A side's supply
-// is what its standing structures give (`supplyProvided`); each of its units takes its `supplyCost` (1 when it says
+// is what its standing buildings give (`supplyProvided`); each of its units takes its `supplyCost` (1 when it says
 // nothing, a Commander none). A building whose next unit would take its side past its supply keeps the unit owed
 // and waits (`production.ts`): so once an army is full, a new unit comes only as an old one falls, and stronger units
 // take the places of weaker ones rather than piling on them. Units a mission or a Nexus power sets down are not
 // production and are never held back; they count once they stand.
 //
-// A side whose structures give no supply has no cap — every map and sandbox from before supply resolves exactly as
+// A side whose buildings give no supply has no cap — every map and sandbox from before supply resolves exactly as
 // it did. Pure, and content's own arithmetic: the battle engine holds production to it (`src/engine/pulse/production.ts`) and the
 // Build Phase reads the same numbers for its supply line (`src/view/build-menu.ts`).
 
@@ -19,7 +19,7 @@ export function supplyCostOf(definition: ContentDef): number {
   return definition.supplyCost ?? 1
 }
 
-/** A side's supply: the places its things take, and how many its structures give (`null` when none gives any: no cap). */
+/** A side's supply: the places its things take, and how many its buildings give (`null` when none gives any: no cap). */
 export type Supply = Readonly<{ used: number; cap: number | null }>
 
 /** The supply of the things one side fields. */

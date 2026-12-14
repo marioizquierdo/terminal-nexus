@@ -212,7 +212,7 @@ export function nexusStrain(
   let lowMs: number | null = null
   let fallMs: number | null = null
   for (const event of timeline.events) {
-    if (event.kind !== "damage.applied" && event.kind !== "structure.destroyed" && event.kind !== "entity.died") continue
+    if (event.kind !== "damage.applied" && event.kind !== "building.destroyed" && event.kind !== "entity.died") continue
     const full = maxHp.get(event.ordinal)
     if (full === undefined) continue
     const at = (event.tick + flightHoldTicks(holds, event.tick, event.ordinal)) * tickMs

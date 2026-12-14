@@ -126,12 +126,12 @@ export function fitted(actions: readonly BuildingActionCard[], base: ContentDef,
 }
 
 /** The fitter the game's registries resolve a building's own content by: each building's actions, from its card. One
- *  card declares a structure's actions (the loader refuses two). */
+ *  card declares a building's actions (the loader refuses two). */
 export function fitterOf(cards: readonly BuildingCard[]): Fitter {
-  const byStructure = new Map<string, readonly BuildingActionCard[]>()
-  for (const card of cards) if ((card.actions ?? []).length > 0 && !byStructure.has(card.structure)) byStructure.set(card.structure, card.actions ?? [])
+  const byBuilding = new Map<string, readonly BuildingActionCard[]>()
+  for (const card of cards) if ((card.actions ?? []).length > 0 && !byBuilding.has(card.contentId)) byBuilding.set(card.contentId, card.actions ?? [])
   return (base, fittings) => {
-    const actions = byStructure.get(base.id)
+    const actions = byBuilding.get(base.id)
     return actions === undefined ? null : fitted(actions, base, fittings)
   }
 }

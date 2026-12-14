@@ -9,7 +9,7 @@ import type { ContentRegistry } from "../content/index.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import type { BattlefieldState, RallyArea } from "../engine/state/types.ts"
 import { impassableAt, isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../between-rounds/rally.ts"
-import type { RallyRefusal, RallySpot, RallyStructure } from "../between-rounds/rally.ts"
+import type { RallyRefusal, RallySpot, RallyBuilding } from "../between-rounds/rally.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleMap } from "./maps.ts"
 import { armyOf } from "./sides.ts"
@@ -20,14 +20,14 @@ const mapIn = (battle: Pick<BattleState, "setup">): BattleMap => (typeof battle.
 const otherSide = (side: Side): Side => (side === "A" ? "B" : "A")
 
 /** A side's Nexus as the map places it: its anchor and its army's Nexus footprint. */
-export function nexusOf(battle: Pick<BattleState, "setup" | "sides">, content: Readonly<Record<Side, ContentRegistry>>, side: Side): RallyStructure {
+export function nexusOf(battle: Pick<BattleState, "setup" | "sides">, content: Readonly<Record<Side, ContentRegistry>>, side: Side): RallyBuilding {
   return { anchor: mapIn(battle).nexus[side], footprint: content[side].get(armyOf(battle, side).nexus).footprint }
 }
 
-const middleOf = (structure: RallyStructure): Coord => {
-  const xs = structure.footprint.map((tile: Coord) => tile.x)
-  const ys = structure.footprint.map((tile: Coord) => tile.y)
-  return { x: structure.anchor.x + (Math.min(...xs) + Math.max(...xs)) / 2, y: structure.anchor.y + (Math.min(...ys) + Math.max(...ys)) / 2 }
+const middleOf = (building: RallyBuilding): Coord => {
+  const xs = building.footprint.map((tile: Coord) => tile.x)
+  const ys = building.footprint.map((tile: Coord) => tile.y)
+  return { x: building.anchor.x + (Math.min(...xs) + Math.max(...xs)) / 2, y: building.anchor.y + (Math.min(...ys) + Math.max(...ys)) / 2 }
 }
 
 /**

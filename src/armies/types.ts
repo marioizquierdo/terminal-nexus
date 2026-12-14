@@ -4,7 +4,7 @@
 // - **an army** (`armies/<id>/army.json`): what a side can field. It names the armies it builds on (`requires`) and
 //   sees what they provide and nothing else. `all` holds what any army may use; a faction army (`citizen`, `ravel`)
 //   holds a Nexus's units, buildings and powers; a Commander army (`vasse`, `averno`) holds one Commander — her unit,
-//   her voice, her own cards — on top of a faction. An army may define units and structures as data (`content`).
+//   her voice, her own cards — on top of a faction. An army may define units and buildings as data (`content`).
 //
 // The battle (`src/battle/`) reads armies; the battle engine never does. Story's files (a Commander's levels and their
 // missions) were a second kind of file until Story stopped (the owner, 2026-11-26).
@@ -35,12 +35,12 @@ export type BuildingSpawns = Readonly<{
   secondsBetween: number
 }>
 
-/** A building a Commander may be offered: a structure, what it costs out of a Build Phase's credits, and — for
- *  one that makes units — what it spawns in a battle. */
+/** A building a Commander may be offered: what it costs out of a Build Phase's credits, and — for one that makes
+ *  units — what it spawns in a battle. `id` is the card's own id ("barracks"), which build files and powers name. */
 export type BuildingCard = Readonly<{
   id: string
-  /** The structure's content id: a building (`src/content`). */
-  structure: string
+  /** What stands on the battlefield: the content id of a building (`src/content`). */
+  contentId: string
   cost: number
   /** What it spawns in each battle, in any mode that offers it. Absent: it spawns nothing. */
   spawns?: BuildingSpawns
@@ -255,7 +255,7 @@ export type ArmyManifest = Readonly<{
   requires: readonly string[]
   notes?: string
   /**
-   * The units and structures it brings: each one either defined here, as data (`ContentEntry`, `src/content/data.ts`:
+   * The units and buildings it brings: each one either defined here, as data (`ContentEntry`, `src/content/data.ts`:
    * its numbers, its card and its glyph), or named by id when the engine defines it in TypeScript (the bench rosters,
    * `src/content`).
    */

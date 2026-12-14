@@ -17,6 +17,7 @@ import { drawMapLayers } from "./map-layers.ts"
 import type { BandCell } from "./frame.ts"
 import { composeBands, frameToText } from "./frame.ts"
 import { entityGlyph } from "./theme.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** An ASCII screenshot: the battlefield's rows as drawn, the ruler and row numbers round them, the legend and the overlaps. */
 export type AsciiScreenshot = Readonly<{
@@ -62,7 +63,7 @@ export function asciiScreenshot(input: MapLayersInput, names: ScreenshotNames = 
     const rowsOf = new Map<number, string>()
     for (const offset of definition.footprint) rowsOf.set(offset.y, (rowsOf.get(offset.y) ?? "") + entityGlyph(entity.contentId, entity.player, offset))
     const glyph = [...rowsOf.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row).join(" ")
-    const where = definition.layer === "obstacles" ? ` at ${at.x},${at.y}` : ""
+    const where = isBuilding(definition) ? ` at ${at.x},${at.y}` : ""
     legend.set(`${glyph} ${names.content(entity.contentId)} (${names.side(entity.player)})${where}`, glyph)
     for (const offset of definition.footprint) {
       const key = `${at.x + offset.x},${at.y + offset.y}`
