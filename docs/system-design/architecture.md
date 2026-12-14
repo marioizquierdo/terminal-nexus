@@ -46,7 +46,7 @@ everything above at once.
 **A Battle Round is the engine run from a state** (RULE — one entry, `resolvePulse`, `src/engine/pulse/resolve.ts`): a
 state on a map, its content, a seed and a number of ticks in; every tick's state and events out, until a Nexus falls,
 one side is gone or the ticks run out. The rules layer's one say inside a round is `retarget`: between two ticks, the
-sides' targets for the next, a pure function of the state the tick settled (an aggressive banner reached releases its
+sides' rally areas for the next, a pure function of the state the tick settled (an aggressive banner reached releases its
 side, `src/match/banner.ts`). The Build Phase is apart from it: it builds the state (what each side built,
 kept and called up, laid on what the last round left) and the engine plays it until the round ends. The game, the
 `skirmish` command, the measurement and a unit test all play a Battle Round on the same engine, so a test through the
@@ -113,7 +113,7 @@ Three laws follow:
    cosmetic randomness is whatever it wants to be. A particle never consumes a gameplay draw, and the
    gameplay stream is never asked for something a particle needs.
 
-The test of all three: **resolve an entire match with the renderer deleted**, and rewrite the entire
+The test of all three: **resolve an entire battle with the renderer deleted**, and rewrite the entire
 renderer without a single simulation test changing.
 
 **Canonical state carries nothing that only presentation reads**, the seam most likely to erode
@@ -205,7 +205,7 @@ The game documents own these, GUIDANCE until built and played:
 
 - A Commander Army is the playable content boundary: a faction and Nexus, a Commander, starting
   units and structures, blueprints and a real tech tree, upgrades, Nexus powers and Specials. A
-  faction is a wide pool and an army fields a few of them; the match only ever sees an army. "A deck
+  faction is a wide pool and an army fields a few of them; the battle only ever sees an army. "A deck
   of cards" is not the model ([`commander-armies.md`](../game-design/commander-armies.md)).
 - A mode is data over one battle: Skirmish, Story and Versus; nothing below the mode knows which it serves, and
   a mission exists only inside Story ([`game-modes.md`](../game-design/game-modes.md)).
@@ -227,7 +227,7 @@ A new word goes there in the pull request that brings it in.
 ## 5. The parts
 
 - [`battlefield.md`](battlefield.md): the battlefield: size and shape, orientation, viewport and scrolling, layers and collision masks, placement and footprints, distance.
-- [`pulse.md`](pulse.md): the battle engine's tick loop: logical time, movement credit, tick order, determinism, routes, match structure, economy, events.
+- [`pulse.md`](pulse.md): the battle engine's tick loop: logical time, movement credit, tick order, determinism, routes, battle structure, economy, events.
 - [`movement.md`](movement.md): troop movement, from what a player predicts to the routes underneath (the three movement states, the routing parts, ties broken by facing and then the seeded stream).
 - [`battles.md`](battles.md): the game layer's battle: rounds, the brief, build actions, the battle reading.
 - [`skirmish-saves.md`](skirmish-saves.md): the save file, the setup, sandboxes, and the `skirmish` command.

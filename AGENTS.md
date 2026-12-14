@@ -7,7 +7,7 @@ holds each detail. Change a line here only when a rule of working changes.
 
 Terminal Nexus is a terminal strategy game. Each round opens with a Nexus Pulse, when the Nexus
 deals a hand of Nexus powers; players then build a base during a hidden Build Phase and watch
-persistent armies resolve the plan in a deterministic ASCII battle, the Battle Round. It has three
+persistent armies play out both sides' build actions in a deterministic ASCII battle, the Battle Round. It has three
 modes ([`docs/game-design/game-modes.md`](docs/game-design/game-modes.md)): **Skirmish**, one battle
 against a scripted Commander Army, where every new mechanic is built and tested; **Story**, a Commander's
 story of missions, which waits until Skirmish and a few Commander Armies are solid and then returns as a scripting
@@ -95,7 +95,7 @@ IDEA (a sketch). Read its invariants table before changing a RULE or adding a mo
 session needs:
 
 - **Three worlds.** State is what is true, the Pulse is how it changes, presentation is what it looks
-  like. Only the Pulse mutates state; presentation never influences it. A match must resolve with
+  like. Only the Pulse mutates state; presentation never influences it. A battle must resolve with
   the renderer deleted.
 - **The battle engine is pure.** It imports no terminal, clock, network or renderer, calls no `Math.random`,
   and the same opening, seed and tick count hash identically on Node and Bun, every run.

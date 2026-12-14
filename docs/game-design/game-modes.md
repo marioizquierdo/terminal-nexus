@@ -62,13 +62,13 @@ that stays open past its second round, and a few ways to set it up. New effects,
 
 The player picks a map, then a Commander and a controller for each of its slots, a goal and a few modifiers, and plays
 one battle of up to eight rounds. **A Skirmish battle is a battle** ([`battles.md`](../system-design/battles.md)): the player
-plans slot p1 on the Build Phase screen, the opponent's script plans slot p2 under the same rules, the two plans are
-revealed together, and the Battle Round plays them. It ends when a Nexus falls, or after the last round on the larger
+makes slot p1's build actions on the Build Phase screen, the opponent's script makes slot p2's under the same rules, both
+sides' build actions are revealed together, and the Battle Round plays them. It ends when a Nexus falls, or after the last round on the larger
 share of Nexus health kept.
 
-**Reading the opponent.** The two plans stay hidden while both sides build. As the Battle Round starts, what the enemy did
+**Reading the opponent.** Both sides' build actions stay hidden while they build. As the Battle Round starts, what the enemy did
 that Build Phase (its new buildings and upgrades, its Nexus power, its banner) is marked and said in a line; after the
-battle its base stands as it is, its new things marked, to be read before the next plan (Milestone 20's step of
+battle its base stands as it is, its new things marked, to be read before the next build actions (Milestone 20's step of
 that name). Guessing what the enemy chose, and answering it a round later, is the bet each round asks for.
 
 What exists already: the battle and its scripts, three Commanders (Vasse, Averno, Dob Hunter), two maps (the Crossing

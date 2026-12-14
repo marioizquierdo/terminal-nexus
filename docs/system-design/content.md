@@ -106,9 +106,9 @@ spawns (see "Automatic production" in [`pulse.md`](pulse.md)).
 
 Upgrades, Nexus powers, Commanders, and Commander Armies follow the same pattern and are described in
 [`commander-armies.md`](../game-design/commander-armies.md). A **Commander Army** is the playable content boundary:
-the complete set of choices legally available to one player in one match — a Nexus and faction, a
+the complete set of choices legally available to one player in one battle — a Nexus and faction, a
 Commander, starting units and structures, blueprints and a tech tree, upgrades, Nexus powers, and
-Specials, bounded against its faction's pools (same document). The match, the Pulse, and every
+Specials, bounded against its faction's pools (same document). The battle, the Pulse, and every
 renderer see an army; none of them ever sees a faction.
 
 **An army is data, not code** (RULE — `armies/`, `src/armies/`, `tests/armies.test.ts`). The files, every

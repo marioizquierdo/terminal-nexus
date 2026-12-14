@@ -326,8 +326,8 @@ of the round as the battle engine's own field.
 | B. **Draw the route from Nexus to goal; keep the central path straight** | No engine change; the drawn line and the line the army keeps to differ wherever rock stands between |
 | C. **Neither, until the stance and the banner are built** | Free; placement stays read from the rules, not the screen |
 
-**Recommendation: C for now, then A**, as the owner said: the march route drawn from the Commander once the stance and
-the banner have settled what the army's line is for.
+**Recommendation: C for now, then A**, as the owner said: the march route drawn from the Commander once the rally point
+has settled what the army's line is for.
 
 ### Q91 — Should flyers be held back where the ground is tight?
 

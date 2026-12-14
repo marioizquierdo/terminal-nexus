@@ -1,6 +1,6 @@
 # Terminal Nexus — the Pulse
 
-_How state changes: logical time, movement credit, tick order, determinism and replay, match structure, the economy and the events the simulation emits._
+_How state changes: logical time, movement credit, tick order, determinism and replay, battle structure, the economy and the events the simulation emits._
 
 ## 1. The Pulse
 
@@ -83,7 +83,7 @@ over entities can never decide an outcome:
    recipes exist so far (`src/engine/pulse/production.ts`, below); the yield waits for the worker economy. A
    mid-Pulse combat spawn (a spawner, a unit that splits on death) runs just ahead of it.
 3. **Perception.** Each actor scores and selects a target: the nearest; among equally near ones the one it
-   already holds, then the one with least health (a squad fires into the same enemy), then a seeded draw; a unit that
+   already holds, then the one with least health (an army group fires into the same enemy), then a seeded draw; a unit that
    aims at a crowd first takes the enemies with the most of their side round them (below). Then the tick's routes
    are built from who walks and who stands (section 1.6), and a unit that would walk chooses again by what it can
    reach: a melee unit the enemy nearest to walk to, any unit one it can reach at all. The march (section 1.6)
@@ -292,19 +292,19 @@ it is GUIDANCE and not built.
 
 ### 1.5 A side's rally area — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
 
-A side may have a **target**: a rectangle of the map, kept in the state as `targets` and set only by the
+A side may have a **rally area** (the code calls it a `target`): a rectangle of the map, kept in the state as `targets` and set only by the
 trigger runner, never by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
 defined so it is predictable where your troops are moving"). Every unit of that side that moves and fights heads
 for it. On the way it turns on an enemy within its vision (6, six columns across and three rows up and
 down — 12 for a Commander who charges, content's `vision`, Averno's — or its own attack's range when longer, rounded up to whole rows; measured as range is) and fights it as
-every unit does. When nothing is in range it walks on, and at the target
-it stands. Units fill the target first, each toward the nearest free tile of it; one that cannot get in stands
-beside one that did, or beside its own building in the target, and claims no tile. **A side with no target heads for
+every unit does. When nothing is in range it walks on, and at the rally area
+it stands. Units fill the rally area first, each toward the nearest free tile of it; one that cannot get in stands
+beside one that did, or beside its own building in the rally area, and claims no tile. **A side with no rally area heads for
 the enemy's Nexus** (the owner, 2026-10-20: "It's just going to be going to the enemy nexus"): its fighting units
 turn on an enemy within the same vision on the way, a melee unit only on one it could walk to without a long detour (twice its vision), and
 otherwise keep walking to the Nexus; a unit that cannot strike a Nexus, or a map with none, still engages the nearest
 enemy wherever it is (`headsForNexus`, `src/engine/pulse/perception.ts`, `tests/heading.test.ts`). Workers that flee,
-healers and buildings never follow a target. `targets` is absent when no side has one, so such a state hashes as it
+healers and buildings never follow a rally area. `targets` is absent when no side has one, so such a state hashes as it
 always did. The named sandbox is `target-head-engage-stand`.
 
 ### 1.6 Routes — RULE — `src/engine/routing/`, `src/engine/pulse/routes.ts`, `tests/routing.test.ts`, `tests/route-saves.test.ts`
@@ -381,11 +381,11 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   behind a slower one swaps tiles with it (`march.made-way`), the slower stepping back onto its tile, so an army
   sorts itself on the march and a one-wide corridor never jams. The Commander is a regular troop: she leads nothing. A
   marcher more than 6 columns off the line from its side's own Nexus to its goal breaks a tie between equally good steps
-  toward the line. A flanker chooses first among the enemies within its reach that are not melee, the nearest it can
+  toward the line. A flanker chooses first among the enemies within its vision range that are not melee, the nearest it can
   walk to. **An army group that arrives at its rally point forms up there** (the owner, 2026-11-26): centre within 5
   tiles, none in combat, each unit walks to its slot (`src/engine/pulse/formation.ts`) facing the enemy army group
   nearest the rally point. **An attack within its alert range calls it** (`ALERT_RANGE`, 12; 2026-12-03): an enemy
-  striking the side within 12 tiles of any unit of the group, walkable round the rock, becomes the group's goal; with
+  striking the side within 12 tiles of any unit of the army group, walkable round the rock, becomes the army group's goal; with
   none left it marches back.
 - **Slow ground** (`TerrainKind.stepWeight`): a step onto scrub costs twice its length, in credit and in a route, so
   a unit crosses it at half pace and a route goes round it when that is quicker. Credit is capped at the dearest step
@@ -411,19 +411,19 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
 What a tick's routes cost is measured in `tests/routing.test.ts`: twelve fields worked out over the whole starter
 map take a third of a frame at most, and a battle's stop far sooner ([`movement.md`](movement.md), the general path).
 
-## 2. Match structure
+## 2. Battle structure
 
 **A Nexus is a flag on a content definition**, never a content id the battle engine recognises (RULE —
 [`architecture.md`](architecture.md), invariants; `tests/ravel.test.ts`, `src/engine/pulse/victory.ts`): a victory
 condition keyed on the id `structure.citizen.nexus` broke the moment the second faction existed. Anything a
 faction calls its Nexus declares itself one, and the rules read the flag.
 
-A match alternates a Build Phase and a Battle Round, the Battle Round being the ticks this document describes (RULE —
+A battle alternates a Build Phase and a Battle Round, the Battle Round being the ticks this document describes (RULE —
 `tests/skirmish-play.test.ts`, `tests/battle.test.ts`).
 
-The Nexus Pulse and the kept power are rules outside the battle engine (section 2.4). A match runs **as many rounds as it needs** — a mission is a sequence of rounds, not
+The Nexus Pulse and the kept power are rules outside the battle engine (section 2.4). A battle runs **as many rounds as it needs** — a mission is a sequence of rounds, not
 one, and a mission's triggers decide how many and what happens between them (see
-[`story.md`](../game-design/story.md)). A Battle Round may be scripted (no player plan; the player
+[`story.md`](../game-design/story.md)). A Battle Round may be scripted (no player build actions; the player
 watches) and it is still a Pulse: seeded, deterministic, replayed the same way.
 
 **The battle engine's victory condition never learns about a mission's goal.** A mission's objective is
@@ -468,12 +468,12 @@ are its own. A carried unit opens the next Pulse where the regroup left it. A pr
 wave its recipe's delay away, none come yet, nothing owed), and a producer carried into the next Pulse starts on the
 recipe that Pulse runs (RULE — `src/match/regroup.ts`, `src/match/opening.ts`, `tests/match.test.ts`,
 `tests/production.test.ts`). **Burning ground is put out between rounds** (RULE — `src/match/regroup.ts`,
-`tests/area-damage.test.ts`): the next Pulse opens with nothing burning.
+`tests/area-damage.test.ts`): the next Battle Round opens with nothing burning.
 
 **The Nexus mends between rounds** (RULE — the owner, 2026-10-21: "perhaps we add like a little bit of
 self-healing"; `ContentDef.mends`, `src/match/regroup.ts`, `tests/match.test.ts`). Between rounds a structure whose
 definition `mends` regains that much health, never past its full: the Citizen and the Ravel Nexus 40 of their
-400, so an early raid that hurt the Nexus is not a wound it carries all match. Nothing else mends between rounds; a
+400, so an early raid that hurt the Nexus is not a wound it carries all battle. Nothing else mends between rounds; a
 building or a unit stays as hurt as it was. How much a Nexus mends may differ by faction and be raised by a
 Nexus power, later.
 
@@ -627,7 +627,7 @@ and `reveal` are designed and not built ([`commander-armies.md`](../game-design/
 
 ## 3. Economy
 
-**A match uses one resource** (RULE). Deposits and salvage both yield it. Supply is a separate shared
+**A battle uses one resource** (RULE). Deposits and salvage both yield it. Supply is a separate shared
 population cap, not a second currency. Nexus energy is a state readout, not something a player
 spends.
 

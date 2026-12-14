@@ -167,7 +167,7 @@ notice.
 These are the rules the roguelike tradition already paid for. They are cheap to follow and expensive
 to discover. See [`ascii-art-references.md`](../game-design/ascii-art-references.md) for sources.
 
-1. **Author the worst frame first.** Late in a battle, both armies engaged, three effects overlapping. If
+1. **Author the worst frame first.** Late in a battle, both armies in combat, three effects overlapping. If
    that reads, the calm frames will. Designing the calm frame first guarantees a beautiful opening and
    an unreadable climax.
 2. **Different weapons need different physical languages.** If every attack is a burst of `*`, every

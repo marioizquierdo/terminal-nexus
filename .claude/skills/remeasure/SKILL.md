@@ -12,18 +12,18 @@ status are [`docs/history/measurements/`](../../../docs/history/measurements/REA
 ## 1. Write the question, then decide how much to play
 
 Write down the one question the measurement must answer before running it ("does a round-1 march still end a
-duel?"), and pass it as `--question`. A run without a question produces numbers nobody reads. Then play only what
+battle?"), and pass it as `--question`. A run without a question produces numbers nobody reads. Then play only what
 the change can move:
 
 | The change | Run |
 | --- | --- |
 | Presentation only: a screen, an effect, a colour, a key | Nothing. The tests and the `playtest` skill. |
-| A number on one unit or building: health, damage, cost, a timer | A sandbox it fights in, played by the `skirmish` command before and after (the `skirmish` skill), then its events read from that battle's log; the quick spec's duels if a Commander's army fields it |
-| A new unit kind or ability | A sandbox that shows it (the `skirmish` skill), a battle with it in an army, its events read from the log; the quick spec's duels if an army fields it |
-| A battle engine rule on movement, routes or targeting | The engage and route sandboxes before and after (`skirmish --load <sandbox> --play-to next --log-level info`, `diff` the logs; read target switches, idle and stalled units, not only who won), the quick spec, the full spec's maps (`--spec full --parts saves`), and `measure formations` if it touches how units leave their buildings; the full spec's duels too when it changes how a common unit chooses or moves (the quick spec plays the balanced player alone, and only a rush showed the runner as a backliner emptying Dob's front) |
+| A number on one unit or building: health, damage, cost, a timer | A sandbox it fights in, played by the `skirmish` command before and after (the `skirmish` skill), then its events read from that battle's log; the quick spec's battles if a Commander's army fields it |
+| A new unit kind or ability | A sandbox that shows it (the `skirmish` skill), a battle with it in an army, its events read from the log; the quick spec's battles if an army fields it |
+| A battle engine rule on movement, routes or targeting | The engage and route sandboxes before and after (`skirmish --load <sandbox> --play-to next --log-level info`, `diff` the logs; read target switches, idle and stalled units, not only who won), the quick spec, the full spec's maps (`--spec full --parts saves`), and `measure formations` if it touches how units leave their buildings; the full spec's battles too when it changes how a common unit chooses or moves (the quick spec plays the balanced player alone, and only a rush showed the runner as a backliner emptying Dob's front) |
 | A power-curve change: the Nexus, supply, credits, income, a tier, the Nexus Pulse's hand | The full spec, then retire what it supersedes ("Retire what it supersedes") |
 
-The quick spec takes about a minute with `--jobs 4` (two alone); the full spec's 162 duels are the long part. Do not
+The quick spec takes about a minute with `--jobs 4` (two alone); the full spec's 162 battles are the long part. Do not
 play the full spec for a change the quick one can answer.
 
 ## 2. Sort the failing tests before fixing any
@@ -54,7 +54,7 @@ the measurement ends before believing it ([`DEVELOPMENT.md`](../../../DEVELOPMEN
      --out docs/history/measurements/<date>-<what>.json 2> .playtest/measure.log
    ```
 
-   `--jobs` plays the duels a few at a time, the levels and the maps as processes of their own, and merges them in
+   `--jobs` plays the battles a few at a time, the levels and the maps as processes of their own, and merges them in
    the order one process plays them. Parts run by hand (`--parts`, `--players`, `--west`, `--seeds`) are made one with
    `measure merge <file>... --out <file>`, which refuses parts of two builds. A tick's time under `--jobs` is the
    loaded machine's: compare it only with another run played the same way. Measure on Node; Bun in a cloud session
@@ -62,7 +62,7 @@ the measurement ends before believing it ([`DEVELOPMENT.md`](../../../DEVELOPMEN
 3. **Do not run the test suite while it plays, and commit nothing**: its parts read the build as each starts, and a
    commit in between gives them two builds that `merge` refuses at the end. Draft the report in the scratchpad.
    Run the suite, timing tests included, after.
-4. **Compare**: `node bin/measure.ts compare <the current one> <the new one>`. The summary already says how many duels
+4. **Compare**: `node bin/measure.ts compare <the current one> <the new one>`. The summary already says how many battles
    were over by the end of rounds 1, 2 and 3, who beat whom, the catch-up measure and every level's verdict; reach for
    a script only for what it does not say, and add that to `src/measure/` when you reach for it twice.
 5. **Write the report** in `docs/history/reports/<date>-<subject>.md`: the question first, a before-and-after table,
@@ -91,7 +91,7 @@ Before a sentence tells Mario where to look or what changed, find the moment it 
 - **A unit doing something in a level**: `node bin/measure.ts who <content id> --plan nothing --levels <level id>`
   says, round by round, its hits, damage, kills and the second of its first hit. Quote the round it shows. ("Watch
   the Nexus shoot in PERIMETER's round 1" was written from memory; it first fires in round 3.)
-- **A duel or level number**: copy it from `measure show` or `compare`, never from recall.
+- **A battle or level number**: copy it from `measure show` or `compare`, never from recall.
 - **A map or a level**: name it by the id the command printed. A commit message once named the wrong map.
 - **A verdict a measure gives**: take out the cases where the measure and the outcome are the same thing before
   reading it (lessons-learned, "A measure can agree with itself").

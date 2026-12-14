@@ -836,7 +836,7 @@ compositor). What the interface decides:
   popup says it first. A round a Commander sits out opens on a line saying so, looking at the Nexus. While she is
   out, a Build Phase she sits out and a Battle Round from the moment she falls show her own glyph, dim, on the
   free tile nearest the Nexus: nothing else, no count. Wherever she stands she is drawn **bold at full strength**,
-  arriving included and while a Battle Round plays, so she is never mistaken for the squad around her; a round whose
+  arriving included and while a Battle Round plays, so she is never mistaken for the army group around her; a round whose
   scene has her speaking introduces her through the dialog, her ring lit. The Activity Logs record her life
   (`commander.fell`, `commander.out`, `commander.restored`), under the Commander filter. (RULE — `tests/commander-screen.test.ts`, `tests/dialog.test.ts`,
   `tests/voice.test.ts`, `tests/commander-moments.test.ts`)
@@ -948,7 +948,7 @@ that way.
   meaning — so the schema in `src/log/activity.ts` is the documentation, and `activity.log(event, props)`
   accepts only what it declares. Entries are kept in memory, the oldest dropped past a limit.
   (RULE — `tests/log.test.ts`)
-- **A log is a record, never an input**: the battle engine and the match layer never reach it, and nothing the
+- **A log is a record, never an input**: the battle engine and the rules between rounds never reach it, and nothing the
   rules decide reads one. (RULE — `tests/architecture.test.ts`)
 - **The window** is the game menu's `[a]` (*Settings, the export, the Controls page and the Activity logs*), deliberately
   plain; `node scripts/playtest.mjs … --activity [filter]` prints what a scripted run recorded.

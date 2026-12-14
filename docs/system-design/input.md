@@ -24,7 +24,7 @@ three adapters onto that one vocabulary**, and all three are first-class:
 | **Driver** | a scripted list of commands, or of raw key and mouse events, from a file or a test | agents and tests: playtesting the game without a terminal, and every input assertion the project makes |
 
 The driver is not a test-only afterthought. It is the practical test in
-[`architecture.md`](architecture.md) (resolve an entire match with the renderer deleted) applied to the
+[`architecture.md`](architecture.md) (resolve an entire battle with the renderer deleted) applied to the
 shell: the whole game, menus and Build Phase included, must be playable from a command stream, and its
 output read back as the engine-owned cell frame (see [`presentation.md`](presentation.md)) and structured
 snapshots rather than as pixels or ANSI. Two things follow:

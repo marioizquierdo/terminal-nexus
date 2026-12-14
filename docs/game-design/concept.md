@@ -66,7 +66,7 @@ Three modes share that battle ([`game-modes.md`](game-modes.md)):
 - **A Commander Army is a bounded composition, not (necessarily) a deck.** The faction is the pool of everything it can field; an army brings a Commander, starting units and structures, a tech tree, upgrades, a small pool of Nexus powers, and a Special to one fight ([`commander-armies.md`](commander-armies.md)). A Commander's story grows that composition mission by mission. Whether it is a "deck of cards" is retracted as a claim, not decided either way.
 - **It plays at typing speed.** Every menu item shows its hotkey, every hotkey is also a click, and the whole game can be driven from a command stream — by a proficient player, by a mouse, or by an agent playtesting it.
 - **Faction identity is mechanical and symbolic.** Strategy, geometry, glyphs, motion, color, prose, portraits, and effects all express the same civilization.
-- **The simulation is deterministic (RULE — `tests/determinism.test.ts`).** A seed and complete committed plans reproduce the same outcome. Playback speed, animation frames, palette, and renderer never alter play.
+- **The simulation is deterministic (RULE — `tests/determinism.test.ts`).** A seed and complete committed build actions reproduce the same outcome. Playback speed, animation frames, palette, and renderer never alter play.
 - **The architecture invites creation.** First-party maps, armies, stories, effects, and themes use inspectable definitions that may become a future modding surface. This is deliberate and it is why the foundation is being built so carefully: the game is designed for a world where players extend games **with their own agents** — missions, Commander Armies, cards, short stories — which is also how this project builds itself. Content is data with small named vocabularies, and the setting under-specifies on purpose, so there is room to add (the lore's restraint rule, in [`lore.md`](lore.md)).
 
 ## The fantasy
@@ -84,8 +84,8 @@ See [`lore.md`](lore.md) for the universe and [`commander-armies.md`](commander-
 The player should be able to:
 
 - build an expressive settlement in a handful of decisions;
-- commit a plan without real-time mechanical pressure;
-- watch symbols turn that plan into a legible battle story;
+- commit build actions without real-time mechanical pressure;
+- watch symbols turn those build actions into a legible battle story;
 - understand why the battle unfolded as it did;
 - recover from losses and discover a different build;
 - finish a battle and immediately want one more.

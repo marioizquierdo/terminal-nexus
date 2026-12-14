@@ -251,7 +251,7 @@ wherever its address says: `#at=skirmish?map=pocket&seed=3`, with `&settings=` a
 link cannot carry an address with `=` in it, so a published page opens at a place through a demo.
 
 **Skirmishes put two armies against each other** (`npm run skirmish -- ...`, the `skirmish` skill): each round both
-sides keep a Nexus power and plan a Build Phase blind, then a Battle Round plays between them
+sides keep a Nexus power and make their build actions blind, then a Battle Round plays between them
 ([`battles.md`](docs/system-design/battles.md)). Scripts play in one process; a model writes each round's build actions
 from its brief (the task to give it is in [`testing.md`](docs/system-design/testing.md), verifying through the `skirmish`
 command: a small, cheap model, each pairing from both sides, every round's report read for why).

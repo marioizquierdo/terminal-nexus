@@ -1,4 +1,4 @@
-// A formation a battle player chooses (docs/system-design/battles.md, "How tight an army fights: formations"): its buildings that
+// A building layout a battle player chooses (docs/system-design/battles.md, "How tight an army fights: building layouts"): its buildings that
 // train units set touching in a block, or set apart, so how tight its army fights is a choice a script, a model or a
 // measurement can make. Here: each formation places within the Build Phase's rules on the Crossing from both ends,
 // mirrored, round after round; a block's producers touch and an apart's do not; the plan, the round's record and the

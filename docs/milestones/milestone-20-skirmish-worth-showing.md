@@ -27,8 +27,8 @@ Not started; the order is a first guess, and each step is played by an agent bef
 Carried from the Skirmish milestone's banner step when it closed (2026-11-13), where the placement was built as a
 prototype behind the Battle banner Experiment:
 
-- [ ] The owner plays the placement in a Skirmish and says whether it is comfortable and clear, or a stance row
-      replaces it (the plan already carries a stance: attack or hold).
+- [ ] The owner plays the placement in a Skirmish and says whether it is comfortable and clear, or a row choosing
+      `ENEMY_NEXUS` or `HOME_NEXUS` replaces it (the build actions already carry a rally point, either of those).
 - [x] **A banner** placed in the Build Phase, aggressive or defensive; by default on the enemy Nexus, aggressive.
       Aggressive elsewhere: the army goes there first, then on to the enemy Nexus. Defensive: it holds the line there.
       Battles carry it: a plan names a banner, and the brief says where each side's stood last round.
@@ -86,8 +86,8 @@ four seeds and every pairing of Commanders, the script decided every battle and 
 `defensive` beat `agro` four to nothing. With the sides swapped, `steady` in the east won 22 of 24 the same way, so it is
 the scripts, not the west. A strict order, nothing that answers anything.
 
-- [ ] One script profile that reads what the player did (the brief a battle already writes) and answers it: a kept front,
-      a rush, a turtle, an army it is losing to, the counter to what it saw built. Measured against the existing scripts
+- [ ] One script profile that reads what the player did (the brief a battle already writes) and answers it: a forward rally
+      point, a rush, a turtle, an army it is losing to, the counter to what it saw built. Measured against the existing scripts
       over seeds, then offered as the default opponent if it is better.
 
 ### Step 20D — A battle that stays open, and one that ends

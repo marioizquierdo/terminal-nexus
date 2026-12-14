@@ -5,12 +5,42 @@ this page in context, so the documents use these words without explaining them a
 holds its rules. _Avoid_ lists words that mean the same thing and are not used for it. To add, split or retire a word,
 see [Changing this page](#changing-this-page).
 
+## Terminal Nexus
+
+The words to know first. Every section below builds on them.
+
+- **Terminal Nexus** — the name of this game: a strategy game played in a terminal, drawn in ASCII. Two sides each
+  defend a Nexus. Every round both build their base in secret, then watch their armies play it out on their own,
+  deterministically. In the lore, some believe every battle between Nexuses is one step of an ancient contest that will
+  name one of them the Terminal Nexus; no story says whether that is true. The concept:
+  [`concept.md`](docs/game-design/concept.md).
+- **battle** — one battlefield, two sides, rounds until a result: the unit of play. Skirmish, one battle against a
+  scripted Commander Army, is the mode built first. _Avoid_: duel, game (for one battle).
+- **round** — one Nexus Pulse, one Build Phase and one Battle Round, in that order ("round 2 of 3"). A battle lasts at
+  most its **round limit**. Each part has its entry under [The round](#the-round). _Avoid_: turn.
+- **Nexus** — the pyramid each side defends, which must not fall. It is named for its faction ("the Citizen Nexus"),
+  never given a proper name. In the lore ([`lore.md`](docs/game-design/lore.md)) it is a replica the **Prime Nexus**
+  sends from home to fight for its claim. _Avoid_: Nexus Proxy.
+- **faction** — the people a Commander belongs to, with their Nexus, units and buildings. Citizen and Ravel are built;
+  Glitch, Feudal and Alder are designed in the lore and not built.
+- **Commander** — the leader a player plays, with their own unit, powers and army: Vasse, Averno and Dob so far. On the
+  battlefield a Commander is an `@` (Averno's is `&`) that fights in the army. Commanders fall in most battles, and the
+  Nexus Pulse **restores** them. The lore also calls them **Nexus Symbols**.
+- **Commander Army** — everything one player brings: faction, Commander, starting units and buildings, blueprints,
+  upgrades, Nexus powers and Specials. Its data is an **army file** (`armies/<id>/army.json`), stacked on top of
+  `armies/all` and the faction's army. Mario calls it a *deck*; the word names the package and never means deck rules.
+- **unit**, **building** — what fights and moves, and what a player places on the battlefield; a Commander is a unit
+  too. Some buildings make units (producers), some shoot.
+- **the four layers** — the code, each layer knowing nothing of those above it: the **battle engine** (`src/engine/`,
+  one Battle Round, tick by tick), the **rules between rounds** (`src/match/`, each Battle Round's opening), **the
+  game** (`src/battle/`, `src/skirmish/`: hands, credits, build actions, rounds, saves) and the **doors** (what runs
+  the game for someone: the screen, the `skirmish` command, the `measure` command, the scripted playtest). A rule lives
+  in the lowest layer that can hold it, never in a door. Rules: [`architecture.md`](docs/system-design/architecture.md).
+- **Mario** — the owner: the person who decides the design and plays every change last. Many documents say "the
+  owner" when quoting him.
+
 ## The round
 
-- **battle** — one battlefield, two sides, rounds until a result: the unit of play (`src/battle/`). A round's fight is
-  always the Battle Round, in full. _Avoid_: duel, game (for one battle).
-- **round** — one Nexus Pulse, one Build Phase and one Battle Round, in that order ("round 2 of 3"). A battle lasts at
-  most its **round limit**. _Avoid_: turn.
 - **Nexus Pulse** — the moment a round opens, when the Nexus deals its Commander a **hand** of Nexus powers. _Avoid_:
   Nexus draft.
 - **Nexus power** — a named effect with a one-line description, dealt into a hand from the side's **Nexus power pool**
@@ -21,11 +51,12 @@ see [Changing this page](#changing-this-page).
 - **build actions** — what a side hands in for a round, blind to the other side: the power it keeps, what it builds and
   where, its building actions, its building layout and its rally point. _Avoid_: plan (in new formats, commands or
   pages).
-- **Battle Round** — the deterministic battle that ends each round and plays both sides' build actions out: 360 ticks
+- **Battle Round** — the part that ends each round, where both sides' build actions play out on their own: 360 ticks
   (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere; the button that starts one
   reads **Start Battle**. _Avoid_: Pulse, Battle step or wave (for the round's battle).
-- **regroup** — the survivors' rest in the Build Phase's first 10 seconds. Army groups in combat retreat for 2 seconds,
-  the main army group holds, and stragglers march toward a larger army group or their own building. Then each army group
+- **regroup** — the survivors' rest at the start of the Build Phase: 10 in-game seconds, played while the player
+  builds (the Build Phase itself has no clock). Army groups within 12 tiles of the enemy step back for 2 seconds, the
+  main army group holds, and stragglers march toward a larger army group or their own building. Then each army group
   forms up where it stands. _Avoid_: Recall, the kept front.
 - **result** — how a battle ends: `BATTLE WON`, `BATTLE LOST`, `BATTLE DRAWN`, or `<COMMANDER> WINS` when two scripts
   play each other. A Battle Round ends `VICTORY`, `DEFEAT`, `DRAW` or `TIME'S UP`.
@@ -33,9 +64,9 @@ see [Changing this page](#changing-this-page).
   one after the last round.
 - **score** — who would win, and on what, if the battle ended now: share of Nexus health, then damage dealt.
 - **mode** — what decides which battles are played and what carries between them: **Skirmish** (one battle against a
-  scripted Commander Army, the centre of the game and of its testing), **Story** (a Commander's **missions** in order; a
-  mission exists only inside Story, and Story waits until Skirmish is solid) and **Versus** (later). _Avoid_: campaign,
-  Challenge, run. Rules: [`game-modes.md`](docs/game-design/game-modes.md).
+  scripted Commander Army, or two scripts against each other; the centre of the game and of its testing), **Story** (a
+  Commander's **missions** in order; a mission exists only inside Story, and Story waits until Skirmish is solid) and
+  **Versus** (later). _Avoid_: campaign, Challenge, run. Rules: [`game-modes.md`](docs/game-design/game-modes.md).
 - **setup** — everything chosen before round 1: the map, seed, slots, goal, modifiers, round limit and ticks.
 - **slot** — one side of a Skirmish, `p1` (west) or `p2` (east): its Commander and its **controller** (`player`,
   `script:<profile>`, later `agent:<profile>`). The **opponent** is the controller on the other side, a script profile
@@ -46,20 +77,10 @@ see [Changing this page](#changing-this-page).
 Rules: [`commander-armies.md`](docs/game-design/commander-armies.md),
 [`army-authoring.md`](docs/system-design/army-authoring.md).
 
-- **faction** — the people a Commander belongs to, with their Nexus, units and buildings. Citizen and Ravel are built;
-  Glitch, Feudal and Alder exist only in the lore.
-- **Nexus** — the pyramid each side defends, which must not fall. It is named for its faction ("the Citizen Nexus"),
-  never given a proper name. In the lore ([`lore.md`](docs/game-design/lore.md)), the **Prime Nexus** at home sends it.
-  _Avoid_: Nexus Proxy.
-- **Commander** — the leader a player plays, with their own unit, powers and army: Vasse, Averno and Dob so far. On the
-  battlefield a Commander is a lasting `@` (Averno's is `&`). Commanders fall in most battles, and the Nexus Pulse
-  **restores** them.
-- **Commander Army** — everything one player brings: faction, Commander, starting units and buildings, blueprints,
-  upgrades, Nexus powers and Specials. Its data is an **army file** (`armies/<id>/army.json`), stacked on top of
-  `armies/all` and the faction's army. Mario calls it a *deck*; the word names the package and never means deck rules.
 - **army** — every unit a side has on the battlefield, its Commander included. Not the Commander Army.
-- **building**, **unit** — what a player places, and what a building makes to fight; a Commander is a unit too. A
-  building that makes units is a **producer**.
+- **producer** — a building that makes units.
+- **worker**, **flyer** — a unit with no attack that does the base's labour; a unit that flies over rock. Neither
+  keeps a place in a formation.
 - **wave** — the units a producer makes at once, set down together on its **roof** (its own tiles). Never a round, and
   never the units a Story mission brings on.
 - **card** — a building or Nexus power that an army file defines and a mode offers, tagged with its **rarity**, **tier**
@@ -85,7 +106,7 @@ Rules: [`battlefield.md`](docs/system-design/battlefield.md).
   (`BattleMap`). On screen, the region that draws the battlefield is also called the map.
 - **tile** — one place on the battlefield, drawn one column wide. A row is two columns tall on screen.
 - **distance** — the shortest measure between two bodies: columns across plus two for each row up or down, between their
-  nearest tiles. A walk round rock is a path, not a distance.
+  nearest tiles. A walk round rock is a path, not a distance. A count in tiles (5 tiles, 12 tiles) is a distance.
 - **range** — the area a distance covers around a unit or another origin: a diamond that looks round on screen. A range
   of 1 means touching. The ranges: **attack range** (a card shows it as `RANGE 6` or `melee`), **vision range** (how far
   a unit sees an enemy and turns to fight it: 6 columns and 3 rows unless content says otherwise), **alert range**,
@@ -111,8 +132,9 @@ goes, how it forms up and how it fights its way there. _Avoid_: pathfinding.
   facing its **nearest enemy army group**, the one with the smallest gap; its back faces away. The **main army group**
   is the one nearest the side's rally point. Always said in full. _Avoid_: group (alone), squad.
 - **formation** — an army group's ranks, facing its nearest enemy army group, in the order of the **priority list**
-  front to back: flankers, melee, ranged; shorter range first; then tank, fighter, support, siege. Marching troops keep
-  the priority list's order on the way; an army group **forms up** when it moves deliberately into its ranks.
+  front to back: **flankers** (units that go round the front for what stands behind it), melee, ranged; shorter range
+  first; then tank, fighter, support, siege. Marching troops keep the priority list's order on the way; an army group
+  **forms up** when it moves deliberately into its ranks.
 - **marching** — walking toward the rally point in priority-list order. A unit slows to half speed while an ally ahead
   of it in the priority list is not yet in front of it. An army group has **arrived** when its centre is within 5 tiles
   of the rally point and it is not **in combat** (no enemy is in a member's vision range, and no member is within an
@@ -123,7 +145,7 @@ goes, how it forms up and how it fights its way there. _Avoid_: pathfinding.
 - **engagement** — a combat as the round's report records it: it starts at a first hit, takes in every hit within 5
   tiles of one already in it, and ends after 5 seconds with no hit. _Avoid_: engaged, engaging (say in combat).
 - **attack**, **alert range** — an attack is an enemy hitting a side's unit or building. An attack within the alert
-  range (12 tiles) of any member of an army group, and reachable on foot round the rock, calls the whole army group to
+  range (12 tiles) of any member of an army group, and that it can walk to round the rock, calls the whole army group to
   it; afterwards it returns to its rally point. _Avoid_: fight (as a term; it stays everyday English).
 - **reinforcements** — units or an army group added to the battlefield: a wave, a returning Commander, a Story mission's
   arrivals.
@@ -179,7 +201,7 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **popup** — a one-shape overlay, ending with `[s] Start Battle` and `[x] Close`. A **context popup** opens beside the
   cursor with a tile's choices (the **build popup**, the **building popup**, the **tile popup**); a **modal popup**
   opens in the middle; the **game menu** is the modal popup Esc opens; a **message** has nothing to choose.
-  **Highlight** is a popup's chosen row.
+  **Highlight** is a popup's chosen row, and only that.
 - **title menu** — the first screen.
 - **build menu** — the buildings that can be placed this round (`buildMenu` in the code). For now it opens in the build
   popup beside the cursor, an experiment that may move back to the info panel. _Avoid_: catalog, construct menu.
@@ -231,8 +253,6 @@ Rules: [`DEVELOPMENT.md`](DEVELOPMENT.md), [`testing.md`](docs/system-design/tes
 - **ask** — something waiting on Mario, opening with **Play**, **Watch**, **Decide** or **Do**; at most five.
 - **open question** — a decision only Mario can make, registered with a recommendation.
 - **RULE**, **GUIDANCE**, **IDEA** — a statement that is built and held by a test; the default; a sketch.
-- **Mario** — the owner: the person who decides the design and plays every change last.
-
 ## Words that do two jobs
 
 Say which job every time.
@@ -247,6 +267,8 @@ Say which job every time.
 | step | a milestone step | a unit's step on the battlefield |
 | pulse | the Nexus Pulse (the player's word) | the Pulse (the engine's tick loop); the "Popup pulse" Experiment is a light effect |
 | skill | a Commander's own ability | an agent skill in `.claude/skills/` |
+| target | the enemy a unit attacks | the code's `target`, which is the rally area until the rename |
+| door | the top layer of the code: what runs the game for someone | a narrow gap in the rock |
 
 ## Code names to rename
 

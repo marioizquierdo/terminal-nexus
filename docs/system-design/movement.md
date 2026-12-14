@@ -19,7 +19,7 @@ range, marching, combat, regroup, straggler, reinforcements, tick) are defined i
 movement"; this page holds their rules. Two details only this page needs:
 
 - An army group is worked out every tick (`src/engine/pulse/army-groups.ts`), and its 5-tile chain is the
-  engagement's reach, so the round's report and the troops' aiming share one rule.
+  engagement's range, so the round's report and the troops' aiming share one rule.
 - The half-speed rule acts within an army group, "ahead" meaning nearer its nearest enemy army group.
 
 The review behind this page, with the games it borrows from, is
@@ -33,18 +33,18 @@ Everything below adds up to seven rules:
 
 1. **Troops fight only in a Battle Round.** Between rounds they stop, step back and form up where they fought, and the
    front stays on the map.
-2. **The army marches on the enemy's Nexus** (or a level's target), by the shortest walk round rock and buildings.
-3. **A troop marches, fights or retreats.** It marches while no enemy is in its vision, fights once one is, and
-   retreats only when the rules pull it back (a worker in danger, the step back between rounds).
+2. **The army marches on the enemy's Nexus** (or a level's rally area), by the shortest walk round rock and buildings.
+3. **A troop is marching, in combat or retreating.** It marches while no enemy is in its vision, is in combat once one
+   is, and retreats only when the rules pull it back (a worker in danger, the step back between rounds).
 4. **Vision is 6 columns** (3 rows) for most troops, and it sees buildings as well as units: whatever of the enemy's
-   comes into it, it fights, the nearest first. **The alert range is 12**: a fight that near any unit of its army group
-   calls the whole group to it, away from its rally point, and it comes back when the fight is over.
+   comes into it, it fights, the nearest first. **The alert range is 12**: an attack that near any unit of its army group
+   calls the whole army group to it, away from its rally point, and it comes back when the attack is over.
 5. **A troop sticks to its enemy** until it falls, and lets go only after 2½ seconds of not being able to strike it. If
    its enemy is walled in it lets go at once for the nearest one it can reach, looking further off than its sight if it
    must; with none it keeps the one it has and stands as near as it can get.
 6. **The formation sorts itself on the march, and forms up at the rally point**: flankers in front, then melee, then
    ranged, shorter range before longer. A troop that should be further back walks at half speed while one of its army
-   group that should be ahead of it is not; once its army group arrives at the rally point with no fight in reach, it
+   group that should be ahead of it is not; once its army group arrives at the rally point, not in combat, it
    stands in ranks there, facing the nearest enemy army group.
 7. **Buildings are walked round until there is no way round; then the troops breach** the fewest buildings in the way.
    Rock is never broken. Workers never fight: they run.
@@ -56,8 +56,8 @@ every round and walks up to the front, sorting itself into the formation as it g
 
 ## Build Phase and Battle Round — the will of the Nexus
 
-RULE ([`pulse.md`](pulse.md), match structure; `src/match/regroup.ts`). **In the Battle Round nothing waits for the
-player**: for 30 seconds every unit moves and fights by the rules on this page, and the same plan, map and seed give the
+RULE ([`pulse.md`](pulse.md), battle structure; `src/match/regroup.ts`). **In the Battle Round nothing waits for the
+player**: for 30 seconds every unit moves and fights by the rules on this page, and the same build actions, map and seed give the
 same battle every time. **Then the Nexus calls a pause.**
 
 **Why the regroup is there** (the owner, 2026-12-03): "to properly break the rhythm of battle into a resting and waiting
@@ -86,8 +86,8 @@ what it does is worked out fresh every tick from what stands on the battlefield.
 ## Where an army goes — the enemy Nexus
 
 RULE (`headsForNexus`, `src/engine/pulse/perception.ts`; a side's rally area, `src/engine/pulse/target.ts`). **An army's goal is the
-enemy's Nexus.** A mission may name a target instead, a region the side heads for and holds; a battle's side
-holds at the rally point its plan places (below).
+enemy's Nexus.** A mission may name a rally area instead, a region the side heads for and holds; a battle's side
+holds at the rally point its build actions place (below).
 
 **How the way is found: a distance field, not a path.** The game does not search a path for each unit. It works out a
 number on every tile saying how far it is, walking, to the goal, shared by every unit going there; a unit takes the step
@@ -113,14 +113,14 @@ below.
 `ENEMY_NEXUS` (the owner, 2026-11-26: "instead of defensive, the script places the banner at the home nexus. Instead of
 offensive, they place the banner on the enemy nexus"); later a map's hotspots or a player's base. It replaced the
 stance. It is a direction, not a must (the owner, 2026-12-03: "The rally point should be directional, not mandatory"):
-a fight within an army group's alert range draws the group away, and it comes back after (troop formation, below).
+an attack within an army group's alert range draws the army group away, and it comes back after (troop formation, below).
 The banner is only its flag on screen. Its area, its refusal and its route
 are one each, in `src/match/rally.ts`: on a building, the building and a ring of one; on open ground, the 3 × 3 round
 the tile; on a Nexus, its footprint and a ring of one. The route goes round rock only, through every building, and is
-shared by the Build Phase's line and the Battle Round's arrows. A plan that names none rallies in front of its base
+shared by the Build Phase's line and the Battle Round's arrows. Build actions that name none rally in front of their base
 (`src/battle/rally.ts`, the Rally point start share of the way, 30% by default). **If the Build Phase lets you place
 it, the troops march toward it** (the owner, 2026-11-26): the round refuses only a spot off the battlefield; a rock tile
-becomes its nearest open ground; a spot the enemy builds shut that round, or one rock closes off, stays the target, and
+becomes its nearest open ground; a spot the enemy builds shut that round, or one rock closes off, stays the rally point, and
 the troops walk as near as they can, round what is in the way, and breach. How it is placed is
 [`ui-patterns.md`](ui-patterns.md), "The rally point".
 
@@ -142,7 +142,7 @@ RULE (`src/engine/pulse/spawn.ts`, `src/engine/pulse/production.ts`, `src/engine
 wave a round**, a few seconds into the Battle Round (5 seconds, a tuned setting), so every building's production
 restarts and lines up with the round: a Barracks sends four troopers, a Den five runners. The wave comes out **on the
 building's own roof**, on the tiles nearest where the side is heading, so a base's units come out on the side facing
-the fight.
+the combat.
 
 - **Off the roof**: a unit on its own side's roofs walks the roofs toward the enemy and steps down where its way goes
   (the "Way off the roof" Experiment: `route`, the default, or `nearest`, stepping down at once).
@@ -186,7 +186,7 @@ another unit with higher priority is in vision range."
    bench's flanker), then **melee**, then **ranged** (guns and healers). Content may say the type (`line`); otherwise
    it comes from the attack.
 2. **Its range**, among units of the same type: shorter first (a slinger before a marksman, a marksman before a
-   mortar of longer reach).
+   mortar of longer range).
 3. **Its class**, among units of the same type and range: **tank**, then **fighter**, then **support**, then
    **siege**. Content may say the class (`class`); otherwise a healer is support, a unit whose attack hits an area is
    siege, and anything else a fighter.
@@ -208,7 +208,7 @@ Averno, melee) and slows and is slowed like anyone. She does not lead the march.
 
 **Closing.** The formation is for the march. A unit with an enemy in its vision is in battle and walks at its own
 pace, and an ally already in battle slows no one; so as the front stops to fight, the ranged behind it walk up into
-range at full speed, and the line forms on its own as melee closes and guns stop at their reach.
+range at full speed, and the line forms on its own as melee closes and guns stop at their range.
 
 **Forming up at the rally point** (`src/engine/pulse/army-groups.ts`; the owner, 2026-11-26: "Units should know when
 their group already arrived at the banner, and change into formation"). Once an army group has arrived, each unit walks
@@ -218,15 +218,15 @@ columns (or rows) apart. Measured from the rally point, which stands still, the 
 own steps; the ranks are laid out again only when a member joins or leaves or that enemy changes quarter. An army group
 in combat does not form up: it fights, or holds where it stands.
 
-**Answering a fight: the alert range** (`ALERT_RANGE`; the owner, 2026-12-03: "if a unit is within 12 ... of a
+**Answering an attack: the alert range** (`ALERT_RANGE`; the owner, 2026-12-03: "if a unit is within 12 ... of a
 conflict (meaning that an enemy is attacking another friendly unit or base) then the unit will lock on and march towards
 the point of conflict ... the whole army group changes their rally position from the banner to the new point of
 conflict. Once the conflict is over and they are idle, then they will restore their marching towards the general rally
-point again. If there are multiple conflicts, they will choose whichever is closer"). A **fight** is an enemy striking a
-unit or building of the side, where that enemy stands. One within 12 tiles of any unit of an army group becomes the
-whole group's goal in place of its rally point, marching or idle, and the group keeps the formation's order on the way.
-Vision still decides what each unit fights. With no fight left in range, the group walks back to its rally point. A
-ground unit answers only a fight it could walk to round the rock (buildings count as breachable), so troops never stand
+point again. If there are multiple conflicts, they will choose whichever is closer"). An **attack** is an enemy hitting a
+unit or building of the side, where that enemy stands. One within the alert range (12 tiles) of any unit of an army
+group becomes the whole army group's goal in place of its rally point, marching or idle, and the army group keeps the
+formation's order on the way. Vision still decides what each unit fights. With no attack left in range, the army group
+walks back to its rally point. A ground unit answers only an attack it could walk to round the rock (buildings count as breachable), so troops never stand
 under a mortar behind a ridge; a flyer answers any.
 
 **Between rounds the regroup forms the same ranks** (`src/match/regroup.ts`, layout shared in
@@ -251,7 +251,7 @@ enemy's in vision is a candidate, a Barracks as much as a trooper, unless the un
 The enemy Nexus is the march's goal wherever it stands, so a unit with nothing in vision walks on to it.
 
 **Choosing a target.** Among the enemies in its vision, **the nearest**; among equally near ones, the one closest to
-falling, so a squad that meets a line fires into the same enemy; then a seeded draw. Never a reading order, which would
+falling, so an army group that meets a line fires into the same enemy; then a seeded draw. Never a reading order, which would
 favour a side by where it stands. Three refinements, from what a unit is for:
 
 - **A melee unit fights the nearest to walk to**, not the nearest across a wall. An enemy in vision is not dropped
@@ -299,9 +299,9 @@ tie-break. Commitment is the fix.
 touching for a sword, within range for a gun, so the walk, the shot and the hold never disagree about "close enough".
 **A unit that fights stands**, and a standing unit is a wall to everyone's routes, so a crowd round one target spreads
 to the tiles still free round it, and the next ones walk round the fight rather than queue behind it. A ranged unit
-stops at its reach and fires over the front.
+stops at its range and fires over the front.
 
-**The Nexus fights back**: one shot every three seconds, 40 damage, at a reach of 6, at units, workers and flyers.
+**The Nexus fights back**: one shot every three seconds, 40 damage, at a range of 6, at units, workers and flyers.
 
 ## Breaching
 
@@ -334,7 +334,7 @@ today a worker only runs.
 - **It works in place** and carries nothing home.
 - **It flees with a margin and comes back with a wider one**: it runs at the threat's range and two, and goes back to
   work only when no threat is within the threat's range and four, so it does not step out and back every tick at the
-  edge of a threat's reach.
+  edge of a threat's range.
 - **Once safe, it walks back to the nearest free job**, usually the one it left.
 
 ## The machinery
@@ -420,7 +420,7 @@ Every way a unit moves is one of three things: **a new goal** for the same field
 | Movement | What it is | Built |
 | --- | --- | --- |
 | Heading for the enemy Nexus | A goal: the Nexus | Yes |
-| Heading for a level's target, or holding | A goal: the target's tiles | Yes |
+| Heading for a level's rally area, or holding | A goal: the rally area's tiles | Yes |
 | Leaving a roof, making way for a wave | A goal: the nearest ground off its side's roofs, or its route along them | Yes |
 | Fleeing | A different field: the walk from every threat, turned into a flight map | Yes (workers) |
 | Pushed or pulled | Not a step: moved a tile at a time while its body fits (`displace`) | Yes (the bulwark's Shove) |
@@ -533,5 +533,5 @@ What a player (and a model playing a battle) can do on purpose with these rules.
   battles, by 23 points) and everywhere else but the one-tile door; eighteen flyers beat it everywhere by 58 to 66
   points. Nothing yet holds air back where the ground is tight; whether something should is a question for the roster
   ([the register](../milestones/open-questions.md)).
-- **Hold** (battles today, the stance next): a defender that holds in front of its Nexus, under its guns, lets the enemy
+- **Hold** (battles today, a rally point at `HOME_NEXUS` next): a defender that holds in front of its Nexus, under its guns, lets the enemy
   come to it.

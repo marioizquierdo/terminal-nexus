@@ -59,7 +59,7 @@ site (`--help` lists them). The playable part is a Skirmish's **Build Phase**, h
   open design questions you can flip while playing. Export settings copies them as text to paste into
   a pull request, and `--settings` reads them back.
 
-Start Battle Round runs the battle, the **Battle Round**: the unmodified rules engine resolves the plan you built. You
+Start Battle Round runs the battle, the **Battle Round**: the unmodified rules engine resolves the build actions you made. You
 watch it with a countdown, a score and a feed of events, and you can pause, change speed, step and
 watch again. A Skirmish lasts up to eight Battle Rounds. After each round there is a result, and Next round opens the next Build Phase on what survived.
 
