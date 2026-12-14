@@ -61,7 +61,7 @@ function usage(): string {
       With no --at, opens the title menu: Skirmish, Settings, About, Exit.
 
   --load <file>
-      opens a Skirmish save file at its Build Phase, the plan it was saved with restored: what
+      opens a Skirmish save file at its Build Phase, the build actions it was saved with restored: what
       Save game (Esc, then Save game) writes, or the skirmish command's --save. The same as
       --at 'skirmish?load=<file>'.
   --map, --seed, --ticks, --rounds, --modifiers, --p1-commander, --p2-commander, --p1-credits,
@@ -75,7 +75,7 @@ function usage(): string {
       pressed since play again at their times; the keyboard is yours after that.
   --p1 <who>, --p2 <who>
       who plays each slot of a Skirmish, as the skirmish command takes them: build: (the
-      player at the screen; build:plan.json lays that plan on the first Build Phase), or
+      player at the screen; build:build actions.json lays those build actions on the first Build Phase), or
       script:<profile> (agro, defensive, steady, ...; balanced, rush, turtle). The screen
       plays p1 against a script, or watches when both are scripts (spectating).
 
@@ -98,7 +98,7 @@ ${example("skirmish?load=mine.save.json", "a save file, at its Build Phase")}
       the first of them. "Export settings" copies them all as text. The game menu's Activity
       logs shows what happened, through a filter; "Export logs" copies it and saves
       activity-export.txt. On a Skirmish the game menu's Save game writes the battle and the
-      plan so far to a file (~/.terminal-nexus/saves/ unless the name has a folder). Two flags
+      build actions so far to a file (~/.terminal-nexus/saves/ unless the name has a folder). Two flags
       only a Build Phase takes:
       --keys "<key script>" opens it already in the state those keys reach, in the scripted
       playtest's key names: --keys "Esc n 1 3 Enter" skips the opening line, picks the first

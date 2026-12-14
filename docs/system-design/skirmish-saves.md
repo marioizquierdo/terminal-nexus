@@ -78,7 +78,7 @@ choice depends on; how it looks and which keys it takes are [`ui-patterns.md`](u
 1. **The map.** It fixes the slots: the Crossing and the Pocket have two.
 2. **Each slot**: its Commander (Vasse, Averno, Dob Hunter) and its controller: `Player: marioiz` (the name from the
    settings), `Scripted: agro`, or, once its milestone lands, `Agent: curious`. A script profile may offer options
-   (its credits share, its formation, when it starts attacking), shown beneath it.
+   (its credits share, its building layout, when it starts attacking), shown beneath it.
 3. **The goal**: Elimination.
 4. **Modifiers**, each on or off.
 5. **The seed**: shown, editable.
@@ -89,9 +89,9 @@ save's `setup`, under the same names: Start opens `{ format, setup }`, nothing t
 `player:<name>`, the name the account's in a terminal (`player` on the browser page). **Load game** sits beside **New
 game**: it lists the saves folder, newest first, then the examples in `saves/`, and, for the one chosen, lets the
 slots' controllers, their credits shares and the modifiers be changed before it opens (not the map or the Commanders:
-the battle so far depends on them); a draft is laid on the Build Phase only while p1 is still the player. The
+the battle so far depends on them); Build actions are laid on the Build Phase only while p1 is still the player. The
 settings are the Settings screen's, on the title menu or in the game menu. Not built: a profile's options beyond its
-credits share (its formation, when it attacks) — none of the scripts has one yet.
+credits share (its building layout, when it attacks) — none of the scripts has one yet.
 
 **The profiles on the browser page** are the same files, imported with the code as JSON
 (`src/skirmish/shipped-players.ts`, held to `players/scripts/` by a test), and so are the example saves Load game lists
@@ -126,7 +126,7 @@ on any slot: there is no difficulty setting, and both sides start on equal groun
     }
   },
   "state": { "round": 4, "sides": { "A": {}, "B": {} }, "history": [], "result": null, "carried": { "entities": [] } },
-  "draft": { "p1": { "power": 1, "build": [{ "building": "turret", "x": 22, "y": 11 }], "stance": "attack" } }
+  "buildActions": { "p1": { "power": 1, "build": [{ "building": "turret", "x": 22, "y": 11 }], "stance": "attack" } }
 }
 ```
 
@@ -138,7 +138,7 @@ on any slot: there is no difficulty setting, and both sides start on equal groun
   engine's words, where side A is `p1` and side B is `p2`: the round to play, each side's credits, kept powers and
   absent Commander, every round's report (its Build Phase half) with its reading (the Battle Round's numbers, [`battles.md`](battles.md), "Reading a battle"), the result once there is one, and `carried`, what stands on the battlefield. The
   battlefield's ground is never in it: the map has it.
-- **`draft`** is a slot's build actions so far for the round it is at ([`battles.md`](battles.md), the brief and the build
+- **`buildActions`** is a slot's build actions so far for the round it is at ([`battles.md`](battles.md), the brief and the build
   actions), so a load returns to where it stopped: half made, as Save game leaves them mid-Build Phase, or whole, handed in
   by one slot before the other's.
   It is cleared when the round is played.
@@ -155,11 +155,11 @@ on any slot: there is no difficulty setting, and both sides start on equal groun
 **Saving and loading happen at a Build Phase** (RULE — settled 2026-11-12, the owner: "saving and loading game is always
 for the build phase"; `tests/skirmish-play.test.ts`). **Save game** is on the game menu (Esc, `[v]`; the owner: "on the
 main menu settings "[esc]" instead of in the side menu"): it writes the battle as the Build Phase opened and the build actions
-so far as p1's draft, under a name the player types, offered as the file loaded or last saved to, or a new name by the
+so far as p1's build actions, under a name the player types, offered as the file loaded or last saved to, or a new name by the
 setup (`vasse-dob-1234-round-3`). A name alone goes into `~/.terminal-nexus/saves/` (the folder beside
 `settings.json`), a name with a folder where it says, `.save.json` added unless it ends in `.json`. Loading it returns to
 exactly that Build Phase: the round, its hand and credits, the power picked, every building placed, held and fitted; and
-the round then plays as the uninterrupted one. It is dimmed on a story mission and refused once the plan is locked in.
+the round then plays as the uninterrupted one. It is dimmed on a story mission and refused once the build actions are locked in.
 
 **The screen is a save played on** (RULE — `src/cli/skirmish-play.ts`, `tests/setup-screen.test.ts`): a Skirmish's
 round carries its setup and the battle as the Build Phase opened (`saveOf` and `battleOf` turn either into the other), so
@@ -207,7 +207,7 @@ scratchpad for a question it asks once. A file may be named anything; its id is 
 - **A slot's start** is a picture of what it places, `rows` from `at` (the battlefield's north-west corner unless given), a
   space nothing, each character the **centre tile** of what the `legend` names, `hp` when it starts hurt; and its
   `target`, where its troops head (none: the enemy Nexus). `p1` is the engine's side A, `p2` side B.
-- **One Battle Round, nothing planned**: `rounds` is 1, both slots `script:idle`, no `state` and no `draft`; a slot
+- **One Battle Round, nothing planned**: `rounds` is 1, both slots `script:idle`, no `state` and no `buildActions`; a slot
   names no Commander (its units are given) unless it wants one. `roundTicks` is how long the round may run.
 - **One opening, every door.** The round opens exactly from `start` (`openBattle`, `src/skirmish/opening/open.ts`):
   the same entities in the same reading order, the same seed, the same hash. `skirmish --load <save> --play-to next`
@@ -239,7 +239,7 @@ What the game builds around a unit, and what the unit does without it:
 | **Credits** | A bounty or a salvage drop is noted as an event with its credits; the rules between rounds add them up. The engine never reads credits, so a sandbox earns none and loses nothing. | `src/engine/abilities/`, `src/match/earnings.ts` |
 | **Round number, Nexus Pulse, hand, cards** | The engine has none: the round count, the hand and the cards are the match layer's and the Build Phase's. A sandbox is one round with no hand dealt. | `src/match/` |
 | **Lane** | The battlefield has none. What the engine calls a lane (`march.ts`) is a side's guide line, absent without a Nexus. | `src/engine/pulse/march.ts` |
-| **A building's wave** | **A building in a Battle Round sandbox does what its army's card says** (decided by Mario, [his words](../history/feedback/2026-11-14-cleanup.md): "if you are testing a building, you are placing it in there in battle mode, and the sandbox has enough resources, then the buildings will start doing its thing"). Every placed building whose content id has a card with `spawns` in the armies is given the card's wave, the first one `firstWave` seconds in and its units leaving along their route, as a battle gives it (`src/skirmish/opening/training.ts`); a Barracks trains its four troopers, the bench Hatchery its three swarmers in place of its own spawner. Nothing is checked about resources: a wave costs no credits in a battle, so a sandbox always has enough. A building with no such card trains nothing. A recipe the caller already gave a building (`measure formations`) is kept, never doubled. A sandbox that uses a building as ground (a wall, a thing to break) places the bench's Practice Barracks (`structure.bench.barracks`), the same body with no card. | `src/skirmish/opening/training.ts`, called by `openBattle` before the entities are made, so every door gets it |
+| **A building's wave** | **A building in a Battle Round sandbox does what its army's card says** (decided by Mario, [his words](../history/feedback/2026-11-14-cleanup.md): "if you are testing a building, you are placing it in there in battle mode, and the sandbox has enough resources, then the buildings will start doing its thing"). Every placed building whose content id has a card with `spawns` in the armies is given the card's wave, the first one `firstWave` seconds in and its units leaving along their route, as a battle gives it (`src/skirmish/opening/training.ts`); a Barracks trains its four troopers, the bench Hatchery its three swarmers in place of its own spawner. Nothing is checked about resources: a wave costs no credits in a battle, so a sandbox always has enough. A building with no such card trains nothing. A recipe the caller already gave a building (`measure layouts`) is kept, never doubled. A sandbox that uses a building as ground (a wall, a thing to break) places the bench's Practice Barracks (`structure.bench.barracks`), the same body with no card. | `src/skirmish/opening/training.ts`, called by `openBattle` before the entities are made, so every door gets it |
 | **A fitted building** (an upgrade or mode, `structure.x+fitting`) | Not placed: only the loader's registry resolves one, and a sandbox's is the fixture registry. | `src/content/fitted.ts` |
 
 A side that fights with nowhere to go (no target, no enemy Nexus) falls back on the nearest enemy wherever it is, a
@@ -261,11 +261,11 @@ with (`npm run skirmish -- --help`); how a test or a verifier uses it is [`testi
 the CLI"): the screen and the command open a battle by the same steps (`src/skirmish/request.ts`: a new setup or a save
 read back, then `openSave`: each slot seated with its controller, its credits share and a player's build file, the rules changed from the round the battle is at) and play every round
 through `playNext`. A slot is written the same everywhere: `--p1`/`--p2` with `build:<build file>` (a player; `build:`
-alone, the draft or nothing) or `script:<profile>` (`script:` alone plans nothing); a loaded battle keeps its map,
+alone, the build actions or nothing) or `script:<profile>` (`script:` alone plans nothing); a loaded battle keeps its map,
 Commanders and seed, and each slot's controller unless named. A change to one is a change to both.
 
 **The game's own flags** take the same names: `terminal-nexus --load <file> [--p1 build:b.json] [--p2 script:turtle]`
-(a build file's actions for p1 are laid on the Build Phase it opens at, as a draft is), the route `skirmish?load=<file>` (with `p1` and
+(a build file's actions for p1 are laid on the Build Phase it opens at, as the save's build actions are), the route `skirmish?load=<file>` (with `p1` and
 `p2` to change who plays), and `skirmish?seed=7&map=pocket&p2=script:agro&p2-commander=averno&modifiers=fast-rounds`
 for a new battle under the command's names, the defaults for what it leaves out. A battle started on the setup screen
 (`skirmish?setup=new`) has that route, so it opens again from it. The scripted playtest takes the same `--load`, `--p1` and `--p2`, and starts from
@@ -282,7 +282,7 @@ battle on the screen this way.
 ## 8. Spectating
 
 With no `player` slot the Build Phase has nothing to build (RULE — `tests/setup-screen.test.ts`): its menu is Explore
-Map and Start next round, which begins the round at once, both scripts' plans revealed as it starts and played by
+Map and Start next round, which begins the round at once, both scripts' build actions revealed as it starts and played by
 `playNext` as the command line plays them; the opening lines say how each side plays, and the result names the winner
 (`DOB HUNTER WINS`). It is how a person watches two scripts, or an agent, play: New game or Load game with both slots
 set to scripts opens it, and so does `--load <save> --p1 script:<profile>`. What each side planned, read before the
@@ -293,7 +293,7 @@ round, is Milestone 20's "reading the opponent".
 **A note is the moment itself** (RULE — `src/cli/notes.ts`, `tests/notes.test.ts`; the owner, 2026-11-12, notes built
 on save files): `!`, on any screen, takes one typed line, and the note file it saves (`terminal-nexus.note/1`) holds
 `line`, `at` (the route: a Skirmish's, a mission's at its round, a title menu screen's), `save` (a Skirmish's round as
-its Build Phase opened, the plan laid then included), `settings` (the export text), `pressed` (every named command
+its Build Phase opened, the build actions laid then included), `settings` (the export text), `pressed` (every named command
 since the round opened, `{ at, command }`, milliseconds after), `noteAt` (when `!` was pressed), `screen` (the screen
 then, as text, a line a row) and `activity` (the last Activity Logs events, oldest first), with the build and the
 time. A terminal writes it into `~/.terminal-nexus/notes/note-<date>-<time>.note.json`; the browser page copies its

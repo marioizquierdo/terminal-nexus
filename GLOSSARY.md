@@ -273,8 +273,8 @@ Say which job every time.
 ## Code names to rename
 
 The code still uses older names for these; renames land one pull request at a time. Until each lands, read them as
-the glossary's word: `banner` (rally point), `target` (rally area), `plan` (build actions), `formation` in a build file
-(building layout), `structure` (building), `match` (battle), side A and B (`p1` and `p2`), *reach* (range).
+the glossary's word: `banner` (rally point), `target` (rally area), `structure` (building), `match` (battle), side A and
+B (`p1` and `p2`).
 
 ## Changing this page
 

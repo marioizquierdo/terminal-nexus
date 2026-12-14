@@ -285,7 +285,7 @@ test("each line takes the camera to what it looks at: Vasse, the enemy by his Ne
   assert.deepEqual(side.build.state.cursor, sceneSide({ scenes: false }).build.state.cursor)
 })
 
-test("while it is open the dialog holds the keyboard: nothing reaches the plan, and the cursor is hidden", () => {
+test("while it is open the dialog holds the keyboard: nothing reaches the build actions, and the cursor is hidden", () => {
   const side = sceneSide()
   const before = side.build.state
   for (const key of ["1", "2", "n", "e", "s", "p", "u", "d", "?", TAB, DOWN]) {

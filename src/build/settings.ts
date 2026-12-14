@@ -65,10 +65,10 @@ export const CONTROLS_DESCRIPTION = "Keys and mouse"
 export const ACTIVITY_DESCRIPTION = "What happened, to export for feedback"
 
 /** What the game menu's `[v] Save game` row says under its name, when the round can be saved. */
-export const SAVE_DESCRIPTION = "The battle and the plan, to a file"
+export const SAVE_DESCRIPTION = "The battle and the build actions, to a file"
 
 /** What the game menu's `[r] Restart` row says under its name. */
-export const RESTART_DESCRIPTION = "Start over; the plan is lost."
+export const RESTART_DESCRIPTION = "Start over; the build actions are lost."
 
 // --- Settings that apply after a restart -------------------------------------------------------------
 
@@ -98,7 +98,7 @@ export function restartMessage(labels: readonly string[]): PopupMessage {
     title: "RESTART NEEDED",
     text:
       `Some settings apply only after a restart: ${labels.join(", ")}. ` +
-      "Choose [r] Restart in the menu when you're ready - the plan starts over.",
+      "Choose [r] Restart in the menu when you're ready - the build actions start over.",
   }
 }
 

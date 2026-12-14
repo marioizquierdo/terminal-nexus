@@ -76,7 +76,7 @@ test("nothing opens the Nexus Pulse popup but the player", () => {
   assert.equal(build.state.popup, "nexus-powers")
 })
 
-test("the popup holds the keyboard until a pick or Esc: arrows work its list, and nothing reaches the plan", () => {
+test("the popup holds the keyboard until a pick or Esc: arrows work its list, and nothing reaches the build actions", () => {
   const { build, layout } = session()
   build.handleData("1", layout) // arm a barracks
   build.handleData("n", layout)
@@ -217,7 +217,7 @@ test("nothing but the rally point changes state while it is placed", () => {
   ] as const) {
     build.dispatch(command)
     assert.equal(build.state.popup, "banner-place", `${command.kind} stopped placing the rally point`)
-    assert.deepEqual(build.state.planned, beforeCommit.planned, `${command.kind} changed the plan`)
+    assert.deepEqual(build.state.planned, beforeCommit.planned, `${command.kind} changed the build actions`)
   }
   // Start again — the card's row, as `s` is — places it where it stands and starts the round.
   build.dispatch({ kind: "open-battle-round" })
@@ -268,7 +268,7 @@ test("accepting the confirmation commits, and locks every state-changing command
     { kind: "start-pulse" },
   ] as const) {
     build.dispatch(command)
-    assert.deepEqual(build.state.planned, committed.planned, `${command.kind} changed the plan after commit`)
+    assert.deepEqual(build.state.planned, committed.planned, `${command.kind} changed the build actions after commit`)
     assert.equal(build.state.committed, true, `${command.kind} un-committed the Build Phase`)
   }
 })
@@ -442,7 +442,7 @@ function clickTileBytes(
 
 test("the same pick-build-commit script produces an identical state by hotkeys, by clicks, and from a driver script", () => {
   // An armed click scrolls inside the view's edge zones and an arrow scrolls at the margin: the
-  // parity here is the plan and the camera, so every tile clicked is clear of both, and neither scrolls.
+  // parity here is the build actions and the camera, so every tile clicked is clear of both, and neither scrolls.
   const byKeyboard = session()
   byKeyboard.build.handleData("n", byKeyboard.layout) // open the Nexus Powers
   byKeyboard.build.handleData("1", byKeyboard.layout) // pick Reserve Fund, which closes the popup

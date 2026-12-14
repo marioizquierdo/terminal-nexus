@@ -20,11 +20,11 @@
 //     `refusedCursorMs`;
 //   - **a building goes up**: each planned placement plays its frames, light and sparks
 //     for `placeFramesMs` and `placeGlowMs`, timed from the frame that first drew it;
-//   - **a building comes down**: one that leaves the plan — undone, or removed with
+//   - **a building comes down**: one that leaves the build actions — undone, or removed with
 //     Backspace/Delete — throws the same sparks where it stood, timed from the first frame without it;
 //   - **the card reveal**: whenever a building is armed — from the build popup or with a digit — its card types in
 //     over the "Card reveal" Experiment's length (`cardRevealAt`). The reducer never hears of it: this loop
-//     watches what is armed the way it watches the plan grow. Going back to the hover card is instant;
+//     watches what is armed the way it watches the build actions grow. Going back to the hover card is instant;
 //   - **a popup's border moves**: timed from the frame that first showed the popup
 //     — any popup, and again whenever another replaces it — its border plays the popup's **opening**
 //     if it has one (`POPUP_OPENINGS`: none today, since the Battle Round screen went; `popupFlash`), drawn
@@ -44,7 +44,7 @@
 //     (`TrailClock`). It never settles, like the border's breath, so while it is the only thing moving the
 //     frame timer asks for a frame only when the trail next looks different (`nextTrailChange`) — three
 //     times a step where colours blend, twice in monochrome — never every frame. A popup
-//     open, reduced motion and a committed plan hold it still, and it asks for nothing then; it moves again
+//     open, reduced motion and a committed build actions hold it still, and it asks for nothing then; it moves again
 //     from the still trail when they let it go.
 //
 // The numbers in backticks are the owner's tuned values (`src/build/tuning.ts`), which a `BuildAnimation`
@@ -203,8 +203,8 @@ export type LiveOptions = Readonly<{
 export const ROOM_MS = 6000
 
 /**
- * **The room clock**: when each building of the plan was first drawn, so the units it stands on walk out from under it
- * from that moment (`makeRoom`, `src/match/make-room.ts`; the view works out the walks from the plan). A placement
+ * **The room clock**: when each building of the build actions were first drawn, so the units it stands on walk out from under it
+ * from that moment (`makeRoom`, `src/match/make-room.ts`; the view works out the walks from the build actions). A placement
  * undone and placed again starts again. Presentation only, like the regroup's clock; the live loop keeps one, a scripted
  * playtest its own on the script's clock. Under reduced motion, none: the units stand where they end.
  */
@@ -261,7 +261,7 @@ export class RegroupClock {
 /**
  * **The raid's trail's own clock.** The trail moves while it is in view and nothing holds it still; it holds
  * still — drawn as every still frame draws it — with no trail in view, a popup open (the popup holds the eye,
- * and the trail waits under it), motion reduced, or the plan committed (a Pulse shows what happens, not what
+ * and the trail waits under it), motion reduced, or the build actions committed (a Pulse shows what happens, not what
  * was foreseen). Its clock runs from the first frame that drew it moving, and starts over the next time it
  * moves after holding still — so the motion always begins from the still trail, with no jump: as a round opens,
  * as a popup closes, as the view comes back to it. Watched, not recorded, like the popup's border. The live loop keeps one
@@ -337,12 +337,12 @@ export class BuildAnimation {
    * when its `play` was requested — the first frame that drew it — or `null` for what was already
    * planned when the screen first drew, which never animates. The request itself is rebuilt every
    * frame from the timings (`placementRequest`). A different structure or anchor
-   * under the same ordinal (a restart numbers the plan from 1 again) is a new target, with
+   * under the same ordinal (a restart numbers the build actions from 1 again) is a new target, with
    * a new track.
    */
   private tracks = new Map<number, Readonly<{ key: string; placement: PlacedStructure; playedAt: number | null }>>()
-  /** Buildings that left the plan while the screen was showing them, and when: kept
-   *  until their sparks settle. Presentation's own memory — the plan never hears of it. */
+  /** Buildings that left the build actions while the screen was showing them, and when: kept
+   *  until their sparks settle. Presentation's own memory — the build actions never hears of it. */
   private removals: Readonly<{ placement: PlacedStructure; removedAt: number }>[] = []
   /** False until the first frame: whatever is already planned then was not placed just now. */
   private primed = false
@@ -404,7 +404,7 @@ export class BuildAnimation {
   /**
    * The planned placements still going up at `now` — each one's track, scheduled and asked whether it
    * has settled. Each is timed from the first frame that drew it — the frame the key press that placed
-   * it produced — and forgotten the moment it leaves the plan, so an undo or a removal mid-animation
+   * it produced — and forgotten the moment it leaves the build actions, so an undo or a removal mid-animation
    * draws nothing at once, and a placement put back later starts over.
    */
   placementsAt(
@@ -417,8 +417,8 @@ export class BuildAnimation {
       const key = `${placement.contentId}@${placement.anchor.x},${placement.anchor.y}`
       const seen = this.tracks.get(placement.ordinal)
       if (seen === undefined || seen.key !== key) {
-        // The same ordinal under a different building (a restart numbers the plan from 1 again): the
-        // one it replaced has left the plan.
+        // The same ordinal under a different building (a restart numbers the build actions from 1 again): the
+        // one it replaced has left the build actions.
         if (seen !== undefined) this.removals.push({ placement: seen.placement, removedAt: now })
         this.tracks.set(placement.ordinal, { key, placement, playedAt: this.primed ? now : null })
       }
@@ -577,7 +577,7 @@ export class BuildAnimation {
       if (now < typedAt) ends.push(typedAt)
       else if (now < typedAt + NOTICE_HOLD_MS) wake(typedAt + NOTICE_HOLD_MS)
     }
-    // Only while the cursor is drawn: hidden under a modal popup and on a committed plan, its blink needs no frame.
+    // Only while the cursor is drawn: hidden under a modal popup and on a committed build actions, its blink needs no frame.
     const cursorDrawn = !state.committed && (state.popup === null || CONTEXT_POPUPS.has(state.popup))
     if (options.reducedMotion !== true && cursorDrawn) wake(now + cursorNextChangeMs(idleMs))
     // The Nexus's shine while a power waits: a short burst every few seconds.

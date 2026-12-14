@@ -302,7 +302,7 @@ read as weight are specified in [`effects.md`](effects.md).
 played before its finished art as it is placed (a space is empty ground). Only the Build Phase view
 reads them; a structure without them gets a generic run derived from its finished art, so no content
 waits on an artist. The live loop times each placement from the first frame that drew it, the view draws a
-pure function of the plan and the time since placement, and a placement that leaves the plan stops at once.
+pure function of the build actions and the time since placement, and a placement that leaves the build actions stop at once.
 **A placement is one *play* of its frames on that building's animation track, and the light (`fx.light.flash`,
 shading, which uses `tint`) and the sparks (`fx.sparks.burst`, particles) are that play's follow-ups, scheduled
 when its last frame ends** (RULE — `tests/build-placement.test.ts`). Reduced motion shows it finished at once;

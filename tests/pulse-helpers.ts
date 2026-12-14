@@ -34,12 +34,12 @@ export const TURRET = 2
 export type Spot = readonly [index: number, x: number, y: number]
 
 /**
- * The plan that beat the probe while the placeholder Pulse was being tuned: two Turrets and a Hatchery — moved
+ * The build actions that beat the probe while the placeholder Pulse was being tuned: two Turrets and a Hatchery — moved
  * inside the build range when construction territory was built (it stood at 22,9, 22,12 and 20,14, past the
  * range at its first default). A Turret on the Barracks's flank and one by the squads' muster, inside the ranges
  * of the Barracks and the Nexus, and the Hatchery behind them inside the Nexus's — a tile further west since a
  * Hatchery keeps room round it for what it spawns, so a free tile now lies between it and the second Turret.
- * The first Turret alone still wins, the whole plan sooner, and the survivors still have a walk home worth
+ * The first Turret alone still wins, the whole build actions sooner, and the survivors still have a walk home worth
  * drawing.
  */
 export const DEFENCE: readonly Spot[] = [
@@ -54,7 +54,7 @@ export function warChest(context: Pick<BuildContext, "nexusDraft">): number | nu
   return index < 0 ? null : index
 }
 
-/** The same plan as a key script: each spot's building armed by its digit and placed by two clicks on its tile — for
+/** The same build actions as a key script: each spot's building armed by its digit and placed by two clicks on its tile — for
  *  the tests, screenshots and playtests that press keys rather than drive commands. It fits the starter round's
  *  credits, so it needs no power picked. */
 export const DEFENCE_KEYS = DEFENCE.map(([index, x, y]) => `${index + 1} click:${x},${y} click:${x},${y}`).join(" ")
@@ -63,7 +63,7 @@ export type RaidSize = "none" | "probe" | "heavy"
 export type CrewSize = "some" | "none"
 
 export type TestSetup = Readonly<{
-  plan?: readonly Spot[]
+  buildActions?: readonly Spot[]
   /** Which raid comes: the probe (the default), a heavy one, or none. */
   raid?: RaidSize
   /** Whether the player has units of their own (the default) or none. */
@@ -207,15 +207,15 @@ export function newSession(
   return { build, context, layout, mission }
 }
 
-/** The Build Phase's commands up to (not including) the commit: a Nexus power, and the plan, each
+/** The Build Phase's commands up to (not including) the commit: a Nexus power, and the build actions, each
  *  building placed by two clicks on its tile. */
 export function prepare(build: BuildSession, setup: TestSetup = {}): void {
   const chest = warChest(build.round)
   if (chest !== null) build.dispatch({ kind: "pick-nexus", index: chest }) // War Chest: 2000 to spend
-  for (const [index, x, y] of setup.plan ?? []) {
+  for (const [index, x, y] of setup.buildActions ?? []) {
     build.run([{ kind: "arm", index }, { kind: "click-tile", x, y }, { kind: "click-tile", x, y }])
   }
-  assert.equal(build.state.planned.length, (setup.plan ?? []).length, "the plan was not placed as drawn")
+  assert.equal(build.state.planned.length, (setup.buildActions ?? []).length, "the build actions were not placed as drawn")
 }
 
 /**

@@ -73,7 +73,7 @@ function frameAt(presenter: PulsePresenter, timeMs: number, reducedMotion = fals
 const arrows = (marks: readonly RallyMark[] | undefined, player: "A" | "B"): RallyMark[] => (marks ?? []).filter((mark) => mark.kind === "arrow" && mark.player === player)
 const flags = (marks: readonly RallyMark[] | undefined, player: "A" | "B"): RallyMark[] => (marks ?? []).filter((mark) => mark.kind === "flag" && mark.player === player)
 
-/** The plan the presenter makes for `timeline`, made again here: when each side's arrows arrive. */
+/** The build actions the presenter makes for `timeline`, made again here: when each side's arrows arrive. */
 function planOf(timeline: PulseTimeline): RallyPlan {
   return rallyPlan(timeline.states[0] as MatchState, timeline.registry, { count: TUNING.rallyArrowsCount, stopMs: Number.POSITIVE_INFINITY })
 }
@@ -124,14 +124,14 @@ test("the run starts at once: both sides' arrows are out on the round's first fr
 test("both sides' arrows run together from the moment, toward their rally points, with no flag while they run", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
   const presenter = presenterOf(timeline)
-  const plan = planOf(timeline)
+  const buildActions = planOf(timeline)
   const early = frameAt(presenter, AT + 100).rally
   assert.ok(arrows(early, "A").length > 0, "no arrow of the player's just after the moment")
   assert.ok(arrows(early, "B").length > 0, "no arrow of the enemy's just after the moment")
   for (const player of ["A", "B"] as const) {
-    const route = plan.routes[player]
+    const route = buildActions.routes[player]
     assert.ok(route !== undefined)
-    const arrives = AT + runLengthMs(route, plan.count, false)
+    const arrives = AT + runLengthMs(route, buildActions.count, false)
     for (let timeMs = AT; timeMs < arrives; timeMs += 50) {
       const marks = frameAt(presenter, timeMs).rally
       assert.equal(flags(marks, player).length, 0, `side ${player}'s flag at ${timeMs} ms, while its arrows run`)
@@ -145,12 +145,12 @@ test("both sides' arrows run together from the moment, toward their rally points
 test("each side's flag shows once, as its arrows arrive, briefly; then nothing more", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
   const presenter = presenterOf(timeline)
-  const plan = planOf(timeline)
+  const buildActions = planOf(timeline)
   let last = 0
   for (const player of ["A", "B"] as const) {
-    const route = plan.routes[player]
+    const route = buildActions.routes[player]
     assert.ok(route !== undefined)
-    const arrives = AT + runLengthMs(route, plan.count, false)
+    const arrives = AT + runLengthMs(route, buildActions.count, false)
     last = Math.max(last, arrives + FLAG_MS)
     for (const timeMs of [arrives, arrives + FLAG_MS / 2, arrives + FLAG_MS - 50]) {
       const marks = frameAt(presenter, timeMs).rally
@@ -192,10 +192,10 @@ test("nothing is drawn on a tile something stands on: no arrow, no flag, no rest
   }
   assert.ok(drawnArrows > 20, `only ${drawnArrows} arrows drawn in the run`)
   // A flag on a building's tile: nothing at all, where the old flag restyled it.
-  const plan = planOf(timeline)
-  const route = plan.routes.A
+  const buildActions = planOf(timeline)
+  const route = buildActions.routes.A
   assert.ok(route !== undefined)
-  const pulse = frameAt(presenter, AT + runLengthMs(route, plan.count, false) + 100)
+  const pulse = frameAt(presenter, AT + runLengthMs(route, buildActions.count, false) + 100)
   const cells: BandCell[] = []
   drawRallyMarks(cells, view, pulse, new Set([tileIndex(timeline.terrain, route.flag)]))
   assert.ok(cells.every((drawn) => screen.cellOf(route.flag).x !== drawn.x || screen.cellOf(route.flag).y !== drawn.y), "a flag drawn on an occupied tile")
@@ -203,23 +203,23 @@ test("nothing is drawn on a tile something stands on: no arrow, no flag, no rest
 
 test("a side released before the run shows nothing; the other side still runs", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
-  const plan = planOf(timeline)
+  const buildActions = planOf(timeline)
   const targets = (timeline.states[0] as MatchState).targets
   assert.ok(targets?.B !== undefined)
   const withoutA = { B: targets.B }
-  for (let timeMs = 0; timeMs < 15_000; timeMs += 100) assert.equal(rallyMarksAt(plan, timeMs, withoutA, false).filter((mark) => mark.player === "A").length, 0)
-  assert.ok(arrows(rallyMarksAt(plan, AT + 100, withoutA, false), "B").length > 0, "the enemy's arrows stopped with the player's release")
+  for (let timeMs = 0; timeMs < 15_000; timeMs += 100) assert.equal(rallyMarksAt(buildActions, timeMs, withoutA, false).filter((mark) => mark.player === "A").length, 0)
+  assert.ok(arrows(rallyMarksAt(buildActions, AT + 100, withoutA, false), "B").length > 0, "the enemy's arrows stopped with the player's release")
 })
 
 test("reduced motion: the arrows stand still along the route, then the flag", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
   const presenter = presenterOf(timeline)
-  const plan = planOf(timeline)
-  const route = plan.routes.A
+  const buildActions = planOf(timeline)
+  const route = buildActions.routes.A
   assert.ok(route !== undefined)
   const first = arrows(frameAt(presenter, AT + 100, true).rally, "A")
   assert.equal(first.length, TUNING.rallyArrowsCount)
-  const arrives = AT + runLengthMs(route, plan.count, true)
+  const arrives = AT + runLengthMs(route, buildActions.count, true)
   assert.deepEqual(arrows(frameAt(presenter, arrives - 100, true).rally, "A"), first, "the arrows moved under reduced motion")
   assert.equal(flags(frameAt(presenter, arrives - 100, true).rally, "A").length, 0)
   assert.equal(flags(frameAt(presenter, arrives + 100, true).rally, "A").length, 1, "no flag after the still arrows")
@@ -230,13 +230,13 @@ test("reduced motion: the arrows stand still along the route, then the flag", { 
 test("the marks are a pure function of time, and drawing them changes no state", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
   const hashes = timeline.states.map((state) => hashState(state))
-  const plan = planOf(timeline)
+  const buildActions = planOf(timeline)
   const targets = (timeline.states[0] as MatchState).targets
-  const forward = [AT + 700, AT + 2700, AT + 300, AT + 700].map((timeMs) => rallyMarksAt(plan, timeMs, targets, false))
+  const forward = [AT + 700, AT + 2700, AT + 300, AT + 700].map((timeMs) => rallyMarksAt(buildActions, timeMs, targets, false))
   assert.deepEqual(forward[0], forward[3])
   const presenter = presenterOf(timeline)
   for (let timeMs = 0; timeMs < 12_000; timeMs += 250) frameAt(presenter, timeMs)
   assert.deepEqual(timeline.states.map((state) => hashState(state)), hashes)
   // Without a target, nothing.
-  assert.deepEqual(rallyMarksAt(plan, AT + 700, undefined, false), [])
+  assert.deepEqual(rallyMarksAt(buildActions, AT + 700, undefined, false), [])
 })

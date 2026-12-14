@@ -2,8 +2,8 @@
 // named command whose effect never depends on which adapter produced it.
 //
 // Keyboard, mouse and driver all produce exactly these, and nothing downstream knows a key code or a
-// terminal cell. That is what makes "the same plan, entered by hotkeys or by clicks, is the same
-// plan" assertable.
+// terminal cell. That is what makes "the same build actions, entered by hotkeys or by clicks, is the same
+// build actions" assertable.
 
 import type { BuildingActionCard, BuildingSpawns, PowerCard } from "../armies/types.ts"
 import type { Coord } from "../engine/geometry/types.ts"
@@ -101,12 +101,12 @@ export type BuildCommand =
    *  leaving means. */
   | Readonly<{ kind: "quit" }>
   /** `q` anywhere but the game menu: open the game menu — Settings, Controls, Activity logs, Restart and
-   *  Quit — rather than quit outright and lose a plan. */
+   *  Quit — rather than quit outright and lose build actions. */
   | Readonly<{ kind: "open-game-menu" }>
   /** Pick Nexus power *n* — a digit or a click while the Nexus Pulse popup is open. */
   | Readonly<{ kind: "pick-nexus"; index: number }>
   /** The game menu's `[v] Save game`: the popup that names the save file, over the game menu. Refused, with the reason,
-   *  where nothing can be saved: outside a Skirmish, or once the plan is locked in for the Battle Round. */
+   *  where nothing can be saved: outside a Skirmish, or once the build actions are locked in for the Battle Round. */
   | Readonly<{ kind: "open-save-game" }>
   /** A key typed into the save's name (`text`), or Backspace taking the last character off (`text` absent). */
   | Readonly<{ kind: "save-name"; text?: string }>
@@ -222,7 +222,7 @@ export type BuildCommand =
    */
   | Readonly<{ kind: "look-at"; x: number; y: number }>
   /** The shell could not start the Pulse the player just committed: the commit is undone, so they can fix
-   *  the plan, and the reason is said in the notice. */
+   *  the build actions, and the reason is said in the notice. */
   | Readonly<{ kind: "pulse-failed"; reason: string }>
   /**
    * Once a round's result stands: the next round's Build Phase, or — the mission over — the mission again
@@ -330,7 +330,7 @@ export type ExportKind = "settings" | "activity"
 export type PopupMessage = Readonly<{ title: string; text: string }>
 
 /** A structure the player has planned but not committed. Nothing here ever reaches the battle engine: a
- *  plan is a plan on a screen, and committing it is what turns it into one. */
+ *  build actions are build actions on a screen, and committing it is what turns it into one. */
 export type PlannedPlacement = Readonly<{
   ordinal: number
   contentId: string
@@ -345,7 +345,7 @@ export type StandingStructure = Readonly<{
 }>
 
 /**
- * Something on the map the player did not build and does not own a plan for: a unit of
+ * Something on the map the player did not build and does not own build actions for: a unit of
  * either side that survived the last round, or a scripted side's structure. Drawn in its side's colour,
  * read by the card under the cursor; a structure blocks a placement, a unit steps aside for one when the Pulse
  * starts (`src/match/opening.ts`).
@@ -422,7 +422,7 @@ export type RaidTarget = Readonly<{
 /**
  * One group the coming round brings, and its intent as the battle engine will act on it (the owner: "reading
  * the enemy intent is very important"): how many and of what, when it arrives, where it stands, what it
- * goes for first and the way it would go — worked out by the shell on the plan as it stands
+ * goes for first and the way it would go — worked out by the shell on the build actions as it stands
  * (`src/match/intent.ts`), so placing, undoing or removing a building can change it. Plain data, so the
  * Build Phase draws and says it without reaching the rules.
  */

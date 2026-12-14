@@ -40,7 +40,7 @@ test("at rest x, Backspace, Delete and a right click do nothing at all; Esc, the
   const screen = screenText(side)
   for (const press of [() => keys(side, "x"), () => keys(side, BACKSPACE), () => keys(side, DELETE), () => rightClickMap(side)]) {
     press()
-    assert.deepEqual(side.build.state, before, "a way back changed the plan or opened something at rest")
+    assert.deepEqual(side.build.state, before, "a way back changed the build actions or opened something at rest")
     assert.equal(screenText(side), screen, "a way back changed the screen at rest")
   }
   // Esc, the top bar's label and q are the ways in; the label says so at rest.
@@ -131,7 +131,7 @@ test("a right click walks back as x does, and never opens a menu", () => {
   assert.equal(side.build.state.popup, null)
 })
 
-test("on a committed plan x, Backspace and a right click do nothing; Esc, q and the top bar's label open the game menu", () => {
+test("on a committed build actions x, Backspace and a right click do nothing; Esc, q and the top bar's label open the game menu", () => {
   const side = buildSide()
   keys(side, "n", "1", "s", "s")
   assert.equal(side.build.state.committed, true)
@@ -144,7 +144,7 @@ test("on a committed plan x, Backspace and a right click do nothing; Esc, q and 
   keys(side, ESC)
   assert.equal(side.build.state.popup, "game-menu")
   keys(side, "x")
-  assert.equal(side.build.state.popup, null, "x did not close the game menu over a committed plan")
+  assert.equal(side.build.state.popup, null, "x did not close the game menu over a committed build actions")
   keys(side, "q")
   assert.equal(side.build.state.popup, "game-menu")
   keys(side, ESC)

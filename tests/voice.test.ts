@@ -186,16 +186,16 @@ test("the moments she answers are read off the round's events, the first of each
 const SHORT_LINES: Barks = Object.fromEntries(BARK_MOMENTS.map((moment) => [moment, ["A."]]))
 const SHORT = lineLength("A.").totalMs
 const at = (moment: Moment["moment"], atMs: number): Moment => ({ moment, atMs })
-const plan = (moments: readonly Moment[], round = 1): SpokenLine[] => planVoice(moments, SHORT_LINES, { round, cosmeticSeed: 7 })
+const buildActions = (moments: readonly Moment[], round = 1): SpokenLine[] => planVoice(moments, SHORT_LINES, { round, cosmeticSeed: 7 })
 const said = (lines: readonly SpokenLine[]): Array<[string, number, number]> => lines.map((line) => [line.moment, Math.round(line.startMs), Math.round(line.endMs)])
 
 test("she does not chatter: a quiet gap between two lines, the one that matters more said, and a few lines a round at most", () => {
   // Two moments a second apart: the arrival matters more, so it is said and the first shot is not — it could
   // only come after the arrival's line and its gap, long after it happened.
-  assert.deepEqual(said(plan([at("first-contact", 1000), at("raid-arrives", 2000)])), [["raid-arrives", 2000, 2000 + SHORT]])
+  assert.deepEqual(said(buildActions([at("first-contact", 1000), at("raid-arrives", 2000)])), [["raid-arrives", 2000, 2000 + SHORT]])
   // A moment that comes while a line is still being said waits for the gap, if it can come soon enough after.
   const soon = SHORT + VOICE.gapMs - VOICE.patienceMs / 2
-  assert.deepEqual(said(plan([at("raid-arrives", 0), at("first-contact", soon)])), [
+  assert.deepEqual(said(buildActions([at("raid-arrives", 0), at("first-contact", soon)])), [
     ["raid-arrives", 0, SHORT],
     ["first-contact", SHORT + VOICE.gapMs, SHORT + VOICE.gapMs + SHORT],
   ])
@@ -204,12 +204,12 @@ test("she does not chatter: a quiet gap between two lines, the one that matters 
     at(moment, index * 10_000),
   )
   assert.deepEqual(
-    plan(spread).map((line) => line.moment),
+    buildActions(spread).map((line) => line.moment),
     ["building-lost", "badly-hurt", "nexus-hit"],
   )
-  assert.equal(plan(spread).length, VOICE.perRound)
+  assert.equal(buildActions(spread).length, VOICE.perRound)
   // Any two lines that do not cut in are a gap apart, in a long round full of moments.
-  const busy = plan(spread.map((moment, index) => at(moment.moment, index * 1500)))
+  const busy = buildActions(spread.map((moment, index) => at(moment.moment, index * 1500)))
   for (let index = 1; index < busy.length; index += 1) {
     assert.ok((busy[index] as SpokenLine).startMs >= (busy[index - 1] as SpokenLine).endMs + VOICE.gapMs, "two lines are closer than the gap")
   }
@@ -218,7 +218,7 @@ test("she does not chatter: a quiet gap between two lines, the one that matters 
 test("her fall and the round won cut in: whatever is showing ends where they begin, and nothing comes after her fall", () => {
   // The first shot's line is still being read when she falls: it ends where her last words begin. After her
   // fall she says nothing more, the round won included.
-  const fell = plan([at("first-contact", 1000), at("falls", 2500), at("raid-arrives", 9000), at("round-won", 12_000)])
+  const fell = buildActions([at("first-contact", 1000), at("falls", 2500), at("raid-arrives", 9000), at("round-won", 12_000)])
   assert.deepEqual(said(fell), [
     ["first-contact", 1000, 2500],
     ["falls", 2500, 2500 + SHORT],
@@ -231,11 +231,11 @@ test("her fall and the round won cut in: whatever is showing ends where they beg
   assert.equal(voiceAt(fell, 2499, false)?.fading, false)
   // A line her fall would cut before it could be read is not begun at all: a flicker says nothing.
   assert.deepEqual(
-    plan([at("first-contact", 1000), at("falls", 1000 + VOICE.minShownMs - 1)]).map((line) => line.moment),
+    buildActions([at("first-contact", 1000), at("falls", 1000 + VOICE.minShownMs - 1)]).map((line) => line.moment),
     ["falls"],
   )
   // The round won comes whatever the gap and the count: right after another line, and as a fourth.
-  const won = plan([at("raid-arrives", 1000), at("unit-lost", 9000), at("building-lost", 17_000), at("round-won", 17_000 + SHORT + 100)])
+  const won = buildActions([at("raid-arrives", 1000), at("unit-lost", 9000), at("building-lost", 17_000), at("round-won", 17_000 + SHORT + 100)])
   assert.deepEqual(
     won.map((line) => line.moment),
     ["raid-arrives", "unit-lost", "building-lost", "round-won"],

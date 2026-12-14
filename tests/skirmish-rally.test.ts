@@ -1,5 +1,5 @@
 // The rally point in a battle (the owner, 2026-11-26, F324: the stance goes; the troops gather at the rally point and
-// hold it): a plan's `rally` — a tile, `HOME_NEXUS` or `ENEMY_NEXUS` — is the side's target for the whole Battle Round,
+// hold it): build actions' `rally` — a tile, `HOME_NEXUS` or `ENEMY_NEXUS` — is the side's target for the whole Battle Round,
 // and with none the default in front of its base, the tile the Skirmish screen starts on. Each rule is checked by
 // counting where the units stand on the battlefield as the round ends; the report's `rally` is the second count.
 
@@ -140,7 +140,7 @@ test("an old build file still plays: its stance and banner read as the rally poi
   assert.equal(file.problems.length, 2)
 })
 
-test("an old save still loads: its draft's stance and its reports' stances read as rally points, no clashes recorded", () => {
+test("an old save still loads: its build actions's stance and its reports' stances read as rally points, no clashes recorded", () => {
   const setup = newSetup({ map: "crossing", seed: 3 })
   const battle = playRound(beginBattle({ map: "crossing", seed: 3, rounds: 8, pulseTicks: 360, commanders: { A: "vasse", B: "dob" } }), { A: { build: [], rally: "ENEMY_NEXUS" }, B: { build: [], rally: "HOME_NEXUS" } }).state
   const fresh = JSON.parse(saveText(saveOf(setup, battle))) as Record<string, unknown>
@@ -154,10 +154,10 @@ test("an old save still loads: its draft's stance and its reports' stances read 
     sides["A"]!["stance"] = "attack"
     sides["B"]!["stance"] = "hold"
   }
-  const old = { ...fresh, draft: { p1: { build: [], stance: "hold" } } }
+  const old = { ...fresh, buildActions: { p1: { build: [], stance: "hold" } } }
   const read = readSave(JSON.stringify(old))
   assert.deepEqual(read.problems, [])
-  assert.equal(read.save?.draft?.p1?.rally, "HOME_NEXUS")
+  assert.equal(read.save?.buildActions?.p1?.rally, "HOME_NEXUS")
   const report = read.save?.state?.history[0]
   assert.equal(report?.sides.A.rally, "ENEMY_NEXUS")
   assert.equal(report?.sides.B.rally, "HOME_NEXUS")
@@ -165,11 +165,11 @@ test("an old save still loads: its draft's stance and its reports' stances read 
   assert.equal("stance" in (report?.sides.A ?? {}), false)
 })
 
-test("buildings both plans put on the same ground are built by neither, recorded in the round's clashes", { timeout: 60_000 }, () => {
+test("buildings both build actions put on the same ground are built by neither, recorded in the round's clashes", { timeout: 60_000 }, () => {
   // The Pocket: both build ranges reach 10,5.
   const state = beginBattle({ map: "pocket", seed: 1, rounds: 3, pulseTicks: 360, commanders: { A: "vasse", B: "vasse" } })
-  const plan: BuildActions = { build: [{ building: "turret", x: 10, y: 5 }], rally: "HOME_NEXUS" }
-  const { report } = playRound(state, { A: plan, B: plan })
+  const buildActions: BuildActions = { build: [{ building: "turret", x: 10, y: 5 }], rally: "HOME_NEXUS" }
+  const { report } = playRound(state, { A: buildActions, B: buildActions })
   assert.equal(report.clashes.length, 2)
   assert.deepEqual(report.clashes.map((clash) => [clash.side, clash.anchor]), [["A", { x: 10, y: 5 }], ["B", { x: 10, y: 5 }]])
   assert.ok(report.clashes.every((clash) => clash.contentId.includes("turret")))
@@ -178,7 +178,7 @@ test("buildings both plans put on the same ground are built by neither, recorded
     assert.deepEqual(report.sides[side].built, [])
     assert.ok(report.sides[side].refused.some((line) => /at 10,5: the enemy built there at the same moment/u.test(line)), report.sides[side].refused.join("; "))
   }
-  assert.deepEqual(playRound(state, { A: plan, B: { build: [], rally: "HOME_NEXUS" } }).report.clashes, [])
+  assert.deepEqual(playRound(state, { A: buildActions, B: { build: [], rally: "HOME_NEXUS" } }).report.clashes, [])
 })
 
 test("the scripts place a rally point: holding at their own Nexus, attacking at the enemy's", () => {
@@ -205,9 +205,9 @@ function screenRound(banner: BuildState["banner"]): Readonly<{ play: ReturnType<
 
 test("the Skirmish screen hands its rally point to the round, and it stays placed for the next", { timeout: 60_000 }, () => {
   const { play, context, state } = screenRound({ tile: FLANK, stance: "defensive" })
-  const plan = buildActionsOf(context, state)
-  assert.deepEqual(plan.rally, FLANK)
-  assert.equal("stance" in plan, false)
+  const buildActions = buildActionsOf(context, state)
+  assert.deepEqual(buildActions.rally, FLANK)
+  assert.equal("stance" in buildActions, false)
   const resolved = play.startPulse(context, state)
   assert.ok(resolved !== null)
   const played = playedOf(resolved)
@@ -218,7 +218,7 @@ test("the Skirmish screen hands its rally point to the round, and it stays place
   assert.deepEqual(next.placedBanner, { tile: FLANK, stance: "defensive" }, "the rally point did not carry to the next round")
 })
 
-test("the rally point unmoved is the battle's own default: the screen's plan names none", () => {
+test("the rally point unmoved is the battle's own default: the screen's build actions name none", () => {
   const defaulted = screenRound(null)
   assert.deepEqual(defaulted.context.bannerDefault?.tile, { x: 24, y: 14 })
   assert.equal(buildActionsOf(defaulted.context, defaulted.state).rally, undefined)
@@ -242,10 +242,10 @@ test("Rally point start: each share is that far along the way, on open ground; 1
 test("a saved round keeps its rally point, and loading it reads it back", () => {
   const { context, state } = screenRound({ tile: FLANK, stance: "defensive" })
   const save = saveOfRound(context, state)
-  assert.deepEqual(save.draft?.p1?.rally, FLANK)
+  assert.deepEqual(save.buildActions?.p1?.rally, FLANK)
   const read = readSave(saveText(save))
   assert.deepEqual(read.problems, [])
-  assert.deepEqual(read.save?.draft?.p1?.rally, FLANK)
+  assert.deepEqual(read.save?.buildActions?.p1?.rally, FLANK)
 })
 
 // --- F338: the troops always march to the rally point --------------------------------------------------------------

@@ -291,7 +291,7 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
         label: "Quit",
         command: { kind: "quit" },
         highlighted: on("quit"),
-        description: unsaved === null ? "The battle is not saved: Save game [v] keeps it, the plan so far included." : "The plan is not saved.",
+        description: unsaved === null ? "The battle is not saved: Save game [v] keeps it, the build actions so far included." : "The build actions are not saved.",
       },
     ],
   }
@@ -481,7 +481,7 @@ function saveGameSpec(context: BuildContext, state: BuildState): PopupSpec {
   return {
     title: "SAVE GAME",
     rows: [
-      { kind: "note", text: "The battle as this Build Phase opened, with the plan so far. Loading it comes back here." },
+      { kind: "note", text: "The battle as this Build Phase opened, with the build actions so far. Loading it comes back here." },
       ...(context.saveDestination === undefined ? [] : [{ kind: "note", text: context.saveDestination } as const]),
       { kind: "blank" },
       { kind: "text", text: `Name: ${state.saveField}_`, code: true, strong: true },

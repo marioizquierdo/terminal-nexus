@@ -2,11 +2,11 @@
 // 2026-11-25): where the player's troops head when the Battle Round starts, and hold; the banner is the flag drawn
 // there. (The code keeps the word banner for both.)
 //
-// Everything here is read from the context and the plan, never from the match: the spot under a tile in a player's
+// Everything here is read from the context and the build actions, never from the match: the spot under a tile in a player's
 // words ("the enemy Nexus", "ground near resources"), whether troops could get there, the march line drawn to it, and
 // the order the Battle Round is handed (`bannerOrder`). The area, the refusal and the route are the rules layer's own
-// (`src/match/rally.ts`), read here on the Build Phase's map — the structures standing, the plan's and the field's —
-// so the preview and the round agree: it cannot see only what the round refuses of the plan, or what the enemy
+// (`src/match/rally.ts`), read here on the Build Phase's map — the structures standing, the build actions' and the field's —
+// so the preview and the round agree: it cannot see only what the round refuses of the build actions, or what the enemy
 // builds that round.
 
 import { footprintCentre, tileDistance, tilesOf } from "../engine/geometry/coords.ts"
@@ -28,15 +28,16 @@ export type BannerView = Readonly<{ tile: Coord; name: string; stance: BannerSta
  *  get there — why not. */
 export type BannerSpot = Readonly<{ tile: Coord; name: string; area: BannerArea; refusal: string | null }>
 
-/** What the context and plan say of the map the banner is planted on. */
+/** What the context and build actions say of the map the banner is planted on. */
 type Ctx = Pick<BuildContext, "terrain" | "registry" | "standing" | "field" | "incoming" | "bannerDefault" | "landmarks" | "buildMenu">
-type Plan = Pick<BuildState, "planned" | "banner">
+type Placed = Pick<BuildState, "planned">
+type BannerState = Pick<BuildState, "planned" | "banner">
 
-/** A structure on the map — the player's, a scripted side's, or one of the plan's — with whose it is. */
+/** A structure on the map — the player's, a scripted side's, or one of the build actions' — with whose it is. */
 type Structure = Readonly<{ contentId: string; anchor: Coord; player: "A" | "B" }>
 
-function structuresOf(context: Ctx, plan: Pick<BuildState, "planned">): Structure[] {
-  const own: Structure[] = [...context.standing, ...plan.planned].map((structure) => ({ contentId: structure.contentId, anchor: structure.anchor, player: "A" }))
+function structuresOf(context: Ctx, state: Placed): Structure[] {
+  const own: Structure[] = [...context.standing, ...state.planned].map((structure) => ({ contentId: structure.contentId, anchor: structure.anchor, player: "A" }))
   const field: Structure[] = (context.field ?? [])
     .filter((entity) => context.registry.get(entity.contentId).layer === "obstacles")
     .map((entity) => ({ contentId: entity.contentId, anchor: entity.anchor, player: entity.player }))
@@ -44,22 +45,22 @@ function structuresOf(context: Ctx, plan: Pick<BuildState, "planned">): Structur
 }
 
 /** The Build Phase's map as a rally point reads it: the terrain, and every structure standing or planned. */
-function groundOf(context: Ctx, plan: Pick<BuildState, "planned">): RallyGround {
-  return { terrain: context.terrain, structures: structuresOf(context, plan).map((structure) => footprintOf(context, structure)) }
+function groundOf(context: Ctx, state: Placed): RallyGround {
+  return { terrain: context.terrain, structures: structuresOf(context, state).map((structure) => footprintOf(context, structure)) }
 }
 
 const footprintOf = (context: Ctx, structure: Structure): RallyStructure => ({ anchor: structure.anchor, footprint: context.registry.get(structure.contentId).footprint })
 
-function structureAt(context: Ctx, plan: Pick<BuildState, "planned">, tile: Coord): Structure | undefined {
-  return structuresOf(context, plan).find((structure) =>
+function structureAt(context: Ctx, state: Placed, tile: Coord): Structure | undefined {
+  return structuresOf(context, state).find((structure) =>
     tilesOf(structure.anchor, context.registry.get(structure.contentId).footprint).some((each) => each.x === tile.x && each.y === tile.y),
   )
 }
 
 /** The tiles of the structure — standing, planned, or a scripted side's — a rally point on `tile` stands on, or `null`
  *  on open ground: what the screen lights so a rally point on a building is seen. */
-export function structureTilesAt(context: Ctx, plan: Pick<BuildState, "planned">, tile: Coord): readonly Coord[] | null {
-  const structure = structureAt(context, plan, tile)
+export function structureTilesAt(context: Ctx, state: Placed, tile: Coord): readonly Coord[] | null {
+  const structure = structureAt(context, state, tile)
   return structure === undefined ? null : tilesOf(structure.anchor, context.registry.get(structure.contentId).footprint)
 }
 
@@ -97,11 +98,11 @@ export function defaultBanner(context: Ctx): Omit<BannerView, "isDefault"> {
 }
 
 /** The banner as it stands now: the one the player planted, or the default. */
-export function currentBanner(context: Ctx, plan: Plan): BannerView {
+export function currentBanner(context: Ctx, state: BannerState): BannerView {
   const fallback = defaultBanner(context)
-  if (plan.banner === null) return { ...fallback, isDefault: true }
-  const spot = bannerSpot(context, plan, plan.banner.tile)
-  return { tile: plan.banner.tile, name: spot.name, stance: plan.banner.stance, isDefault: false }
+  if (state.banner === null) return { ...fallback, isDefault: true }
+  const spot = bannerSpot(context, state, state.banner.tile)
+  return { tile: state.banner.tile, name: spot.name, stance: state.banner.stance, isDefault: false }
 }
 
 /** "the enemy Nexus" as the start of a line: "The enemy Nexus". */
@@ -133,9 +134,9 @@ function nearest(tile: Coord, tiles: readonly Coord[]): number {
 }
 
 /** A spot in a player's words: the structure on it, the named place it is in, or the ground and what it is near. */
-function describe(context: Ctx, plan: Pick<BuildState, "planned">, tile: Coord): string {
+function describe(context: Ctx, state: Placed, tile: Coord): string {
   if (terrainAt(context, tile) === "terrain.rock") return "rock"
-  const structure = structureAt(context, plan, tile)
+  const structure = structureAt(context, state, tile)
   if (structure !== undefined) {
     const definition = context.registry.get(structure.contentId)
     if (definition.nexus === true) return structure.player === "A" ? "your Nexus" : "the enemy Nexus"
@@ -147,7 +148,7 @@ function describe(context: Ctx, plan: Pick<BuildState, "planned">, tile: Coord):
   if (named !== undefined) return named.name
   // The round's own default tile is called what the round calls it.
   if (fallback !== undefined && fallback.tile.x === tile.x && fallback.tile.y === tile.y) return fallback.name
-  const structures = structuresOf(context, plan)
+  const structures = structuresOf(context, state)
   const tilesOfSide = (player: "A" | "B"): Coord[] =>
     structures.filter((each) => each.player === player).flatMap((each) => tilesOf(each.anchor, context.registry.get(each.contentId).footprint))
   const deposits: Coord[] = []
@@ -184,9 +185,9 @@ const REFUSALS: Readonly<Record<RallyRefusal, string>> = {
 /** Whether a spot is somewhere the troops could get to, by the round's own rule (`rallyRefusal`): on the map, not rock
  *  unless built on, with ground to stand on in its area, and — with a Nexus of the player's on the map — a way to it
  *  from the Nexus round the rock, through any building. */
-export function bannerSpot(context: Ctx, plan: Pick<BuildState, "planned">, tile: Coord): BannerSpot {
-  const name = describe(context, plan, tile)
-  const ground = groundOf(context, plan)
+export function bannerSpot(context: Ctx, state: Placed, tile: Coord): BannerSpot {
+  const name = describe(context, state, tile)
+  const ground = groundOf(context, state)
   const area = rallyArea(ground, tile)
   const home = ownNexus(context)
   const refusal = rallyRefusal(ground, tile, home === undefined ? undefined : footprintOf(context, home))
@@ -198,8 +199,8 @@ export function bannerSpot(context: Ctx, plan: Pick<BuildState, "planned">, tile
  *  straight through every building. A list of tiles, empty when there is no such line. */
 export type BannerLines = Readonly<{ fromNexus: readonly Coord[] }>
 
-export function bannerLines(context: Ctx, plan: Pick<BuildState, "planned">, tile: Coord): BannerLines {
-  const spot = bannerSpot(context, plan, tile)
+export function bannerLines(context: Ctx, state: Placed, tile: Coord): BannerLines {
+  const spot = bannerSpot(context, state, tile)
   const home = ownNexus(context)
   if (spot.refusal !== null || home === undefined) return { fromNexus: [] }
   return { fromNexus: rallyRoute(context.terrain, footprintOf(context, home), spot.area) }
@@ -207,9 +208,9 @@ export function bannerLines(context: Ctx, plan: Pick<BuildState, "planned">, til
 
 /** The order the Battle Round is handed for the rally point: its area and its words — or `null` while it is the
  *  level's own default, or a spot the troops cannot get to, so the round plays its own default. */
-export function bannerOrder(context: Ctx, plan: Plan): Readonly<{ area: BannerArea; name: string }> | null {
-  if (plan.banner === null) return null
-  const spot = bannerSpot(context, plan, plan.banner.tile)
+export function bannerOrder(context: Ctx, state: BannerState): Readonly<{ area: BannerArea; name: string }> | null {
+  if (state.banner === null) return null
+  const spot = bannerSpot(context, state, state.banner.tile)
   if (spot.refusal !== null) return null
   return { area: spot.area, name: spot.name }
 }

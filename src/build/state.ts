@@ -136,7 +136,7 @@ export type BuildContext = Readonly<{
   /** The commit this build is, when the adapter knows it: the first line of an export names it. */
   buildId?: string
   /**
-   * Which round of a mission this Build Phase plans, and how many the mission has: the Battle
+   * Which round of a mission this Build Phase build actions, and how many the mission has: the Battle
    * Round screen's number and the top bar's "round 2 of 3". Absent: round 1 of a Build Phase with no
    * mission — every context the tests build by hand.
    */
@@ -315,7 +315,7 @@ export type BuildState = Readonly<{
    *  folded into a mutated allotment, for the same reason `spent` is summed rather than tracked: one
    *  stored total is one number that can drift from what actually produced it. */
   bonusAllotment: number
-  /** The Build Phase is done: the plan is frozen and every state-changing command is refused from here
+  /** The Build Phase is done: the build actions are frozen and every state-changing command is refused from here
    *  on. With a Pulse to start (`BuildSession`'s `startPulse`) the Battle Round plays from this moment. */
   committed: boolean
   /** Which Pulse of the mission this Build Phase is planning — "Battle Round 1" — from the context's
@@ -362,7 +362,7 @@ export type BuildState = Readonly<{
   activityExports: number
   /** The save's name as typed in the Save game popup, from `BuildContext.saveName` when it opens. */
   saveField: string
-  /** How many times Save game has been asked to write, counting up: the session hands the round, the plan and the name
+  /** How many times Save game has been asked to write, counting up: the session hands the round, the build actions and the name
    *  to the shell each time it goes up, as it does an export (`activityExports`). */
   saveRequests: number
   /** Whether a Battle Round has been played since the screen opened, so the game menu's Watch last battle has one to
@@ -398,7 +398,7 @@ export function nexusTile(context: Pick<BuildContext, "registry" | "standing">):
 }
 
 /**
- * What the plan has cost so far, summed from the plan itself rather than tracked beside it. Two
+ * What the build actions have cost so far, summed from the build actions itself rather than tracked beside it. Two
  * numbers that have to agree are one number too many: a stored total drifts the first time a code
  * path removes a placement and forgets to refund, and that is exactly the bug a Build Phase would
  * hide until someone counted.
@@ -529,7 +529,7 @@ function nextLine(context: BuildContext, state: BuildState): BuildState {
 }
 
 /**
- * Why a command that edits the plan (arm, place, remove, undo) — or opens the Battle Round screen — is
+ * Why a command that edits the build actions (arm, place, remove, undo) — or opens the Battle Round screen — is
  * refused right now, or `null` when none of these apply. Checked in priority order — most-final first,
  * exactly the way `legalityAt` checks affordability before a tile: a player told to answer the
  * confirmation when the real reason is "already committed" would be sent to fix the wrong thing. So
@@ -540,12 +540,12 @@ function nextLine(context: BuildContext, state: BuildState): BuildState {
  * "(1)" and the Battle Round screen say it is waiting, and nothing refuses for it.
  */
 function editLock(state: BuildState): StatusMessage | null {
-  if (state.committed) return status("The plan is locked in.", "warning")
+  if (state.committed) return status("The build actions are locked in.", "warning")
   if (state.popup !== null) return status("Close the popup first: [esc].", "warning")
   return null
 }
 
-/** Whether a building is armed on an editable plan: its ghost at the cursor, its card in the panel, Select places it. */
+/** Whether a building is armed on an editable build actions: its ghost at the cursor, its card in the panel, Select places it. */
 export function isPlacing(state: Pick<BuildState, "committed" | "armed">): boolean {
   return !state.committed && state.armed !== null
 }
@@ -558,7 +558,7 @@ export type NexusPowers = Readonly<{
 }>
 
 /** Whether what a power does lasts once kept — everything but credits and called-up units, spent where they are
- *  given: the credits on the plan, the units set down as the round starts, to stay as units like any other. */
+ *  given: the credits on the build actions, the units set down as the round starts, to stay as units like any other. */
 export const lasts = (card: PowerCard): boolean => effectLasts(card.effect)
 
 export function nexusPowers(context: BuildContext, state: BuildState): NexusPowers {
@@ -621,8 +621,8 @@ export function refusalText(refusal: Refusal): string {
     : `Cannot build here: ${refusal.reason} at ${refusal.tile.x},${refusal.tile.y}.`
 }
 
-/** Every tile a plan already claims, planned and standing alike, keyed `x,y`. Rebuilt per check
- *  rather than cached: a Build Phase's plan is a handful of structures, and a stale cache is a bug that
+/** Every tile build actions already claims, planned and standing alike, keyed `x,y`. Rebuilt per check
+ *  rather than cached: a Build Phase's build actions are a handful of structures, and a stale cache is a bug that
  *  costs more than the scan ever could. */
 function claimedTiles(
   context: BuildContext,
@@ -733,7 +733,7 @@ function fittingsNow(context: BuildContext, state: Pick<BuildState, "fitted">, s
 /**
  * **The content id a building of the player's starts the Battle Round with**: its base's, carrying every upgrade it has
  * and the mode it is in once this Build Phase's are taken (`fittedId`, `src/content/fitted.ts`) — its own id for one
- * that carries nothing, so a plan that takes no action starts every building exactly as before.
+ * that carries nothing, so build actions that takes no action starts every building exactly as before.
  */
 export function fittedContentOf(context: BuildContext, state: Pick<BuildState, "fitted">, structure: Readonly<{ contentId: string; anchor: Coord }>): string {
   return fittedId(baseContentId(structure.contentId), fittingsNow(context, state, structure))
@@ -859,7 +859,7 @@ export function buildingsOn(context: BuildContext, planned: readonly PlannedPlac
 
 /**
  * Why a placement is refused, in a sentence a player can act on — and **never a silent correction**.
- * Nothing here moves a structure to a legal tile: a plan the player did not draw is worse than a
+ * Nothing here moves a structure to a legal tile: build actions the player did not draw are worse than a
  * refusal they can understand.
  *
  * Order matters, and it is cheapest-answer-first only by coincidence; what it really is, is
@@ -926,7 +926,7 @@ export function legalityAt(
  * `TUNING.armVerticalCost` — a cost of the cursor's, tuned by feel so a run of the same building grows into a row,
  * not a distance: the owner expects the cursor to move "only a few tiles to the right" in
  * most cases; ties go to the more horizontal move, then east before west, then south before north — a
- * total order, so there is exactly one answer, and a pure function of the plan and the cursor, so the
+ * total order, so there is exactly one answer, and a pure function of the build actions and the cursor, so the
  * reducer owns it and a driver can assert it. **Never chosen from the last building placed**: the
  * typical run — place a Barracks, press its key again — finds the spot nearest the cursor, which is
  * sitting on the new Barracks, so the next one lands a gap from it — to its right where the build range
@@ -1047,7 +1047,7 @@ export type ArmedPreview = Readonly<{
   refusal: Refusal | null
 }>
 
-/** `null` when there is nothing to place: nothing armed, or the plan cannot be edited right now (an
+/** `null` when there is nothing to place: nothing armed, or the build actions cannot be edited right now (an
  *  open popup, the commit confirmation, a committed Build Phase), where no ghost should be drawn
  *  either. */
 export function armedPreview(context: BuildContext, state: BuildState): ArmedPreview | null {
@@ -1185,7 +1185,7 @@ function armItem(context: BuildContext, state: BuildState, index: number): Build
  * building ghost needs to be placed, or canceled, before the menu can select another one"): another
  * building's key, `e` and `s` answer with this — nothing changes, the armed row (the card's header)
  * flickers "refused", and the notice says, as a warning, how to go on, naming the keys. `null`
- * when nothing is armed, or a popup or a committed plan already answers the key. The popups that
+ * when nothing is armed, or a popup or a committed build actions already answers the key. The popups that
  * belong to no row choice — the Nexus powers, the game menu, Controls, Settings — still open over the
  * building and give it back when they close.
  */
@@ -1200,7 +1200,7 @@ function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState 
 }
 
 /** `s`, or the Start Battle Round entry: open the Battle Round confirmation over the battlefield, the menu lit behind
- *  it. Its row flashes "pressed" however it was reached — or, refused (a popup or a committed plan holds
+ *  it. Its row flashes "pressed" however it was reached — or, refused (a popup or a committed build actions hold
  *  it), a flicker beside the notice's reason. A Nexus power still waiting is no reason while the pick is
  *  optional (the "Nexus pick" Experiment): the screen says it is waiting, and the round can start without it;
  *  required, it is refused until one is kept. With a building armed, the building comes first
@@ -1208,14 +1208,14 @@ function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState 
 function openBattleRound(context: BuildContext, state: BuildState): BuildState {
   // A battle over has no next round: refused, the reason in a notice.
   if (context.battleOver !== undefined) return { ...state, status: status(`${capitalised(context.battleOver)}.`, "warning") }
-  // Spectating, there is no plan to confirm: Start next round begins it at once.
+  // Spectating, there is nothing to confirm: Start next round begins it at once.
   if (context.spectating === true) {
     const lock = editLock(state)
     if (lock !== null) return { ...state, status: lock }
     return {
       ...closePopups(disarm(state)),
       committed: true,
-      status: status(`Battle Round ${state.roundNumber}: both scripts' plans revealed.`, "success"),
+      status: status(`Battle Round ${state.roundNumber}: both scripts' build actions revealed.`, "success"),
     }
   }
   const refused = refuseWhileArmed(context, state)
@@ -1239,7 +1239,7 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
 // could not get there — nothing is written beside it on the map (`rallyPointLine`, `src/build/help.ts`). Enter,
 // Space, `s`, the menu's Start row or a second click on the tile it stands on places it there and starts the Battle
 // Round at once. Esc, Backspace, `x` and a right click give back the cursor, the camera and the keyboard as they were,
-// the plan untouched (the owner, 2026-11-26: "Canceling (esc/backspace) in the middle of the banner placement should
+// the build actions untouched (the owner, 2026-11-26: "Canceling (esc/backspace) in the middle of the banner placement should
 // go back to the build mode, pressing enter begins the battle"). No stance is asked: the troops hold it.
 
 /** Start Battle: the cursor becomes the rally point, the camera on it, and where the cursor and the camera were is kept
@@ -1258,8 +1258,8 @@ function cancelRallyPoint(state: BuildState): BuildState {
   return from === null ? closed : { ...closed, cursor: from.cursor, camera: from.camera }
 }
 
-/** The plan committed: the Battle Round starts. The keyboard goes to the battlefield, where the arrows look around it
- *  — a committed plan locks every edit but not the cursor — and nothing is armed or being explored. */
+/** The build actions committed: the Battle Round starts. The keyboard goes to the battlefield, where the arrows look around it
+ *  — a committed build actions locks every edit but not the cursor — and nothing is armed or being explored. */
 function commitPlan(state: BuildState): BuildState {
   return {
     ...closePopups(disarm(state)),
@@ -1505,7 +1505,7 @@ function pickNexus(context: BuildContext, state: BuildState, index: number): Bui
   // Defensively guarded like every other command: a driver script is free to send one anywhere, and
   // the answer must be the same refusal a player pressing an unavailable key gets. A pick is made in
   // the Nexus Pulse popup, or by a driver with no popup open; any other popup holds the keyboard, and a
-  // committed plan is past picking.
+  // committed build actions are past picking.
   if (state.committed || (state.popup !== null && state.popup !== "nexus-powers")) {
     return { ...state, status: editLock(state) ?? state.status }
   }
@@ -1571,7 +1571,7 @@ function cancel(state: BuildState): BuildState {
 
 /**
  * Back from Backspace, Delete, `x` and a right click: Esc's walk back one step, every step of it but the last — on the
- * map with nothing open, or on a committed plan, where Esc would open the game menu, nothing happens at all: no notice,
+ * map with nothing open, or on a committed build actions, where Esc would open the game menu, nothing happens at all: no notice,
  * no flicker. Pressed over and over it lands on the map and stays, and a stray right click never opens a menu.
  */
 function goBack(state: BuildState): BuildState {
@@ -1881,7 +1881,7 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       }
       // The first click points, the second selects: a click on a tile the cursor is not on is Move; a click on the tile
       // it is on is Select — it places what is armed, or opens what the tile offers. Compared by tile, never by screen
-      // cell. A committed plan only looks: the click moves the cursor.
+      // cell. Committed build actions only look: the click moves the cursor.
       const onCursor = target.x === state.cursor.x && target.y === state.cursor.y
       if (!onCursor || state.committed) return withClickedCursor(context, state, target)
       return select(context, state)

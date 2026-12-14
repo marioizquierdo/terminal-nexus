@@ -9,19 +9,19 @@
 //
 // - **a round's Build Phase** is side A's: the battle map, its Commander's whole army with every power kept applied, the
 //   battle's credits, the hand its Nexus Pulse deals, its buildings standing, and everything else as the field;
-// - **starting a round's Pulse** turns the plan into side A's battle plan (`buildActionsOf`), asks p2's controller for side
+// - **starting a round's Pulse** turns the build actions into side A's battle build actions (`buildActionsOf`), asks p2's controller for side
 //   B's, and plays the round with the battle's own `playRound`, every state and event kept for the Battle Round;
 // - **the next round** is the battle's next, from where the survivors regrouped; or, once the battle is over, the same
 //   battle again from round 1, or (the result's other choice) a new battle on a new seed;
-// - **a save** of the round is its setup, its battle and the plan so far as p1's draft (`saveOfRound`); a save opened
-//   at its Build Phase restores that draft (`resume`), so loading returns to exactly where the player stopped.
+// - **a save** of the round is its setup, its battle and the build actions so far as p1's build actions (`saveOfRound`); a save opened
+//   at its Build Phase restores those build actions (`resume`), so loading returns to exactly where the player stopped.
 //
 // **Parity with the `skirmish` command** (`./skirmish.ts`): every round, the player's and a script's, is played by
 // `playNext` (`src/skirmish/play.ts`), the function the command plays, with the same profiles, credits shares and
 // modifiers; a battle is opened by the steps the command opens one with (`./skirmish-open.ts`); and a save written here
 // is one the command plays on, and back. A rule of play belongs in `src/skirmish/`, never here, or the two drift apart.
 //
-// Pure: the same save and plans give the same battle. A new seed is chosen by the screens (`clockSeed`) and handed in
+// Pure: the same save and build actions give the same battle. A new seed is chosen by the screens (`clockSeed`) and handed in
 // (`SkirmishOptions.newSeed`); nothing here reads a clock or a file.
 
 import type { BuildContext, BuildState } from "../build/state.ts"
@@ -92,8 +92,8 @@ export function keepPower(context: BuildContext, card: PowerCard): BuildContext 
 }
 
 /** What a Skirmish's round carries in its context (`BuildContext.mode`): the setup, the battle at this Build Phase, the
- *  file it was loaded from or last saved to (what Save game offers to write over), and p1's draft still to restore. */
-export type SkirmishPosition = Readonly<{ kind: "skirmish"; setup: SaveSetup; battle: BattleState; file?: string; draft?: BuildActions }>
+ *  file it was loaded from or last saved to (what Save game offers to write over), and p1's build actions still to restore. */
+export type SkirmishPosition = Readonly<{ kind: "skirmish"; setup: SaveSetup; battle: BattleState; file?: string; buildActions?: BuildActions }>
 
 /** A round's Skirmish. Throws for a context that is not a Skirmish's. */
 export function positionOf(context: Pick<BuildContext, "mode">): SkirmishPosition {
@@ -114,7 +114,7 @@ function contentOf(battle: BattleState): Record<Side, ContentRegistry> {
 }
 
 /**
- * **What arrives as the round starts**, set down by the battle's own `roundOpening` without a plan: in a battle's first
+ * **What arrives as the round starts**, set down by the battle's own `roundOpening` without build actions: in a battle's first
  * round each side's Commander and her starting package beside its Nexus, and the units a power kept this round calls up
  * for the player. The Build Phase draws them see-through where they arrive. Nothing when none comes, or when there is
  * no room.
@@ -267,12 +267,12 @@ const clashLine = (count: number): string =>
   `${count === 1 ? "A building was" : `${count} buildings were`} not built: the enemy chose the same ground at the same moment. Paid back.`
 
 /** A new battle's first round: what it is, then how the other side plays, looking at its Nexus. */
-function firstRound(setup: SaveSetup, previous: Partial<BuildContext>, before: readonly DialogLine[] = [], extras: Pick<SkirmishPosition, "file" | "draft"> = {}, profiles?: Profiles): BuildContext {
+function firstRound(setup: SaveSetup, previous: Partial<BuildContext>, before: readonly DialogLine[] = [], extras: Pick<SkirmishPosition, "file" | "buildActions"> = {}, profiles?: Profiles): BuildContext {
   const battle = beginBattle(battleSetupOf(setup, profiles))
   const lines = openingLines(setup, profiles)
   const scene = [...before, ...lines.map((line, index) => (index === lines.length - 1 ? said(line, enemyNexusFocus(battle)) : said(line)))]
   const opponent = commanderNameOf(setup.slots.p2.commander)
-  const restored = extras.draft === undefined ? "" : " The plan so far is restored."
+  const restored = extras.buildActions === undefined ? "" : " The build actions so far are restored."
   const opening = spectating(setup)
     ? `Watching, seed ${setup.seed}: both sides are scripts. [s] starts the round.`
     : `Against ${opponent} on ${mapNameOf(setup.map)}, seed ${setup.seed}.${restored} The Nexus Pulse deals: [n].`
@@ -310,7 +310,7 @@ const PLAYED = new WeakMap<ResolvedPulse, Played>()
 /** What a round a Skirmish played left, by the Pulse it resolved; `undefined` for a Pulse a Skirmish did not resolve. */
 export const playedOf = (resolved: ResolvedPulse): Played | undefined => PLAYED.get(resolved)
 
-/** The card id of the building a structure is, for a battle plan. */
+/** The card id of the building a structure is, for a battle build actions. */
 function cardIdOf(battle: BattleState, contentId: string): string {
   return armyOf(battle, "A").buildings.find((card) => card.structure === contentId)?.id ?? contentId
 }
@@ -322,10 +322,10 @@ const tileOf = (key: string): Readonly<{ x: number; y: number }> => {
 }
 
 /**
- * **Side A's battle plan from a Build Phase**: the power picked (its number in the hand, which is the battle's hand), every
+ * **Side A's build actions from a Build Phase**: the power picked (its number in the hand, which is the battle's hand), every
  * building placed at its exact anchor in the order placed, the buildings held this round, the building actions taken,
  * and the rally point: where the player placed it, else the round's default in front of the base. Left out when it is
- * the tile the battle would rally on by itself (`defaultRallyTile`), so a plan the player did not touch names none; the
+ * the tile the battle would rally on by itself (`defaultRallyTile`), so build actions the player did not touch name none; the
  * enemy's Nexus when the round has no default (Rally point start at 100).
  */
 export function buildActionsOf(context: BuildContext, state: BuildState): BuildActions {
@@ -347,32 +347,32 @@ export function buildActionsOf(context: BuildContext, state: BuildState): BuildA
   }
 }
 
-/** Whether a plan has anything in it: a power, a building, a hold, an action or a rally point. */
-const planned = (plan: BuildActions): boolean =>
-  plan.power !== undefined || plan.build.length > 0 || (plan.hold?.length ?? 0) > 0 || (plan.actions?.length ?? 0) > 0 || plan.rally !== undefined
+/** Whether build actions hold anything: a power, a building, a hold, an action or a rally point. */
+const hasBuildActions = (buildActions: BuildActions): boolean =>
+  buildActions.power !== undefined || buildActions.build.length > 0 || (buildActions.hold?.length ?? 0) > 0 || (buildActions.actions?.length ?? 0) > 0 || buildActions.rally !== undefined
 
 /**
- * **A round as a save**: its setup, the battle as this Build Phase opened, and the plan so far as p1's draft — what Save
+ * **A round as a save**: its setup, the battle as this Build Phase opened, and the build actions so far as p1's build actions — what Save
  * game writes. `name` is the save's own name for a person, when given. Loading it (`skirmishLevel`) returns to exactly
  * this screen: the round, its hand and its credits, the power picked and every building placed.
  */
 export function saveOfRound(context: BuildContext, state: BuildState, name?: string): SaveFile {
   const { setup, battle } = positionOf(context)
-  const plan = buildActionsOf(context, state)
-  return saveOf(setup, battle, { ...(name === undefined ? {} : { name }), ...(planned(plan) ? { draft: { p1: plan } } : {}) })
+  const buildActions = buildActionsOf(context, state)
+  return saveOf(setup, battle, { ...(name === undefined ? {} : { name }), ...(hasBuildActions(buildActions) ? { buildActions: { p1: buildActions } } : {}) })
 }
 
 /**
- * **A plan laid on a Build Phase**, as the player would have made it: the power it names picked and kept (`keep`, as the
+ * **Build actions laid on a Build Phase**, as the player would have made it: the power it names picked and kept (`keep`, as the
  * screen keeps it the moment it is picked), each building placed where the battle places it (`placementsOf`), the
- * buildings held and the actions taken. A draft restored and a scripted round both come this way.
+ * buildings held and the actions taken. Build actions restored and a scripted round both come this way.
  */
-export function planOnRound(context: BuildContext, state: BuildState, plan: BuildActions, keep: NonNullable<LevelPlay["keep"]>): Readonly<{ context: BuildContext; state: BuildState }> {
+export function layOnRound(context: BuildContext, state: BuildState, buildActions: BuildActions, keep: NonNullable<LevelPlay["keep"]>): Readonly<{ context: BuildContext; state: BuildState }> {
   const { battle } = positionOf(context)
-  const pick = plan.power !== undefined && plan.power >= 1 ? plan.power - 1 : null
+  const pick = buildActions.power !== undefined && buildActions.power >= 1 ? buildActions.power - 1 : null
   const option = pick === null ? undefined : context.nexusDraft[pick]
   const planning = option === undefined ? context : keep(context, option.card)
-  const placed = placementsOf(battle, "A", plan)
+  const placed = placementsOf(battle, "A", buildActions)
   const nextOrdinal = placed.reduce((last, placement) => Math.max(last, placement.ordinal), 0) + 1
   return {
     context: planning,
@@ -382,14 +382,14 @@ export function planOnRound(context: BuildContext, state: BuildState, plan: Buil
       nextOrdinal: Math.max(nextOrdinal, state.nextOrdinal),
       nexusPick: option === undefined ? null : pick,
       bonusAllotment: option?.bonusAllotment ?? 0,
-      held: (plan.hold ?? []).map((tile) => `${tile.x},${tile.y}`),
-      fitted: (plan.actions ?? []).map((taken) => ({ anchor: `${taken.x},${taken.y}`, action: taken.action })),
-      ...(plan.rally === undefined ? {} : { banner: { tile: rallyTileOf(battle, plan.rally), stance: "defensive" as const } }),
+      held: (buildActions.hold ?? []).map((tile) => `${tile.x},${tile.y}`),
+      fitted: (buildActions.actions ?? []).map((taken) => ({ anchor: `${taken.x},${taken.y}`, action: taken.action })),
+      ...(buildActions.rally === undefined ? {} : { banner: { tile: rallyTileOf(battle, buildActions.rally), stance: "defensive" as const } }),
     },
   }
 }
 
-/** A plan's rally point as a tile side A's Build Phase places its banner on: the tile, or the middle of the Nexus it
+/** Build actions' rally point as a tile side A's Build Phase places its banner on: the tile, or the middle of the Nexus it
  *  names (its area there is the round's: the Nexus and a ring of one). */
 function rallyTileOf(battle: BattleState, rally: NonNullable<BuildActions["rally"]>): Readonly<{ x: number; y: number }> {
   if (typeof rally !== "string") return { x: rally.x, y: rally.y }
@@ -423,13 +423,13 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
       const position = positionOf(context)
       const { battle, setup } = position
       if (battle.result !== null) return null
-      // The round as the command line plays it (`playNext`): p1's plan from this Build Phase when a person plays it, every
-      // scripted slot its profile's plan, the modifiers and the credits shares as the setup has them.
-      const plans = isPlayer(setup, "p1") ? { p1: buildActionsOf(context, state) } : {}
+      // The round as the command line plays it (`playNext`): p1's build actions from this Build Phase when a person plays it, every
+      // scripted slot its profile's build actions, the modifiers and the credits shares as the setup has them.
+      const buildActions = isPlayer(setup, "p1") ? { p1: buildActionsOf(context, state) } : {}
       const states: MatchState[] = []
       const events: DomainEvent[] = []
       let content: Readonly<{ registry: ContentRegistry; sides: Readonly<Record<Side, ContentRegistry>> }> | null = null
-      const played = playNext(setup, battle, plans, options.profiles, (battleState, tickEvents, registry, sides) => {
+      const played = playNext(setup, battle, buildActions, options.profiles, (battleState, tickEvents, registry, sides) => {
         states.push(battleState)
         events.push(...tickEvents)
         content ??= { registry, sides }
@@ -458,7 +458,7 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
       // Nobody walks home: the survivors stand where the shooting stopped, and regroup in the next Build Phase. Once the
       // battle is over nothing regroups; its end, settled where everyone stands, is what the result shows.
       const resolved: ResolvedPulse = { timeline, regroup: played.regroup ?? standDown(final, registry, sides), nexus: nexusTile(context), mission, enemy: "enemy",
-        // The buildings both plans put on the same ground: the screen throws them down before the fight (`prelude.ts`).
+        // The buildings both build actions put on the same ground: the screen throws them down before the fight (`prelude.ts`).
         ...(played.report.clashes.length === 0 ? {} : { clashes: played.report.clashes }),
         ...(spectating(setup) ? { watched: { A: shortName(setup.slots.p1.commander), B: shortName(setup.slots.p2.commander) } } : {}) }
       PLAYED.set(resolved, { battle: next, report: played.report, regroup: played.regroup })
@@ -544,24 +544,24 @@ export function setupRoute(setup: SaveSetup): string {
 export type SkirmishSource = Readonly<{ file?: string; route?: string }>
 
 /**
- * **A save as a level the game opens**: round `state.round`'s Build Phase (round 1 for a new battle), the draft
+ * **A save as a level the game opens**: round `state.round`'s Build Phase (round 1 for a new battle), the save's build actions
  * restored when the save has one (`play.resume`), played by `skirmishPlay`. The setup must be one the screen can
  * play (`screenProblem`, `src/skirmish/slots.ts`): p1 a player, p2 a script.
  */
 export function skirmishLevel(save: SaveFile, source: SkirmishSource = {}, options: SkirmishOptions = {}): PlayableLevel {
   const { setup } = save
   const base = skirmishPlay(options)
-  // A draft is p1's plan at the screen: a p1 now played by a script has none to lay.
-  const draft = isPlayer(setup, "p1") ? save.draft?.p1 : undefined
+  // The save's build actions are p1's at the screen: a p1 now played by a script has none to lay.
+  const buildActions = isPlayer(setup, "p1") ? save.buildActions?.p1 : undefined
   const keep = base.keep as NonNullable<LevelPlay["keep"]>
   const play: LevelPlay = {
     ...base,
-    // A draft is laid on the round it was saved at, once: Restart and every later round start from an empty plan.
+    // They are laid on the round they were saved at, once: Restart and every later round start from none.
     resume: (context, state) => {
       const mode = positionOf(context)
-      if (mode.draft === undefined) return { context, state }
-      const { draft: _laid, ...rest } = mode
-      return planOnRound({ ...context, mode: rest }, state, mode.draft, keep)
+      if (mode.buildActions === undefined) return { context, state }
+      const { buildActions: _laid, ...rest } = mode
+      return layOnRound({ ...context, mode: rest }, state, mode.buildActions, keep)
     },
   }
   const battle = battleOf(save, options.profiles)
@@ -574,18 +574,18 @@ export function skirmishLevel(save: SaveFile, source: SkirmishSource = {}, optio
     play,
     firstRound: (scrollMargin, extra = {}) => {
       const previous = { ...extra, ...(scrollMargin === undefined ? {} : { scrollMargin }) }
-      const extras = { ...(source.file === undefined ? {} : { file: source.file }), ...(draft === undefined ? {} : { draft }) }
+      const extras = { ...(source.file === undefined ? {} : { file: source.file }), ...(buildActions === undefined ? {} : { buildActions }) }
       // Nothing played yet: the battle opens as a new one does, on what it is and how the other side plays.
       if (save.state === undefined) return firstRound(setup, previous, [], extras, options.profiles)
       const position: SkirmishPosition = { kind: "skirmish", setup, battle, ...extras }
       const where = battle.result === null ? `round ${battle.round} of ${setup.rounds}` : "the battle over"
       // The whole of what was loaded in a line of the game's own voice; the notice, short enough for 80 columns.
       const file = source.file ?? save.name ?? "a save"
-      const restored = draft === undefined ? "" : " The plan so far is restored."
+      const restored = buildActions === undefined ? "" : " The build actions so far are restored."
       const watching = spectating(setup)
       const scene = [said(`Loaded ${file}: ${where}, ${commanderNameOf(setup.slots.p1.commander)} against ${commanderNameOf(setup.slots.p2.commander)} on ${mapNameOf(setup.map)}, seed ${setup.seed}.${restored}${watching ? " Both sides are scripts: watch, and start each round." : ""}`)]
       const short = file.slice(file.lastIndexOf("/") + 1)
-      const next = battle.result !== null ? ", read only." : watching ? ": watching. [s] starts the round." : draft === undefined ? ". The Nexus Pulse deals: [n]." : ", the plan so far restored."
+      const next = battle.result !== null ? ", read only." : watching ? ": watching. [s] starts the round." : buildActions === undefined ? ". The Nexus Pulse deals: [n]." : ", the build actions so far restored."
       return roundContext(position, previous, scene, `Loaded ${short}: ${battle.result === null ? where : "battle over"}${next}`)
     },
   }
@@ -600,15 +600,15 @@ export const newSkirmishLevel = (seed: number, options: SkirmishOptions = {}): P
 export type DrivenSkirmish = Readonly<{ battle: BattleState; rounds: readonly RoundReport[] }>
 
 /**
- * **A round planned by a scripted battle player through the Build Phase's own functions**: `player` plans side A from its
- * brief, as a battle side would, and the plan is laid on the Build Phase as the player would lay it (`planOnRound`) —
+ * **A round planned by a scripted battle player through the Build Phase's own functions**: `player` build actions side A from its
+ * brief, as a battle side would, and the build actions are laid on the Build Phase as the player would lay it (`layOnRound`) —
  * ready to start.
  */
 export function scriptedRound(context: BuildContext, player: Player, play: LevelPlay): Readonly<{ context: BuildContext; state: BuildState }> {
   const { battle } = positionOf(context)
   const viewport = buildLayout({ columns: 80, rows: 24 }, context.terrain).viewport
   const opened = createBuildState(withoutScene(context), nexusTile(context) ?? STARTER_START_CURSOR, viewport)
-  return planOnRound(context, opened, player(briefOf(battle, "A").data), play.keep as NonNullable<LevelPlay["keep"]>)
+  return layOnRound(context, opened, player(briefOf(battle, "A").data), play.keep as NonNullable<LevelPlay["keep"]>)
 }
 
 /**

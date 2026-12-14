@@ -1,4 +1,4 @@
-// The Battle Round on the Build Phase's screen. What a player sees and can do once the plan is
+// The Battle Round on the Build Phase's screen. What a player sees and can do once the build actions are
 // committed: the screen it becomes, the ending's words at each moment of it, the playback keys and the
 // panel rows a click reaches, where the view looks, and the way back to a fresh Build Phase. Driven through
 // the real session (the keyboard and mouse adapters, the reducer and the presenter), with the screen's clock
@@ -32,7 +32,7 @@ import type { Played } from "./pulse-helpers.ts"
 
 /** A Pulse the defence wins, with the screen's clock started at zero. */
 function victorious(): Played {
-  const played = play({ plan: DEFENCE })
+  const played = play({ buildActions: DEFENCE })
   at(played, 0)
   return played
 }
@@ -91,7 +91,7 @@ test("the feed calls a thing what its card calls it: a turret, a swarmer, never 
   assert.equal(names.get("nexus"), "nexus", "a Nexus is the nexus, as the raid panel names it, to fit the panel")
   assert.equal(names.get("aid"), "aid station", "a title of two words is said whole")
   assert.equal(names.get("vasse"), "Vasse", "a Commander is named")
-  // On the screen, through the battle: the plan's Turrets fire as turrets.
+  // On the screen, through the battle: the build actions' Turrets fire as turrets.
   const seen = new Set<string>()
   for (let ms = 0; ms <= times(played).stopMs; ms += 20) {
     at(played, ms)
@@ -217,7 +217,7 @@ test("a lost Pulse and a timed-out one say so plainly, and a round with nobody o
 
   // One Turret: the squads and the raid fall together, and only the raid, with no Nexus standing for it,
   // is wiped out — what used to be a draw.
-  const held = play({ plan: [DEFENCE[0]!] })
+  const held = play({ buildActions: [DEFENCE[0]!] })
   atHome(held)
   assert.match(screenText(held), /^\| VICTORY /m)
 })
@@ -225,7 +225,7 @@ test("a lost Pulse and a timed-out one say so plainly, and a round with nobody o
 test("at 80x24 the result's words are never cut off, whichever way the Pulse ended", () => {
   // The notice over the map wraps at 40 columns and is drawn whole; the panel's text is 27 columns and its prose keeps
   // the last one clear, so nothing touches the divider. A result that ran off the edge would be one nobody could read.
-  const openings = [{}, { plan: DEFENCE }, { raid: "none" }, { crew: "none" }, { raid: "heavy" }, { plan: [DEFENCE[0]!] }] as const
+  const openings = [{}, { buildActions: DEFENCE }, { raid: "none" }, { crew: "none" }, { raid: "heavy" }, { buildActions: [DEFENCE[0]!] }] as const
   for (const opening of openings) {
     const played = play(opening)
     atHome(played)
@@ -250,7 +250,7 @@ test("at 80x24 the result's words are never cut off, whichever way the Pulse end
  * survivor at all, where the Hatchery alone leaves one.
  */
 function walkingHome(): Played {
-  const played = play({ plan: [DEFENCE[2]!] })
+  const played = play({ buildActions: [DEFENCE[2]!] })
   at(played, 0)
   return played
 }
@@ -394,7 +394,7 @@ test("red is for the player's Nexus being hurt: faint, brief, and never under re
   assert.ok(redFrames < fell.length / 3, `red for ${redFrames} of ${fell.length} frames is not brief`)
 
   // A Pulse the player's Nexus never suffers in is never red: the last seconds are light, not alarm.
-  const safe = redLevels(play({ plan: DEFENCE }))
+  const safe = redLevels(play({ buildActions: DEFENCE }))
   assert.equal(Math.max(...safe), 0, "the border went red in a Pulse that was won cleanly")
 
   // Under reduced motion it is gone, every flash of it being said again in words. (It was an Experiment
@@ -456,7 +456,7 @@ test("the playback keys pause, slow, speed, step and replay the Pulse — and on
   assert.equal(played.build.state.popup, null)
 })
 
-test("nothing that edits the plan works once the Pulse is on screen, and q still asks", () => {
+test("nothing that edits the buildActions works once the Pulse is on screen, and q still asks", () => {
   const played = victorious()
   const planned = played.build.state.planned
   const key = (bytes: string): void => played.build.handleData(bytes, played.layout)
@@ -605,7 +605,7 @@ test("the frame timer runs while the Pulse plays, and stops when it is paused or
 })
 
 test("time holds while the terminal is too small to draw it, and the clock starts when the Pulse does", () => {
-  const played = play({ plan: DEFENCE })
+  const played = play({ buildActions: DEFENCE })
   const pulse = played.build.pulse!
   // The first advance only starts the clock — a Pulse is at zero when it begins, however long ago the screen did.
   played.build.advance(1_000_000)
@@ -619,7 +619,7 @@ test("time holds while the terminal is too small to draw it, and the clock start
 })
 
 test("starting over from the game menu is a fresh Build Phase with the Experiments kept; committing again plays a new Pulse", () => {
-  const played = play({ plan: DEFENCE, raid: "none" })
+  const played = play({ buildActions: DEFENCE, raid: "none" })
   played.build.dispatch({ kind: "experiment-adjust", field: "keyReleases", step: 1 })
   assert.equal(played.build.state.experiments.keyReleases, "off")
   const first = played.build.pulse
@@ -651,12 +651,12 @@ test("a Pulse the battle engine cannot start from undoes the commit and says why
   assert.equal(build.pulse, null)
   assert.equal(build.state.status.tone, "danger")
   assert.match(build.state.status.text, /The Battle Round could not start: no room for the units/)
-  // The plan is still editable: they can fix it and try again.
+  // The build actions are still editable: they can fix it and try again.
   build.dispatch({ kind: "arm", index: 0 })
   assert.equal(build.state.armed, 0)
 })
 
-test("a session with nothing to start a Pulse still freezes the plan and draws the committed screen", () => {
+test("a session with nothing to start a Pulse still freezes the build actions and draws the committed screen", () => {
   const context = starterContext()
   const layout = buildLayout(MINIMUM, context.terrain)
   const build = new BuildSession({ context, cursor: STARTER_START_CURSOR, viewport: layout.viewport })

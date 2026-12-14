@@ -321,13 +321,13 @@ test("mirror-fair with a rally point: a mirrored end of round regroups into the 
 })
 
 /** A battle played round by round, the regroup of each round kept. */
-function duelRounds(rounds: number, commanders: Readonly<Record<Side, string>>, players: Readonly<Record<Side, string>>, seed = 2) {
+function pairingRounds(rounds: number, commanders: Readonly<Record<Side, string>>, players: Readonly<Record<Side, string>>, seed = 2) {
   let battle: BattleState = beginBattle({ map: "crossing", seed, rounds: 8, pulseTicks: BATTLE_ROUND_TICKS, commanders })
   const played: Array<Readonly<{ battle: BattleState; regroup: RegroupResult | null; ticks: number; sides: Readonly<Record<Side, ContentRegistry>> | null }>> = []
   for (let round = 0; round < rounds && battle.result === null; round += 1) {
     let sides: Readonly<Record<Side, ContentRegistry>> | null = null
-    const plans = { A: (scriptedPlayer(players.A) as NonNullable<ReturnType<typeof scriptedPlayer>>)(briefOf(battle, "A").data), B: (scriptedPlayer(players.B) as NonNullable<ReturnType<typeof scriptedPlayer>>)(briefOf(battle, "B").data) }
-    const next = playRound(battle, plans, (_battle, _events, _registry, each) => {
+    const buildActions = { A: (scriptedPlayer(players.A) as NonNullable<ReturnType<typeof scriptedPlayer>>)(briefOf(battle, "A").data), B: (scriptedPlayer(players.B) as NonNullable<ReturnType<typeof scriptedPlayer>>)(briefOf(battle, "B").data) }
+    const next = playRound(battle, buildActions, (_battle, _events, _registry, each) => {
       sides ??= each
     })
     played.push({ battle: next.state, regroup: next.regroup, ticks: next.report.ticks, sides })
@@ -338,7 +338,7 @@ function duelRounds(rounds: number, commanders: Readonly<Record<Side, string>>, 
 
 test("a battle keeps its front: rounds of 30 seconds, the survivors regrouped where they fought, no two on a tile", { timeout: 120_000 }, () => {
   assert.equal(BATTLE_ROUND_TICKS, 360, "a Battle Round of a battle lasts 30 seconds")
-  const rounds = duelRounds(3, { A: "vasse", B: "dob" }, { A: "rush", B: "rush" })
+  const rounds = pairingRounds(3, { A: "vasse", B: "dob" }, { A: "rush", B: "rush" })
   assert.equal(rounds.length, 3)
   for (const [index, round] of rounds.entries()) {
     assert.ok(round.ticks <= 360)
@@ -363,7 +363,7 @@ test("a battle keeps its front: rounds of 30 seconds, the survivors regrouped wh
 })
 
 test("the regroup of a played battle round is pinned, on Node and on Bun", { timeout: 120_000 }, () => {
-  const [first] = duelRounds(1, { A: "vasse", B: "averno" }, { A: "balanced", B: "rush" }, 5)
+  const [first] = pairingRounds(1, { A: "vasse", B: "averno" }, { A: "balanced", B: "rush" }, 5)
   const result = first?.regroup as RegroupResult
   // Pinned: the same end of round regroups into the same walks and the same state on every runtime; a change to the
   // regroup, the battle engine, the scripts or the armies moves it, and says so. (Moved when an army came to sort itself on the

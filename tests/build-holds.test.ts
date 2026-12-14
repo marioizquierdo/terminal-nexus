@@ -23,7 +23,7 @@ test("while a building is armed, another building's key, s and p are refused: no
     const after = side.build.state
     assert.equal(after.armed, 0, `${key} disarmed the Barracks`)
     assert.equal(after.popup, null, `${key} opened something`)
-    assert.deepEqual([after.cursor, after.planned], [before.cursor, before.planned], `${key} changed the plan or moved the cursor`)
+    assert.deepEqual([after.cursor, after.planned], [before.cursor, before.planned], `${key} changed the build actions or moved the cursor`)
     assert.equal(noticeText(side), PLACE_OR_CANCEL, key)
   }
   // The driver's commands are refused the same way: the lock is the reducer's, not the keyboard's.

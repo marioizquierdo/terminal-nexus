@@ -99,7 +99,7 @@ test("src/battle and src/match sit below the mode: they never reach src/skirmish
 })
 
 test("src/skirmish is a mode, pure: it never reaches the view, the shell or the browser page", () => {
-  // A Skirmish is a save: its setup, the battle as it stands and a draft, read and written as text; playing one on the
+  // A Skirmish is a save: its setup, the battle as it stands and build actions, read and written as text; playing one on the
   // Build Phase screen is the shell's (src/cli/skirmish-play.ts), so nothing below the mode knows it serves a Skirmish.
   assertNoDependencyOn("skirmish", ["view", "cli", "web"])
 })

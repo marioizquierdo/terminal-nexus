@@ -1,4 +1,4 @@
-// The battles a measurement plays (docs/system-design/measurement.md): a map from `sandboxes/` on a seed, a duel
+// The battles a measurement plays (docs/system-design/measurement.md): a map from `sandboxes/` on a seed, a pairing
 // between two Commanders played as a Skirmish (the same save, seating and round loop the `skirmish` command plays by). Each comes back as the records of
 // its battles (`battle.ts`) and what decided it. Pure: the same inputs measure the same on every machine. Reading the
 // maps from disk, the clock and writing the results down are the command's (`bin/measure.ts`).
@@ -30,36 +30,36 @@ export function measureSave(opening: BattleOpening, seed: number, registry: Cont
   return { save: opening.id, seed, battle: recorder.record() }
 }
 
-/** One side of one duel round: the rarities of the hand it was dealt, the rarity of the card it kept (null for none)
+/** One side of one pairing round: the rarities of the hand it was dealt, the rarity of the card it kept (null for none)
  *  and which card that was, and its Nexus's health when the battle ended. A result written before cards were named
  *  has no `keptId`. */
-export type DuelSideRound = Readonly<{ hand: readonly Rarity[]; kept: Rarity | null; keptId?: string | null; nexus: number; nexusMost: number }>
+export type PairingSideRound = Readonly<{ hand: readonly Rarity[]; kept: Rarity | null; keptId?: string | null; nexus: number; nexusMost: number }>
 
-export type DuelRound = Readonly<{ round: number; battle: BattleRecord; sides: Readonly<Record<Side, DuelSideRound>> }>
+export type PairingRound = Readonly<{ round: number; battle: BattleRecord; sides: Readonly<Record<Side, PairingSideRound>> }>
 
-export type DuelMeasure = Readonly<{
+export type PairingMeasure = Readonly<{
   commanders: Readonly<Record<Side, string>>
   players: Readonly<Record<Side, string>>
   map: string
   seed: number
   result: BattleResult
-  rounds: readonly DuelRound[]
+  rounds: readonly PairingRound[]
 }>
 
-/** A duel a measurement plays: where, on which seed, for how long, and whose armies, side A (p1, west) and side B. */
-export type DuelBattle = Readonly<{ map: string; seed: number; rounds: number; pulseTicks: number; commanders: Readonly<Record<Side, string>> }>
+/** A pairing a measurement plays: where, on which seed, for how long, and whose armies, side A (p1, west) and side B. */
+export type PairingBattle = Readonly<{ map: string; seed: number; rounds: number; pulseTicks: number; commanders: Readonly<Record<Side, string>> }>
 
 const NO_PROFILES: Profiles = new Map()
 
 /**
- * **A whole duel, played as a Skirmish**: a new battle set up as `battle` says, each slot played by its script (`players`,
+ * **A whole pairing, played as a Skirmish**: a new battle set up as `battle` says, each slot played by its script (`players`,
  * by name, as `--p1 script:<name>` names one), played to its end by the Skirmish's own loop (`playOn`, the one the
  * `skirmish` command and the screens play by), and every round's Battle Round recorded.
  */
-export function measureDuel(battle: DuelBattle, players: Readonly<Record<Side, string>>): DuelMeasure {
+export function measurePairing(battle: PairingBattle, players: Readonly<Record<Side, string>>): PairingMeasure {
   const save = newBattle({ map: battle.map, seed: battle.seed, roundTicks: battle.pulseTicks, commanders: { p1: battle.commanders.A, p2: battle.commanders.B } }, NO_PROFILES)
   const opened = openSave(save, { slots: { p1: { ask: slotAsk(`script:${players.A}`, NO_PROFILES) }, p2: { ask: slotAsk(`script:${players.B}`, NO_PROFILES) } }, rules: { rounds: battle.rounds }, profiles: NO_PROFILES })
-  const rounds: DuelRound[] = []
+  const rounds: PairingRound[] = []
   let recorder: BattleRecorder | null = null
   const ran = playOn(
     opened.setup,
@@ -70,8 +70,8 @@ export function measureDuel(battle: DuelBattle, players: Readonly<Record<Side, s
     ({ before, played }) => {
       const record = (recorder as BattleRecorder | null)?.record()
       recorder = null
-      if (record === undefined) throw new Error(`round ${before.round} of the duel played no battle`)
-      const sideRound = (side: Side): DuelSideRound => {
+      if (record === undefined) throw new Error(`round ${before.round} of the pairing played no battle`)
+      const sideRound = (side: Side): PairingSideRound => {
         const hand = briefOf(before, side).data.hand
         const power = played.actions[side === "A" ? "p1" : "p2"].power
         const picked = power === undefined || power === 0 ? undefined : hand[power - 1]
@@ -107,7 +107,7 @@ export const luckOf = (kept: Rarity | null): number => (kept === null ? 0 : RARI
 /** A Story level as it was played and measured: only in a record written before Story stopped (2026-11-26). */
 export type LevelMeasure = Readonly<{
   level: string
-  plan: string
+  buildActions: string
   /** The round the level ended in, and the mission's verdict: won, lost, none (the rounds ran out undecided), or unplayed (no round ran). */
   ended: Readonly<{ round: number; verdict: string }>
   rounds: readonly Readonly<{ round: number; bought: readonly string[]; battle: BattleRecord }>[]

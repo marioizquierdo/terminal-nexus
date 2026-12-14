@@ -11,7 +11,7 @@
 //                                                                   round 1 played, stopped at round 2's Build Phase, saved
 //   skirmish -f s.json                                              the brief of every slot a player plays
 //   skirmish -f s.json --p1 build:b.json --play-to next             load, play the next round, save over the file
-//   skirmish -f s.json --p1 build:b.json                            hand in p1's build actions alone (the save's draft);
+//   skirmish -f s.json --p1 build:b.json                            hand in p1's build actions alone (kept in the save);
 //   skirmish -f s.json --p2 build:c.json --play-to next               p2's later, and the round plays both
 //   skirmish -f s.json --p1 script:defensive --p2 build:            change who plays each slot
 //   skirmish --map pocket --p1 build:rounds.json --p2 script:agro --play-to 5     p1's build file plays rounds 1 to 4
@@ -20,7 +20,7 @@
 //   skirmish --map crossing --p1 script:steady --p2 script:steady --commanders all --seeds 1-6 --play-to end
 //
 // A build file is a slot's build actions as JSON: the power it keeps, what it builds and where, the actions taken on
-// its buildings, the formation and the rally point (docs/system-design/battles.md, the brief and the build actions).
+// its buildings, the layout and the rally point (docs/system-design/battles.md, the brief and the build actions).
 // "rally" is where the troops head and hold: "HOME_NEXUS" (its own Nexus), "ENEMY_NEXUS", or a tile { "x": 25, "y": 3 };
 // left out, in front of its base. It is for the rounds its entry covers; an old "stance" or "banner" is read as one,
 // and said. One object is for the first round played; a list of them is by round, each with "round": 3, "2-4" or "*",
@@ -42,7 +42,7 @@
 //
 // The slots:
 //   --p1, --p2 <who>         build:<build file>: a player, and its build actions ("build:." reads ./build.json;
-//                            "build:" alone, the save's draft or nothing). script:<profile>: a profile in
+//                            "build:" alone, the save's own or nothing). script:<profile>: a profile in
 //                            players/scripts/ (agro, defensive, steady, agro-rich) or a script by its own name
 //                            (balanced, rush, turtle, reactive and their variants); "script:" alone builds nothing.
 //                            A loaded battle keeps each slot's controller unless named.

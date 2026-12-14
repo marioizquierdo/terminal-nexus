@@ -1,5 +1,5 @@
 // Reading a battle (docs/system-design/battles.md, "Reading a battle"): the score, a round's reading, the picture of a
-// battle, the reader script that plans by them, and `skirmish --show`.
+// battle, the reader script those build actions by them, and `skirmish --show`.
 
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
@@ -81,9 +81,9 @@ test("the reactive script plans from what the battle said: it holds after an att
     A: { rally: "ENEMY_NEXUS" },
     B: { rally: "HOME_NEXUS" },
   }, reading: { sides: { A: dealing(10), B: dealing(90) } } } as unknown as RoundReport }
-  const plan = SCRIPTED.reactive!({ ...lost, reports: [lost.last!] })
-  assert.equal(plan.rally, "HOME_NEXUS")
-  assert.match(plan.note ?? "", /lost the trade/u)
+  const buildActions = SCRIPTED.reactive!({ ...lost, reports: [lost.last!] })
+  assert.equal(buildActions.rally, "HOME_NEXUS")
+  assert.match(buildActions.note ?? "", /lost the trade/u)
   const won = { ...lost, last: { ...lost.last!, reading: { sides: { ...lost.last!.reading.sides, A: dealing(200) } } } as unknown as RoundReport }
   assert.equal(SCRIPTED.reactive!({ ...won, reports: [won.last!] }).rally, "ENEMY_NEXUS", "an attack that won the trade presses on")
 })

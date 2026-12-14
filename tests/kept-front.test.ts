@@ -129,29 +129,29 @@ test("a building on a crowd walks everyone out by the way, friend and foe alike,
   assert.ok(Math.min(...pushed.map((path) => path.steps[0]?.tick ?? 0)) >= ROOM_STEP_TICKS, "a pushed unit started before it was pushed")
 })
 
-/** A plan that builds nothing, keeps no power and holds its ground: both armies live through the round. */
+/** Build actions that builds nothing, keeps no power and holds its ground: both armies live through the round. */
 const NOTHING = { build: [], stance: "hold" } as const
 
-test("a battle's plan builds where units stand, its own or the enemy's, and they walk out as the round begins", { timeout: 120_000 }, () => {
+test("a battle's build actions build where units stand, its own or the enemy's, and they walk out as the round begins", { timeout: 120_000 }, () => {
   let battle: BattleState = beginBattle({ map: "crossing", seed: 4, rounds: 6, pulseTicks: BATTLE_ROUND_TICKS, commanders: { A: "vasse", B: "dob" } })
   battle = playRound(battle, { A: NOTHING, B: NOTHING }).state
   const carried = battle.carried as MatchState
   const unit = (entity: EntityState): boolean => FIXTURE_REGISTRY.has(entity.contentId) && FIXTURE_REGISTRY.get(entity.contentId).layer === "units"
   const intruder = carried.entities.find((entity) => entity.player === "B" && unit(entity)) as EntityState
   const owned = carried.entities.find((entity) => entity.player === "A" && unit(entity)) as EntityState
-  const plan = (spot: Coord) => ({ build: [{ building: "turret", x: spot.x, y: spot.y }], stance: "attack" as const })
+  const buildActions = (spot: Coord) => ({ build: [{ building: "turret", x: spot.x, y: spot.y }], stance: "attack" as const })
   // A tile in A's build range where a turret goes up on open ground.
   const taken = new Set(
     carried.entities.flatMap((entity) => tilesOf(entity.anchor, FIXTURE_REGISTRY.has(entity.contentId) ? FIXTURE_REGISTRY.get(entity.contentId).footprint : [{ x: 0, y: 0 }]).map((tile) => `${tile.x},${tile.y}`)),
   )
   let spot: Coord | null = null
-  for (let x = 10; x < 16 && spot === null; x += 1) for (let y = 9; y < 18 && spot === null; y += 1) if (!taken.has(`${x},${y}`) && placementsOf(battle, "A", plan({ x, y })).length === 1) spot = { x, y }
+  for (let x = 10; x < 16 && spot === null; x += 1) for (let y = 9; y < 18 && spot === null; y += 1) if (!taken.has(`${x},${y}`) && placementsOf(battle, "A", buildActions({ x, y })).length === 1) spot = { x, y }
   assert.ok(spot !== null, "a spot for the turret")
   const moved = (entity: EntityState): BattleState => ({ ...battle, carried: { ...carried, entities: carried.entities.map((each) => (each.ordinal === entity.ordinal ? { ...each, anchor: spot as Coord } : each)) } })
   for (const standing of [intruder, owned]) {
-    assert.equal(placementsOf(moved(standing), "A", plan(spot)).length, 1, `on ${standing.id} the turret goes up`)
+    assert.equal(placementsOf(moved(standing), "A", buildActions(spot)).length, 1, `on ${standing.id} the turret goes up`)
     const opened: MatchState[] = []
-    const played = playRound(moved(standing), { A: plan(spot), B: NOTHING }, (battle) => {
+    const played = playRound(moved(standing), { A: buildActions(spot), B: NOTHING }, (battle) => {
       if (opened.length === 0) opened.push(battle)
     })
     assert.deepEqual(played.report.sides.A.refused, [])
@@ -275,7 +275,7 @@ test("a Skirmish's round ends without a walk home, and the next Build Phase hold
 
 test("the test battle keeps the front too: its survivors regroup where they fought, nobody walks home", { timeout: 120_000 }, () => {
   // The Hatchery alone: once a unit keeps the target it holds (commitment) the first Turret alone leaves nobody to regroup.
-  const played = play({ plan: [DEFENCE[2]!] })
+  const played = play({ buildActions: [DEFENCE[2]!] })
   const { regroup } = played.pulse
   assert.equal(played.pulse.mission?.verdict.kind, "continue")
   assert.ok(regroup.ticks > 0, "the battle goes on, so its survivors regroup")

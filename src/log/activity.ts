@@ -84,7 +84,7 @@ export const ACTIVITY_EVENTS = {
   },
   "build.placed": {
     defaultLevel: "info",
-    description: "A building was placed on the plan.",
+    description: "A building was placed this round.",
     props: {
       building: { type: "string", description: "The building's name." },
       x: { type: "number", description: "Its tile: column." },
@@ -94,7 +94,7 @@ export const ACTIVITY_EVENTS = {
   },
   "build.removed": {
     defaultLevel: "info",
-    description: "A planned building was taken off the plan.",
+    description: "A building placed this round was taken back.",
     props: {
       building: { type: "string", description: "The building's name." },
       x: { type: "number", description: "Its tile: column." },
@@ -124,7 +124,7 @@ export const ACTIVITY_EVENTS = {
   },
   "game.save": {
     defaultLevel: "info",
-    description: "Save game wrote the battle and the plan so far to a file, or could not.",
+    description: "Save game wrote the battle and the build actions so far to a file, or could not.",
     props: {
       name: { type: "string", description: "The name typed." },
       saved: { type: "boolean", description: "Whether the file was written." },
@@ -155,7 +155,7 @@ export const ACTIVITY_EVENTS = {
     description: "A Battle Round's battle started.",
     props: {
       round: { type: "number", description: "Which Battle Round." },
-      buildings: { type: "number", description: "How many buildings the plan placed." },
+      buildings: { type: "number", description: "How many buildings the build actions placed." },
     },
   },
   "pulse.end": {

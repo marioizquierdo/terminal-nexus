@@ -196,12 +196,12 @@ const FORCES: readonly Force[] = [
 const ROUND_TICKS = 360
 
 /** Round `pulse` on the starter map: the base and the armies in round 1, what the last round left after that, and
- *  `plan`'s buildings newly placed. */
-function round(pulse: number, carried: MatchState | null, plan: readonly StructurePlacement[] = [], registry = battleRegistry) {
+ *  `build actions`'s buildings newly placed. */
+function round(pulse: number, carried: MatchState | null, buildActions: readonly StructurePlacement[] = [], registry = battleRegistry) {
   const initialState = openingState({
     terrain,
     registry,
-    structures: [...(pulse === 1 ? BASE : []), ...plan.map((placed) => ({ player: "A" as const, ...placed }))],
+    structures: [...(pulse === 1 ? BASE : []), ...buildActions.map((placed) => ({ player: "A" as const, ...placed }))],
     setup: { seed: 7, pulseTicks: ROUND_TICKS, forces: pulse === 1 ? FORCES : [] },
     ...(carried === null ? {} : { carried }),
   })

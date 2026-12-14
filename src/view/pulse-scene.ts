@@ -98,7 +98,7 @@ export type PulseFrame = Readonly<{
  *  guards. */
 export type AuraFrame = Readonly<{ at: Coord; radius: number; player: PlayerId }>
 
-/** A line she is saying, as the scene draws it (`pulse-voice.ts` plans them, `pulse-live.ts` times them). */
+/** A line she is saying, as the scene draws it (`pulse-voice.ts` writes them, `pulse-live.ts` times them). */
 export type VoiceFrame = Readonly<{
   /** The words, unquoted. */
   text: string
@@ -532,7 +532,7 @@ function recentLines(pulse: PulseFrame): Array<NonNullable<ReturnType<typeof fee
 /**
  * The panel while a Pulse is on screen: what it is (and, at the end, how it ended), each side's force,
  * the last few things that happened, and the two clickable controls. Where the menu was — the Build
- * Phase's menu has nothing to offer once the plan is committed. Laid out down a running row, so the
+ * Phase's menu has nothing to offer once the build actions are committed. Laid out down a running row, so the
  * phases that say more (the result, and who is left to regroup) push what follows them down together.
  */
 export function drawPulsePanel(cells: BandCell[], layout: BuildLayout, pulse: PulseFrame, roundNumber: number): void {

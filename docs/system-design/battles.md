@@ -71,12 +71,12 @@ whatever the player wrote. A build file holds them for one round or many, each e
 `"2-4"`, `"*"`), the first that fits winning (the `skirmish` command's manual says how a run plays them).
 
 ```json
-{ "power": 1, "build": [{ "building": "barracks", "at": "forward" }, { "building": "depot", "at": "back" }], "formation": "block", "rally": "ENEMY_NEXUS", "note": "why" }
+{ "power": 1, "build": [{ "building": "barracks", "at": "forward" }, { "building": "depot", "at": "back" }], "layout": "block", "rally": "ENEMY_NEXUS", "note": "why" }
 ```
 
 `power` is the hand's card number (0 for none); `build` is in order, while credits last, each `at` one of `nexus`,
 `forward` (ahead of the furthest building, so a base pushed forward builds further forward), `back`, `north`,
-`south`, or an `x` and `y`; `formation`, which may be left out, is the building layout: `block`, `apart` or `zones` (building layouts,
+`south`, or an `x` and `y`; `layout`, which may be left out, is the building layout: `block`, `apart` or `zones` (building layouts,
 below); `rally` (optional) is where the side's troops head this round, and hold: `"HOME_NEXUS"`, `"ENEMY_NEXUS"`, or a
 tile `{ "x", "y" }`. On a building, the building and a ring of one; on open ground, the 3 by 3 round the tile; on a
 Nexus, its footprint and a ring of one. Left out, or refused (off the battlefield, rock with nothing built, no open
@@ -99,8 +99,8 @@ in the next battle's brief; a script reads the brief's data, which carries none.
 
 Units come out on the roofs of the buildings that made them, so where a side builds decides how tight its army fights
 ([the report on building layouts](../history/reports/2026-10-20-formations.md): a block of Barracks meets the enemy about 3
-columns from its middle, set apart about 14). **The build actions' building layout (`formation` in a build file) makes that a choice** (RULE — `src/battle/round.ts`,
-`tests/battle-formation.test.ts`). It places only the buildings that train units; a Turret or a Supply Depot goes where
+columns from its middle, set apart about 14). **The build actions' building layout (`layout` in a build file) makes that a choice** (RULE — `src/battle/round.ts`,
+`tests/building-layout.test.ts`). It places only the buildings that train units; a Turret or a Supply Depot goes where
 its own placement says. Every spot is still one the Build Phase allows (`legalityAt`), and both ends of the map play
 it as each other's mirror.
 
@@ -133,7 +133,7 @@ one first each round, or the building it needs standing so it opens next round, 
 would (`withArea`, `src/battle/players.ts`; the brief marks such a building `area`). It is how a battle measures area damage
 against a tight army ([the report](../history/reports/2026-10-21-area-damage.md)).
 
-**The record says it**: each side's round report carries the building layout its build actions named (`formation`), the round's
+**The record says it**: each side's round report carries the building layout its build actions named (`layout`), the round's
 lines say `built 3 (block)`, and a measurement names each side's player with it (`rush-block` against
 `rush-apart`), so a summary can say who won by building layout ([`measurement.md`](measurement.md)).
 
