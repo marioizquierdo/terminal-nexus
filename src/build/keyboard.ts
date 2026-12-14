@@ -183,7 +183,7 @@ function highlightedChoice(rows: readonly PopupRow[]): PopupRow | undefined {
 }
 
 /**
- * A key in an open popup. Everything else is swallowed: a popup that let `u` reach the plan underneath
+ * A key in an open popup. Everything else is swallowed: a popup that let `u` reach the build actions underneath
  * it would be one the player cannot trust to be modal. Esc and `x` close any popup, back to the one it
  * was opened from (so no popup needs an `[esc] Back` row of its own). Then the popup's own
  * keys (`popupOwnKey`), and then **its rows, as the popup's data names them** — "every popup is one
@@ -260,7 +260,7 @@ function cursorMove(key: string, context: KeyboardContext): BuildCommand | null 
  * Backspace, Delete and `x` are Back, and a shown hotkey is its shortcut. An open popup holds the keyboard.
  */
 export function buildKeyboardCommand(key: string, context: KeyboardContext): BuildCommand | null {
-  // Ctrl+C always quits outright; `q` opens the game menu first, so a stray press cannot lose a plan.
+  // Ctrl+C always quits outright; `q` opens the game menu first, so a stray press cannot lose build actions.
   if (key === String.fromCharCode(3)) return { kind: "quit" }
   const popup = context.popup ?? null
   if (popup !== null) {

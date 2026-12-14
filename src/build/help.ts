@@ -145,7 +145,7 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "arrows", text: "move the rally point" },
         { keys: "enter/space/s", text: "place it and start the round" },
         { keys: "click", text: "move it; again to place it" },
-        { keys: "esc/x", text: "back to the plan" },
+        { keys: "esc/x", text: "back to the build actions" },
       ],
     },
     {

@@ -75,7 +75,7 @@ export type ActionKind = (typeof ACTION_KINDS)[number]
  * power would apply to every building of its kind — and applies to this one building alone (`fittedId`, `src/content`).
  */
 export type BuildingActionCard = Readonly<{
-  /** Its name in data, in a building's content id and in a battle plan: lower case, digits and dashes, unique on its
+  /** Its name in data, in a building's content id and in a battle build actions: lower case, digits and dashes, unique on its
    *  card. */
   id: string
   kind: ActionKind
@@ -140,7 +140,7 @@ export type PowerEffect =
 /**
  * How rare a Nexus power is, least to most: what each card of a hand is dealt from, round by round, by the
  * Nexus Pulse's schedule (`Schedule`). A common does one readable thing, an uncommon combines with something or
- * leans into a plan, a rare changes the plan; a legendary is dealt only by a slot that asks for one.
+ * leans into build actions, a rare changes the build actions; a legendary is dealt only by a slot that asks for one.
  */
 export const RARITIES = ["common", "uncommon", "rare", "legendary"] as const
 export type Rarity = (typeof RARITIES)[number]

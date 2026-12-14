@@ -28,7 +28,7 @@ An entry matches when its `round` matches **and** its `when` holds. An entry wit
 in the first layer. The first entry that matches wins, so put the conditional entries above the fallback.
 
 ```json
-{ "round": "*", "when": { "credits": { "min": 120 }, "enemy.units": { "of": "bomber", "min": 3 } }, "formation": "apart", "build": [...], "stance": "hold" }
+{ "round": "*", "when": { "credits": { "min": 120 }, "enemy.units": { "of": "bomber", "min": 3 } }, "layout": "apart", "build": [...], "stance": "hold" }
 ```
 
 The grammar is four rules. That is the whole of it.
@@ -143,10 +143,10 @@ entry is a whole plan: four entries for what the script says in one function.
 ```json
 [
   { "round": "*", "when": { "any": [ { "enemy.buildings": "fuse-shed" }, { "enemy.units": "bomber" } ] },
-    "formation": "apart",
+    "layout": "apart",
     "build": [ { "building": "barracks", "at": "forward" }, { "building": "barracks", "at": "forward" } ],
     "stance": "attack", "note": "they field Bombers: set apart" },
-  { "round": "*", "formation": "block",
+  { "round": "*", "layout": "block",
     "build": [ { "building": "barracks", "at": "forward" }, { "building": "barracks", "at": "forward" } ],
     "stance": "attack", "note": "no area damage across the line: a block" }
 ]
@@ -191,7 +191,7 @@ inside a plan is out of range:
 | keeps the rarest card, or one whose words say troops (`bestCard`) | `power` is a card's place in the hand, which the seed deals; a blind file cannot know it |
 | buys every upgrade its standing buildings offer, cheapest first (`withUpgrades`) | `actions` name a building by its anchor, which a blind file does not know before the building stands |
 | buys the area building, or what it needs, first (`withArea`) | expressible per army with `open` and `afford` (example 6), but as two entries per case |
-| changes one field (formation) and keeps the rest (`inFormation`) | an entry is a whole plan, so every variant repeats the build list |
+| changes one field (building layout) and keeps the rest (`inLayout`) | an entry is a whole plan, so every variant repeats the build list |
 
 The three smallest fixes, each its own later pull request, each a choice for the owner (see the questions):
 `power` as a list of preferred card ids; `"fill": true` on a placement ("as many as the credits buy");
@@ -316,7 +316,7 @@ commands, a tally over seeds.
 | --- | --- | --- |
 | The facts (`FACTS`) | yes: each is a small pure function; the table is the boundary | their names and `about` lines are what data refers to |
 | `balanced`, `rush`, `turtle` | yes, as the army-independent players (they work for any Commander because they rank the brief's buildings) | a per-army build file plays the same idea for one army; useful as a test of the format, not as a replacement |
-| `withArea`, `withUpgrades`, `inFormation` | yes for now (they compose players) | `inFormation` already has a data form: an entry's `formation` |
+| `withArea`, `withUpgrades`, `inLayout` | yes for now (they compose players) | `inLayout` already has a data form: an entry's `layout` |
 | Small conditions inside scripts | `roomLeft`, `brief.round >= 3`, `brief.round >= brief.rounds - 1` become fact reads | |
 | Script profiles (`players/scripts/*.json`) | | **could name a build file** instead of a script: `{ "build": "rush-citizen.json", "about": ... }`. Then a person adds a new opponent to the setup screen by adding two files, no code. `readProfiles` would accept either `script` or `build`. A later step, and the owner's call |
 | A build file on the command line (`--p1 build:file.json`) | | is data, read by the first layer, with `when` added here |

@@ -36,7 +36,7 @@ export type OpenSkirmishOptions = Readonly<{
 /**
  * **A Skirmish route, opened**: a save file read and checked (refused whole, every problem named), or a new battle on
  * the defaults and the seed given or one from the clock; the slots a command line names put in place (a build file for
- * p1 becomes its draft, laid on the Build Phase as it opens); and refused, saying why, when the screen cannot play it
+ * p1 becomes its build actions, laid on the Build Phase as it opens); and refused, saying why, when the screen cannot play it
  * (`screenProblem`). Throws an `Error` whose message says every problem.
  */
 export function openSkirmish(ask: Omit<SkirmishDestination, "kind">, options: OpenSkirmishOptions = {}): LevelDestination {
@@ -64,7 +64,7 @@ export function openSkirmish(ask: Omit<SkirmishDestination, "kind">, options: Op
   const written: SkirmishAsk = { ...ask, slots: { ...ask.slots, ...options.slots } }
   const changes = slotChangesOf(written, profiles, (word) => `--${word}`)
   // The same seating the `skirmish` command does: p1's build actions for the round it opens at (from its build file,
-  // else the draft) are laid on the Build Phase as it opens. The screen plays only p1, so only p1's are kept.
+  // else the save's build actions) are laid on the Build Phase as it opens. The screen plays only p1, so only p1's are kept.
   const opened = openSave(save, { slots: changes, rules: rulesOf(ask), readFile: read, profiles, ...(ask.load === undefined ? {} : { file: ask.load }) })
   const { setup, seated } = opened
   const round = opened.state.round
@@ -72,8 +72,8 @@ export function openSkirmish(ask: Omit<SkirmishDestination, "kind">, options: Op
   if (refused !== null) throw new Error(`the game cannot open this Skirmish: ${refused}`)
   if (seated.problems.length > 0) throw new Error(seated.problems.join("\n"))
   const p1 = actionsFor(seated.builds.p1 ?? [], round, round)
-  const draft = p1 === undefined ? save.draft : { ...save.draft, p1 }
-  const ready: SaveFile = { ...save, setup, ...(draft === undefined ? {} : { draft }) }
+  const buildActions = p1 === undefined ? save.buildActions : { ...save.buildActions, p1 }
+  const ready: SaveFile = { ...save, setup, ...(buildActions === undefined ? {} : { buildActions }) }
   // A file named without a folder is the working folder's: said so, so Save game writes it back there, not into the saves folder.
   const file = ask.load === undefined ? undefined : ask.load.includes("/") ? ask.load : `./${ask.load}`
   const level = skirmishLevel(ready, file === undefined ? {} : { file }, { newSeed: () => clockSeed(now()), profiles })

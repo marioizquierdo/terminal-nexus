@@ -2,8 +2,8 @@
 // for each side, planned blind and revealed together, then a Battle Round between them (milestone 14, the headless
 // battle; the owner, 2026-10-17: "put each commander nexus on one side of the map and play ... script vs script").
 //
-// Everything here is plain data, serializable as JSON, so a battle can be saved after any round, a plan can come from a
-// script, a file or a language model, and the same setup and plans resolve the same battle on every machine.
+// Everything here is plain data, serializable as JSON, so a battle can be saved after any round, build actions can come from a
+// script, a file or a language model, and the same setup and build actions resolve the same battle on every machine.
 
 import type { RallySpot } from "../match/rally.ts"
 export type { RallyPlace, RallySpot, RallyTile } from "../match/rally.ts"
@@ -53,50 +53,50 @@ export const BATTLE_ROUND_TICKS = 360
  *  with the front kept, for the retired runs (docs/history/challenge-runs-design.md). */
 export const BATTLE_ROUNDS = 8
 
-/** Where a building should go, as a plan names it: a place relative to the side's own base, or a tile. A named place
+/** Where a building should go, as build actions name it: a place relative to the side's own base, or a tile. A named place
  *  is the legal spot nearest it (`zonePoint`, `round.ts`). */
 export const ZONES = ["nexus", "forward", "back", "north", "south"] as const
 export type Zone = (typeof ZONES)[number]
 
-/** A building a plan asks for: its card id, and where. */
+/** A building build actions ask for: its card id, and where. */
 export type Placement = Readonly<{ building: string; at?: Zone; x?: number; y?: number }>
 
 /**
  * How tight a side builds the buildings that train units, and so how tight its army fights: units come out on the
  * roofs of the buildings that made them (pulse.md), so where those buildings stand is where each wave starts.
  *
- * - **block**: each one touching another along a side, the block grown round where the plan asks for the first of
+ * - **block**: each one touching another along a side, the block grown round where the build actions ask for the first of
  *   them: the waves come off the roofs together and meet the enemy as one.
  * - **apart**: each one set at least `APART_GAP` from every other (columns, a row counting two), as near where the
- *   plan asks for the first as that allows: the waves come out apart, and an area attack catches fewer at once.
- * - **zones**: no formation, each building where its own placement says (a named place or a tile): how every plan
- *   placed before formations, and what a plan that names none still does.
+ *   build actions ask for the first as that allows: the waves come out apart, and an area attack catches fewer at once.
+ * - **zones**: no layout, each building where its own placement says (a named place or a tile): how all build actions
+ *   placed before layouts, and what build actions that names none still does.
  *
- * A formation places only the buildings that train units; a Turret or a Supply Depot goes where its placement says.
+ * A layout places only the buildings that train units; a Turret or a Supply Depot goes where its placement says.
  */
-export const FORMATIONS = ["block", "apart", "zones"] as const
-export type Formation = (typeof FORMATIONS)[number]
+export const BUILDING_LAYOUTS = ["block", "apart", "zones"] as const
+export type BuildingLayout = (typeof BUILDING_LAYOUTS)[number]
 
-/** How far apart an `apart` formation sets its buildings that train units, from the nearest tile of one to the
- *  nearest of the other, a row counting two columns: about the formations measure's square set apart. */
+/** How far apart an `apart` layout sets its buildings that train units, from the nearest tile of one to the
+ *  nearest of the other, a row counting two columns: about the layouts measure's square set apart. */
 export const APART_GAP = 10
 
 /**
- * A side's plan for one round, the whole of what a player decides: which card of the Nexus Pulse's hand to keep (1 to
+ * A side's build actions for one round, the whole of what a player decides: which card of the Nexus Pulse's hand to keep (1 to
  * the hand's size; 0 or absent keeps none), what to build and where (in order, while credits last), how tight to set
- * the buildings that train units (`formation`; absent, each goes where its placement says), and the rally point.
+ * the buildings that train units (`layout`; absent, each goes where its placement says), and the rally point.
  * `note` is the player's own words on why, kept in the record and shown to nobody else during the battle.
  */
 export type BuildActions = Readonly<{
   power?: number
   build: readonly Placement[]
-  formation?: Formation
+  layout?: BuildingLayout
   /** The side's buildings standing as the round opens, by anchor, that hold their waves this round (Hold production,
    *  the Build Phase's building action): they send none. Absent: none held, as every script plays. */
   hold?: readonly Readonly<{ x: number; y: number }>[]
   /**
    * What it does with its buildings this round, in order, each a building of its own by anchor — standing as the round
-   * opens, or placed by this plan at that tile — and one of its card's actions by id (`BuildingActionCard`): an
+   * opens, or placed by these build actions at that tile — and one of its card's actions by id (`BuildingActionCard`): an
    * upgrade bought (`production-line`), a mode switched to (`units-first`), an order given (`hold`). Taken after its
    * buildings are placed, from the credits they leave, by the Build Phase's rules; what cannot be is refused and said.
    * Absent: none, as every script but the `-upgrade` ones plays.
@@ -113,7 +113,7 @@ export type BuildActions = Readonly<{
   note?: string
 }>
 
-/** One of a plan's building actions: the building by its anchor, and the action by its id. */
+/** One of build actions' building actions: the building by its anchor, and the action by its id. */
 export type BuildingOrder = Readonly<{ x: number; y: number; action: string }>
 
 /** A side between rounds: its Commander, what it has to spend, the powers it kept (by id, in the order kept), and its
@@ -145,10 +145,10 @@ export type SideReport = Readonly<{
   actions?: readonly string[]
   /** What it asked for and could not have, each with the reason. */
   refused: readonly string[]
-  /** Where its troops rallied: the spot its plan named, or the default's tile when it named none or one refused. */
+  /** Where its troops rallied: the spot its build actions named, or the default's tile when it named none or one refused. */
   rally: RallySpot
-  /** The formation its plan named, when it named one. */
-  formation?: Formation
+  /** The layout its build actions named, when it named one. */
+  layout?: BuildingLayout
   note?: string
 }>
 
@@ -156,7 +156,7 @@ export type SideReport = Readonly<{
 export type RoundReport = Readonly<{
   round: number
   sides: Readonly<Record<Side, SideReport>>
-  /** The buildings both plans put on the same ground this round, built by neither (`clashesSettled`, `round.ts`):
+  /** The buildings both build actions put on the same ground this round, built by neither (`clashesSettled`, `round.ts`):
    *  each side's building, by content id and anchor. Empty when none clashed. */
   clashes: readonly Clash[]
   /** The tick the battle ended on, and why: a Nexus fell, or time ran out. */
@@ -168,7 +168,7 @@ export type RoundReport = Readonly<{
   reading: RoundReading
 }>
 
-/** A building a plan placed on ground the other plan placed one on at the same moment: neither was built. */
+/** A building build actions placed on ground the other build actions placed one on at the same moment: neither was built. */
 export type Clash = Readonly<{ side: Side; contentId: string; anchor: Readonly<{ x: number; y: number }> }>
 
 /** How a battle ended: who won, and how. */

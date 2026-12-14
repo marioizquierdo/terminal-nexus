@@ -283,7 +283,7 @@ test("--keys that cannot be delivered stops there and says why when the screen c
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** A plan that wins the test battle's first round: two Turrets and a Hatchery, the commit and its yes. */
+/** Build actions that wins the test battle's first round: two Turrets and a Hatchery, the commit and its yes. */
 const WINNING_PLAN = `${DEFENCE_KEYS} s s`
 
 
@@ -318,7 +318,7 @@ test("the live loop plays a Battle Round on its own clock: timer, last seconds, 
   await sleep(80)
   assert.equal(timerAt(stdout.lastWrite), "0:14", "the Pulse did not follow the screen's clock")
 
-  // The last seconds, in the run-up to the stop (the test battle's first round ends at 16.5 s with this plan, and the
+  // The last seconds, in the run-up to the stop (the test battle's first round ends at 16.5 s with these build actions, and the
   // warning is three seconds).
   t += 11_000
   await sleep(80)

@@ -13,7 +13,7 @@ import type { SaveEntry } from "./title-screens.ts"
 import { defaultSettingsPath } from "../settings/index.ts"
 import { positionOf, saveOfRound } from "./skirmish-play.ts"
 
-/** A file's text; a folder (`.` included) means the `build.json` in it, as the `skirmish` command reads a plan. */
+/** A file's text; a folder (`.` included) means the `build.json` in it, as the `skirmish` command reads build actions. */
 export function readGameFile(path: string): string {
   const file = existsSync(path) && statSync(path).isDirectory() ? join(path, "build.json") : path
   return readFileSync(file, "utf8")

@@ -1,7 +1,7 @@
-// One round of a battle, both sides at once (`playRound`): each side's Nexus Pulse deals it a hand, its plan keeps a card
-// and places buildings by the Build Phase's own rules, the two plans reveal together, and a Battle Round between the
-// two armies decides what is left for the next round. Pure: the same battle and plans give the same round on every
-// machine; nothing here reads a clock, a screen or a model — plans are handed in (`src/battle/players.ts` makes them).
+// One round of a battle, both sides at once (`playRound`): each side's Nexus Pulse deals it a hand, its build actions keep a card
+// and places buildings by the Build Phase's own rules, the two build actions reveal together, and a Battle Round between the
+// two armies decides what is left for the next round. Pure: the same battle and build actions give the same round on every
+// machine; nothing here reads a clock, a screen or a model — build actions are handed in (`src/battle/players.ts` makes them).
 //
 // What it reuses rather than restates: the dealer (`dealHand`), the effect table (`applyEffect`, through each side's
 // loadout), the Build Phase's legality (`legalityAt`: build range, footprint, rock, cost — the rules a player's cursor
@@ -34,7 +34,7 @@ import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleArmy } from "./sides.ts"
 import { armyOf, battleArmy, loadoutOf, powerOf } from "./sides.ts"
 import { nameOf, roundReader, scoreOf } from "./reading/index.ts"
-import type { BattleResult, BattleSetup, BattleState, BuildActions, Clash, Formation, Placement, RoundReport, Side, SideReport, SideState, Zone } from "./types.ts"
+import type { BattleResult, BattleSetup, BattleState, BuildActions, Clash, BuildingLayout, Placement, RoundReport, Side, SideReport, SideState, Zone } from "./types.ts"
 import { APART_GAP, SIDES } from "./types.ts"
 
 /** The other side. */
@@ -166,12 +166,12 @@ function nearest(terrain: MapTerrain, point: Coord, way: number, footprint: Foot
   return anchors.sort((a, b) => distance(a) - distance(b) || (middle(b).x - middle(a).x) * way || a.y - b.y)
 }
 
-/** A building that trains units, where it stands: what a formation sets its next one by. */
+/** A building that trains units, where it stands: what a layout sets its next one by. */
 type Producer = Readonly<{ anchor: Coord; footprint: Footprint }>
 
 /**
- * The anchors a formation tries for its next building that trains units, best first; the first of them the rules
- * allow is where it goes. `order` is every anchor, nearest the formation's centre first (`nearest`), and `producers`
+ * The anchors a layout tries for its next building that trains units, best first; the first of them the rules
+ * allow is where it goes. `order` is every anchor, nearest the layout's centre first (`nearest`), and `producers`
  * the side's buildings that train units, standing and planned this round.
  *
  * - **block**: the anchors whose footprint touches a producer along a side, nearest the centre first; then, when none
@@ -188,8 +188,8 @@ type Producer = Readonly<{ anchor: Coord; footprint: Footprint }>
  * Mirror-fair: the order is mirrored for the other side (`nearest`, `way`) and the distances are a footprint's to a
  * footprint's, the same either way.
  */
-function formationOrder(
-  formation: Exclude<Formation, "zones">,
+function layoutOrder(
+  layout: Exclude<BuildingLayout, "zones">,
   order: readonly Coord[],
   centre: Coord,
   way: number,
@@ -204,22 +204,22 @@ function formationOrder(
     anchor,
     index,
     ahead: ahead(anchor),
-    shape: producers.length === 0 ? 0 : formation === "block" ? touching(anchor) : -room(anchor),
+    shape: producers.length === 0 ? 0 : layout === "block" ? touching(anchor) : -room(anchor),
   }))
   // A block: touching first, then not ahead. Apart: not ahead first, then the most room.
   const block = (a: (typeof scored)[number], b: (typeof scored)[number]): number => a.shape - b.shape || a.ahead - b.ahead || a.index - b.index
   const apart = (a: (typeof scored)[number], b: (typeof scored)[number]): number => a.ahead - b.ahead || a.shape - b.shape || a.index - b.index
-  return scored.sort(formation === "block" ? block : apart).map((entry) => entry.anchor)
+  return scored.sort(layout === "block" ? block : apart).map((entry) => entry.anchor)
 }
 
-/** What a side's plan builds: each placement in order, held to the Build Phase's rules — the card in its menu, what it
- *  requires standing as the round opens, its cost, and a legal spot — with every refusal said. With a formation other
- *  than `zones`, each building that trains units goes where the formation sets it (`formationOrder`), round where the
- *  plan asks for the first of them; every other building where its own placement says. */
+/** What a side's build actions build: each placement in order, held to the Build Phase's rules — the card in its menu, what it
+ *  requires standing as the round opens, its cost, and a legal spot — with every refusal said. With a layout other
+ *  than `zones`, each building that trains units goes where the layout sets it (`layoutOrder`), round where the
+ *  build actions ask for the first of them; every other building where its own placement says. */
 function placeAll(
   state: BattleState,
   side: Side,
-  plan: BuildActions,
+  buildActions: BuildActions,
   buildMenu: readonly ConstructItem[],
   registry: ContentRegistry,
   credits: number,
@@ -232,14 +232,14 @@ function placeAll(
   const refused: string[] = []
   let spent = 0
   const context = sideBuild(state, side, terrain, buildMenu, registry, credits)
-  const formation = plan.formation ?? "zones"
+  const layout = buildActions.layout ?? "zones"
   const trains = (contentId: string): boolean => buildMenu.find((item) => item.contentId === baseContentId(contentId))?.spawns !== undefined
   const producers: Producer[] =
-    formation === "zones"
+    layout === "zones"
       ? []
       : standingOf(state, side).flatMap((structure) => (trains(structure.contentId) ? [{ anchor: structure.anchor, footprint: registry.get(structure.contentId).footprint }] : []))
   let centre: Coord | undefined
-  plan.build.forEach((placement: Placement, index) => {
+  buildActions.build.forEach((placement: Placement, index) => {
     const card = army.buildings.find((candidate) => candidate.id === placement.building)
     const row = card === undefined ? undefined : buildMenu.find((item) => item.contentId === card.structure)
     const say = (why: string): void => {
@@ -252,10 +252,10 @@ function placeAll(
     if (row.cost > left) return say(`costs ${row.cost}, ${left} left`)
     const footprint = registry.get(row.contentId).footprint
     const asked = (): Coord => (placement.x !== undefined && placement.y !== undefined ? { x: placement.x, y: placement.y } : zonePoint(state, side, placement.at ?? "nexus", registry))
-    const formed = formation !== "zones" && row.spawns !== undefined
-    if (formed) centre ??= asked()
-    const tiles = formed
-      ? formationOrder(formation, nearest(terrain, centre as Coord, facing(map, side), footprint), centre as Coord, facing(map, side), footprint, producers)
+    const laid = layout !== "zones" && row.spawns !== undefined
+    if (laid) centre ??= asked()
+    const tiles = laid
+      ? layoutOrder(layout, nearest(terrain, centre as Coord, facing(map, side), footprint), centre as Coord, facing(map, side), footprint, producers)
       : placement.x !== undefined && placement.y !== undefined
         ? [{ x: placement.x, y: placement.y }]
         : nearest(terrain, asked(), facing(map, side), footprint).slice(0, 600)
@@ -267,7 +267,7 @@ function placeAll(
         continue
       }
       planned.push({ ordinal: index, contentId: row.contentId, anchor })
-      if (formed) producers.push({ anchor, footprint })
+      if (laid) producers.push({ anchor, footprint })
       spent += row.cost
       built.push(`${card.id} at ${anchor.x},${anchor.y}`)
       return
@@ -299,7 +299,7 @@ type Acted = Readonly<{
  * whose price is left; a mode not already in force; an order, given. Each building carries what was taken on it as its
  * content id (`fittedId`), which the opening sets it down as.
  */
-function actOn(state: BattleState, side: Side, plan: BuildActions, buildMenu: readonly ConstructItem[], planned: readonly PlannedPlacement[], credits: number): Acted {
+function actOn(state: BattleState, side: Side, buildActions: BuildActions, buildMenu: readonly ConstructItem[], planned: readonly PlannedPlacement[], credits: number): Acted {
   const army = armyOf(state, side)
   const key = (anchor: Readonly<{ x: number; y: number }>): string => `${anchor.x},${anchor.y}`
   const standing = standingOf(state, side)
@@ -311,7 +311,7 @@ function actOn(state: BattleState, side: Side, plan: BuildActions, buildMenu: re
   const took: string[] = []
   const refused: string[] = []
   let spent = 0
-  for (const asked of plan.actions ?? []) {
+  for (const asked of buildActions.actions ?? []) {
     const where = `${asked.action} at ${asked.x},${asked.y}`
     const contentId = now.get(key(asked))
     if (contentId === undefined) {
@@ -370,17 +370,17 @@ function actOn(state: BattleState, side: Side, plan: BuildActions, buildMenu: re
 }
 
 /**
- * Where a side's plan puts its buildings this round, by the Build Phase's rules, as `playRound` places them before the
- * other side's plan is revealed (a clash with it is settled only once both are): each building's card and anchor, in
- * order. For a driver that plays a side through the Build Phase's own functions, which take a plan as placed buildings.
+ * Where a side's build actions put its buildings this round, by the Build Phase's rules, as `playRound` places them before the
+ * other side's build actions are revealed (a clash with it is settled only once both are): each building's card and anchor, in
+ * order. For a driver that plays a side through the Build Phase's own functions, which take build actions as placed buildings.
  */
-export function placementsOf(state: BattleState, side: Side, plan: BuildActions): PlannedPlacement[] {
+export function placementsOf(state: BattleState, side: Side, buildActions: BuildActions): PlannedPlacement[] {
   const army = armyOf(state, side)
   const hand = handOf(state, side)
-  const pick = plan.power !== undefined && plan.power >= 1 ? (hand[plan.power - 1] ?? null) : null
+  const pick = buildActions.power !== undefined && buildActions.power >= 1 ? (hand[buildActions.power - 1] ?? null) : null
   const loadout = loadoutOf(army, { kept: pick === null ? state.sides[side].kept : [...state.sides[side].kept, pick.id] })
   const credits = state.sides[side].credits + (pick === null ? 0 : creditsOf(pick.effect))
-  return placeAll(state, side, plan, loadout.buildMenu, loadout.registry, credits).planned
+  return placeAll(state, side, buildActions, loadout.buildMenu, loadout.registry, credits).planned
 }
 
 /** A building card's id for its menu row. */
@@ -396,7 +396,7 @@ function battleContent(registry: ContentRegistry, buildMenu: readonly ConstructI
   return spawningRegistry(registry, spawns, defaultValue("firstWave") * TICKS_PER_SECOND)
 }
 
-/** A side's Build Phase as its plan played it, before the other side's plan is revealed. */
+/** A side's Build Phase as its build actions played it, before the other side's build actions are revealed. */
 type Planned = Readonly<{
   army: BattleArmy
   registry: ContentRegistry
@@ -408,18 +408,18 @@ type Planned = Readonly<{
   acted: Acted
   side: SideState
 }>
-function buildPhase(state: BattleState, side: Side, plan: BuildActions): Planned {
+function buildPhase(state: BattleState, side: Side, buildActions: BuildActions): Planned {
   const army = armyOf(state, side)
   const hand = handOf(state, side)
-  const pick = plan.power !== undefined && plan.power >= 1 ? (hand[plan.power - 1] ?? null) : null
+  const pick = buildActions.power !== undefined && buildActions.power >= 1 ? (hand[buildActions.power - 1] ?? null) : null
   const kept = pick === null ? state.sides[side].kept : [...state.sides[side].kept, pick.id]
   const loadout = loadoutOf(army, { kept })
   // The units the card picked this round calls up, if it calls any: what keeping it adds to no call-ups at all.
   const callups = pick === null ? [] : applyEffect(loadoutOf(army, state.sides[side]), pick.effect).callups
   const credits = state.sides[side].credits + (pick === null ? 0 : creditsOf(pick.effect))
-  const built = placeAll(state, side, plan, loadout.buildMenu, loadout.registry, credits)
+  const built = placeAll(state, side, buildActions, loadout.buildMenu, loadout.registry, credits)
   // Then what it does with its buildings, from what building them left.
-  const acted = actOn(state, side, plan, loadout.buildMenu, built.planned, credits - built.spent)
+  const acted = actOn(state, side, buildActions, loadout.buildMenu, built.planned, credits - built.spent)
   const placed = { ...built, planned: [...acted.planned], spent: built.spent + acted.spent, refused: [...built.refused, ...acted.refused] }
   return {
     army,
@@ -435,12 +435,12 @@ function buildPhase(state: BattleState, side: Side, plan: BuildActions): Planned
 }
 
 /**
- * **A plan checked without the battle**: what a side's plan would keep, build and do this round by the Build Phase's
+ * **Build actions checked without the battle**: what a side's build actions would keep, build and do this round by the Build Phase's
  * rules, and what it would be refused, with the credits it would leave. Blind to the other side, as the Build Phase is:
- * a clash with the other side's plan over one tile is settled only once both are revealed (`playRound`).
+ * a clash with the other side's build actions over one tile is settled only once both are revealed (`playRound`).
  */
-export function checkBuildActions(state: BattleState, side: Side, plan: BuildActions): Readonly<{ kept: string | null; built: readonly string[]; actions: readonly string[]; refused: readonly string[]; credits: number; spent: number }> {
-  const phase = buildPhase(state, side, plan)
+export function checkBuildActions(state: BattleState, side: Side, buildActions: BuildActions): Readonly<{ kept: string | null; built: readonly string[]; actions: readonly string[]; refused: readonly string[]; credits: number; spent: number }> {
+  const phase = buildPhase(state, side, buildActions)
   return {
     kept: phase.pick === null ? null : phase.pick.name,
     built: phase.placed.built,
@@ -452,7 +452,7 @@ export function checkBuildActions(state: BattleState, side: Side, plan: BuildAct
 }
 
 /**
- * **One round of the battle.** Each side keeps the card its plan names from its hand, builds what its plan asks for that
+ * **One round of the battle.** Each side keeps the card its build actions name from its hand, builds what its build actions ask for that
  * the rules allow, and its troops head for its rally point and hold it; the Battle Round runs until a Nexus falls or time runs out; the
  * survivors stay on the battlefield and regroup (`regroup`, `src/match/regroup.ts`): a step back, then a formation across each
  * side's march line, which the next round opens from; a Commander who fell is out by her own rule; credits carry over,
@@ -463,7 +463,7 @@ export function checkBuildActions(state: BattleState, side: Side, plan: BuildAct
  */
 export function playRound(
   state: BattleState,
-  plans: Readonly<Record<Side, BuildActions>>,
+  buildActions: Readonly<Record<Side, BuildActions>>,
   watch?: (battle: MatchState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void,
 ): Readonly<{ state: BattleState; report: RoundReport; regroup: RegroupResult | null }> {
   if (state.result !== null) throw new Error("the battle is over")
@@ -472,14 +472,14 @@ export function playRound(
   const round = state.round
 
   // Each side's Build Phase, blind to the other's.
-  const planned = { A: buildPhase(state, "A", plans.A), B: buildPhase(state, "B", plans.B) }
+  const planned = { A: buildPhase(state, "A", buildActions.A), B: buildPhase(state, "B", buildActions.B) }
   const sides = { A: planned.A.registry, B: planned.B.registry }
   const { phases, clashes } = clashesSettled(planned, sides)
 
   // The Battle Round's opening: what the regroup left, with every Commander due back set down beside her Nexus; both
-  // plans revealed together; the first round's Nexuses, Commanders and starting packages; this round's call-ups.
+  // build actions revealed together; the first round's Nexuses, Commanders and starting packages; this round's call-ups.
   const built: StructurePlacement[] = []
-  // The two plans' buildings in turns, a building of each side at a time, the side going first alternating, so neither
+  // The two build actions' buildings in turns, a building of each side at a time, the side going first alternating, so neither
   // side's buildings make room (`makeRoom`) before the other's by a rule of order.
   const longest = Math.max(phases.A.placed.planned.length, phases.B.placed.planned.length)
   for (let index = 0; index < longest; index += 1) {
@@ -488,10 +488,10 @@ export function playRound(
       if (placed !== undefined) built.push({ contentId: placed.contentId, player: side, anchor: placed.anchor })
     }
   }
-  const { state: opened, restored } = roundOpening(state, { sides, callups: { A: phases.A.callups, B: phases.B.callups }, built, ...heldBy(state, plans, phases), ...refitsOf(phases) })
+  const { state: opened, restored } = roundOpening(state, { sides, callups: { A: phases.A.callups, B: phases.B.callups }, built, ...heldBy(state, buildActions, phases), ...refitsOf(phases) })
   // Each side's rally point, read on the battlefield as it opens (one on a building just placed takes its footprint);
   // where a side named none, or one its troops cannot stand on, the default in front of its base.
-  const rallies = { A: rallyOf(state, opened, "A", plans.A, sides), B: rallyOf(state, opened, "B", plans.B, sides) }
+  const rallies = { A: rallyOf(state, opened, "A", buildActions.A, sides), B: rallyOf(state, opened, "B", buildActions.B, sides) }
   const start: MatchState = { ...opened, targets: { A: rallies.A.area, B: rallies.B.area } }
 
   // The Battle Round, each side on its own content: the battle engine run from the opening until a Nexus falls or the
@@ -525,7 +525,7 @@ export function playRound(
       credits: next[side].credits + incomeOf(state.setup, side, round + 1) + earned,
       absent: [...stillOut, ...fell.filter((absence) => absence.player === side)],
     }
-    reports[side] = sideReport(phases[side], plans[side], state.sides[side].credits, earned, rallies[side])
+    reports[side] = sideReport(phases[side], buildActions[side], state.sides[side].credits, earned, rallies[side])
   }
   const ended = current.outcome?.reason === "nexus-destroyed" ? "nexus" : "time"
   const report: RoundReport = { round, sides: reports, clashes, ticks: current.tick, ended, reading: reader.reading(current) }
@@ -546,7 +546,7 @@ export function playRound(
 }
 
 /**
- * Two plans revealed together may put buildings on the same ground: the sides plan blind, and where their build ranges
+ * Two build actions revealed together may put buildings on the same ground: the sides build actions blind, and where their build ranges
  * meet both may claim a tile. Neither is built there — it would favour one side by a rule of order — and each is paid
  * back, the refusal said in both reports and each building in the round's `clashes`, for the screen to show.
  */
@@ -587,12 +587,12 @@ function clashesSettled<P extends Readonly<{ placed: ReturnType<typeof placeAll>
   return { phases: { A: settled("A"), B: settled("B") }, clashes }
 }
 
-/** The buildings both plans hold this round (Hold production), each a building of its own side standing as the round
- *  opens: what the opening holds. Nothing when neither plan holds any, as every script plays. */
-function heldBy(state: BattleState, plans: Readonly<Record<Side, BuildActions>>, phases: Readonly<Record<Side, Readonly<{ acted: Acted }>>>): Readonly<{ held?: readonly Coord[] }> {
+/** The buildings both build actions hold this round (Hold production), each a building of its own side standing as the round
+ *  opens: what the opening holds. Nothing when neither build actions hold any, as every script plays. */
+function heldBy(state: BattleState, buildActions: Readonly<Record<Side, BuildActions>>, phases: Readonly<Record<Side, Readonly<{ acted: Acted }>>>): Readonly<{ held?: readonly Coord[] }> {
   const held = SIDES.flatMap((side) => {
     const own = standingOf(state, side)
-    const asked = (plans[side].hold ?? []).filter((anchor) => own.some((structure) => structure.anchor.x === anchor.x && structure.anchor.y === anchor.y))
+    const asked = (buildActions[side].hold ?? []).filter((anchor) => own.some((structure) => structure.anchor.x === anchor.x && structure.anchor.y === anchor.y))
     // And the buildings its actions gave the order to, not already held.
     return [...asked, ...phases[side].acted.held.filter((anchor) => !asked.some((each) => each.x === anchor.x && each.y === anchor.y))]
   })
@@ -617,7 +617,7 @@ export function musterOf(state: BattleState, side: Side, registry: ContentRegist
  *  did to it is the round's reading (`RoundReport.reading`). */
 function sideReport(
   phase: Readonly<{ army: BattleArmy; hand: PowerCard[]; pick: PowerCard | null; placed: ReturnType<typeof placeAll>; acted: Acted }>,
-  plan: BuildActions,
+  buildActions: BuildActions,
   credits: number,
   earned: number,
   rally: RallyRead,
@@ -633,8 +633,8 @@ function sideReport(
     ...(phase.acted.took.length === 0 ? {} : { actions: phase.acted.took }),
     refused: rally.refusal === undefined ? phase.placed.refused : [...phase.placed.refused, rally.refusal],
     rally: rally.spot,
-    ...(plan.formation === undefined ? {} : { formation: plan.formation }),
-    ...(plan.note === undefined ? {} : { note: plan.note }),
+    ...(buildActions.layout === undefined ? {} : { layout: buildActions.layout }),
+    ...(buildActions.note === undefined ? {} : { note: buildActions.note }),
   }
 }
 

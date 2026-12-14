@@ -3706,7 +3706,7 @@
       }
     }
   ],
-  "duels": [
+  "pairings": [
     {
       "commanders": {
         "A": "vasse",
@@ -63421,7 +63421,7 @@
   "levels": [
     {
       "level": "vasse-test-1",
-      "plan": "nothing built",
+      "buildActions": "nothing built",
       "ended": {
         "round": 3,
         "verdict": "won"
@@ -63542,7 +63542,7 @@
     },
     {
       "level": "vasse-test-1",
-      "plan": "a defended base",
+      "buildActions": "a defended base",
       "ended": {
         "round": 3,
         "verdict": "won"
@@ -63676,7 +63676,7 @@
     },
     {
       "level": "vasse-test-2",
-      "plan": "nothing built",
+      "buildActions": "nothing built",
       "ended": {
         "round": 3,
         "verdict": "won"
@@ -63797,7 +63797,7 @@
     },
     {
       "level": "vasse-test-2",
-      "plan": "a defended base",
+      "buildActions": "a defended base",
       "ended": {
         "round": 3,
         "verdict": "won"
@@ -63931,7 +63931,7 @@
     },
     {
       "level": "vasse-test-3",
-      "plan": "nothing built",
+      "buildActions": "nothing built",
       "ended": {
         "round": 6,
         "verdict": "lost"
@@ -64163,7 +64163,7 @@
     },
     {
       "level": "vasse-test-3",
-      "plan": "a defended base",
+      "buildActions": "a defended base",
       "ended": {
         "round": 6,
         "verdict": "won"
@@ -64429,7 +64429,7 @@
     },
     {
       "level": "averno-test-1",
-      "plan": "nothing built",
+      "buildActions": "nothing built",
       "ended": {
         "round": 5,
         "verdict": "won"
@@ -64624,7 +64624,7 @@
     },
     {
       "level": "averno-test-1",
-      "plan": "a defended base",
+      "buildActions": "a defended base",
       "ended": {
         "round": 5,
         "verdict": "won"

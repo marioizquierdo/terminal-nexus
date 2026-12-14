@@ -92,7 +92,7 @@ The rules are the letter; these are the spirit, read out of the owner's playtest
     answer, and every build can be played from a link (*Feedback loops*).
 11. **Degrade gracefully, enhance progressively.** A bare terminal — ASCII, monochrome, no mouse, no
     key-up — works; Unicode, truecolour, a pointer and key releases make it better, never required.
-12. **Keep what the player made safe.** Leaving asks, a stray key never loses a plan, undo exists.
+12. **Keep what the player made safe.** Leaving asks, a stray key never loses build actions, undo exists.
 13. **Portable by construction.** Styled cells plus a fixed set of commands; any host that draws cells
     and delivers keys and a pointer can run the game, and must do map navigation well
     ([`portability.md`](portability.md)).
@@ -229,8 +229,8 @@ contract):
   into it, `x` and `q` included, Space types `-`, Backspace takes a character off, Enter saves and Esc goes back to the
   game menu. Saved, the popups close and the notice says where; a write that fails says why and leaves the name to
   change. **Saving happens only at a Build Phase**: the row is dimmed on a round no Skirmish names a file for
-  ("Only a Skirmish can be saved.") and refused once the plan is locked in for the Battle Round; the save holds the battle as the Build Phase
-  opened and the plan so far, and loading it returns to exactly that screen. (RULE — `tests/skirmish-play.test.ts`)
+  ("Only a Skirmish can be saved.") and refused once the build actions are locked in for the Battle Round; the save holds the battle as the Build Phase
+  opened and the build actions so far, and loading it returns to exactly that screen. (RULE — `tests/skirmish-play.test.ts`)
 
 ## Menu rows
 
@@ -349,7 +349,7 @@ actions and the context popups.
   your troops are moving"): `YOUR TROOPS` / `10 head for the line` — how many, those standing as the round starts and
   those its buildings' waves will bring, then the place by the level's name for it. Where, never the way. On the map
   its four corners are marked, dim in the player's colour (`+` in ASCII), on open ground only, under the raid's trail.
-  Not during a battle, not on a committed plan. (was RULE — the retired raid-view and intent tests, retired with Story)
+  Not during a battle, not on committed build actions. (was RULE — the retired raid-view and intent tests, retired with Story)
 - ***Spectating*** (a named pattern; the owner, 2026-11-12: "Both sides computer-controlled gives a special spectator
   UI: only explore the map and start the next round"): with no player at the screen (`BuildContext.spectating`), the
   cursor only looks — no build popup, no Nexus Pulse, no credits — and every card's one quick action is
@@ -709,13 +709,13 @@ round's default, and the cursor glides there. No panel opens.
   click pointed**, even if the view moved (`BuildSession`). A click near an edge scrolls further the
   nearer the edge, armed or not, so clicking with the ghost keeps scrolling.
   (RULE — `tests/build-motion.test.ts`, `tests/build-phase.test.ts`)
-- **Placing**: a planned building is drawn at full strength; undo and remove keep the plan revisable until the
+- **Placing**: a planned building is drawn at full strength; undo and remove keep the build actions revisable until the
   Battle Round — nothing planned gives build range, so no building ever needs another. A refused try flashes the
   footprint in the danger colour as the notice says why. (RULE for the flash —
   `tests/build-motion.test.ts`)
 - **What else is on the map**: after a round, every survivor stands where the regroup leaves it — the
   player's own and the enemy's — walking there over the Build Phase's first 10 seconds (reduced motion shows
-  them there at once), and the enemy's own structures stand where its plan put them, each in its side's
+  them there at once), and the enemy's own structures stand where its build actions put them, each in its side's
   colour. Placement reads where the troops will stand. A structure of the enemy's refuses a placement like the
   player's own; a unit does not, whoever's it is: **a building placed on units pushes them out**, and they walk
   from under it to the nearest free ground as it is placed, pushing those in their way on, so a unit is never
@@ -730,11 +730,11 @@ round's default, and the cursor glides there. No panel opens.
   arrives ("as the round starts", or seconds in), and **its intention**, one plain line the mission writes
   for the group, in place of a description. A Commander arriving is bold and never washed. It yields to
   buildings like any unit, and the cursor sets its wash aside. A forecast: it is placed against the map
-  without the plan, and a building planned where an arrival would stand moves it when the Battle Round starts.
+  without the build actions, and a building planned where an arrival would stand moves it when the Battle Round starts.
   (was RULE — the retired raid-view test, retired with Story)
 - ***The raid's intent*** (waits with Story, as the incoming raid does; a named pattern): in the Build Phase, never during a Battle Round, each coming group has a
   **trail** to what it targets first, and **that target is marked**. The target is the battle engine's own choice on
-  the Battle Round's first tick, worked out on the plan as it stands (`src/match/intent.ts`), so placing, undoing or
+  the Battle Round's first tick, worked out on the build actions as it stands (`src/match/intent.ts`), so placing, undoing or
   removing a building changes it at once. The trail is the battle engine's own steps, round a ridge, or pressing on it when
   nothing gets through. Its arrows stand four apart along the way by the battlefield's own distance, four columns or two rows
   (the owner's "1 arrow every 3 tiles", made whole rows), in the glyph pack's arrowheads and strokes, dim and faded, on
@@ -743,7 +743,7 @@ round's default, and the cursor glides there. No panel opens.
   column's distance on toward the target, a row taking two steps as it does a unit, the one beside the target going in as
   a new one comes out of the group, and leaves a faint copy on each tile it leaves, gone within half a step (in
   monochrome the arrow's own dim look, then gone), so every depth draws the same glyphs. A popup, reduced motion and a
-  committed plan hold it still, as the one beside the target drawn; it moves again from there. The target is underlined
+  committed build actions hold it still, as the one beside the target drawn; it moves again from there. The target is underlined
   under a wash of the raid's colour, never red. Later groups are foreseen against the round's opening. (was RULE —
   the retired raid-view test, the retired intent test, retired with Story)
 - ***The build range and a reach*** (named patterns; the owner's "a cool and unobstrussive way to show where the
@@ -762,7 +762,7 @@ round's default, and the cursor glides there. No panel opens.
   one place (`rangeOf`, `unitRangeOf`, `src/view/build-areas.ts`). All are carried by glyphs, so monochrome and 256
   colours show them; all are drawn on open ground only, never over anything standing, planned or arriving, and give
   way along the raid trail's whole way, so nothing flickers as its arrows pass (where a reach crosses a room, the
-  reach's strokes are drawn). None shows under a popup, on a committed plan, or during a Battle Round. (RULE —
+  reach's strokes are drawn). None shows under a popup, on committed build actions, or during a Battle Round. (RULE —
   `tests/build-areas.test.ts`, `tests/build-territory.test.ts`)
   **Measured as the battle will be.** Both are the rules' own, drawn from the functions the battle counts with
   (`tilesWithin`, [`battlefield.md`](battlefield.md), distance, range and movement). Build range 6 reaches 6 columns across and 3
@@ -777,7 +777,7 @@ What an effect is, its four families, the corruption law, the three forms every 
 vocabulary are [`effects.md`](effects.md) and [`presentation.md`](presentation.md) (the bands and the
 compositor). What the interface decides:
 
-- **Effects never touch the plan**: the live loop times them from the frame that first drew their cause;
+- **Effects never touch the build actions**: the live loop times them from the frame that first drew their cause;
   undo mid-animation removes the building at once. (RULE — `tests/build-placement.test.ts`)
 - **An effect never carries a cue alone**: the settled screen or the notice says it too. (RULE —
   `tests/effects.test.ts`)

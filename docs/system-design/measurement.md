@@ -52,7 +52,7 @@ was wiped out, time ran out). For each side:
   (`engage-bench`) belong to [sandboxes and trials](skirmish-saves.md).
 - **Every other map** under `sandboxes/` on its own seed (the full spec): the rule fixtures and the bench, so a change of
   routes that moves one is seen.
-- **Pairings** (`--parts duels`, [`battles.md`](battles.md)): every ordered pair of the Commanders, mirrors included, so each plays from both
+- **Pairings** (`--parts pairings`, [`battles.md`](battles.md)): every ordered pair of the Commanders, mirrors included, so each plays from both
   ends of the map; each scripted player on both sides; on the Crossing, eight rounds at most. Each round records its
   battle, the rarity of every card dealt and of the card kept, and each Nexus's health when the battle ended. Each
   battle is played as a Skirmish, by the same steps the `skirmish` command and the game's screen take (a new battle's save,
@@ -70,14 +70,14 @@ was wiped out, time ran out). For each side:
 The full spec is what a power-curve change or a step that changes routes is measured by; the quick one is for a look
 while working. Which to play for which kind of change is the `remeasure` skill's first table.
 
-**Building layouts** are measured on their own (`node bin/measure.ts formations [--seeds 1-6] [--exit route|ground]`,
-`src/measure/formations.ts`): an open field, four Barracks a side built as a block, set apart or in a line, every
+**Building layouts** are measured on their own (`node bin/measure.ts layouts [--seeds 1-6] [--exit route|ground]`,
+`src/measure/layouts.ts`): an open field, four Barracks a side built as a block, set apart or in a line, every
 shape against every shape from both ends and each against a blast, saying how tight each army meets the enemy and who
 wins. The first run is [a report of its own](../history/reports/2026-10-20-formations.md).
 
-**Building layouts in a pairing** (`--formations`, `src/measure/spec.ts`, `tests/battle-formation.test.ts`): the same
+**Building layouts in a pairing** (`--layouts`, `src/measure/spec.ts`, `tests/building-layout.test.ts`): the same
 question asked of whole battles, where each scripted player builds its army's buildings by a building layout
-([`battles.md`](battles.md), how tight an army fights). `measure run --parts duels --players rush --formations block,apart` plays every ordered pair of two different
+([`battles.md`](battles.md), how tight an army fights). `measure run --parts pairings --players rush --layouts block,apart` plays every ordered pair of two different
 building layouts named (`rush-block` on side A against `rush-apart` on side B, then the other way round) over every pair of
 Commanders and every seed; one building layout named, both sides play it, as `--players rush-block` does. The summary says,
 for each two players that met, who won and how many by a Nexus falling, and for each player how tight its army met the
@@ -131,7 +131,7 @@ measurement file with no row in the index.
   Nexus left, then more damage dealt), how often it won. A lucky early hand that wins nearly always is the runaway
   the power curve is built against.
 - **How tight armies meet**: the average spread at first contact, over every battle, and per sandbox; with players
-  set against each other by building layout (`--formations`), who won between each two and each one's spread.
+  set against each other by building layout (`--layouts`), who won between each two and each one's spread.
 - **Scripted players are not players.** A script that attacks every round tells which army spends its curve better
   when attacking, not which is stronger; model players and Mario's own games say more ([`battles.md`](battles.md)).
 - **A battle must be set up as the game sets it up, and a count of waiting counts only units that try.** A measurement
@@ -168,5 +168,5 @@ the failures):
 | `tests/commander.test.ts` | the Commander's fixture (she falls in round 1), round by round, whatever she sits out |
 | `tests/production.test.ts` | the starter map's first round with the Barracks's wave and a raid of runners |
 | `tests/rows.test.ts` | the battle with the most rules in it (the Citizens against the Ravels) |
-| `tests/lifecycle-build-phase.test.ts`, `tests/playtest.test.ts` | how long the test battle's first round runs with the defence plan, on the clock the screen shows (`tests/pulse-helpers.ts`) |
+| `tests/lifecycle-build-phase.test.ts`, `tests/playtest.test.ts` | how long the test battle's first round runs with the defence build actions, on the clock the screen shows (`tests/pulse-helpers.ts`) |
 | `tests/fairness.test.ts`, `tests/route-saves.test.ts` | mirrors split evenly between the two ends; the route saves are walked |

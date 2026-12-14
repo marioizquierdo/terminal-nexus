@@ -202,7 +202,7 @@ test("the strain on a Nexus is read from the Pulse: its first hit, when it was n
   const stopMs = (lastTick * 1000) / lost.ticksPerSecond
   assert.ok(strain.fallMs <= stopMs + 1000, "it fell after the Pulse ended")
   // A defence that holds may never let the raid touch the Nexus at all; whatever happened, the order holds.
-  const held = nexusStrain(play({ plan: DEFENCE }).pulse.timeline)
+  const held = nexusStrain(play({ buildActions: DEFENCE }).pulse.timeline)
   if (held.lowMs !== null) assert.ok(held.hitMs !== null && held.hitMs <= held.lowMs)
   // The other side's Nexus is not the player's: side B has none on the starter map.
   assert.deepEqual(nexusStrain(lost, "B"), { hitMs: null, lowMs: null, fallMs: null })

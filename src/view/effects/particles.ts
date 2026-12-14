@@ -31,7 +31,7 @@ function draw(hash: number, index: number): number {
  * `palette` — `"rainbow"` for the theme's hues, anything else for sparks and dust; `key` and `id` —
  * **the identity its randomness hashes**. With a `key`, the scatter is a hash of `key`, `id` and the
  * origin alone, never of when it started: an effect of something the *player* did (a placement) throws
- * the same sparks however fast the plan was typed. Without one it hashes its start time, as a Pulse
+ * the same sparks however fast the build actions were typed. Without one it hashes its start time, as a Pulse
  * effect does.
  *
  * Reduced motion: no flight at all, a still mark at the four corners outside the footprint for the

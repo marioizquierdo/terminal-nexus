@@ -111,7 +111,7 @@ export type BuildSessionOptions = Readonly<{
    * Resolves the Battle Round the player has just committed to, or `null` when there is none to
    * start. **Injected, because `src/build` may never reach the battle engine** (`tests/architecture.test.ts`):
    * the application shell owns that connection (`src/cli/pulse-run.ts`), and the session only hands it the
-   * plan and plays what comes back. Absent — a hand-built session in a test — committing freezes the plan
+   * build actions and plays what comes back. Absent — a hand-built session in a test — committing freezes the build actions
    * and nothing more.
    */
   startPulse?: (context: BuildContext, state: BuildState) => ResolvedPulse | null
@@ -122,7 +122,7 @@ export type BuildSessionOptions = Readonly<{
    */
   nextRound?: (context: BuildContext, state: BuildState, resolved: ResolvedPulse, alternative?: boolean) => BuildContext | null
   /**
-   * What each group of the raid the round brings goes for first, and the way it would go, on the plan as
+   * What each group of the raid the round brings goes for first, and the way it would go, on the build actions as
    * it stands — the battle engine's own first choice. Injected for the same reason as `startPulse`, and asked
    * only when the screen draws it (`raid`). Absent: no raid is foreseen.
    */
@@ -135,13 +135,13 @@ export type BuildSessionOptions = Readonly<{
    */
   keep?: (context: BuildContext, card: PowerCard) => BuildContext
   /**
-   * The Build Phase as it first opens, with a plan already laid on it: a Skirmish save's draft (`LevelPlay.resume`,
+   * The Build Phase as it first opens, with build actions already laid on it: a Skirmish save's draft (`LevelPlay.resume`,
    * `src/cli/levels.ts`), so loading returns to exactly where the player stopped. Asked once, as the session is made.
    * Absent: the first round opens with nothing planned, as every later one does.
    */
   resume?: (context: BuildContext, state: BuildState) => Readonly<{ context: BuildContext; state: BuildState }>
   /**
-   * **Save game's side effect**: the round, the plan as it stands and the name typed, to be written by the shell, which
+   * **Save game's side effect**: the round, the build actions as it stands and the name typed, to be written by the shell, which
    * says how it went in a line for the notice, and may hand back the round's context as it stands now (the file it
    * was saved to, which Save game then offers again). Called each time Save game asks (`BuildState.saveRequests`).
    * Absent: nothing is written, and the notice says so.
@@ -225,7 +225,7 @@ export class BuildSession {
   private lastPlacingClick: Readonly<{ column: number; row: number; at: number }> | null = null
   private readonly startPulse: (context: BuildContext, state: BuildState) => ResolvedPulse | null
   private readonly nextRound: (context: BuildContext, state: BuildState, resolved: ResolvedPulse, alternative?: boolean) => BuildContext | null
-  /** The Battle Round on screen, from the moment the plan is committed until the Build Phase starts over. */
+  /** The Battle Round on screen, from the moment the build actions are committed until the Build Phase starts over. */
   private presenter: PulsePresenter | null = null
   /** The last Battle Round played, as it resolved: what the game menu's Watch last battle plays again. */
   private lastBattle: ResolvedPulse | null = null
@@ -256,7 +256,7 @@ export class BuildSession {
   private readonly barksOf: BarksOf | undefined
   /** `BuildSessionOptions.fastForwardSpeed`; `undefined`: the tuned value. */
   private readonly fastForwardSpeed: number | undefined
-  /** The raid last foreseen, and the round and plan it was foreseen on. */
+  /** The raid last foreseen, and the round and build actions it was foreseen on. */
   private foreseen: Readonly<{ context: BuildContext; planned: BuildState["planned"]; banner: BuildState["banner"]; raid: RaidForecast }> | null = null
 
   constructor(options: BuildSessionOptions) {
@@ -265,7 +265,7 @@ export class BuildSession {
     this.context = staged(options.context)
     this.firstContext = this.context
     this.buildState = createBuildState(this.context, options.cursor, options.viewport)
-    // A save's plan, laid on the round it was saved at: the context it leaves (a power kept) is the round's from now on,
+    // A save's build actions, laid on the round it was saved at: the context it leaves (a power kept) is the round's from now on,
     // and Restart still goes back to the round as it opened, with nothing planned.
     if (options.resume !== undefined) {
       const resumed = options.resume(this.context, this.buildState)
@@ -296,11 +296,11 @@ export class BuildSession {
   }
 
   /**
-   * The raid this round brings and what each group goes for first, on the plan as it stands — for the
+   * The raid this round brings and what each group goes for first, on the build actions as it stands — for the
    * composer, which draws it in the Build Phase only. Worked out when first asked and kept until the round
-   * or the plan changes, so a frame costs nothing more and placing, undoing or removing a building is seen
+   * or the build actions changes, so a frame costs nothing more and placing, undoing or removing a building is seen
    * at once. `undefined` when the session was given no way to foresee one; empty when it cannot be
-   * foreseen (a plan that leaves the raid no room says why when the Pulse is started).
+   * foreseen (build actions that leaves the raid no room says why when the Pulse is started).
    */
   raid(): RaidForecast | undefined {
     if (this.foresee === null) return undefined
@@ -326,7 +326,7 @@ export class BuildSession {
     return this.context
   }
 
-  /** The Battle Round on screen, or `null` — before the plan is committed, and after a restart. */
+  /** The Battle Round on screen, or `null` — before the build actions are committed, and after a restart. */
   get pulse(): PulsePresenter | null {
     return this.presenter
   }
@@ -412,7 +412,7 @@ export class BuildSession {
     }
     // Before the Pulse starts, so the log reads in the order it happened: the command, then the Pulse.
     this.record(before, command)
-    // The plan was just committed: the Battle Round starts. Or the Build Phase started over: it is gone.
+    // The build actions were just committed: the Battle Round starts. Or the Build Phase started over: it is gone.
     if (!before.committed && this.buildState.committed) this.beginPulse()
     else if (before.committed && !this.buildState.committed) this.presenter = null
     // Save game asked to write: the shell writes it and says how it went, which the notice says.
@@ -430,7 +430,7 @@ export class BuildSession {
    *
    * - `build.command` always, with the notice's answer when the command gave a new one;
    * - `build.refused` when that answer is a refusal (`isRefusal`), with its tile when it names one;
-   * - `build.placed` and `build.removed` from the plan's difference — a restart's emptied plan is the
+   * - `build.placed` and `build.removed` from the build actions' difference — a restart's emptied build actions are the
    *   restart's own line, not one removal per building;
    * - `popup.open` when a popup opens — not when going back reveals the one under it;
    * - `setting.change` for every shown setting whose value changed, by the name an export writes;
@@ -489,7 +489,7 @@ export class BuildSession {
     }
   }
 
-  /** A building's action that changed the plan (`build.action`): the row its key was on before it, and whether it was
+  /** A building's action that changed the build actions (`build.action`): the row its key was on before it, and whether it was
    *  taken or taken back — an upgrade bought this phase undone, an order given withdrawn. */
   private recordAction(before: BuildState, after: BuildState, key: string): void {
     const structure = structureAtTile(this.context, before.planned, before.cursor)
@@ -508,7 +508,7 @@ export class BuildSession {
     })
   }
 
-  /** The plan's difference, as buildings placed and taken off it, each with its tile and what is left. */
+  /** The build actions' difference, as buildings placed and taken off it, each with its tile and what is left. */
   private recordPlan(before: BuildState, after: BuildState): void {
     const now = new Set(after.planned.map((placement) => placement.ordinal))
     const was = new Set(before.planned.map((placement) => placement.ordinal))
@@ -616,7 +616,7 @@ export class BuildSession {
   }
 
   /**
-   * Save game: the shell writes the round, the plan and the name, and its answer is the notice's (`save-result`), the
+   * Save game: the shell writes the round, the build actions and the name, and its answer is the notice's (`save-result`), the
    * popups closed when it was written. A context it hands back (the file the round now belongs to) is the round's from
    * now on. Recorded as `game.save`, with where it went or why it did not.
    */
@@ -780,7 +780,7 @@ export class BuildSession {
   }
 
   /** **Watch last battle** (the game menu): the last Battle Round again, from its start, with its result going back
-   *  to this Build Phase, its plan as it stands. Nothing about the round changes. */
+   *  to this Build Phase, its build actions as it stands. Nothing about the round changes. */
   replayLastBattle(): boolean {
     const last = this.lastBattle
     if (last === null || !this.canReplay()) return false
@@ -798,8 +798,8 @@ export class BuildSession {
     return true
   }
 
-  /** Resolve the committed plan and put its Pulse on screen. A Pulse that cannot start — a plan that
-   *  leaves no room for the units — undoes the commit and says why, so the player can fix the plan. */
+  /** Resolve the committed build actions and put its Pulse on screen. A Pulse that cannot start — build actions that
+   *  leaves no room for the units — undoes the commit and says why, so the player can fix the build actions. */
   private beginPulse(): void {
     let resolved: ResolvedPulse | null
     try {

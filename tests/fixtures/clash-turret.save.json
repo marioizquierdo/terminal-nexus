@@ -5218,7 +5218,7 @@
       }
     }
   },
-  "draft": {
+  "buildActions": {
     "p1": {
       "power": 3,
       "build": [

@@ -226,7 +226,7 @@ test("a building that falls with units on its roof leaves them standing where th
   }
 })
 
-test("in a first round with the defence plan, every unit that walks out over a roof stays out", async () => {
+test("in a first round with the defence build actions, every unit that walks out over a roof stays out", async () => {
   const { starterTerrain } = await import("./starter-fixture.ts")
   const { defaultValue } = await import("../src/build/all-settings.ts")
   const { openingState, spawningRegistry } = await import("../src/match/index.ts")

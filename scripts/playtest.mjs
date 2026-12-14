@@ -56,7 +56,7 @@ const USAGE = `usage: node scripts/playtest.mjs (--keys "<script>" | --file <pat
                        game from screen to screen: New game's Start opens its battle, a
                        result's [m] goes back to the setup screen. With --at, --load or
                        --note, the keys may be left out
-  --load <file>        a Skirmish save file, opened at its Build Phase with its plan so far
+  --load <file>        a Skirmish save file, opened at its Build Phase with its build actions so far
                        (what Save game writes): the same as --at "skirmish?load=<file>"
   --note <file>        a playtest note (the ! key writes one), opened at its moment: its round as
                        it opened, the commands pressed since replayed at their times; --keys go on
@@ -66,7 +66,7 @@ const USAGE = `usage: node scripts/playtest.mjs (--keys "<script>" | --file <pat
                        .playtest/saves/, never the player's own), then saves/
   --player <name>      the name a Player slot shows on the setup screen (default player)
   --p1 <who>, --p2 <who>  who plays each slot of a Skirmish, as the skirmish command takes
-                       them: build: (the screen; build:plan.json lays a plan on round 1's
+                       them: build: (the screen; build:actions.json lays build actions on round 1's
                        Build Phase) or script:<name>. The screen plays p1
   --size 80x24         terminal size (default 80x24; 104x30 is the largest view, and a larger one centres it)
   --colors <depth>     truecolor (default), color256, monochrome

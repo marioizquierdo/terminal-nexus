@@ -313,7 +313,7 @@ terminal:
   reach's outline.
 
 An effect for something the **player** does (a placement) hashes that action's identity
-(`fx.sparks.burst`'s `key`) rather than its start time, so the same plan throws the same sparks however
+(`fx.sparks.burst`'s `key`) rather than its start time, so the same build actions throw the same sparks however
 fast it was typed (`tests/build-placement.test.ts`).
 
 Snapshot the composed frame at fixed timestamps and diff it. **Do not test effects by watching them**:

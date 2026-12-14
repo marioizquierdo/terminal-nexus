@@ -45,7 +45,7 @@ export type NoteFile = Readonly<{
   build?: string
   /** Where it was: a Skirmish's route, or a title menu screen. */
   at: string
-  /** A Skirmish's round as its Build Phase opened, the plan laid then included: what the note opens. */
+  /** A Skirmish's round as its Build Phase opened, the build actions laid then included: what the note opens. */
   save?: SaveFile
   /** The settings and Experiments it was played with, as the game exports them (`--settings`). */
   settings?: string

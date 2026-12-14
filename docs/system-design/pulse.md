@@ -283,7 +283,7 @@ Verification re-runs the inputs and compares hashes. Palette, glyph pack, resize
 playback speed and the cosmetic seed sit outside that boundary entirely.
 
 A game log records schema, engine, and ruleset versions; content ids and hashes; map id and hash;
-tick rate; PRNG name and seed; armies; initial state; committed plans per Build Phase; ordered events
+tick rate; PRNG name and seed; armies; initial state; committed build actions per Build Phase; ordered events
 per Pulse; final hashes; outcome; and any presentation markers, explicitly excluded from
 verification. [`replay-format.md`](replay-format.md) is a first concrete schema for exactly this list;
 it is GUIDANCE and not built.
@@ -437,7 +437,7 @@ Both players see the resolved battlefield: terrain, deposits, neutral zones, kno
 structures, public construction coverage. Newly committed construction and upgrade choices stay
 hidden until reveal.
 
-At Pulse start plans reveal together and valid construction becomes operational. Workers pick jobs,
+At Pulse start build actions reveal together and valid construction becomes operational. Workers pick jobs,
 producers attempt recipes, actors move and fight automatically. Playback controls cannot change the
 result (RULE — `tests/skirmish-play.test.ts`).
 
@@ -462,7 +462,7 @@ the same every time. The numbers are a starting point (the owner: "the idea is w
 `tests/kept-front.test.ts`), the player's or the enemy's alike; a flyer stays put. As a round opens, each planned
 building in turn (a battle's two sides interleaved) sends the units under it, nearest its middle first, the shortest way
 to the nearest free tile off every building; a unit standing there is pushed on as the pusher arrives, a ripple. The
-Build Phase draws those walks for the player's own plan as it is placed. A carried building that the Build Phase
+Build Phase draws those walks for the player's own build actions as it is placed. A carried building that the Build Phase
 upgraded or switched opens the Pulse as its new content id (`refits`, [`content.md`](content.md)); its health and place
 are its own. A carried unit opens the next Pulse where the regroup left it. A producer's waves start afresh (its first
 wave its recipe's delay away, none come yet, nothing owed), and a producer carried into the next Pulse starts on the
@@ -688,7 +688,7 @@ rock, another building and the map's edge are still refused tile by tile. A rang
 refused on its own. While the "Build range" Experiment is felt, its value (4, 6 or 8; 6 to begin with)
 is every projecting structure's radius; outposts that reach farther wait for outposts (Q5). With no Nexus
 of the player's standing there is no network and nothing can be built. The Build Phase enforces this and the
-engine never reads it, since the Build Phase is the only way a player's plan is made.
+engine never reads it, since the Build Phase is the only way a player's build actions are made.
 
 **Buildings may touch** (RULE — `src/build/state.ts`, `tests/build-territory.test.ts`). A building that makes units
 sets them on its own roof (section 2, units walk out over the roofs), so it keeps no room round it: two Barracks may
@@ -696,7 +696,7 @@ stand side by side, and a block of them is a choice of where an army forms.
 
 Still open, because nothing reaches them yet: building inside enemy coverage that was public at Build Phase
 start (no raid stands a building at the start of a Build Phase), simultaneous same-cell conflicts and refunds
-for invalid revealed plans (two plans meeting), and path-sealing legality.
+for invalid revealed build actions (two build actions meeting), and path-sealing legality.
 
 ---
 

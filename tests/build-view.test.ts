@@ -253,19 +253,19 @@ test("the cursor keeps whatever glyph is beneath it", () => {
 
 test("a planned structure is drawn at full strength, like one already standing", () => {
   // Owner, 2026-09-27: "not sure why they are greyed out, it will look better if they are fully
-  // built." Undo and remove are what keep a plan revisable, not the grey.
+  // built." Undo and remove are what keep build actions revisable, not the grey.
   const planned = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
   })
   const cell = cellForTile(planned.layout, planned.build.state.camera, { x: 26, y: 13 })
-  assert.notEqual(cellAt(planned.frame, cell.x, cell.y).style.dim, true, "a plan is not dimmed")
+  assert.notEqual(cellAt(planned.frame, cell.x, cell.y).style.dim, true, "build actions are not dimmed")
   assert.equal(cellAt(planned.frame, cell.x, cell.y).style.bold, true)
 })
 
 test("right after a placement the tile reads as built, and the notice says so with the budget", () => {
   // The bug an owner playtest found (2026-09-26): still armed and the cursor still on the tile just
-  // placed, the ghost preview used to recompute legality fresh, find the plan's own last entry "in
+  // placed, the ghost preview used to recompute legality fresh, find the build actions' own last entry "in
   // the way", and paint an illegal block over a structure that had just been correctly built - and
   // the info panel independently made the identical mistake with its own refusal block.
   const justPlaced = screenAt(MINIMUM, (build, layout) => {
@@ -721,7 +721,7 @@ test("the committed screen names the pick and the count, and the notice carries 
   assert.match(built.text, /Nexus: Test Pick/)
   assert.match(built.text, /1 structure planned/)
   assert.match(built.text, /\[esc\] menu/)
-  // The committed screen a session draws when nothing starts a Pulse (no presenter here): the plan is
+  // The committed screen a session draws when nothing starts a Pulse (no presenter here): the build actions are
   // frozen and the notice says so — it no longer promises a Pulse "would begin here".
   assert.equal(noticeOf(built), "Build committed - 1 planned.")
   assert.doesNotMatch(built.text, /would begin here/)

@@ -92,10 +92,10 @@ export type BuildCompositionInput = Readonly<{
    * Planned placements still animating, by ordinal, with how long ago each was placed. The
    * live loop supplies it; a still frame names whatever instant it wants to draw. Absent — every
    * test, every scripted playtest — each building is drawn finished. A clock whose ordinal is no
-   * longer planned (undone, removed) draws nothing: the plan decides what stands, the clock only how.
+   * longer planned (undone, removed) draws nothing: the build actions decide what stands, the clock only how.
    */
   placing?: readonly PlacementClock[]
-  /** Buildings that just left the plan, with how long ago each went: their sparks. The
+  /** Buildings that just left the build actions, with how long ago each went: their sparks. The
    *  live loop supplies it; absent — every still frame — nothing is drawn for a removal. */
   removing?: readonly RemovalClock[]
   /** The numbers the live loop timed `placing` and `removing` by, so their tracks are drawn as the loop
@@ -116,7 +116,7 @@ export type BuildCompositionInput = Readonly<{
    * starts a Pulse — the frame is the Build Phase's, exactly as it always was.
    */
   pulse?: PulseFrame
-  /** The raid the round brings and what each group goes for first, on the plan as it stands
+  /** The raid the round brings and what each group goes for first, on the build actions as it stands
    *  (`BuildSession.raid`): drawn on the map and said in the panel during the Build Phase. Absent — a
    *  session with no mission — nothing is foreseen. */
   raid?: RaidForecast
@@ -141,7 +141,7 @@ export type BuildCompositionInput = Readonly<{
    */
   regroup?: Readonly<{ elapsedMs: number }>
   /**
-   * **The room clock**: for each building of the plan whose units may still be walking out from under it, its ordinal
+   * **The room clock**: for each building of the build actions whose units may still be walking out from under it, its ordinal
    * and how long ago it was first drawn (`RoomClock`, `src/view/build-live.ts`). A unit a building stands on is drawn
    * along its way out (`makeRoom`, `src/match/make-room.ts`) at that instant. Absent — every still frame, reduced motion
    * — each stands where its walk ends.
@@ -156,7 +156,7 @@ export type BuildCompositionInput = Readonly<{
   commanderHidden?: boolean
 }>
 
-/** The panel once the plan is committed with no Battle Round to show (the session was given no way to
+/** The panel once the build actions are committed with no Battle Round to show (the session was given no way to
  *  start one, as in a test): what was committed. */
 function drawCommittedPanel(cells: BandCell[], input: BuildCompositionInput): void {
   const { context, state, layout } = input

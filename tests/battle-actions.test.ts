@@ -1,8 +1,8 @@
-// A battle side's building actions (`BuildActions.actions`, `src/battle/round.ts`): a plan names a building of its own by its
+// A battle side's building actions (`BuildActions.actions`, `src/battle/round.ts`): build actions name a building of its own by its
 // anchor and one of its card's actions — an upgrade bought, a mode switched to, an order given — taken by the Build
 // Phase's own rules after its buildings are placed, from the credits they leave; the battle runs on what each building
 // carries, and the regroup carries it into the next round. A run's battle hands the screen's actions to its battle the same
-// way, and one scripted player (`balanced-upgrade`) spends what its plan leaves on its buildings' upgrades.
+// way, and one scripted player (`balanced-upgrade`) spends what its build actions leave on its buildings' upgrades.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
@@ -22,10 +22,10 @@ const hold: BuildActions = { build: [], rally: "HOME_NEXUS" }
  *  the Barracks stands. */
 function withBarracks(): Readonly<{ battle: BattleState; at: Readonly<{ x: number; y: number }> }> {
   // A Supply Depot beside it, so the army has room for whole waves.
-  const plan: BuildActions = { build: [{ building: "barracks", at: "nexus" }, { building: "depot", at: "back" }], rally: "HOME_NEXUS" }
-  const at = placementsOf(beginBattle(setup()), "A", plan)[0]?.anchor
+  const buildActions: BuildActions = { build: [{ building: "barracks", at: "nexus" }, { building: "depot", at: "back" }], rally: "HOME_NEXUS" }
+  const at = placementsOf(beginBattle(setup()), "A", buildActions)[0]?.anchor
   assert.ok(at !== undefined, "the Barracks found no spot")
-  return { battle: playRound(beginBattle(setup()), { A: plan, B: hold }).state, at }
+  return { battle: playRound(beginBattle(setup()), { A: buildActions, B: hold }).state, at }
 }
 
 test("a battle round with a production line: bought from what is left, the Barracks sends five a wave, and the regroup carries it", { timeout: 60_000 }, () => {
@@ -38,7 +38,7 @@ test("a battle round with a production line: bought from what is left, the Barra
   assert.equal(bought.report.reading.sides.A.army.trained.counts[BASE_TROOPER], 5)
   assert.equal(plain.report.reading.sides.A.army.trained.counts[BASE_TROOPER], 4)
   assert.equal(plain.report.sides.A.actions, undefined)
-  // The next round's Barracks carries it, offers it no more in the brief, and a plan asking again is refused.
+  // The next round's Barracks carries it, offers it no more in the brief, and build actions asking again is refused.
   const standing = bought.state.carried?.entities.find((entity) => entity.anchor.x === at.x && entity.anchor.y === at.y)
   assert.equal(standing?.contentId, `${BARRACKS}+production-line`)
   const brief = briefOf(bought.state, "A").data
@@ -55,7 +55,7 @@ test("a battle round with a production line: bought from what is left, the Barra
   assert.equal(again.report.reading.sides.A.army.trained.counts[BASE_TROOPER], 5)
 })
 
-test("a plan's building actions are held to the rules: a building of its own, an action its card has, and the credits for it", { timeout: 60_000 }, () => {
+test("build actions' building actions are held to the rules: a building of its own, an action its card has, and the credits for it", { timeout: 60_000 }, () => {
   const { battle, at } = withBarracks()
   const poor: BattleState = { ...battle, sides: { ...battle.sides, A: { ...battle.sides.A, credits: 10 } } }
   const { report } = playRound(poor, {
@@ -80,14 +80,14 @@ test("a plan's building actions are held to the rules: a building of its own, an
   assert.equal(report.reading.sides.A.army.trained.counts[BASE_TROOPER], undefined)
 })
 
-test("a plan reads its actions leniently: each a building by x and y and an action by id, a broken one said and dropped", () => {
+test("build actions read its actions leniently: each a building by x and y and an action by id, a broken one said and dropped", () => {
   const read = readBuildActions('{ "build": [], "rally": "ENEMY_NEXUS", "actions": [ { "x": 9, "y": 5, "action": "production-line" }, { "x": "9", "action": 3 } ] }')
   assert.deepEqual(read.actions.actions, [{ x: 9, y: 5, action: "production-line" }])
   assert.deepEqual(read.problems, ['action 2 should be { "x", "y", "action" }: a building of yours by its anchor, and one of its actions by id'])
   assert.equal(readBuildActions('{ "build": [], "rally": "ENEMY_NEXUS" }').actions.actions, undefined)
 })
 
-test("the balanced script with upgrades spends what its plan leaves on its Barracks's production line, and the battle plays it", { timeout: 120_000 }, () => {
+test("the balanced script with upgrades spends what its build actions leave on its Barracks's production line, and the battle plays it", { timeout: 120_000 }, () => {
   const player = SCRIPTED["balanced-upgrade"] as Player
   const battle = playToEnd(setup({ rounds: 4 }), { A: player, B: SCRIPTED["rush"] as Player })
   const bought = battle.history.flatMap((report) => report.sides.A.actions ?? [])
@@ -108,8 +108,8 @@ test("a Skirmish hands the screen's actions to its battle: a production line bou
   assert.ok(spot !== undefined)
   const key = `${spot.anchor.x},${spot.anchor.y}`
   const state: BuildState = { ...opened, planned: [{ ordinal: 0, contentId: BARRACKS, anchor: spot.anchor }], nextOrdinal: 1, fitted: [{ anchor: key, action: "production-line" }] }
-  const plan = buildActionsOf(context, state)
-  assert.deepEqual(plan.actions, [{ x: spot.anchor.x, y: spot.anchor.y, action: "production-line" }])
+  const buildActions = buildActionsOf(context, state)
+  assert.deepEqual(buildActions.actions, [{ x: spot.anchor.x, y: spot.anchor.y, action: "production-line" }])
   const resolved = play.startPulse(context, state)
   assert.ok(resolved !== null)
   const played = playedOf(resolved)

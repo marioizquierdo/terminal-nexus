@@ -132,13 +132,13 @@ rounds, projection, presentation, adapters and the shell never reach into one an
 | Battle engine | ticks, state transitions, randomness, occupancy, movement, targeting, damage, economy, legality, victory | terminal objects, wall clocks, network calls, glyphs, prose |
 | Content definitions | units, attacks, structures, upgrades, Commanders, armies, factions, maps, semantic themes | mutable match authority, backend classes |
 | Rules between rounds | starting state, objectives, triggers, mission progress, win/loss requests, unlocks | direct mutation bypassing the engine |
-| Player projection | visibility-filtered state, legal public actions, visible ordered events | hidden-plan leakage, invented facts |
+| Player projection | visibility-filtered state, legal public actions, visible ordered events | hidden-actions leakage, invented facts |
 | Presentation | semantic cues, animation state, portraits, cell frames or graphical scenes, accessibility | damage, targeting, legal placement, victory |
 | Platform adapters | terminal, browser, native input, output, resize, streams, device lifecycle; the keyboard, mouse and driver input adapters that turn events into shell commands ([`input.md`](input.md)) | interpreting ANSI or pixels as game state; giving one adapter a command another cannot issue |
 | Application shell | CLI, configuration, content selection, saves, replays, diagnostics, composition, the command vocabulary every input adapter feeds | secret rule changes |
 
 ```text
-content + opening + committed plans
+content + opening + committed build actions
                  ↓
        battle engine  ── seeded gameplay RNG
                  ↓

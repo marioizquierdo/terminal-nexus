@@ -180,7 +180,7 @@ test("the march line goes round rock only: buildings planned across its way chan
   const { round, state } = side.build
   const tile = state.cursor
   const before = bannerLines(round, state, tile).fromNexus
-  assert.ok(before.length > 4, "no line to plan across")
+  assert.ok(before.length > 4, "no line to build actions across")
   // A Barracks on every few tiles of the line's middle, each where the line runs.
   const barracks = round.buildMenu.find((item) => item.label === "Barracks")
   assert.ok(barracks !== undefined)

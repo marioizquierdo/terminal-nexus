@@ -340,9 +340,9 @@ export const ALL_SETTINGS = {
   /** How much Vasse, the Commander, can take (the Commander step): how often her fall, a round of absence
    *  and her return come into play at all. First guess: 80, twice a trooper. Measured again once buildings sent
    *  their units in waves (the Commander round 5): at every value she comes out of PERIMETER's first two rounds
-   *  in every plan tried, the Barracks's wave in front of her, and a plan that builds nothing holds the last
-   *  round, where she falls; with something built she lives through it in four plans of five from 60 up, and in
-   *  two of five at 20 and 40. Before the waves she fell in the last round of every plan, and a plan that built
+   *  in every set of build actions tried, the Barracks's wave in front of her, and build actions that build nothing hold the last
+   *  round, where she falls; with something built she lives through it in four build actions of five from 60 up, and in
+   *  two of five at 20 and 40. Before the waves she fell in the last round of every set of build actions, and build actions that built
    *  nothing lost it (docs/history/reports/2026-10-01-commander-vasse.md has those outcomes). */
 
   // --- Construction territory -----------------------------------------------------------------------
@@ -400,7 +400,7 @@ export const ALL_SETTINGS = {
   // --- Units walk out over the roofs (the pathfinding milestone, step 16H) ---------------------------------
   // The owner: units appear on the roof of the building that made them and "will just keep walking on the rooftops on
   // the natural direction where their destination is, this will help keep the troop waves together when they spawn".
-  // His idea is the default; the simulated game the step set (src/measure/formations.ts) did not settle it on its
+  // His idea is the default; the simulated game the step set (src/measure/layouts.ts) did not settle it on its
   // own, so he feels the other way too.
 
   /** How a building's units leave its roof: along their route toward where they are going, stepping down on the

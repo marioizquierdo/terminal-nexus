@@ -1,4 +1,4 @@
-// Formations (the pathfinding milestone, step 16H): the owner's test of units walking out over the roofs — "the real
+// Building layouts (the pathfinding milestone, step 16H): the owner's test of units walking out over the roofs — "the real
 // test is playing a simulated game and checking if it is possible to make good unit formations that can foster
 // interesting strategies". Each side builds four Barracks one of three ways in front of its Nexus, on an open
 // field, and its troopers come off the roofs and march on the other's Nexus; how tight each army stands when it first
@@ -34,7 +34,7 @@ export const SHAPE_WORDS: Readonly<Record<Shape, string>> = {
 const WIDTH = 72
 const HEIGHT = 28
 const BARRACKS = "structure.citizen.barracks"
-// The bench's passive Nexus: the formations ask how armies meet each other. Against a Nexus that shoots back (the
+// The bench's passive Nexus: the layouts ask how armies meet each other. Against a Nexus that shoots back (the
 // game's own since 2026-10-21) twelve troopers seldom bring it down, and nearly every one of these battles is a draw.
 const NEXUS = "structure.bench.nexus"
 const CRAWLER = "unit.bench.siegecrawler"
@@ -82,13 +82,13 @@ const WEST: Readonly<Record<Shape, readonly Coord[]>> = {
 /** Every Barracks makes three troopers a wave, two waves a battle: twelve fit what a Nexus gives. */
 const RECIPE = { output: TROOPER, perWave: 3, waves: 2, firstTicks: 60, intervalTicks: 120 }
 
-/** The registry the formations are played on: the fixtures, the Barracks making its waves, its units leaving its roof
+/** The registry the layouts are played on: the fixtures, the Barracks making its waves, its units leaving its roof
  *  by `exit` (the "Way off the roof" Experiment). */
-export function formationRegistry(exit: RoofExit = "route"): ContentRegistry {
+export function layoutRegistry(exit: RoofExit = "route"): ContentRegistry {
   return withProduction(FIXTURE_REGISTRY, { [BARRACKS]: { ...RECIPE, ...(exit === "ground" ? { exit } : {}) } })
 }
 
-const REGISTRIES: Readonly<Record<RoofExit, ContentRegistry>> = { route: formationRegistry("route"), ground: formationRegistry("ground") }
+const REGISTRIES: Readonly<Record<RoofExit, ContentRegistry>> = { route: layoutRegistry("route"), ground: layoutRegistry("ground") }
 
 /** A side's own tile for a west-side tile: itself for the west, its mirror across the field for the east. */
 function mirrored(side: PlayerId, anchor: Coord, width: number): Coord {
@@ -131,11 +131,11 @@ const opponentName = (west: Shape, east: Opponent): string =>
 
 /** The battle of `west`'s shape against `east`: a shape, with a support or none, or a support alone. `true` for the old
  *  blast, the siege crawlers beside the same shape. */
-export function formationOpening(west: Shape, east: Shape | Opponent, blast = false): BattleOpening {
+export function layoutOpening(west: Shape, east: Shape | Opponent, blast = false): BattleOpening {
   const opponent: Opponent = typeof east === "string" ? { shape: east, support: blast ? "crawlers" : null } : east
   const id = opponentName(west, opponent)
   return {
-    id: `formation-${id}`,
+    id: `layout-${id}`,
     name: id.replaceAll("-", " "),
     size: { width: WIDTH, height: HEIGHT },
     seed: 1,
@@ -146,27 +146,27 @@ export function formationOpening(west: Shape, east: Shape | Opponent, blast = fa
   }
 }
 
-/** One formation battle on one seed: the west's shape against the east's opponent. */
-export type FormationBattle = Readonly<{ west: Shape; east: Opponent; seed: number; battle: BattleRecord }>
+/** One layout battle on one seed: the west's shape against the east's opponent. */
+export type LayoutBattle = Readonly<{ west: Shape; east: Opponent; seed: number; battle: BattleRecord }>
 
 /** Every shape against every shape, from both ends; and every shape against each support alone before the other's
  *  Nexus, whose damage is then the area attack's alone; on each seed, the units leaving the roofs by `exit`. (A support
  *  beside the same shape across measured only that it is more army: every shape lost almost every trooper.) */
-export function measureFormations(seeds: readonly number[], exit: RoofExit = "route"): FormationBattle[] {
+export function measureLayouts(seeds: readonly number[], exit: RoofExit = "route"): LayoutBattle[] {
   const opponents: { west: Shape; east: Opponent }[] = []
   for (const west of SHAPES) for (const east of SHAPES) opponents.push({ west, east: { shape: east, support: null } })
   for (const support of SUPPORTS) for (const west of SHAPES) opponents.push({ west, east: { shape: null, support } })
-  const battles: FormationBattle[] = []
+  const battles: LayoutBattle[] = []
   for (const { west, east } of opponents) {
-    const opening = formationOpening(west, east)
+    const opening = layoutOpening(west, east)
     for (const seed of seeds) battles.push({ west, east, seed, battle: measureSave(opening, seed, REGISTRIES[exit]).battle })
   }
   return battles
 }
 
-/** What a set of formation battles says, in plain words: per shape, how tight it stood at first contact; per pairing,
+/** What a set of layout battles says, in plain words: per shape, how tight it stood at first contact; per pairing,
  *  who won; and against the blast, what each shape lost. */
-export function formationLines(battles: readonly FormationBattle[]): string[] {
+export function layoutLines(battles: readonly LayoutBattle[]): string[] {
   const lines: string[] = []
   const mean = (values: readonly number[]): string => (values.length === 0 ? "-" : (values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1))
   lines.push("How tight each shape stands when it first meets the enemy (columns from its middle, a row counting two):")
