@@ -9,7 +9,7 @@
 // - **Every event is declared here first**, with its default level, what it means, and each property's
 //   type and meaning. `activity.log(event, props)` accepts only what is declared (`src/log/logger.ts`).
 //   Add an event for the interaction you want feedback on, log it where it happens (never from the
-//   engine or the match layer, which may not reach this folder), and default it to `debug` when it is
+//   engine or the rules between rounds, which may not reach this folder), and default it to `debug` when it is
 //   chatty.
 // - **Add a filter for your question** at the top of `ACTIVITY_FILTERS` — the window opens on the
 //   first — naming the question in words a playtester reads ("Tap speed-up: how far each tap moved").
@@ -119,7 +119,7 @@ export const ACTIVITY_EVENTS = {
     defaultLevel: "info",
     description: "A popup opened over the Build Phase.",
     props: {
-      popup: { type: "string", description: "Which: nexus-powers, battle-round, game-menu, settings, export, controls, activity-logs, message, dialog, save-game, note, banner-place (the rally point being moved)." },
+      popup: { type: "string", description: "Which: nexus-powers, battle-round, game-menu, settings, export, controls, activity-logs, message, dialog, save-game, note, rally-point (the rally point being moved)." },
     },
   },
   "game.save": {

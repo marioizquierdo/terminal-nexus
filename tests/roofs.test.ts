@@ -14,23 +14,23 @@ import type { Coord } from "../src/engine/geometry/types.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { EntityState, MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 
 type Placed = readonly [x: number, y: number, content: string]
 
-const BARRACKS = "structure.citizen.barracks"
-const DEN = "structure.ravel.den"
+const BARRACKS = "building.citizen.barracks"
+const DEN = "building.ravel.den"
 const TROOPER = "unit.citizen.trooper"
 const MARKSMAN = "unit.citizen.marksman"
 const RAIDER = "unit.ravel.raider"
 const SLINGER = "unit.ravel.slinger"
-const CITIZEN_NEXUS = "structure.citizen.nexus"
-const RAVEL_NEXUS = "structure.ravel.nexus"
+const CITIZEN_NEXUS = "building.citizen.nexus"
+const RAVEL_NEXUS = "building.ravel.nexus"
 
 const WIDTH = 48
 const HEIGHT = 16
 
-/** One side's placement block: each content at its tile (a structure by its centre tile, as a map writes it). */
+/** One side's placement block: each content at its tile (a building by its centre tile, as a map writes it). */
 function block(placed: readonly Placed[]): PlacementBlock {
   const symbols = "abcdefghijklmnopqrstuvwxyz"
   const rows: string[][] = []
@@ -46,7 +46,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
   return { rows: rows.map((row) => row.join("")), legend }
 }
 
-type Battle = Readonly<{ registry: ContentRegistry; states: MatchState[]; events: DomainEvent[] }>
+type Battle = Readonly<{ registry: ContentRegistry; states: BattlefieldState[]; events: DomainEvent[] }>
 
 /** An open 48 x 16 battlefield with each side placed as given, its buildings making units by `recipes`, played tick by
  *  tick for `ticks` (or until it ends). `between`, when given, may change the state between two ticks. */
@@ -54,7 +54,7 @@ function battle(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
   recipes: Readonly<Record<string, ProductionRecipe>>,
   ticks: number,
-  between?: (state: MatchState) => MatchState,
+  between?: (state: BattlefieldState) => BattlefieldState,
 ): Battle {
   const registry = withProduction(FIXTURE_REGISTRY, recipes)
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
@@ -74,7 +74,7 @@ function battle(
   }
   const loaded = openBattle(opening, { registry })
   const context = contextFor(loaded.state, registry, ticks)
-  const states: MatchState[] = [loaded.state]
+  const states: BattlefieldState[] = [loaded.state]
   const events: DomainEvent[] = []
   let state = loaded.state
   while (state.outcome === null && state.tick < ticks) {
@@ -94,7 +94,7 @@ const trained = (events: readonly DomainEvent[]) =>
 const key = (tile: Coord): string => `${tile.x},${tile.y}`
 
 /** The tiles of every building of `player` in `state`. */
-function roofsOf(registry: ContentRegistry, state: MatchState, player: PlayerId): Set<string> {
+function roofsOf(registry: ContentRegistry, state: BattlefieldState, player: PlayerId): Set<string> {
   const roofs = new Set<string>()
   for (const entity of state.entities) {
     const definition = registry.get(entity.contentId)
@@ -105,7 +105,7 @@ function roofsOf(registry: ContentRegistry, state: MatchState, player: PlayerId)
 }
 
 /** How many tiles of `entity`'s body stand on its own side's roofs in `state`. */
-function onRoofs(registry: ContentRegistry, state: MatchState, entity: EntityState): number {
+function onRoofs(registry: ContentRegistry, state: BattlefieldState, entity: EntityState): number {
   const roofs = roofsOf(registry, state, entity.player)
   return tilesOf(entity.anchor, registry.get(entity.contentId).footprint).filter((tile) => roofs.has(key(tile))).length
 }
@@ -152,7 +152,7 @@ test("units walk the roofs toward where they are going and step down on that sid
     const right = Math.max(...roof.map((tile) => tile.x))
     // Where each trooper first stands wholly on the ground: beyond the roof's edge on the enemy's side.
     for (const event of trained(fight.events)) {
-      const down = fight.states.map((state) => state.entities.find((entity) => entity.ordinal === event.ordinal)).find((entity) => entity !== undefined && onRoofs(fight.registry, fight.states[0] as MatchState, entity) === 0)
+      const down = fight.states.map((state) => state.entities.find((entity) => entity.ordinal === event.ordinal)).find((entity) => entity !== undefined && onRoofs(fight.registry, fight.states[0] as BattlefieldState, entity) === 0)
       assert.ok(down !== undefined, `#${event.ordinal} never stepped down`)
       if (side === "east") assert.ok(down.anchor.x > right, `#${event.ordinal} stepped down at ${key(down.anchor)}, not east of ${right}`)
       else assert.ok(down.anchor.x < left, `#${event.ordinal} stepped down at ${key(down.anchor)}, not west of ${left}`)
@@ -169,7 +169,7 @@ test("across a block of buildings the wave walks the roofs, and a unit out on th
   assert.equal(trained(fight.events).length, 16)
   assert.deepEqual(neverClimbsBack(fight), [])
   // Every one of them reached the ground.
-  const last = fight.states.at(-1) as MatchState
+  const last = fight.states.at(-1) as BattlefieldState
   for (const entity of last.entities.filter((candidate) => candidate.contentId === TROOPER)) {
     assert.equal(onRoofs(fight.registry, last, entity), 0, `#${entity.ordinal} is still on the roofs at ${key(entity.anchor)}`)
   }
@@ -195,7 +195,7 @@ test("a unit on a roof fights from it, and is hit there like any unit", () => {
   // and among equally near ones the weaker is chosen, as anywhere.
   const fight = battle({ A: [[20, 7, BARRACKS]], B: [[25, 7, SLINGER], [25, 8, SLINGER], [44, 7, RAVEL_NEXUS]] }, { [BARRACKS]: { ...recipe(MARKSMAN, 2), firstTicks: 1 } }, 30)
   const marksmen = new Set(trained(fight.events).map((event) => event.ordinal))
-  const stateAt = (tick: number) => fight.states.find((state) => state.tick === tick - 1) as MatchState
+  const stateAt = (tick: number) => fight.states.find((state) => state.tick === tick - 1) as BattlefieldState
   const onARoof = (ordinal: number, tick: number): boolean => {
     const state = stateAt(tick)
     const entity = state.entities.find((candidate) => candidate.ordinal === ordinal)
@@ -217,7 +217,7 @@ test("a building that falls with units on its roof leaves them standing where th
   assert.ok(at !== null, "the wave never came")
   const before = at as Map<number, Coord>
   assert.ok(before.size > 0)
-  const after = fight.states.find((state) => state.tick === 4) as MatchState
+  const after = fight.states.find((state) => state.tick === 4) as BattlefieldState
   for (const [ordinal, tile] of before) {
     const trooper = after.entities.find((entity) => entity.ordinal === ordinal)
     assert.ok(trooper !== undefined, `#${ordinal} went with the building`)
@@ -229,25 +229,25 @@ test("a building that falls with units on its roof leaves them standing where th
 test("in a first round with the defence build actions, every unit that walks out over a roof stays out", async () => {
   const { starterTerrain } = await import("./starter-fixture.ts")
   const { defaultValue } = await import("../src/build/all-settings.ts")
-  const { openingState, spawningRegistry } = await import("../src/match/index.ts")
+  const { openingState, spawningRegistry } = await import("../src/between-rounds/index.ts")
   const { ARMIES } = await import("../src/armies/index.ts")
   const { resolvePulse } = await import("../src/engine/pulse/index.ts")
-  const spawns = Object.fromEntries((ARMIES.arsenals["vasse"]?.buildings ?? []).flatMap((card) => (card.spawns === undefined ? [] : [[card.structure, card.spawns] as const])))
+  const spawns = Object.fromEntries((ARMIES.arsenals["vasse"]?.buildings ?? []).flatMap((card) => (card.spawns === undefined ? [] : [[card.contentId, card.spawns] as const])))
   const registry = spawningRegistry(FIXTURE_REGISTRY, spawns, defaultValue("firstWave") * 12)
   // Three Barracks side by side, which may touch, beside the starter map's Nexus, and Vasse's starting package ahead.
   const initialState = openingState({
     terrain: starterTerrain(),
     registry,
-    structures: [
-      { contentId: "structure.citizen.nexus", anchor: { x: 17, y: 10 } },
+    buildings: [
+      { contentId: "building.citizen.nexus", anchor: { x: 17, y: 10 } },
       { contentId: BARRACKS, anchor: { x: 25, y: 10 } },
       { contentId: BARRACKS, anchor: { x: 22, y: 13 } },
       { contentId: BARRACKS, anchor: { x: 25, y: 12 } },
-      { contentId: "structure.citizen.depot", anchor: { x: 29, y: 12 } },
+      { contentId: "building.citizen.depot", anchor: { x: 29, y: 12 } },
     ],
     setup: { seed: 7, pulseTicks: 360, forces: [{ player: "A", muster: { x: 34, y: 12 }, units: ["unit.citizen.vasse", TROOPER, TROOPER, TROOPER, "unit.citizen.marksman", "unit.citizen.marksman"] }] },
   })
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const run = resolvePulse({ initialState, registry, pulseTicks: 360, seed: 7, watch: (state) => states.push(state) })
   // (A Supply Depot beside them: the Nexus's 12 places hold a wave back. This test is about the roofs, not the supply.)
   assert.ok(trained(run.events).length >= 8, "the Barracks did not all send their waves")
@@ -260,7 +260,7 @@ test("the way off the roof: along the route a wave crosses a block's roofs; the 
   const blockOfFour: Placed[] = [6, 9, 12, 15].map((x) => [x, 7, BARRACKS] as const)
   const stillOnRoofs = (exit: "route" | "ground"): number => {
     const fight = battle({ A: blockOfFour, B: [[42, 7, RAVEL_NEXUS]] }, { [BARRACKS]: { ...recipe(TROOPER, 4), ...(exit === "ground" ? { exit } : {}) } }, 22)
-    const state = fight.states.at(-1) as MatchState
+    const state = fight.states.at(-1) as BattlefieldState
     return state.entities.filter((entity) => entity.contentId === TROOPER && onRoofs(fight.registry, state, entity) > 0).length
   }
   assert.ok(stillOnRoofs("route") > 0, "along the route, no trooper crossed the roofs")

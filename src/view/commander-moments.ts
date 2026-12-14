@@ -17,7 +17,7 @@
 // Every one is a pure function of what the screen already has — the context, a Battle Round's frame — and of a
 // presentation clock the live loop hands in. Still frames (tests, the scripted playtest's Build Phase) show each
 // finished: she stands where she is, her line said. Nothing here is a rule: when she falls and when she is back are
-// the match layer's (`src/match/commander.ts`).
+// the rules between rounds' (`src/between-rounds/commander.ts`).
 
 import { ARMIES } from "../armies/index.ts"
 import type { BarkMoment } from "../armies/barks.ts"
@@ -347,7 +347,7 @@ export function takenOnMap(context: BuildContext, state: BuildState): Set<string
   const hold = (contentId: string, anchor: Coord): void => {
     for (const tile of tilesOf(anchor, context.registry.get(contentId).footprint)) taken.add(`${tile.x},${tile.y}`)
   }
-  for (const structure of context.standing) hold(structure.contentId, structure.anchor)
+  for (const building of context.standing) hold(building.contentId, building.anchor)
   for (const placement of state.planned) hold(placement.contentId, placement.anchor)
   for (const entity of context.field ?? []) hold(entity.contentId, entity.anchor)
   for (const entity of context.incoming ?? []) hold(entity.contentId, entity.anchor)

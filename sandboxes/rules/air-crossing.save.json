@@ -43,7 +43,7 @@
       "legend": {
         "b": {"content":"unit.ravel.buzzard"}
       },
-      "target": {"x":16,"y":5,"width":1,"height":1}
+      "rallyArea": {"x":16,"y":5,"width":1,"height":1}
     },
     "p2": {
       "at": {"x":16,"y":5},
@@ -53,7 +53,7 @@
       "legend": {
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":5,"y":5,"width":1,"height":1}
+      "rallyArea": {"x":5,"y":5,"width":1,"height":1}
     }
   }
 }

@@ -28,18 +28,18 @@ import type { BuildContext, BuildState } from "../build/state.ts"
 import { createBuildState, nexusTile, withoutScene } from "../build/state.ts"
 import { STARTER_START_CURSOR, nexusDraftOf } from "../build/build-menu.ts"
 import { buildLayout } from "../build/layout.ts"
-import type { DialogLine, FieldEntity, IncomingEntity, StandingStructure } from "../build/types.ts"
+import type { DialogLine, FieldEntity, IncomingEntity, StandingBuilding } from "../build/types.ts"
 import { status } from "../build/status.ts"
 import { defaultValue, setting } from "../build/all-settings.ts"
-import { bannerOrder } from "../build/banner.ts"
+import { rallyCandidate } from "../build/rally-point.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { tilesOf } from "../engine/geometry/coords.ts"
 import type { BattleState, Player, RoundReport, Side, BuildActions } from "../battle/index.ts"
 import { nameOf } from "../battle/reading/lines.ts"
-import { SIDES, armyOf, briefOf, battleTerrain, defaultRallyTile, handOf, loadoutOf, mapOf, beginBattle, nexusOf, placementsOf, restoredOf, roundOpening, standingOf } from "../battle/index.ts"
-import type { RegroupResult } from "../match/index.ts"
-import { centreTile, standDown } from "../match/index.ts"
+import { SIDES, armyOf, briefOf, battleTerrain, defaultRallyTile, handOf, loadoutOf, mapOf, beginBattle, nexusOf, placementsOf, restoredOf, roundOpening, standingOf, cardIdOf } from "../battle/index.ts"
+import type { RegroupResult } from "../between-rounds/index.ts"
+import { centreTile, standDown } from "../between-rounds/index.ts"
 import { spawnEvents } from "../engine/pulse/index.ts"
 import type { Profiles, SaveFile, SaveSetup, Slot } from "../skirmish/save.ts"
 import { controllerKind, battleOf, battleSetupOf, newSetup, saveOf, SLOTS } from "../skirmish/save.ts"
@@ -47,7 +47,7 @@ import { isPlayer, playNext } from "../skirmish/play.ts"
 import { spectating } from "../skirmish/setup.ts"
 import { skirmishRoute } from "./route.ts"
 import { BATTLE_OVER_REFUSAL, commanderNameOf, endedLine, mapNameOf, openingLines, outcomeFor, reasonWords, spectatorReason } from "../skirmish/words.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { resultOf } from "../view/ending.ts"
 import type { MissionEnding, MissionRound, ResolvedPulse } from "../view/pulse-live.ts"
 import { outcomeOf } from "../view/pulse-live.ts"
@@ -57,8 +57,9 @@ import { constructItem } from "../build/build-menu.ts"
 import type { Loadout, PowerCard } from "../armies/index.ts"
 import { applyEffect } from "../armies/index.ts"
 import { commanderName } from "../content/cards.ts"
-import type { Restoration } from "../match/index.ts"
+import type { Restoration } from "../between-rounds/index.ts"
 import { timelineOf } from "./timeline.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** What the next Build Phase's first line says of the player's Commander — restored beside the Nexus by the Nexus
  *  Pulse that opens the round, or out this round and, when the battle lasts that long, the round she is back for — or
@@ -127,7 +128,7 @@ function arrivalsOf(battle: BattleState, callups: BuildContext["callups"]): Inco
     const opened = roundOpening(battle, { sides: content, callups: { A: callups ?? [], B: [] } })
     const before = new Set((opened.restored?.state.entities ?? []).map((entity) => entity.id))
     return opened.state.entities
-      .filter((entity) => !before.has(entity.id) && content[entity.player].get(entity.contentId).layer !== "obstacles")
+      .filter((entity) => !before.has(entity.id) && !isBuilding(content[entity.player].get(entity.contentId)))
       .map((entity) => ({ contentId: entity.contentId, anchor: entity.anchor, player: entity.player, tick: 0, intent: null }))
   } catch {
     return []
@@ -191,7 +192,7 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
   const content = contentOf(battle)
   const map = mapOf(battle)
   const restored = restoredOf(battle, content)
-  const standing: StandingStructure[] = []
+  const standing: StandingBuilding[] = []
   const field: FieldEntity[] = []
   if (restored === null) {
     standing.push(...standingOf(battle, "A").map(({ contentId, anchor }) => ({ contentId, anchor })))
@@ -200,7 +201,7 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
   } else {
     const walks = new Map((regroup?.paths ?? []).map((path) => [path.ordinal, path] as const))
     for (const entity of restored.state.entities) {
-      if (entity.player === "A" && content.A.get(entity.contentId).layer === "obstacles") {
+      if (entity.player === "A" && isBuilding(content.A.get(entity.contentId))) {
         standing.push({ contentId: entity.contentId, anchor: entity.anchor })
         continue
       }
@@ -243,7 +244,7 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
     incoming: arrivalsOf(battle, []),
     roundText: {},
     mode: position,
-    ...(front === null ? {} : { bannerDefault: { tile: front, name: "ground in front of your base", stance: "defensive" as const } }),
+    ...(front === null ? {} : { rallyDefault: { tile: front, name: "ground in front of your base" } }),
     saveName: saveNameOf(position),
     openingStatus: status(opening, "hint"),
   }
@@ -254,7 +255,7 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
 function lostBuildings(events: readonly DomainEvent[]): string | null {
   const counts = new Map<string, number>()
   for (const event of events) {
-    if (event.kind !== "structure.destroyed" || event.player !== "A") continue
+    if (event.kind !== "building.destroyed" || event.player !== "A") continue
     const name = nameOf(event.contentId)
     counts.set(name, (counts.get(name) ?? 0) + 1)
   }
@@ -310,11 +311,6 @@ const PLAYED = new WeakMap<ResolvedPulse, Played>()
 /** What a round a Skirmish played left, by the Pulse it resolved; `undefined` for a Pulse a Skirmish did not resolve. */
 export const playedOf = (resolved: ResolvedPulse): Played | undefined => PLAYED.get(resolved)
 
-/** The card id of the building a structure is, for a battle build actions. */
-function cardIdOf(battle: BattleState, contentId: string): string {
-  return armyOf(battle, "A").buildings.find((card) => card.structure === contentId)?.id ?? contentId
-}
-
 /** "x,y", a tile as the Build Phase keys it. */
 const tileOf = (key: string): Readonly<{ x: number; y: number }> => {
   const [x = 0, y = 0] = key.split(",").map(Number)
@@ -332,15 +328,15 @@ export function buildActionsOf(context: BuildContext, state: BuildState): BuildA
   const { battle } = positionOf(context)
   const hold = state.held.map(tileOf)
   const actions = state.fitted.map((taken) => ({ ...tileOf(taken.anchor), action: taken.action }))
-  const tile = state.banner?.tile ?? context.bannerDefault?.tile ?? null
+  const tile = state.rallyPoint ?? context.rallyDefault?.tile ?? null
   // A spot the troops cannot get to is no order: the round plays its default.
-  const placed = tile !== null && bannerOrder(context, { planned: state.planned, banner: { tile, stance: "defensive" } }) !== null
+  const placed = tile !== null && rallyCandidate(context, state, tile).refusal === null
   const own = defaultRallyTile(battle, contentOf(battle), "A")
   const rally: BuildActions["rally"] = tile === null ? "ENEMY_NEXUS" : placed ? { x: tile.x, y: tile.y } : undefined
   const isOwn = rally !== undefined && typeof rally !== "string" && own !== null && rally.x === own.x && rally.y === own.y
   return {
     ...(state.nexusPick === null ? {} : { power: state.nexusPick + 1 }),
-    build: state.planned.map((placement) => ({ building: cardIdOf(battle, placement.contentId), x: placement.anchor.x, y: placement.anchor.y })),
+    build: state.planned.map((placement) => ({ building: cardIdOf(armyOf(battle, "A"), placement.contentId), x: placement.anchor.x, y: placement.anchor.y })),
     ...(hold.length === 0 ? {} : { hold }),
     ...(actions.length === 0 ? {} : { actions }),
     ...(rally === undefined || isOwn ? {} : { rally }),
@@ -384,12 +380,12 @@ export function layOnRound(context: BuildContext, state: BuildState, buildAction
       bonusAllotment: option?.bonusAllotment ?? 0,
       held: (buildActions.hold ?? []).map((tile) => `${tile.x},${tile.y}`),
       fitted: (buildActions.actions ?? []).map((taken) => ({ anchor: `${taken.x},${taken.y}`, action: taken.action })),
-      ...(buildActions.rally === undefined ? {} : { banner: { tile: rallyTileOf(battle, buildActions.rally), stance: "defensive" as const } }),
+      ...(buildActions.rally === undefined ? {} : { rallyPoint: rallyTileOf(battle, buildActions.rally) }),
     },
   }
 }
 
-/** Build actions' rally point as a tile side A's Build Phase places its banner on: the tile, or the middle of the Nexus it
+/** Build actions' rally point as a tile side A's Build Phase places its rally point on: the tile, or the middle of the Nexus it
  *  names (its area there is the round's: the Nexus and a ring of one). */
 function rallyTileOf(battle: BattleState, rally: NonNullable<BuildActions["rally"]>): Readonly<{ x: number; y: number }> {
   if (typeof rally !== "string") return { x: rally.x, y: rally.y }
@@ -426,7 +422,7 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
       // The round as the command line plays it (`playNext`): p1's build actions from this Build Phase when a person plays it, every
       // scripted slot its profile's build actions, the modifiers and the credits shares as the setup has them.
       const buildActions = isPlayer(setup, "p1") ? { p1: buildActionsOf(context, state) } : {}
-      const states: MatchState[] = []
+      const states: BattlefieldState[] = []
       const events: DomainEvent[] = []
       let content: Readonly<{ registry: ContentRegistry; sides: Readonly<Record<Side, ContentRegistry>> }> | null = null
       const played = playNext(setup, battle, buildActions, options.profiles, (battleState, tickEvents, registry, sides) => {
@@ -435,8 +431,8 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
         content ??= { registry, sides }
       })
       const { registry, sides } = content as unknown as NonNullable<typeof content>
-      const start = states[0] as MatchState
-      const final = states[states.length - 1] as MatchState
+      const start = states[0] as BattlefieldState
+      const final = states[states.length - 1] as BattlefieldState
       const timeline = timelineOf(
         { id: `skirmish-${setup.seed}-round-${battle.round}`, name: `Skirmish, seed ${setup.seed}` },
         states,
@@ -496,8 +492,8 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
           ...rallyRefused.map((line) => said(`The ${line.replace(/, so the troops went to the default$/u, "")}: the troops rallied in front of the base instead.`)),
         ]
         const next = spectating(setup) ? "[s] starts the next round." : "The Nexus Pulse deals a new hand: [n]."
-        // The banner stays where it was planted, round after round, until it is moved.
-        return { ...withoutScene(opened), ...(scene.length === 0 ? {} : { scene }), openingStatus: status(`${last} ${next}`, "hint"), placedBanner: state.banner }
+        // The rally point stays where it was placed, round after round, until it is moved.
+        return { ...withoutScene(opened), ...(scene.length === 0 ? {} : { scene }), openingStatus: status(`${last} ${next}`, "hint"), placedRallyPoint: state.rallyPoint }
       }
       // The battle is over: the same battle again from round 1, or a new one on a new seed (the result's other choice).
       // Either is a new battle: no longer the file it was loaded from, so Save game offers a new name.
@@ -513,7 +509,7 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
 /** The player's Nexus as a dialog line looks at it. */
 function nexusFocus(context: BuildContext): DialogLine["focus"] {
   const tile = nexusTile(context)
-  const nexus = context.standing.find((structure) => context.registry.get(structure.contentId).nexus === true)
+  const nexus = context.standing.find((building) => context.registry.get(building.contentId).nexus === true)
   if (tile === null || nexus === undefined) return null
   return { tile, own: tilesOf(nexus.anchor, context.registry.get(nexus.contentId).footprint) }
 }

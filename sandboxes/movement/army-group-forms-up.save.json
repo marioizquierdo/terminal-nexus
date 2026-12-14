@@ -56,9 +56,9 @@
         "t": {"content":"unit.citizen.trooper"},
         "m": {"content":"unit.citizen.marksman"},
         "u": {"content":"unit.citizen.mortar"},
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       },
-      "target": {"x":22,"y":6,"width":3,"height":3}
+      "rallyArea": {"x":22,"y":6,"width":3,"height":3}
     },
     "p2": {
       "at": {"x":45,"y":7},
@@ -66,7 +66,7 @@
         "n"
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       }
     }
   }

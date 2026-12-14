@@ -1,10 +1,10 @@
 # Terminal Nexus — content interfaces
 
-_How units, structures, factions and armies are described to the engine: declarative TypeScript definitions, composable capabilities, and the seams left open for modding._
+_How units, buildings, factions and armies are described to the engine: declarative TypeScript definitions, composable capabilities, and the seams left open for modding._
 
 ## 1. Content interfaces
 
-**Content is TypeScript-first and declarative** (RULE — `src/content/types.ts`). A unit, structure or
+**Content is TypeScript-first and declarative** (RULE — `src/content/types.ts`). A unit, building or
 attack is a data record the battle engine reads (`ContentDef` and its attack, detonation and spawn shapes),
 registered by id in a content registry (`src/content/index.ts`); behaviour comes from capabilities
 and bounded rule shapes on the record, never from code written per unit.
@@ -14,7 +14,7 @@ and bounded rule shapes on the record, never from code written per unit.
 
 **A building that carries an upgrade or a mode has a content id of its own** (RULE — `src/content/fitted.ts`,
 `tests/building-upgrades.test.ts`): its base and what it carries, in its card's order
-(`structure.citizen.barracks+production-line`). Its side's registry resolves it from the base with those actions'
+(`building.citizen.barracks+production-line`). Its side's registry resolves it from the base with those actions'
 effects applied, and keeps it (`ContentRegistry.fitter`, made by the army loader from the cards). So the battle engine, the
 hash, the regroup and the opening carry it as any content id, and nothing in the battle engine knows a building was upgraded;
 a building that carries nothing keeps its base id, and a state holds the bytes it always did. Art, card words and the
@@ -61,7 +61,7 @@ interface AttackDefinition {
   readonly presentationCue: ContentId
 }
 
-interface StructureDefinition {
+interface BuildingDefinition {
   readonly id: ContentId
   readonly roleTags: readonly string[]
   readonly level: 1 | 2 | 3
@@ -90,11 +90,11 @@ The sketch's `buildRadius` is built as `constructionRadius` on `ContentDef`: eve
 has one, the battle engine never reads it, and while the "Build range" Experiment is felt its value stands in for
 each ([`pulse.md`](pulse.md), construction territory).
 
-Supply: `supplyProvided`, how many more units a structure lets its side field at once (the Nexus 12, a Supply
+Supply: `supplyProvided`, how many more units a building lets its side field at once (the Nexus 12, a Supply
 Depot 8), and `supplyCost`, the places a unit takes (1 when absent; a Commander's is 0). The battle engine reads both, in
 production only ([`pulse.md`](pulse.md), supply).
 
-A building that heals is the battle engine's healer on a structure: `behavior: "support"` with a heal `attack`, and
+A building that heals is the battle engine's healer on a building: `behavior: "support"` with a heal `attack`, and
 `targetLayers` naming what it heals, which narrows a healer's wounded allies as it narrows an attacker's enemies.
 The Aid Station names the units' layers, so it never heals a building ([`pulse.md`](pulse.md), a healer).
 
@@ -107,13 +107,13 @@ spawns (see "Automatic production" in [`pulse.md`](pulse.md)).
 Upgrades, Nexus powers, Commanders, and Commander Armies follow the same pattern and are described in
 [`commander-armies.md`](../game-design/commander-armies.md). A **Commander Army** is the playable content boundary:
 the complete set of choices legally available to one player in one battle — a Nexus and faction, a
-Commander, starting units and structures, blueprints and a tech tree, upgrades, Nexus powers, and
+Commander, starting units and buildings, blueprints and a tech tree, upgrades, Nexus powers, and
 Specials, bounded against its faction's pools (same document). The battle, the Pulse, and every
 renderer see an army; none of them ever sees a faction.
 
 **An army is data, not code** (RULE — `armies/`, `src/armies/`, `tests/armies.test.ts`). The files, every
 field, how armies stack and the checklist for a new Commander are in [`army-authoring.md`](army-authoring.md); the
-shape is this. **An army sees what it and the armies it requires bring, and nothing else.** A unit or a structure is
+shape is this. **An army sees what it and the armies it requires bring, and nothing else.** A unit or a building is
 written in an army's `content` as data (stats, footprint, card text, glyph) with the engine's defaults filled in
 (`src/content/army-content.ts`); a few long-standing ids are still defined in `src/content` and named by id. The
 loader (`src/armies/load.ts`, pure) refuses a broken army with every problem at once and freezes what it hands the

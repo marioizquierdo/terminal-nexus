@@ -56,7 +56,7 @@ test("the game ships the shared army, two factions and three Commanders on top o
   assert.deepEqual(
     ARMIES.commanders.map(({ barks: _barks, portraitFalls: _falls, start: _start, schedule: _schedule, faction: _faction, ...commander }) => commander),
     [
-      { id: "vasse", army: "vasse", name: "Edda Vasse", unit: "unit.citizen.vasse", lean: ["structures", "commander"], portrait: [" _@_ ", "(-_-)", "/|@|\\"] },
+      { id: "vasse", army: "vasse", name: "Edda Vasse", unit: "unit.citizen.vasse", lean: ["buildings", "commander"], portrait: [" _@_ ", "(-_-)", "/|@|\\"] },
       { id: "averno", army: "averno", name: "Marshal Averno", unit: "unit.citizen.averno", lean: ["units", "nexus"], portrait: [" _&_ ", "(o_-)", "/[&]\\"] },
       { id: "dob", army: "dob", name: "Dob Hunter", unit: "unit.ravel.dob", lean: ["economy", "commander"], portrait: [" ,$, ", "(^_~)", "/{$}\\"] },
     ],
@@ -78,12 +78,12 @@ test("the game ships the shared army, two factions and three Commanders on top o
   // What the Commanders stand on: the shared army's bench buildings and War Chest, and the Citizen faction's buildings
   // and powers, which every Citizen Commander may use.
   const [shared, citizens, , hers] = ARMIES.armies
-  assert.deepEqual(shared?.buildings?.map((card) => `${card.id} ${card.structure} ${card.cost}`), ["hatchery structure.bench.hatchery 30", "turret structure.bench.beamturret 15"])
-  assert.deepEqual(citizens?.buildings?.map((card) => `${card.id} ${card.structure} ${card.cost}`), [
-    "barracks structure.citizen.barracks 40",
-    "depot structure.citizen.depot 30",
-    "garrison structure.citizen.garrison 100",
-    "battery structure.citizen.battery 50",
+  assert.deepEqual(shared?.buildings?.map((card) => `${card.id} ${card.contentId} ${card.cost}`), ["hatchery building.bench.hatchery 30", "turret building.bench.beamturret 15"])
+  assert.deepEqual(citizens?.buildings?.map((card) => `${card.id} ${card.contentId} ${card.cost}`), [
+    "barracks building.citizen.barracks 40",
+    "depot building.citizen.depot 30",
+    "garrison building.citizen.garrison 100",
+    "battery building.citizen.battery 50",
   ])
   assert.deepEqual(shared?.powers?.map((card) => [card.name, card.description, effectOf(card)]), [["War Chest", "Adds 2000 credits to spend.", "+2000"]])
   assert.deepEqual(citizens?.powers?.map((card) => [card.name, card.description, effectOf(card)]), [
@@ -114,7 +114,7 @@ test("the game ships the shared army, two factions and three Commanders on top o
     ["Standing Order", "By the Book reaches twice as far.", "modifyAbility"],
     ["Aid Station Permit", "Adds building: Aid Station.", "addBuilding"],
   ])
-  assert.deepEqual(hers?.buildings?.map((card) => `${card.id} ${card.structure} ${card.cost}`), ["aid-station structure.citizen.aidstation 25"])
+  assert.deepEqual(hers?.buildings?.map((card) => `${card.id} ${card.contentId} ${card.cost}`), ["aid-station building.citizen.aidstation 25"])
 })
 
 test("a Commander army defines its Commander as data: her unit's numbers, her card and her glyph live in her file", () => {
@@ -129,7 +129,7 @@ test("a Commander army defines its Commander as data: her unit's numbers, her ca
   assert.equal(entry.card.title, "Vasse")
   // A faction defines what it adds to the engine's bench roster, and names the rest by id.
   assert.ok(citizen.content.includes("unit.citizen.trooper"))
-  assert.ok(citizen.content.some((item) => typeof item === "object" && item.id === "structure.citizen.garrison"))
+  assert.ok(citizen.content.some((item) => typeof item === "object" && item.id === "building.citizen.garrison"))
   // What each army can field: its own cards and what it requires, never another faction's or Commander's (the
   // Battery and the Fuse Shed reach every Commander of their faction since the mortar and the bomber came, step 16K).
   assert.deepEqual(
@@ -177,9 +177,9 @@ test("the loader refuses, by name and all at once: requires unknown or in a circ
         title: "Cards",
         requires: ["citizen"],
         buildings: [
-          { id: "factory", structure: "structure.citizen.factory", cost: 50 },
-          { id: "drill", structure: "unit.citizen.trooper", cost: 10 },
-          { id: "barracks", structure: "structure.citizen.barracks", cost: 35 },
+          { id: "factory", contentId: "building.citizen.factory", cost: 50 },
+          { id: "drill", contentId: "unit.citizen.trooper", cost: 10 },
+          { id: "barracks", contentId: "building.citizen.barracks", cost: 35 },
         ],
       },
       { id: "vasse", title: "Vasse again", requires: [] },
@@ -190,7 +190,7 @@ test("the loader refuses, by name and all at once: requires unknown or in a circ
     'army "lost" requires "nowhere", which is not an army',
     'armies "a" and "b" require each other in a circle: a -> b -> a',
     'the building "barracks" is in both "citizen" and "cards"',
-    'army "cards": the building "factory" names "structure.citizen.factory", which is not content the game has',
+    'army "cards": the building "factory" names "building.citizen.factory", which is not content the game has',
     'army "cards": the building "drill" names "unit.citizen.trooper", which is not a building',
   ])
   // An army that requires itself is a circle of one.
@@ -224,11 +224,11 @@ test("what a building spawns is its own, on its card: the loader refuses by name
         title: "Yards",
         requires: ["citizen"],
         buildings: [
-          { id: "numbers", structure: "structure.bench.hatchery", cost: 10, spawns: spawns("unit.bench.spawnling", { perWave: 0, waves: 1.5, secondsBetween: -10 }) },
-          { id: "short", structure: "structure.bench.hatchery", cost: 10, spawns: { unit: "unit.bench.spawnling", perWave: 2, waves: 1 } },
-          { id: "ghost", structure: "structure.bench.beamturret", cost: 10, spawns: spawns("unit.citizen.ghost") },
-          { id: "nested", structure: "structure.bench.beamturret", cost: 10, spawns: spawns("structure.citizen.barracks") },
-          { id: "officer", structure: "structure.bench.beamturret", cost: 10, spawns: spawns("unit.citizen.vasse") },
+          { id: "numbers", contentId: "building.bench.hatchery", cost: 10, spawns: spawns("unit.bench.spawnling", { perWave: 0, waves: 1.5, secondsBetween: -10 }) },
+          { id: "short", contentId: "building.bench.hatchery", cost: 10, spawns: { unit: "unit.bench.spawnling", perWave: 2, waves: 1 } },
+          { id: "ghost", contentId: "building.bench.beamturret", cost: 10, spawns: spawns("unit.citizen.ghost") },
+          { id: "nested", contentId: "building.bench.beamturret", cost: 10, spawns: spawns("building.citizen.barracks") },
+          { id: "officer", contentId: "building.bench.beamturret", cost: 10, spawns: spawns("unit.citizen.vasse") },
         ],
       },
     ],
@@ -239,7 +239,7 @@ test("what a building spawns is its own, on its card: the loader refuses by name
     'army "yards": buildings[numbers].spawns.secondsBetween should be a whole number above zero, not -10',
     'army "yards": buildings[short].spawns needs "secondsBetween"',
     'army "yards": the building "ghost" spawns "unit.citizen.ghost", which is not content the game has',
-    'army "yards": the building "nested" spawns "structure.citizen.barracks", which is a building, not a unit',
+    'army "yards": the building "nested" spawns "building.citizen.barracks", which is a building, not a unit',
     'army "yards": the building "officer" spawns "unit.citizen.vasse", which "vasse" brings and "yards" does not require',
   ])
 })
@@ -253,7 +253,7 @@ test("a file's shape is checked field by field, by path: the wrong kind of value
         title: 5,
         requires: ["vasse"],
         unlock: [],
-        buildings: [{ id: "cheap", structure: "structure.citizen.barracks", cost: -5 }],
+        buildings: [{ id: "cheap", contentId: "building.citizen.barracks", cost: -5 }],
         powers: [{ id: "lots", name: "Lots", description: "Adds lots.", effect: { credits: "lots" }, rarity: "common", role: "economy" }, "not a power"],
         commanders: [],
       },
@@ -296,7 +296,7 @@ test("a unit an army defines as data is checked by path: its numbers, its glyph 
           unit({ id: "unit.test.sitter", roundsOut: 1 }),
           unit({ id: "unit.test.odd", abilities: [{ kind: "telepathy" }, { kind: "aura", name: "Both", radius: 4, damageTakenPercent: 80, damageDealtPercent: 120 }] }),
           unit({ id: "unit.test.range", attack: { kind: "melee", range: 3, damage: 1, cooldownTicks: 10 }, abilities: [{ kind: "bounty", name: "Odd", radius: 5, credits: 1 }] }),
-          unit({ id: "structure.test.cart", layer: "obstacles", movementRate: { numerator: 1, denominator: 1 } }),
+          unit({ id: "building.test.cart", layer: "obstacles", movementRate: { numerator: 1, denominator: 1 } }),
           unit(),
         ],
       },
@@ -313,7 +313,7 @@ test("a unit an army defines as data is checked by path: its numbers, its glyph 
     'army "data": the content "unit.test.range"\'s attack range is 3: a range is 1, which is touching, or even, a whole number of rows',
     'army "data": the content "unit.test.range"\'s ability 1\'s radius is 5: a range is 1, which is touching, or even, a whole number of rows',
     'army "data": the content "unit.test.range"\'s melee range is 3: melee reaches what touches it, 1',
-    'army "data": the content "structure.test.cart" is a structure, and a structure does not move',
+    'army "data": the content "building.test.cart" is a building, and a building does not move',
   ])
   // One that has its shape is content the game fights with, as an engine-defined one is.
   const loaded = withGame({ armies: [{ id: "data", title: "Data", requires: ["citizen"], content: [unit()] }] })
@@ -324,8 +324,8 @@ test("a unit an army defines as data is checked by path: its numbers, its glyph 
 test("an army's cards and Commander are checked against what it sees", () => {
   const hero: ContentDef = { ...FIXTURE_REGISTRY.get("unit.citizen.vasse"), id: "unit.test.hero", short: "hero" }
   const nest: ContentDef = {
-    ...FIXTURE_REGISTRY.get("structure.bench.hatchery"),
-    id: "structure.test.nest",
+    ...FIXTURE_REGISTRY.get("building.bench.hatchery"),
+    id: "building.test.nest",
     short: "nest",
     spawn: { contentId: "unit.test.grub", intervalTicks: 50, maxAlive: 3 },
   }
@@ -334,14 +334,14 @@ test("an army's cards and Commander are checked against what it sees", () => {
     id: "solo",
     title: "Solo",
     requires: [],
-    content: ["unit.test.hero", "structure.test.nest", "unit.test.ghost", "unit.citizen.trooper"],
-    buildings: [{ id: "nest", structure: "structure.test.nest", cost: 5 }],
+    content: ["unit.test.hero", "building.test.nest", "unit.test.ghost", "unit.citizen.trooper"],
+    buildings: [{ id: "nest", contentId: "building.test.nest", cost: 5 }],
     powers: [
       { id: "blank", name: " ", description: "", effect: { credits: 1 }, rarity: "common", role: "economy" },
       // What a power does names what its army sees: a unit that is a unit, a building card, a building that
       // spawns when it adds waves, a range that changes.
       { id: "ghost-call", name: "Ghost Call", description: "Nobody comes.", effect: { spawnUnits: { unit: "unit.test.nobody", count: 2 } }, rarity: "common", role: "economy" },
-      { id: "nest-call", name: "Nest Call", description: "A nest walks in.", effect: { spawnUnits: { unit: "structure.test.nest", count: 1 } }, rarity: "common", role: "economy" },
+      { id: "nest-call", name: "Nest Call", description: "A nest walks in.", effect: { spawnUnits: { unit: "building.test.nest", count: 1 } }, rarity: "common", role: "economy" },
       { id: "same-range", name: "Same Range", description: "As far as ever.", effect: { modifyAbility: { content: "unit.test.hero", kind: "aura", add: { radius: 0 } } }, rarity: "common", role: "economy" },
       { id: "odd-range", name: "Odd Range", description: "A column further.", effect: { modifyAbility: { content: "unit.test.hero", kind: "aura", add: { radius: 1 } } }, rarity: "common", role: "economy" },
       { id: "no-dice", name: "No Dice", description: "Nothing to change.", effect: { modifyAbility: { content: "unit.test.hero", kind: "loadedDice", add: { chanceIn: 1 } } }, rarity: "common", role: "economy" },
@@ -353,11 +353,11 @@ test("an army's cards and Commander are checked against what it sees", () => {
   const pretender = { id: "pretender", title: "Pretender", requires: ["citizen"], commander: { id: "trooper", name: "Not one", unit: "unit.citizen.trooper", faction: "citizen", lean: ["units"] } }
   assert.deepEqual(problemsWithGame({ armies: [solo, pretender] }, { registry: registryWith(hero, nest, grub) }), [
     'the content "unit.citizen.trooper" is in both "citizen" and "solo"',
-    'army "solo": "structure.test.nest" puts on the battlefield "unit.test.grub", which no army brings',
+    'army "solo": "building.test.nest" puts on the battlefield "unit.test.grub", which no army brings',
     'army "solo": content names "unit.test.ghost", which is not content the game has',
     'army "solo": the Nexus power "blank" needs a name and a description',
     'army "solo": the Nexus power "ghost-call" calls up "unit.test.nobody", which is not content the game has',
-    'army "solo": the Nexus power "nest-call" calls up "structure.test.nest", which is a building, not a unit',
+    'army "solo": the Nexus power "nest-call" calls up "building.test.nest", which is a building, not a unit',
     'army "solo": the Nexus power "same-range" adds 0 to "radius": a whole number, never 0',
     'army "solo": the Nexus power "odd-range" makes the ability "aura" of "unit.test.hero" a radius of 5: a range is 1 or even',
     'army "solo": the Nexus power "no-dice" changes the ability "loadedDice" of "unit.test.hero", which has none',

@@ -4,13 +4,13 @@
   "notes": "The Ravel faction: what every Ravel Commander builds on, and what the stories' raids are drawn from. The engine's bench Ravel roster is named by id (runners that burst, raiders, slingers, the Den and the Ravel Nexus); the Stash and the Chop Shop are defined here. Its buildings mirror the Citizens' at Ravel prices: the Den sends runners as the Barracks sends troopers, the Sling Pit slingers, the Stash is the Supply Depot, and the Chop Shop is the second tier, raiders as the Garrison's pikemen. A Citizen Commander who takes a card from the Ravel Nexus (Averno) requires it to see what that card brings. First guesses, no balance claim.",
   "requires": ["all"],
   "content": [
-    "structure.ravel.nexus",
-    "structure.ravel.den",
+    "building.ravel.nexus",
+    "building.ravel.den",
     "unit.ravel.runner",
     "unit.ravel.raider",
     "unit.ravel.slinger",
     {
-      "id": "structure.ravel.stash",
+      "id": "building.ravel.stash",
       "layer": "obstacles",
       "size": [3, 1],
       "maxHp": 90,
@@ -27,7 +27,7 @@
       "notes": "The Ravel Supply Depot: eight more units the side may field at once. Like everything Ravel, it bursts when it falls."
     },
     {
-      "id": "structure.ravel.slingpit",
+      "id": "building.ravel.slingpit",
       "layer": "obstacles",
       "size": [2, 2],
       "maxHp": 80,
@@ -43,7 +43,7 @@
       "notes": "A second tier-1 producer, so a Ravel side chooses between quick melee and thrown range: slingers stay behind the runners and hit buildings over them."
     },
     {
-      "id": "structure.ravel.chopshop",
+      "id": "building.ravel.chopshop",
       "layer": "obstacles",
       "size": [3, 2],
       "maxHp": 140,
@@ -59,7 +59,7 @@
       "notes": "The Ravel second tier, the Garrison's mirror: it needs a Den standing as the Build Phase opens."
     },
     {
-      "id": "structure.ravel.fuseshed",
+      "id": "building.ravel.fuseshed",
       "layer": "obstacles",
       "size": [3, 2],
       "maxHp": 90,
@@ -99,7 +99,7 @@
   "buildings": [
     {
       "id": "den",
-      "structure": "structure.ravel.den",
+      "contentId": "building.ravel.den",
       "rarity": "common",
       "role": "troops",
       "cost": 35,
@@ -109,7 +109,7 @@
     },
     {
       "id": "sling-pit",
-      "structure": "structure.ravel.slingpit",
+      "contentId": "building.ravel.slingpit",
       "rarity": "common",
       "role": "offense",
       "cost": 45,
@@ -119,7 +119,7 @@
     },
     {
       "id": "stash",
-      "structure": "structure.ravel.stash",
+      "contentId": "building.ravel.stash",
       "rarity": "common",
       "role": "economy",
       "cost": 30,
@@ -127,7 +127,7 @@
     },
     {
       "id": "chop-shop",
-      "structure": "structure.ravel.chopshop",
+      "contentId": "building.ravel.chopshop",
       "rarity": "uncommon",
       "role": "troops",
       "cost": 95,
@@ -139,7 +139,7 @@
     },
     {
       "id": "fuse-shed",
-      "structure": "structure.ravel.fuseshed",
+      "contentId": "building.ravel.fuseshed",
       "rarity": "uncommon",
       "role": "offense",
       "cost": 40,

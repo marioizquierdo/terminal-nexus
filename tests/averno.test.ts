@@ -14,7 +14,7 @@ import { keepPower, skirmishLevel } from "../src/cli/skirmish-play.ts"
 import type { SaveFile } from "../src/skirmish/save.ts"
 import starterSave from "../saves/starter.save.json" with { type: "json" }
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
-import { VISION, visionOf } from "../src/engine/pulse/target.ts"
+import { VISION, visionOf } from "../src/engine/pulse/rally-area.ts"
 import { buildSide, compose, keys, panelLines } from "./build-helpers.ts"
 
 const AVERNO = "unit.citizen.averno"

@@ -50,7 +50,7 @@
       ],
       "legend": {
         "t": {"content":"unit.citizen.trooper"},
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       }
     },
     "p2": {
@@ -64,7 +64,7 @@
       ],
       "legend": {
         "t": {"content":"unit.citizen.trooper"},
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       }
     }
   }

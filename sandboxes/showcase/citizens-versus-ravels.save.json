@@ -59,7 +59,7 @@
         "w": {"content":"unit.citizen.worker"},
         "t": {"content":"unit.citizen.trooper"},
         "m": {"content":"unit.citizen.marksman"},
-        "n": {"content":"structure.citizen.nexus"},
+        "n": {"content":"building.citizen.nexus"},
         "h": {"content":"unit.citizen.hauler"}
       }
     },
@@ -85,7 +85,7 @@
         "z": {"content":"unit.ravel.slinger"},
         "s": {"content":"unit.ravel.scav"},
         ">": {"content":"unit.ravel.raider"},
-        "r": {"content":"structure.ravel.nexus"},
+        "r": {"content":"building.ravel.nexus"},
         "v": {"content":"unit.ravel.fuelwagon"}
       }
     }

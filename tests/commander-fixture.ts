@@ -11,11 +11,11 @@
 
 import { FIXTURE_REGISTRY, createRegistry } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
-import { fallen, openingState, regroup, restoreCommanders } from "../src/match/index.ts"
-import type { Absence, Force, Restoration, StructurePlacement } from "../src/match/index.ts"
+import { fallen, openingState, regroup, restoreCommanders } from "../src/between-rounds/index.ts"
+import type { Absence, Force, Restoration, BuildingPlacement } from "../src/between-rounds/index.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
-import type { EntityState, MatchState } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState } from "../src/engine/state/types.ts"
 import { starterTerrain } from "./starter-fixture.ts"
 
 export const VASSE = "unit.citizen.vasse"
@@ -24,7 +24,7 @@ const MARKSMAN = "unit.citizen.marksman"
 const RUNNER = "unit.ravel.runner"
 
 /** The starter map's Nexus, where she is restored. */
-export const FIXTURE_BASE: readonly StructurePlacement[] = [{ contentId: "structure.citizen.nexus", player: "A", anchor: { x: 17, y: 10 } }]
+export const FIXTURE_BASE: readonly BuildingPlacement[] = [{ contentId: "building.citizen.nexus", player: "A", anchor: { x: 17, y: 10 } }]
 
 /** How long each round lasts at most, in ticks. */
 export const FIXTURE_ROUND_TICKS = 360
@@ -41,7 +41,7 @@ export function fixtureForces(round: number, ambush = true): readonly Force[] {
 }
 
 /** One round as it was played: its states from the opening on, its events, and its last state. */
-export type FixturePulse = Readonly<{ states: readonly MatchState[]; events: readonly DomainEvent[]; final: MatchState }>
+export type FixturePulse = Readonly<{ states: readonly BattlefieldState[]; events: readonly DomainEvent[]; final: BattlefieldState }>
 
 export type FixtureRound = Readonly<{ pulse: FixturePulse; restored: readonly Restoration[]; absent: readonly Absence[] }>
 
@@ -53,7 +53,7 @@ export type FixtureRound = Readonly<{ pulse: FixturePulse; restored: readonly Re
 export function playWithCommanders(registry: ContentRegistry = FIXTURE_REGISTRY, ambush = true, rounds = 3): FixtureRound[] {
   const terrain = starterTerrain()
   const played: FixtureRound[] = []
-  let carried: MatchState | null = null
+  let carried: BattlefieldState | null = null
   let absent: Absence[] = []
   for (let number = 1; number <= rounds; number += 1) {
     let restored: readonly Restoration[] = []
@@ -66,11 +66,11 @@ export function playWithCommanders(registry: ContentRegistry = FIXTURE_REGISTRY,
     const initialState = openingState({
       terrain,
       registry,
-      structures: number === 1 ? FIXTURE_BASE : [],
+      buildings: number === 1 ? FIXTURE_BASE : [],
       setup: { seed: 11, pulseTicks: FIXTURE_ROUND_TICKS, forces: fixtureForces(number, ambush) },
       ...(carried === null ? {} : { carried }),
     })
-    const states: MatchState[] = []
+    const states: BattlefieldState[] = []
     const run = resolvePulse({ initialState, registry, pulseTicks: FIXTURE_ROUND_TICKS, seed: 11, watch: (state) => states.push(state) })
     absent = [...absent, ...fallen(run.events, registry, number)]
     played.push({ pulse: { states, events: run.events, final: run.finalState }, restored, absent })

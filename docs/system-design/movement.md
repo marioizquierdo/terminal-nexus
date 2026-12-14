@@ -56,7 +56,7 @@ every round and walks up to the front, sorting itself into the formation as it g
 
 ## Build Phase and Battle Round — the will of the Nexus
 
-RULE ([`pulse.md`](pulse.md), battle structure; `src/match/regroup.ts`). **In the Battle Round nothing waits for the
+RULE ([`pulse.md`](pulse.md), battle structure; `src/between-rounds/regroup.ts`). **In the Battle Round nothing waits for the
 player**: for 30 seconds every unit moves and fights by the rules on this page, and the same build actions, map and seed give the
 same battle every time. **Then the Nexus calls a pause.**
 
@@ -79,13 +79,13 @@ Nothing fights or trains; for the Build Phase's first 10 seconds the survivors r
 
 The regroup is worked out from how the round ended alone, never from what the player does, so a scripted battle plays
 the same on every machine. **A building placed on troops pushes them out**, anyone's, to the nearest free ground, and
-they push the troops round them on in a ripple (`src/match/make-room.ts`). So the front a player reads in the Build
+they push the troops round them on in a ripple (`src/between-rounds/make-room.ts`). So the front a player reads in the Build
 Phase is where the next round starts, and nothing about a unit's movement is remembered beyond what the state holds:
 what it does is worked out fresh every tick from what stands on the battlefield.
 
 ## Where an army goes — the enemy Nexus
 
-RULE (`headsForNexus`, `src/engine/pulse/perception.ts`; a side's rally area, `src/engine/pulse/target.ts`). **An army's goal is the
+RULE (`headsForNexus`, `src/engine/pulse/perception.ts`; a side's rally area, `src/engine/pulse/rally-area.ts`). **An army's goal is the
 enemy's Nexus.** A mission may name a rally area instead, a region the side heads for and holds; a battle's side
 holds at the rally point its build actions place (below).
 
@@ -115,7 +115,7 @@ offensive, they place the banner on the enemy nexus"); later a map's hotspots or
 stance. It is a direction, not a must (the owner, 2026-12-03: "The rally point should be directional, not mandatory"):
 an attack within an army group's alert range draws the army group away, and it comes back after (troop formation, below).
 The banner is only its flag on screen. Its area, its refusal and its route
-are one each, in `src/match/rally.ts`: on a building, the building and a ring of one; on open ground, the 3 × 3 round
+are one each, in `src/between-rounds/rally.ts`: on a building, the building and a ring of one; on open ground, the 3 × 3 round
 the tile; on a Nexus, its footprint and a ring of one. The route goes round rock only, through every building, and is
 shared by the Build Phase's line and the Battle Round's arrows. Build actions that name none rally in front of their base
 (`src/battle/rally.ts`, the Rally point start share of the way, 30% by default). **If the Build Phase lets you place
@@ -125,15 +125,15 @@ the troops walk as near as they can, round what is in the way, and breach. How i
 [`ui-patterns.md`](ui-patterns.md), "The rally point".
 
 The owner, 2026-10-26, in the core loop ([`core-loop.md`](../milestones/core-loop.md)): orders grow from none, to a
-stance, to a banner, to two banners. **Two banners**: the Commander follows the main one, and a building can be set to
-send its units after a **secondary banner**; not built.
+stance, to a rally point, to two rally points. **Two rally points**: the Commander follows the main one, and a building can be set to
+send its units after a **secondary rally point**; not built.
 
 | Order | What the troops do | In the machinery |
 | --- | --- | --- |
 | A rally point | Gather at it and hold it; fight what comes into vision; come back to it after | The side's rally area for the round (built) |
-| A secondary banner (a building's) | That building's waves follow its banner instead | The same rules, the goal read from the unit's building (`EntityState.home`) |
+| A secondary rally point (a building's) | That building's waves follow its rally point instead | The same rules, the goal read from the unit's building (`EntityState.home`) |
 
-The banner is built, for missions and battles; two banners and the secondary banner wait
+The rally point is built; two rally points and the secondary rally point wait
 ([`milestone-20-skirmish-worth-showing.md`](../milestones/milestone-20-skirmish-worth-showing.md), Step 20A).
 
 ## Troop spawning
@@ -229,7 +229,7 @@ formation's order on the way. Vision still decides what each unit fights. With n
 walks back to its rally point. A ground unit answers only an attack it could walk to round the rock (buildings count as breachable), so troops never stand
 under a mortar behind a ridge; a flyer answers any.
 
-**Between rounds the regroup forms the same ranks** (`src/match/regroup.ts`, layout shared in
+**Between rounds the regroup forms the same ranks** (`src/between-rounds/regroup.ts`, layout shared in
 `src/engine/pulse/formation.ts`), each army group where its 2 seconds of moving left it. An army formed up mid-round
 and not fighting is already on its slots.
 
@@ -319,7 +319,7 @@ today a worker only runs.
 
 **Built** (RULE — `src/engine/pulse/routes.ts`, `tests/route-saves.test.ts`, [`battlefield.md`](battlefield.md), collision masks):
 
-- **A worker never fights** and follows no target or banner. It keeps no place in the formation.
+- **A worker never fights** and follows no rally point. It keeps no place in the formation.
 - **It retreats from any threat that comes within that threat's range and two more** (a trooper's touch: 4 columns, 2
   rows), and from all of them at once, by its **flight map**: the walk from every enemy that can strike, scaled and
   worked out again from every tile, walked downhill, so it runs toward open ground rather than into a corner (the
@@ -426,9 +426,9 @@ Every way a unit moves is one of three things: **a new goal** for the same field
 | Pushed or pulled | Not a step: moved a tile at a time while its body fits (`displace`) | Yes (the bulwark's Shove) |
 | Going round burning ground | A weight: four times its ground while it burns | Yes (the mortar's fire) |
 | The raid's trail in the Build Phase | The same field, walked ahead of time over the build actions | Yes |
-| The regroup | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/match/regroup.ts`) | Yes |
-| Making room for a building | The walk to the nearest free ground off every building, pushing on whoever stands there in turn (`src/match/make-room.ts`) | Yes |
-| A banner | A goal: the banner, then the Nexus; or the banner's tiles, held | Prototype, behind the Battle banner Experiment ("Banners — prototype" above); a second banner is IDEA |
+| The regroup | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/between-rounds/regroup.ts`) | Yes |
+| Making room for a building | The walk to the nearest free ground off every building, pushing on whoever stands there in turn (`src/between-rounds/make-room.ts`) | Yes |
+| A rally point | A goal: the tiles of its rally area, held | Yes; a second rally point is IDEA |
 | A worker's job | A goal: every free job slot | IDEA (Milestone 7) |
 
 ### Where modifiers plug in
@@ -443,7 +443,7 @@ Every way a unit moves is one of three things: **a new goal** for the same field
 - **Faster or slower units**: movement credit; an aura or a power that hastes changes the rate.
 - **Ground that costs more, or that no one may cross** (mud, a power's wall): a *weight*, or a *wall* for the ticks it
   lasts.
-- **Gathering before marching** (a beacon): a *goal* held until enough of the army stands there. A defensive banner is
+- **Gathering before marching** (a beacon): a *goal* held until enough of the army stands there. A defensive rally point is
   most of it.
 - **Targeting that goes for a building first** (a siege unit): a *perception* rule, which layers it prefers.
 - **Exceptions to commitment** (a skirmisher that always takes the nearest): a content flag read where the target is

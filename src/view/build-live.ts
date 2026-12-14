@@ -72,7 +72,7 @@ import type { Coord } from "../engine/geometry/types.ts"
 import type { BuildState } from "../build/state.ts"
 import type { FieldEntity } from "../build/types.ts"
 import { CONTEXT_POPUPS } from "../build/types.ts"
-import { REGROUP_TICKS } from "../match/types.ts"
+import { REGROUP_TICKS } from "../between-rounds/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 import type { Tuning } from "../build/tuning.ts"
 import { TUNING } from "../build/tuning.ts"
@@ -81,7 +81,7 @@ import type { PopupBorder, PopupFlash } from "./build-popup.ts"
 import { POPUP_FLASH, POPUP_OPENINGS, openingLengthMs } from "./build-popup.ts"
 import type { ColorDepth } from "./roles.ts"
 import type { Footprint } from "../engine/geometry/types.ts"
-import type { PlacedStructure, PlacementClock, PlacementTuning, RemovalClock } from "./placement.ts"
+import type { PlacedBuilding, PlacementClock, PlacementTuning, RemovalClock } from "./placement.ts"
 import { placementRequest, removalSchedule } from "./placement.ts"
 import { scheduleTrack, trackBusyAt } from "./animation.ts"
 import type { Point, Tween } from "./tween.ts"
@@ -109,7 +109,7 @@ export type LivePresentation = Pick<
   | "popupBorder"
   | "dialogLight"
   | "raidTrail"
-  | "banner"
+  | "rallyPointClock"
   | "roundElapsed"
   | "regroup"
   | "room"
@@ -169,7 +169,7 @@ export function cardRevealAt(
 
 /** How to time a frame beyond what the state says: whether motion is reduced — the live screen passes
  *  the player's setting (`state.settings.reducedMotion`), a test whatever it tests — and each
- *  structure's footprint. */
+ *  building's footprint. */
 export type LiveOptions = Readonly<{
   reducedMotion?: boolean
   /** The colour depth the frame is drawn at — the player's setting on the live screen. In monochrome a
@@ -177,9 +177,9 @@ export type LiveOptions = Readonly<{
    *  frame timer nor is handed to the view. Absent (a test), a depth that
    *  shows everything. */
   colors?: ColorDepth
-  /** A structure's footprint, for the placement tracks. Only their shape depends on it — when each
+  /** A building's footprint, for the placement tracks. Only their shape depends on it — when each
    *  one settles, all this loop reads, depends on the timings alone — so without it (a test) every
-   *  structure is scheduled as one tile. */
+   *  building is scheduled as one tile. */
   footprintOf?: (contentId: string) => Footprint
   /** Whether some of the raid's intent trail is in view this frame (`hasTrail`, of the forecast the composer is
    *  handed and the part of the map on screen): only then does it move and ask for frames. Absent (a test of
@@ -204,7 +204,7 @@ export const ROOM_MS = 6000
 
 /**
  * **The room clock**: when each building of the build actions were first drawn, so the units it stands on walk out from under it
- * from that moment (`makeRoom`, `src/match/make-room.ts`; the view works out the walks from the build actions). A placement
+ * from that moment (`makeRoom`, `src/between-rounds/make-room.ts`; the view works out the walks from the build actions). A placement
  * undone and placed again starts again. Presentation only, like the regroup's clock; the live loop keeps one, a scripted
  * playtest its own on the script's clock. Under reduced motion, none: the units stand where they end.
  */
@@ -226,7 +226,7 @@ export class RoomClock {
 }
 
 /** How long the survivors' regroup plays as a Build Phase opens: its ticks, at the Battle Round's own pace — 10 seconds
- *  (`REGROUP_TICKS`, `src/match/regroup.ts`). */
+ *  (`REGROUP_TICKS`, `src/between-rounds/regroup.ts`). */
 export const REGROUP_MS = (REGROUP_TICKS * 1000) / TICKS_PER_SECOND
 
 /** Whether any of `field` walks as the round opens. */
@@ -336,20 +336,20 @@ export class BuildAnimation {
    * Each planned ordinal's animation track (`animation.ts`), by the one thing about it that varies:
    * when its `play` was requested — the first frame that drew it — or `null` for what was already
    * planned when the screen first drew, which never animates. The request itself is rebuilt every
-   * frame from the timings (`placementRequest`). A different structure or anchor
+   * frame from the timings (`placementRequest`). A different building or anchor
    * under the same ordinal (a restart numbers the build actions from 1 again) is a new target, with
    * a new track.
    */
-  private tracks = new Map<number, Readonly<{ key: string; placement: PlacedStructure; playedAt: number | null }>>()
+  private tracks = new Map<number, Readonly<{ key: string; placement: PlacedBuilding; playedAt: number | null }>>()
   /** Buildings that left the build actions while the screen was showing them, and when: kept
    *  until their sparks settle. Presentation's own memory — the build actions never hears of it. */
-  private removals: Readonly<{ placement: PlacedStructure; removedAt: number }>[] = []
+  private removals: Readonly<{ placement: PlacedBuilding; removedAt: number }>[] = []
   /** False until the first frame: whatever is already planned then was not placed just now. */
   private primed = false
   /** The raid's trail's clock: from the first frame that drew it moving. */
   private readonly trail = new TrailClock()
-  /** The battle banner's pulse and planting. */
-  private readonly bannerClock = new BannerClock()
+  /** The rally point's march line, while the point is being moved. */
+  private readonly rallyPointClock = new RallyPointClock()
   /** When the answer on show first showed, for the notice's typing and hold. */
   private seenStatus: Readonly<{ status: BuildState["status"]; at: number }> | null = null
   /** When the cursor last moved (or what it stands for changed), for its idle pulse. */
@@ -548,8 +548,8 @@ export class BuildAnimation {
     // a frame only when it next looks different — never every frame — and none at all while it holds still.
     const raidTrail = this.trail.at(state, now, options)
     // The rally point being moved: its march line's arrows move on, never settling, at the breath's pace.
-    const banner = this.bannerClock.at(state, now, options.reducedMotion === true)
-    if (banner.pulseMs !== undefined) breathing = true
+    const rallyPointClock = this.rallyPointClock.at(state, now, options.reducedMotion === true)
+    if (rallyPointClock.pulseMs !== undefined) breathing = true
     // The slow things moving — a breath, the trail — and the first frame either needs: the timer's pace while
     // nothing faster is moving, whose own ends keep it at every frame until they pass.
     let slowUntil: number | null = breathing ? now + BREATH_FRAME_MS : null
@@ -611,7 +611,7 @@ export class BuildAnimation {
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),
       ...(raidTrail === null ? {} : { raidTrail }),
-      ...(banner.pulseMs === undefined ? {} : { banner }),
+      ...(rallyPointClock.pulseMs === undefined ? {} : { rallyPointClock }),
       ...(roundElapsed === undefined ? {} : { roundElapsed }),
       ...(regroup === null ? {} : { regroup }),
       ...(room.length === 0 ? {} : { room }),
@@ -625,11 +625,11 @@ export class BuildAnimation {
  * **The rally point's clock**: from the first frame that showed the cursor as the rally point (Start Battle), how long
  * it has been — its march line's arrows move on it. Under reduced motion nothing runs: nothing to time.
  */
-export class BannerClock {
+export class RallyPointClock {
   private shownAt: number | null = null
 
   at(state: BuildState, now: number, reducedMotion: boolean): Readonly<{ pulseMs?: number }> {
-    if (state.popup !== "banner-place") {
+    if (state.popup !== "rally-point") {
       this.shownAt = null
       return {}
     }

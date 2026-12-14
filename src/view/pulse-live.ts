@@ -24,7 +24,7 @@ import type { Camera, Viewport, VisibleRange } from "../build/camera.ts"
 import { lookAtMost, visibleRange } from "../build/camera.ts"
 import { TUNING } from "../build/tuning.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { RegroupResult } from "../match/types.ts"
+import type { RegroupResult } from "../between-rounds/types.ts"
 import type { Outcome, PlayerId } from "../engine/state/types.ts"
 import { endingTimes, missionResultOf, nexusStrain, phaseAt, redAlert, resultOf } from "./ending.ts"
 import type { EndingPhase, EndingTimes, NexusStrain, PulseResult } from "./ending.ts"
@@ -45,12 +45,13 @@ import { NO_PRELUDE, preludeAt, preludePlan } from "./prelude.ts"
 import type { FastForwardWindow } from "./fast-forward.ts"
 import { fastForwardStep, fastForwardWindow, settledTick } from "./fast-forward.ts"
 import type { PresentationOptions, PulseTimeline, PulseView } from "./snapshot.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** A Pulse the battle engine has resolved, and the regroup that follows it — everything the screen needs to play it, built by
  *  the application shell (`src/cli/pulse-run.ts`, `src/cli/skirmish-play.ts`) and never by the view. */
 export type ResolvedPulse = Readonly<{
   timeline: PulseTimeline
-  /** The survivors' regroup after it (`src/match/regroup.ts`): where the next Build Phase finds them, and their walk
+  /** The survivors' regroup after it (`src/between-rounds/regroup.ts`): where the next Build Phase finds them, and their walk
    *  there, which that Build Phase plays. Nothing walks on the Battle Round's own screen: once the shooting stops the
    *  survivors stand where the fight left them. */
   regroup: RegroupResult
@@ -81,14 +82,14 @@ export type MissionRound = Readonly<{
   of: number
   /** The mission's own line for a won or lost mission. */
   endText?: Readonly<{ won: string; lost: string }>
-  /** The Commanders who fell this round, and the round each is back for (`src/match/commander.ts`). */
+  /** The Commanders who fell this round, and the round each is back for (`src/between-rounds/commander.ts`). */
   fell?: readonly CommanderAbsence[]
-  /** The words for a round that ends its match, when the mode has its own rather than a mission's: a Skirmish's
+  /** The words for a round that ends its battle, when the mode has its own rather than a mission's: a Skirmish's
    *  battle won, lost or drawn, and its two ways on (`MissionEnding`). Absent: "MISSION COMPLETE" and "Play again". */
   ending?: MissionEnding
 }>
 
-/** How a match's last round reads when the mode says it in its own words: the headline, the line under it, its
+/** How a battle's last round reads when the mode says it in its own words: the headline, the line under it, its
  *  tone, and what the result's row goes on to ("BATTLE WON", "Dob Hunter's Nexus fell.", "Next battle"). */
 export type MissionEnding = Readonly<{
   headline: string
@@ -126,9 +127,9 @@ type VoicePlan = Readonly<{ speaker: Speaker; lines: readonly SpokenLine[]; fell
  *  hands it others. */
 export type BarksOf = (contentId: string) => Barks
 
-/** A unit rather than a structure: structures sit on the obstacles layer, and a force bar leaves them out
+/** A unit rather than a building: buildings sit on the obstacles layer, and a force bar leaves them out
  *  (a 400-point Nexus would swamp it). */
-const isMobile = (timeline: PulseTimeline, contentId: string): boolean => timeline.registry.get(contentId).layer !== "obstacles"
+const isMobile = (timeline: PulseTimeline, contentId: string): boolean => !isBuilding(timeline.registry.get(contentId))
 
 const finalStateOf = (timeline: PulseTimeline) => timeline.states[timeline.states.length - 1]
 
@@ -455,7 +456,7 @@ export class PulsePresenter {
     // The light on her as she starts to speak, painted with every other effect, under the corruption law.
     const light = voice === null ? null : this.lightOn(voice, options)
     const sample = light === null ? drawn : { ...drawn, effects: [...drawn.effects, light] }
-    const rally = this.rally === null ? [] : rallyMarksAt(this.rally, elapsedMs, drawn.state.targets, reducedMotion)
+    const rally = this.rally === null ? [] : rallyMarksAt(this.rally, elapsedMs, drawn.state.rallyAreas, reducedMotion)
     // On Enter the cursor goes (the owner: "The lines are removed, the cursor goes away"): not drawn while the prelude
     // and the rally arrows play, then back for looking round.
     const cursorHidden = elapsedMs < Math.max(this.prelude.lengthMs, this.rally === null ? 0 : rallyEndMs(this.rally, reducedMotion))

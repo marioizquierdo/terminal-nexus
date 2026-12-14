@@ -71,10 +71,10 @@ test("a worker and a ground unit may share a tile", async () => {
   assert.ok(overlapped, "a worker and a unit never shared a tile in share-tile-worker-unit")
 })
 
-test("a ground unit is blocked by a structure on a different layer", () => {
+test("a ground unit is blocked by a building on a different layer", () => {
   const terrain = plainTerrain(8, 4)
   const index = new OccupancyIndex(terrain)
-  const barracks = FIXTURE_REGISTRY.get("structure.citizen.barracks")
+  const barracks = FIXTURE_REGISTRY.get("building.citizen.barracks")
   const trooper = FIXTURE_REGISTRY.get("unit.citizen.trooper")
   index.add(barracks.layer, 0, { x: 3, y: 1 }, barracks.footprint)
   index.add(trooper.layer, 1, { x: 1, y: 1 }, trooper.footprint)
@@ -84,7 +84,7 @@ test("a ground unit is blocked by a structure on a different layer", () => {
     terrain: "impassable",
     ignore: [1],
   })
-  assert.equal(mask.blockerAt({ x: 3, y: 1 }), 0, "the structure did not block across layers")
+  assert.equal(mask.blockerAt({ x: 3, y: 1 }), 0, "the building did not block across layers")
   assert.equal(mask.blocked({ x: 2, y: 1 }), false)
 })
 
@@ -160,12 +160,12 @@ test("the hauler sandboxes agree with the mask: three crosses the wall, two neve
 })
 
 test("a multi-tile entity is damaged and destroyed as one entity", async () => {
-  const resolved = await playSandbox("structure-destruction.save.json")
-  const destroyed = resolved.run.events.filter((event) => event.kind === "structure.destroyed")
+  const resolved = await playSandbox("building-destruction.save.json")
+  const destroyed = resolved.run.events.filter((event) => event.kind === "building.destroyed")
   assert.equal(destroyed.length, 1, "a 3x2 Nexus died more than once")
   const nexus = destroyed[0]
-  assert.ok(nexus !== undefined && nexus.kind === "structure.destroyed")
-  assert.equal(nexus.contentId, "structure.bench.nexus")
+  assert.ok(nexus !== undefined && nexus.kind === "building.destroyed")
+  assert.equal(nexus.contentId, "building.bench.nexus")
 
   // Every hit landed on the entity, never on one of its six tiles.
   const damage = resolved.run.events.filter(
@@ -175,7 +175,7 @@ test("a multi-tile entity is damaged and destroyed as one entity", async () => {
 })
 
 test("range measures to the nearest occupied tile of a multi-tile target", () => {
-  const nexus = FIXTURE_REGISTRY.get("structure.citizen.nexus")
+  const nexus = FIXTURE_REGISTRY.get("building.citizen.nexus")
   const trooper = FIXTURE_REGISTRY.get("unit.citizen.trooper")
   // The anchor is five tiles east; its nearest occupied tile is three.
   const anchor = { x: 10, y: 5 }

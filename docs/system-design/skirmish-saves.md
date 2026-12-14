@@ -31,8 +31,7 @@ Map, slot, controller, script profile, setup, save file, sandbox and goal are in
 A map fixes how many sides a battle has (two today). A controller `player` is a person at the screen or through a
 build file (`player:<name>` names them). The settings text travels beside a setup.
 
-The code's word for the two-sided battle stays *battle* (as the engine's word for a battle is *match*); a person reads
-*Skirmish*.
+The code's word for the two-sided battle is *battle*; a person reads *Skirmish*.
 
 ## 2. How the pieces compose
 
@@ -126,7 +125,7 @@ on any slot: there is no difficulty setting, and both sides start on equal groun
     }
   },
   "state": { "round": 4, "sides": { "A": {}, "B": {} }, "history": [], "result": null, "carried": { "entities": [] } },
-  "buildActions": { "p1": { "power": 1, "build": [{ "building": "turret", "x": 22, "y": 11 }], "stance": "attack" } }
+  "buildActions": { "p1": { "power": 1, "build": [{ "building": "turret", "x": 22, "y": 11 }], "rally": "ENEMY_NEXUS" } }
 }
 ```
 
@@ -195,18 +194,18 @@ scratchpad for a question it asks once. A file may be named anything; its id is 
     "slots": { "p1": { "controller": "script:idle" }, "p2": { "controller": "script:idle" } }
   },
   "start": {
-    "p1": { "at": {"x":10,"y":5}, "rows": ["t", "t"], "legend": { "t": {"content":"unit.citizen.trooper"} }, "target": {"x":13,"y":5,"width":1,"height":1} },
-    "p2": { "at": {"x":13,"y":5}, "rows": ["t"], "legend": { "t": {"content":"unit.citizen.trooper"} }, "target": {"x":10,"y":5,"width":1,"height":2} }
+    "p1": { "at": {"x":10,"y":5}, "rows": ["t", "t"], "legend": { "t": {"content":"unit.citizen.trooper"} }, "rallyArea": {"x":13,"y":5,"width":1,"height":1} },
+    "p2": { "at": {"x":13,"y":5}, "rows": ["t"], "legend": { "t": {"content":"unit.citizen.trooper"} }, "rallyArea": {"x":10,"y":5,"width":1,"height":2} }
   }
 }
 ```
 
 - **The map is drawn inline**, its rows one character a tile, north to south; `legend` names the ground of each
-  character (`.` open, `#` rock, `*` a deposit unless given; `,` scrub needs it). `nexus` and `hold` may be left out:
+  character (`.` open, `#` rock, `*` a deposit unless given; `,` scrub needs it). `nexus` may be left out:
   the start places the Nexuses.
 - **A slot's start** is a picture of what it places, `rows` from `at` (the battlefield's north-west corner unless given), a
   space nothing, each character the **centre tile** of what the `legend` names, `hp` when it starts hurt; and its
-  `target`, where its troops head (none: the enemy Nexus). `p1` is the engine's side A, `p2` side B.
+  `rallyArea`, where its troops head (none: the enemy Nexus). `p1` is the engine's side A, `p2` side B.
 - **One Battle Round, nothing planned**: `rounds` is 1, both slots `script:idle`, no `state` and no `buildActions`; a slot
   names no Commander (its units are given) unless it wants one. `roundTicks` is how long the round may run.
 - **One opening, every door.** The round opens exactly from `start` (`openBattle`, `src/skirmish/opening/open.ts`):
@@ -223,7 +222,7 @@ The built-in maps are files in `maps/` (`crossing.map.json`, `pocket.map.json`),
 
 **Any unit or building the game has stands in a sandbox with none of the game around it** (RULE —
 `tests/sandbox-spawn.test.ts`). The test loops over every content id the registry holds, each on either side, alone,
-against a trooper, among both Nexuses and sent to a target, and requires that it runs without throwing, leaves a
+against a trooper, among both Nexuses and sent to a rally area, and requires that it runs without throwing, leaves a
 sound state and leaves the same state and event hashes every run. A new unit is covered the moment it exists; one that
 breaks in a slice is fixed **in the engine or the rules between rounds**, so it handles the absence, and never by teaching the
 sandbox format to supply it.
@@ -232,17 +231,17 @@ What the game builds around a unit, and what the unit does without it:
 
 | What is absent | What happens | Where |
 | --- | --- | --- |
-| **Rally point** | A plan's `rally`: a tile, `HOME_NEXUS` or `ENEMY_NEXUS`; absent means in front of the base. Old `stance` and `banner` are read as `rally`. A sandbox that wants one writes a `target` in a start: the area the side heads for and holds. | the engine reads `targets` (`src/engine/pulse/target.ts`) and never a rally point |
+| **Rally point** | A plan's `rally`: a tile, `HOME_NEXUS` or `ENEMY_NEXUS`; absent means in front of the base. A sandbox that wants one writes a `rallyArea` in a start: the area the side heads for and holds. | the engine reads `rallyAreas` (`src/engine/pulse/rally-area.ts`) and never a rally point |
 | **Own Nexus** | The side's march has no guide line (the band) and its units march from where they stand. A Nexus is only a building here; it is placed like one. | `src/engine/pulse/march.ts` |
 | **Enemy Nexus** | Units engage the nearest enemy. With no enemy at all they stand, and the round ends on its ticks, a draw. | `src/engine/pulse/perception.ts` |
 | **Commander** | A Commander is a regular troop. A Commander's content id (`unit.citizen.vasse`) is placed like any unit and fights with its own attack and abilities; nothing else needs her on the battlefield. | `src/engine/pulse/abilities.ts` reads `commander` for abilities only |
-| **Credits** | A bounty or a salvage drop is noted as an event with its credits; the rules between rounds add them up. The engine never reads credits, so a sandbox earns none and loses nothing. | `src/engine/abilities/`, `src/match/earnings.ts` |
-| **Round number, Nexus Pulse, hand, cards** | The engine has none: the round count, the hand and the cards are the match layer's and the Build Phase's. A sandbox is one round with no hand dealt. | `src/match/` |
+| **Credits** | A bounty or a salvage drop is noted as an event with its credits; the rules between rounds add them up. The engine never reads credits, so a sandbox earns none and loses nothing. | `src/engine/abilities/`, `src/between-rounds/earnings.ts` |
+| **Round number, Nexus Pulse, hand, cards** | The engine has none: the round count, the hand and the cards are the game's and the Build Phase's. A sandbox is one round with no hand dealt. | `src/between-rounds/` |
 | **Lane** | The battlefield has none. What the engine calls a lane (`march.ts`) is a side's guide line, absent without a Nexus. | `src/engine/pulse/march.ts` |
-| **A building's wave** | **A building in a Battle Round sandbox does what its army's card says** (decided by Mario, [his words](../history/feedback/2026-11-14-cleanup.md): "if you are testing a building, you are placing it in there in battle mode, and the sandbox has enough resources, then the buildings will start doing its thing"). Every placed building whose content id has a card with `spawns` in the armies is given the card's wave, the first one `firstWave` seconds in and its units leaving along their route, as a battle gives it (`src/skirmish/opening/training.ts`); a Barracks trains its four troopers, the bench Hatchery its three swarmers in place of its own spawner. Nothing is checked about resources: a wave costs no credits in a battle, so a sandbox always has enough. A building with no such card trains nothing. A recipe the caller already gave a building (`measure layouts`) is kept, never doubled. A sandbox that uses a building as ground (a wall, a thing to break) places the bench's Practice Barracks (`structure.bench.barracks`), the same body with no card. | `src/skirmish/opening/training.ts`, called by `openBattle` before the entities are made, so every door gets it |
-| **A fitted building** (an upgrade or mode, `structure.x+fitting`) | Not placed: only the loader's registry resolves one, and a sandbox's is the fixture registry. | `src/content/fitted.ts` |
+| **A building's wave** | **A building in a Battle Round sandbox does what its army's card says** (decided by Mario, [his words](../history/feedback/2026-11-14-cleanup.md): "if you are testing a building, you are placing it in there in battle mode, and the sandbox has enough resources, then the buildings will start doing its thing"). Every placed building whose content id has a card with `spawns` in the armies is given the card's wave, the first one `firstWave` seconds in and its units leaving along their route, as a battle gives it (`src/skirmish/opening/training.ts`); a Barracks trains its four troopers, the bench Hatchery its three swarmers in place of its own spawner. Nothing is checked about resources: a wave costs no credits in a battle, so a sandbox always has enough. A building with no such card trains nothing. A recipe the caller already gave a building (`measure layouts`) is kept, never doubled. A sandbox that uses a building as ground (a wall, a thing to break) places the bench's Practice Barracks (`building.bench.barracks`), the same body with no card. | `src/skirmish/opening/training.ts`, called by `openBattle` before the entities are made, so every door gets it |
+| **A fitted building** (an upgrade or mode, `building.x+fitting`) | Not placed: only the loader's registry resolves one, and a sandbox's is the fixture registry. | `src/content/fitted.ts` |
 
-A side that fights with nowhere to go (no target, no enemy Nexus) falls back on the nearest enemy wherever it is, a
+A side that fights with nowhere to go (no rally area, no enemy Nexus) falls back on the nearest enemy wherever it is, a
 battle the game never plays. Checked-in sandboxes still give every fighting side a goal (RULE — `sidesWithoutGoal`, `tests/sandboxes.test.ts`), because a
 measurement of a battle the game never plays misleads; a probe in the scratchpad needs none.
 

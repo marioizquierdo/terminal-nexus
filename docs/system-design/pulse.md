@@ -168,7 +168,7 @@ in what order things are said, so a run hashes the same.
   (`guardedBy`); no rule reads it.
 - **A bounty pays for enemies that fall near its bearer** (`src/engine/abilities/bounty.ts`, Dob Hunter): credits a
   fall within its radius, noted on `ability.triggered`; the rules between rounds add them to the side's credits
-  (`src/match/earnings.ts`). Nothing in a Pulse reads them.
+  (`src/between-rounds/earnings.ts`). Nothing in a Pulse reads them.
 - **Loaded dice make a hit sometimes count several times over** (Dob's, one in four for triple) (`src/engine/abilities/loaded-dice.ts`): a seeded draw on
   each of the bearer's attacks.
 
@@ -181,7 +181,7 @@ weakest, a draw. Walking to it, it passes over one it cannot reach for the thick
 bomber and the Citizen mortar aim so; every other unit takes the nearest, as it always did. The choice's
 `target.selected` says the crowd it counted (`crowd`); no rule reads it.
 
-**Burning ground** (RULE — the owner, 2026-10-21; `AttackDef.burn`, `MatchState.burning`, `src/engine/pulse/burning.ts`,
+**Burning ground** (RULE — the owner, 2026-10-21; `AttackDef.burn`, `BattlefieldState.burning`, `src/engine/pulse/burning.ts`,
 `tests/area-damage.test.ts`, the `mortar-burning-ground` sandbox). A landing hit of an attack that `burn`s lights a
 patch round its target's anchor tile — the point its splash is centred on — on the tick it lands, which is the tick
 it is launched. The patch is kept in the state with its place, its radius, its damage, its beat and its lifetime
@@ -235,7 +235,7 @@ diagonal".
   guide line is drawn alike from either end (a point exactly between two tiles takes both), half speed is credit on the
   tick's parity (the same on either side), and two allies that would swap with one slower unit are drawn between; a
   mirrored march stays a mirror tick for tick (`march-mirror`).
-- **Between rounds** (`src/match/`), where nothing is drawn: a group set down round a point, a Commander's return and a mission's
+- **Between rounds** (`src/between-rounds/`), where nothing is drawn: a group set down round a point, a Commander's return and a mission's
   arrivals break a tie toward the enemy's Nexus (`enemyNexusMiddle`); the regroup's slots and the order units make
   room for a building go by what a side faces, and the sides alternate. Forces whose
   musters meet are set down in turns, a unit of each at a time, the order reversed each turn, so the first listed does
@@ -290,10 +290,10 @@ it is GUIDANCE and not built.
 
 ---
 
-### 1.5 A side's rally area — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
+### 1.5 A side's rally area — RULE — `src/engine/pulse/rally-area.ts`, `tests/rally-area.test.ts`
 
-A side may have a **rally area** (the code calls it a `target`): a rectangle of the map, kept in the state as `targets` and set only by the
-trigger runner, never by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
+A side may have a **rally area**: a rectangle of the map, kept in the state as `rallyAreas`, set as the Battle Round
+opens and never changed by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
 defined so it is predictable where your troops are moving"). Every unit of that side that moves and fights heads
 for it. On the way it turns on an enemy within its vision (6, six columns across and three rows up and
 down — 12 for a Commander who charges, content's `vision`, Averno's — or its own attack's range when longer, rounded up to whole rows; measured as range is) and fights it as
@@ -304,8 +304,8 @@ the enemy's Nexus** (the owner, 2026-10-20: "It's just going to be going to the 
 turn on an enemy within the same vision on the way, a melee unit only on one it could walk to without a long detour (twice its vision), and
 otherwise keep walking to the Nexus; a unit that cannot strike a Nexus, or a map with none, still engages the nearest
 enemy wherever it is (`headsForNexus`, `src/engine/pulse/perception.ts`, `tests/heading.test.ts`). Workers that flee,
-healers and buildings never follow a rally area. `targets` is absent when no side has one, so such a state hashes as it
-always did. The named sandbox is `target-head-engage-stand`.
+healers and buildings never follow a rally area. `rallyAreas` is absent when no side has one, so such a state hashes as it
+always did. The named sandbox is `rally-head-engage-stand`.
 
 ### 1.6 Routes — RULE — `src/engine/routing/`, `src/engine/pulse/routes.ts`, `tests/routing.test.ts`, `tests/route-saves.test.ts`
 
@@ -369,8 +369,8 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   pace. Two allies of one tile each that want each other's tile swap, together.
 - **The march** (the owner, 2026-10-21 and 2026-10-27; `src/engine/pulse/march.ts`, `tests/march.test.ts`, how it reads in
   [`movement.md`](movement.md), the three states and troop formation). A unit is in one of three states
-  (`MoveState`): it **marches** with no enemy to turn to (walking for its side's goal — its target, or the enemy's battlefield
-  Nexus while that is beyond its vision — stepping off its roof, holding at its target), is in **battle** when it walks
+  (`MoveState`): it **marches** with no enemy to turn to (walking for its side's goal — its rally area, or the enemy's
+  Nexus while that is beyond its vision — stepping off its roof, holding at its rally area), is in **battle** when it walks
   to an enemy or fights one, and **retreats** when it runs. Every unit with an attack, other than a flyer and a unit on
   its own roof, has a place in one priority list (`formationRank`, `src/content/types.ts`): its type (flanker, melee,
   ranged), then its attack's range, shorter first, then its class (tank, fighter, support, siege). **The one rule: a
@@ -415,7 +415,7 @@ map take a third of a frame at most, and a battle's stop far sooner ([`movement.
 
 **A Nexus is a flag on a content definition**, never a content id the battle engine recognises (RULE —
 [`architecture.md`](architecture.md), invariants; `tests/ravel.test.ts`, `src/engine/pulse/victory.ts`): a victory
-condition keyed on the id `structure.citizen.nexus` broke the moment the second faction existed. Anything a
+condition keyed on the id `building.citizen.nexus` broke the moment the second faction existed. Anything a
 faction calls its Nexus declares itself one, and the rules read the flag.
 
 A battle alternates a Build Phase and a Battle Round, the Battle Round being the ticks this document describes (RULE —
@@ -434,7 +434,7 @@ battle with no declared objective lands on: every Skirmish battle (RULE —
 `src/engine/pulse/victory.ts`).
 
 Both players see the resolved battlefield: terrain, deposits, neutral zones, known actors, health,
-structures, public construction coverage. Newly committed construction and upgrade choices stay
+buildings, public construction coverage. Newly committed construction and upgrade choices stay
 hidden until reveal.
 
 At Pulse start build actions reveal together and valid construction becomes operational. Workers pick jobs,
@@ -442,7 +442,7 @@ producers attempt recipes, actors move and fight automatically. Playback control
 result (RULE — `tests/skirmish-play.test.ts`).
 
 **At Pulse end every survivor stays on the battlefield and regroups** (RULE — the owner, 2026-10-26: "double down the RTS
-style, leaving troops on the map"; `src/match/regroup.ts`, `tests/regroup.test.ts`, `tests/kept-front.test.ts`). The
+style, leaving troops on the map"; `src/between-rounds/regroup.ts`, `tests/regroup.test.ts`, `tests/kept-front.test.ts`). The
 Nexus announces a pause and the troops respect it: nothing attacks or trains, and for 10 seconds (120 ticks, the
 Build Phase's first 10 seconds on screen) they move. **2 seconds**, by what each unit's army group was doing as the
 round ended (the owner, 2026-12-03): fighting (within 12 of anything of the enemy's), it steps back toward its own
@@ -456,9 +456,9 @@ fields at their own pace, never through one another, rock or an enemy's building
 moves and who claims a slot first, and ties go by what a side faces, so a mirrored end gives a mirrored regroup. It is
 worked out from the round's last state and the content alone, never from the Build Phase, so a scripted battle plays
 the same every time. The numbers are a starting point (the owner: "the idea is what matters right now"), named in
-`src/match/types.ts`. Every mode plays by it; nothing is sent home.
+`src/between-rounds/types.ts`. Every mode plays by it; nothing is sent home.
 
-**A building placed where units stand pushes them out** (RULE — the owner, 2026-10-26; `src/match/make-room.ts`,
+**A building placed where units stand pushes them out** (RULE — the owner, 2026-10-26; `src/between-rounds/make-room.ts`,
 `tests/kept-front.test.ts`), the player's or the enemy's alike; a flyer stays put. As a round opens, each planned
 building in turn (a battle's two sides interleaved) sends the units under it, nearest its middle first, the shortest way
 to the nearest free tile off every building; a unit standing there is pushed on as the pusher arrives, a ripple. The
@@ -466,12 +466,12 @@ Build Phase draws those walks for the player's own build actions as it is placed
 upgraded or switched opens the Pulse as its new content id (`refits`, [`content.md`](content.md)); its health and place
 are its own. A carried unit opens the next Pulse where the regroup left it. A producer's waves start afresh (its first
 wave its recipe's delay away, none come yet, nothing owed), and a producer carried into the next Pulse starts on the
-recipe that Pulse runs (RULE — `src/match/regroup.ts`, `src/match/opening.ts`, `tests/match.test.ts`,
-`tests/production.test.ts`). **Burning ground is put out between rounds** (RULE — `src/match/regroup.ts`,
+recipe that Pulse runs (RULE — `src/between-rounds/regroup.ts`, `src/between-rounds/opening.ts`, `tests/between-rounds.test.ts`,
+`tests/production.test.ts`). **Burning ground is put out between rounds** (RULE — `src/between-rounds/regroup.ts`,
 `tests/area-damage.test.ts`): the next Battle Round opens with nothing burning.
 
 **The Nexus mends between rounds** (RULE — the owner, 2026-10-21: "perhaps we add like a little bit of
-self-healing"; `ContentDef.mends`, `src/match/regroup.ts`, `tests/match.test.ts`). Between rounds a structure whose
+self-healing"; `ContentDef.mends`, `src/between-rounds/regroup.ts`, `tests/between-rounds.test.ts`). Between rounds a building whose
 definition `mends` regains that much health, never past its full: the Citizen and the Ravel Nexus 40 of their
 400, so an early raid that hurt the Nexus is not a wound it carries all battle. Nothing else mends between rounds; a
 building or a unit stays as hurt as it was. How much a Nexus mends may differ by faction and be raised by a
@@ -488,7 +488,7 @@ shoots: 40 damage every three seconds, at a marksman's range of 6, at units, wor
 building. A trooper or a runner falls to one shot; a raider takes two. It matters most early, when a raid is a few
 units and the Nexus alone can turn it, and less as armies grow. The Citizen and the Ravel Nexus are alike for now;
 the factions' Nexuses may differ, and a Nexus power may raise either, later. The engine's own test maps that ask
-about routes and endings stand the bench's passive Nexus (`structure.bench.nexus`) instead, the Nexus as it
+about routes and endings stand the bench's passive Nexus (`building.bench.nexus`) instead, the Nexus as it
 was before, so a lone trooper sent round a wall is not shot on arrival.
 
 **A side whose Nexus stands is never wiped out** (RULE — Mario, 2026-10-01; `src/engine/pulse/victory.ts`,
@@ -503,7 +503,7 @@ A persistent frontline unit, normally `@` — fictionally a Nexus Symbol — on 
 take Nexus-specific upgrades and competes for investment with army, economy, research, and
 fortification. **On death it is absent for the rest of that round's Pulse and for as many whole rounds after it as
 its definition says (`roundsOut`, none when it says nothing), then the Prime Nexus replicates it again**
-(RULE — `src/match/commander.ts`, `tests/commander.test.ts`): it falls in round R and is back as round
+(RULE — `src/between-rounds/commander.ts`, `tests/commander.test.ts`): it falls in round R and is back as round
 R + 1 + roundsOut opens. Vasse sits none out, so the Nexus restores her as the round after she falls opens
 (the owner, 2026-10-14: "Base will just come back immediately after"); sitting rounds out is a disadvantage
 a Commander may be given, proven on a test-only Commander who sits one round out, and one who sits two. **Commander death is not the victory condition** (RULE —
@@ -511,17 +511,17 @@ a Commander may be given, proven on a test-only Commander who sits one round out
 
 What is built is that cadence, for the Commanders in `armies/`. A unit is a Commander by a content flag (`commander`) that only the rules between rounds read: the battle engine sees a unit like any other, so she fights and dies by the ordinary rules and nothing in a Pulse brings her back. When she falls, the round loop carries an absence beside the state (whose, which, the round she fell in, the round she is due); as that round begins, after the regroup and before its Build Phase, the Nexus sets her down on the free tile nearest her side's Nexus: a new body at full health. "May replicate" is taken as "does", as the story's third mission reads it ("the next restores her"); a side with no Nexus standing has nowhere to restore her, so her absence goes on until it has one. At a Pulse's end she regroups with her army, in the middle of her rank.
 
-A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within range and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
+A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a rally area for the player's troops she heads there with them, fights what comes within range and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
 
-### 2.2 Structures
+### 2.2 Buildings
 
 Common roles: Nexus (victory target, construction root, upgrade draft, Commander anchor);
-economic structures with worker slots; warehouses for global storage; supply structures for the
+economic buildings with worker slots; warehouses for global storage; supply buildings for the
 shared population cap; worker producers; military producers; defences; research facilities that are
-themselves tech tree nodes (below); outposts that project construction coverage; capture structures
+themselves tech tree nodes (below); outposts that project construction coverage; capture buildings
 that claim a neutral-zone bonus while connected.
 
-Structures live on the `obstacles` layer, are operational immediately after reveal, cannot move or
+Buildings live on the `obstacles` layer, are operational immediately after reveal, cannot move or
 be sold, and keep working while disconnected but stop projecting coverage.
 
 **The Prime Nexus remains at its home location and replicates a smaller Nexus onto the battlefield;
@@ -569,7 +569,7 @@ resource, so no two attempts can compete and the contention process is not built
 economy. A unit a building spawned says so on its `entity.spawned` event (`trainedBy`),
 which is how the battle feed and the Activity Logs tell it from an arrival.
 
-**What a building spawns is its own** (RULE — `src/armies/load.ts`, `src/match/training.ts`,
+**What a building spawns is its own** (RULE — `src/armies/load.ts`, `src/between-rounds/training.ts`,
 `tests/armies.test.ts`, `tests/production.test.ts`). Its card in its army carries `spawns`: the unit, how many
 a wave, how many waves a round and the seconds between waves, each a whole number above zero. Every building a
 mission offers spawns in that mission's battles as its card says. When the first wave comes is the same
@@ -586,17 +586,17 @@ Players shape composition by building, protecting, upgrading, pausing, or losing
 
 ### 2.4 Research, the tech tree, and Nexus powers
 
-A Commander Army's buildable structures form a real, inspectable tech tree (see
+The buildings a Commander Army may place form a real, inspectable tech tree (see
 [`commander-armies.md`](../game-design/commander-armies.md)), mostly shared across a faction's
 Commanders with a few Commander-specific branches. It holds buildings and building upgrades, and the
 answers to a threat, the hard counters, are its buildings: always reachable by building, never by a deal.
 Research facilities are not an alternative to a "linear tech menu"; they are tree nodes like any other
-structure, and completing one unlocks its dependents. Only the tree unlocks: a Nexus power adds, never
-unlocks, and what it adds the tree does not hold. The tree is limited entirely by which structures exist,
+building, and completing one unlocks its dependents. Only the tree unlocks: a Nexus power adds, never
+unlocks, and what it adds the tree does not hold. The tree is limited entirely by which buildings exist,
 never by a second resource (the one-resource rule in the economy below is untouched).
 
 The Nexus also offers a small draft of upgrades; research facilities modify that draft's tier,
-breadth, redraws, weighting, or visibility. A structure has no levels: it has actions of its own — an upgrade kept by
+breadth, redraws, weighting, or visibility. A building has no levels: it has actions of its own — an upgrade kept by
 that building alone, a mode, an order for one round ([`commander-armies.md`](../game-design/commander-armies.md), what
 changes between rounds). Nexus powers are
 content-defined legal actions or passive rules that execute through validated engine commands.
@@ -647,7 +647,7 @@ once they stand. A side whose buildings give none has no cap, so every sandbox f
 did. The Build Phase shows it in the top bar, `units 5/12`: the places the round starts with, of what the
 buildings give, a planned Supply Depot counted, since it stands when the Battle Round begins.
 
-**A building held this round sends no wave** (RULE — `src/match/opening.ts`, `tests/building-actions.test.ts`): a
+**A building held this round sends no wave** (RULE — `src/between-rounds/opening.ts`, `tests/building-actions.test.ts`): a
 building's action, Hold production ([`ui-patterns.md`](ui-patterns.md), a building's actions). Its Pulse opens it with
 every wave already sent; the battle engine is untouched, and the next round it trains again.
 
@@ -665,20 +665,20 @@ or produce in place); the recommendation is that it stalls in place.
 its four orthogonal neighbours, so five may work one deposit. A depleted tile becomes ordinary
 buildable terrain.
 
-**Destruction** returns half a structure's value to its owner automatically and drops the other half
+**Destruction** returns half a building's value to its owner automatically and drops the other half
 as salvage on the battlefield. Workers from either side drain salvage. Building over remaining salvage
 destroys it.
 
 **Construction territory** (RULE — `src/build/territory.ts`, `tests/build-territory.test.ts`). The player may
 build only inside their *build range* (the owner, 2026-10-04: "they also can only be built within the
-build-range of the other buildings"). The Nexus roots it, and every structure that projects one (a
+build-range of the other buildings"). The Nexus roots it, and every building that projects one (a
 content definition with a `constructionRadius`; today every building the player places) lets its player build
 within that range of it, measured as range is, to the nearest tile of its footprint, a row counting two
 columns: a build range of 6 reaches 6 columns across and 3 rows up and down (`tests/rows-view.test.ts`). Two of
-the player's structures are linked when their ranges meet, sharing a tile, so their footprints are at most the
-two radii apart. Everything linked to the Nexus, step by step, is the network, and only a structure in the
+the player's buildings are linked when their ranges meet, sharing a tile, so their footprints are at most the
+two radii apart. Everything linked to the Nexus, step by step, is the network, and only a building in the
 network projects. One cut off from it keeps working (it trains, it shoots) and gives no build range; a
-structure that projects nothing joins only where the network's range reaches it. **Only what stands projects**
+building that projects nothing joins only where the network's range reaches it. **Only what stands projects**
 (the owner, 2026-10-05: "building range should only count for buildings already placed from previous round ...
 Expansing territory is only done at next round"): a building planned in this Build Phase gives no build range
 until it stands, next round, so the range is the same all phase, and removing or undoing a planned building
@@ -686,7 +686,7 @@ never leaves another outside it. **A new building may be placed where at least o
 inside the range** (the owner: "This is important for large buildings otherwise they have no space to build");
 rock, another building and the map's edge are still refused tile by tile. A range passes over rock, which is
 refused on its own. While the "Build range" Experiment is felt, its value (4, 6 or 8; 6 to begin with)
-is every projecting structure's radius; outposts that reach farther wait for outposts (Q5). With no Nexus
+is every projecting building's radius; outposts that reach farther wait for outposts (Q5). With no Nexus
 of the player's standing there is no network and nothing can be built. The Build Phase enforces this and the
 engine never reads it, since the Build Phase is the only way a player's build actions are made.
 

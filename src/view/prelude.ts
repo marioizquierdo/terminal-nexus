@@ -1,11 +1,11 @@
 // **The prelude** (the owner, 2026-11-26: "right before the battle starts, the enemy script plans the move and places
-// the banner, so the first thing to show when the rally point is placed is the enemy buildings or units that appear:
+// the rally point, so the first thing to show when the rally point is placed is the enemy buildings or units that appear:
 // they should appear with the cool building placement animation, and do it one by one, starting from the ones that
 // were placed closer to the nexus, in quick succession (e.g. one every 200 ms). If there is a building conflict, it is
 // resolved here with the right animation. Then the battle can officially start!").
 //
 // Before the fight's first tick, the round's presentation plays the reveal: every entity of the other side in the
-// round's opening state that the Build Phase's map did not show (`newEnemies`: neither its standing structures nor its
+// round's opening state that the Build Phase's map did not show (`newEnemies`: neither its standing buildings nor its
 // field, by ordinal or by what stands where) appears one at a time with the Build Phase's placement animation
 // (`placement.ts`: its going-up frames, its light, its sparks), nearest its own Nexus first, `REVEAL_STEP_MS` apart —
 // closer together when there are many, so the reveals never take longer than `REVEAL_SPAN_MS` to start. The fight's
@@ -21,13 +21,13 @@
 // map wider than the view, the enemy's new buildings otherwise came in off screen.
 //
 // Presentation only: worked out from the resolved round's opening state and the Build Phase's map, it changes nothing
-// the round did — a match resolves the same with the renderer deleted. Pure in time: `preludeAt` reads only the build actions
+// the round did — a battle resolves the same with the renderer deleted. Pure in time: `preludeAt` reads only the build actions
 // and the milliseconds since Enter.
 
 import type { ContentRegistry } from "../content/index.ts"
 import { tileDistance } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { MatchState, PlayerId } from "../engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import type { Tuning } from "../build/tuning.ts"
 import { TUNING } from "../build/tuning.ts"
 import { trackEffectsAt, trackFrameAt } from "./animation.ts"
@@ -45,7 +45,7 @@ export const REVEAL_SPAN_MS = 2000
 /** A building both sides placed on the same ground, so neither stands (`RoundReport.clashes`). */
 export type Clash = Readonly<{ side: PlayerId; contentId: string; anchor: Coord }>
 
-/** What the Build Phase showed on the map: its standing structures (the player's), its field, and what the round was
+/** What the Build Phase showed on the map: its standing buildings (the player's), its field, and what the round was
  *  foreseen to bring (`BuildContext.incoming`, drawn see-through: the raid is seen coming, so it is no news). */
 export type KnownMap = Readonly<{
   incoming?: readonly Readonly<{ contentId: string; player: PlayerId }>[]
@@ -61,7 +61,7 @@ export type PreludePlan = Readonly<{ steps: readonly PreludeStep[]; lengthMs: nu
 
 export const NO_PRELUDE: PreludePlan = { steps: [], lengthMs: 0 }
 
-type Opening = Pick<MatchState, "entities">
+type Opening = Pick<BattlefieldState, "entities">
 
 /** The other side's entities in the round's opening that the Build Phase's map did not show, nearest their own Nexus
  *  first (then top to bottom, left to right, by ordinal). */
@@ -73,7 +73,7 @@ export function newEnemies(opening: Opening, registry: ContentRegistry, known: K
     if (entity.ordinal !== undefined) ordinals.add(entity.ordinal)
     places.add(at(entity.contentId, entity.anchor))
   }
-  for (const structure of known.standing) places.add(at(structure.contentId, structure.anchor))
+  for (const building of known.standing) places.add(at(building.contentId, building.anchor))
   const theirs = opening.entities.filter((entity) => entity.player === side)
   const nexus = theirs.find((entity) => registry.get(entity.contentId).nexus === true)?.anchor ?? null
   // What was foreseen lands where the round decides: each foreseen one accounts for one of its kind.

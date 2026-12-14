@@ -28,27 +28,28 @@ import type { ContentDef, ContentRegistry } from "../content/index.ts"
 import { footprintBox, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
-import type { RegroupPath, RegroupStep, StructurePlacement } from "./types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
+import type { RegroupPath, RegroupStep, BuildingPlacement } from "./types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** How long a displaced unit takes over each step of its way out, in ticks at 12 a second: four steps a second. */
 export const ROOM_STEP_TICKS = 3
 
 export type RoomResult = Readonly<{
   /** The state with every displaced unit where it went; nothing else changes. */
-  state: MatchState
+  state: BattlefieldState
   /** One per unit that moved, by ordinal: where it stood, each step (by tick, from the moment the building went down)
    *  and where it ends. */
   paths: readonly RegroupPath[]
 }>
 
 /**
- * **Room made for `structures`**, in the order given, on `state` (the state between rounds: units where they stand).
+ * **Room made for `buildings`**, in the order given, on `state` (the state between rounds: units where they stand).
  * Deterministic: the same state and buildings give the same walks on every machine.
  */
 export function makeRoom(
-  state: MatchState,
-  structures: readonly StructurePlacement[],
+  state: BattlefieldState,
+  buildings: readonly BuildingPlacement[],
   registry: ContentRegistry,
   sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>,
 ): RoomResult {
@@ -60,7 +61,7 @@ export function makeRoom(
 
   const built = new Set<number>()
   for (const entity of state.entities) {
-    if (definitionOf(entity).layer === "obstacles") for (const tile of tilesOf(entity.anchor, definitionOf(entity).footprint)) built.add(key(tile))
+    if (isBuilding(definitionOf(entity))) for (const tile of tilesOf(entity.anchor, definitionOf(entity).footprint)) built.add(key(tile))
   }
   const anchors = new Map<number, Coord>(state.entities.map((entity) => [entity.ordinal, entity.anchor]))
   const steps = new Map<number, RegroupStep[]>()
@@ -72,12 +73,12 @@ export function makeRoom(
   }
   const bodies = state.entities.filter(pushable)
 
-  for (const structure of structures) {
-    const player = structure.player ?? "A"
-    const footprint = contentFor(player).get(structure.contentId).footprint
-    const own = tilesOf(structure.anchor, footprint)
+  for (const building of buildings) {
+    const player = building.player ?? "A"
+    const footprint = contentFor(player).get(building.contentId).footprint
+    const own = tilesOf(building.anchor, footprint)
     for (const tile of own) built.add(key(tile))
-    const box = footprintBox(structure.anchor, footprint)
+    const box = footprintBox(building.anchor, footprint)
     const middle = { x: box.left + box.right, y: box.top + box.bottom }
     const covers = (entity: EntityState, anchor: Coord, tiles: ReadonlySet<number>): boolean =>
       tilesOf(anchor, definitionOf(entity).footprint).some((tile) => tiles.has(key(tile)))

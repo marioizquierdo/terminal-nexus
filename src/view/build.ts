@@ -37,7 +37,7 @@ import { drawCard } from "./build-card.ts"
 import type { PopupBorder } from "./build-popup.ts"
 import { drawPopup } from "./build-popup.ts"
 import { drawDialog } from "./build-dialog.ts"
-import { drawBanner } from "./banner-marks.ts"
+import { drawRallyPoint } from "./rally-point-marks.ts"
 
 // What tests and scripts import from here, wherever it now lives.
 export type { CardReveal } from "./build-card.ts"
@@ -143,15 +143,15 @@ export type BuildCompositionInput = Readonly<{
   /**
    * **The room clock**: for each building of the build actions whose units may still be walking out from under it, its ordinal
    * and how long ago it was first drawn (`RoomClock`, `src/view/build-live.ts`). A unit a building stands on is drawn
-   * along its way out (`makeRoom`, `src/match/make-room.ts`) at that instant. Absent — every still frame, reduced motion
+   * along its way out (`makeRoom`, `src/between-rounds/make-room.ts`) at that instant. Absent — every still frame, reduced motion
    * — each stands where its walk ends.
    */
   room?: readonly Readonly<{ ordinal: number; elapsedMs: number }>[]
   /**
-   * **The rally point's clock** (`BannerClock`, `src/view/build-live.ts`): how long ago it became the cursor — its march
+   * **The rally point's clock** (`RallyPointClock`, `src/view/build-live.ts`): how long ago it became the cursor — its march
    * line's arrows move on it. Absent — every still frame, reduced motion — its line stands still.
    */
-  banner?: Readonly<{ pulseMs?: number }>
+  rallyPointClock?: Readonly<{ pulseMs?: number }>
   /** Draw no Commander on the map this frame: she is still to appear (`commanderHidden`). Set by the composer. */
   commanderHidden?: boolean
 }>
@@ -169,7 +169,7 @@ function drawCommittedPanel(cells: BandCell[], input: BuildCompositionInput): vo
     text(cells, band, column, layout.panelRow + 2, `Nexus: ${picked.name}`, "chrome.value", { limit })
   }
   const count = state.planned.length
-  text(cells, band, column, layout.panelRow + 3, `${count} structure${count === 1 ? "" : "s"} planned`, "chrome.value", {
+  text(cells, band, column, layout.panelRow + 3, `${count} building${count === 1 ? "" : "s"} planned`, "chrome.value", {
     limit,
   })
   text(cells, band, column, layout.panelRow + 5, "[esc] menu", "chrome.muted", { limit })
@@ -218,7 +218,7 @@ export function composeBuildFrame(
   drawOutInBuild(cells, input)
   drawExploredCommander(cells, input, colors)
   drawRaidIntent(cells, input, pack)
-  drawBanner(cells, input, pack)
+  drawRallyPoint(cells, input, pack)
   drawNexusShine(cells, input)
   drawEffects(cells, input, animating, colors)
   drawPreview(cells, input, preview)

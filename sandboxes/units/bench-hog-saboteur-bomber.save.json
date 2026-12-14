@@ -1,6 +1,6 @@
 {
   "format": "terminal-nexus.save/1",
-  "name": "Proving Grounds - structure-only rushers, composed for free",
+  "name": "Proving Grounds - building-only rushers, composed for free",
   "notes": "Three designs (Hog Rider, Wall-Breaker, Bomber) that needed zero new kernel code: each is targetLayers (built for the ground-air asymmetry) restricted to obstacles, composed with a normal attack, a contact detonation, or the air layer respectively - already-proven capabilities meeting with no glue code between them. The hogrider and saboteur ignore the two citizen troopers entirely and beeline the barracks; the bomber, being on the air layer, never even has to route around them. Watch whether the troopers can intercept anyway just by standing in the way - targeting and collision are separate questions (engine.md 3.4.1), so a rusher that will not fight a trooper can still be physically blocked by one.",
   "setup": {
     "map": {
@@ -47,7 +47,7 @@
         "d": {"content":"unit.bench.saboteur"},
         "b": {"content":"unit.bench.bomber"}
       },
-      "target": {"x":22,"y":3,"width":3,"height":4}
+      "rallyArea": {"x":22,"y":3,"width":3,"height":4}
     },
     "p2": {
       "at": {"x":22,"y":3},
@@ -59,9 +59,9 @@
       ],
       "legend": {
         "t": {"content":"unit.citizen.trooper"},
-        "b": {"content":"structure.bench.barracks"}
+        "b": {"content":"building.bench.barracks"}
       },
-      "target": {"x":2,"y":4,"width":1,"height":3}
+      "rallyArea": {"x":2,"y":4,"width":1,"height":3}
     }
   }
 }

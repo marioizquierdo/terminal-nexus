@@ -19,6 +19,7 @@ import type { FireTile } from "./burning.ts"
 import { drawFire } from "./burning.ts"
 import { entityGlyph, playerRole, salvageGlyph, terrainGlyph } from "./theme.ts"
 import type { GlyphPack } from "./theme.ts"
+import { isBuilding } from "../content/types.ts"
 
 export function drawTerrain(
   cells: BandCell[],
@@ -47,13 +48,13 @@ export function drawTerrain(
 }
 
 /**
- * Whether an entity is drawn bold while a Pulse plays: a structure, as everything that stands is, and a
+ * Whether an entity is drawn bold while a Pulse plays: a building, as everything that stands is, and a
  * Commander — the one `@`, bold at full strength in her side's colour, so she is found at a glance among
  * the squads she walks with (the owner: "make sure vasse is visible, prominent"). One rule for every picture
  * of a Pulse: the Battle Round's (`pulse-scene.ts`) and the battlefield's own (`drawMapLayers`).
  */
 export function drawnBold(definition: Pick<ContentDef, "layer" | "commander">): boolean {
-  return definition.layer === "obstacles" || definition.commander === true
+  return isBuilding(definition) || definition.commander === true
 }
 
 /**
@@ -61,7 +62,7 @@ export function drawnBold(definition: Pick<ContentDef, "layer" | "commander">): 
  * these for a ranged kill: the target is gone from `state.entities` the instant it dies, but its
  * own tracer is still visibly travelling for the rest of its flight window, so without this a unit
  * would vanish before the shot that killed it arrives. Held for exactly as long as
- * `fx.death.collapse`/`fx.structure.collapse` are already held (`buildFlightHoldTicks`), so the
+ * `fx.death.collapse`/`fx.building.collapse` are already held (`buildFlightHoldTicks`), so the
  * glyph disappears at the same instant the death effect takes over the tile, not before and not
  * after.
  */
@@ -123,7 +124,7 @@ export function drawMapLayers(cells: BandCell[], input: MapLayersInput, cellOf: 
     put(cells, BANDS.groundItems, cell.x, cell.y, salvageGlyph(pack), "item.salvage")
   }
 
-  // Bands 4, 5 and 6 — structures, workers and units, air. The battlefield layers map onto them directly.
+  // Bands 4, 5 and 6 — buildings, workers and units, air. The battlefield layers map onto them directly.
   // Tiles an entity occupies are remembered, because the corruption law says an effect may never
   // replace the only cell carrying a required semantic cue, and a unit's glyph is exactly that.
   const occupied = new Set<string>()
@@ -140,8 +141,8 @@ export function drawMapLayers(cells: BandCell[], input: MapLayersInput, cellOf: 
     const definition = input.registry.get(entity.contentId)
     const drawn = input.positions.get(entity.ordinal) ?? entity.anchor
     const band =
-      definition.layer === "obstacles"
-        ? BANDS.structures
+      isBuilding(definition)
+        ? BANDS.buildings
         : definition.layer === "air"
           ? BANDS.air
           : BANDS.units
@@ -191,7 +192,7 @@ export function drawMapLayers(cells: BandCell[], input: MapLayersInput, cellOf: 
     }
   }
   // The corruption law, enforced by the compositor rather than by recipe discipline: an effect that would
-  // replace a unit, a structure or a wreck's glyph is dropped on that tile — the screen may look wrong;
+  // replace a unit, a building or a wreck's glyph is dropped on that tile — the screen may look wrong;
   // the player must still be able to see what is attacking them.
   paintEffectCells(cells, effectSources, cellOf, (tile) => occupied.has(`${tile.x},${tile.y}`))
   return occupied

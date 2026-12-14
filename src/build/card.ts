@@ -17,10 +17,11 @@ import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { CARD_TEXT, cardTextFor } from "../content/cards.ts"
 import type { CardText } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { anchorKey, buildRange, carriedStats, fittedContentOf, isOpenGround, nearBase, nexusUnder, structureAtTile, tileActions } from "./state.ts"
+import { anchorKey, buildRange, buildingAtTile, carriedStats, fittedContentOf, isOpenGround, nearBase, nexusUnder, tileActions } from "./state.ts"
 import type { BuildingSpawns } from "../armies/types.ts"
 import { baseContentId, fittingsOf, refitted } from "../content/index.ts"
 import { constructionRadiusOf } from "./territory.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** What a card's icon is: a thing's own glyphs, or a bare tile's. The view resolves either to glyphs. */
 export type CardIcon =
@@ -84,9 +85,9 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   }
   // Watching, moving the rally point, or with the build actions handed in, nothing on the map can be changed: no card
   // offers anything.
-  const still = state.committed || state.popup === "banner-place" || context.spectating === true
-  const structure = structureAtTile(context, state.planned, state.cursor)
-  if (structure !== null) {
+  const still = state.committed || state.popup === "rally-point" || context.spectating === true
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  if (building !== null) {
     // The Nexus: its Pulse. A building of the player's: its actions, Delete among them while it is planned.
     const nexus = nexusUnder(context, state.planned, state.cursor)
     const actions: CardAction[] = still
@@ -101,13 +102,13 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
             command,
           }))
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
-    const entity = entityCard(context, fittedContentOf(context, state, structure), state)
+    const entity = entityCard(context, fittedContentOf(context, state, building), state)
     // A building holding its wave says so where its wave is written.
-    const held = state.held.includes(anchorKey(structure.anchor))
+    const held = state.held.includes(anchorKey(building.anchor))
     const stats = held ? entity.stats.map((stat) => (stat.label === "WAVE" ? { ...stat, value: "held this round" } : stat)) : entity.stats
-    const card = { ...entity, stats: [...stats, ...carriedStats(context, structure), ...onItsRoof(context, structure)], ...(actions.length === 0 ? {} : { actions }) }
-    if (structure.planned) return rangeSays(card, nextRound)
-    return linkedHere(context, state, structure) ? card : rangeSays(card, cutOff)
+    const card = { ...entity, stats: [...stats, ...carriedStats(context, building), ...onItsRoof(context, building)], ...(actions.length === 0 ? {} : { actions }) }
+    if (building.planned) return rangeSays(card, nextRound)
+    return linkedHere(context, state, building) ? card : rangeSays(card, cutOff)
   }
   // A unit of either side, what the next round brings, rock: nothing to do with them yet; the card is all there is.
   const field = (context.field ?? []).find((entity) => covers(context, entity, state.cursor))
@@ -123,14 +124,14 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
 
 /**
  * A standing building's row for the survivors home on its roof (a wave that never walked off, or a survivor that
- * regrouped there, `src/match/regroup.ts`): how many of yours stand there, which the map draws over the building. They
+ * regrouped there, `src/between-rounds/regroup.ts`): how many of yours stand there, which the map draws over the building. They
  * step down to make way for its wave (`src/engine/pulse/make-way.ts`). None for a planned building, or an empty roof.
  */
-function onItsRoof(context: BuildContext, structure: Readonly<{ contentId: string; anchor: Coord; planned: boolean }>): CardStat[] {
-  if (structure.planned) return []
-  const roof = tilesOf(structure.anchor, context.registry.get(structure.contentId).footprint)
+function onItsRoof(context: BuildContext, building: Readonly<{ contentId: string; anchor: Coord; planned: boolean }>): CardStat[] {
+  if (building.planned) return []
+  const roof = tilesOf(building.anchor, context.registry.get(building.contentId).footprint)
   const home = (context.field ?? []).filter(
-    (entity) => entity.player === "A" && context.registry.get(entity.contentId).layer !== "obstacles" && roof.some((tile) => covers(context, entity, tile)),
+    (entity) => entity.player === "A" && !isBuilding(context.registry.get(entity.contentId)) && roof.some((tile) => covers(context, entity, tile)),
   ).length
   return home === 0 ? [] : [{ label: "ON ROOF", value: `${home} of yours` }]
 }
@@ -161,7 +162,7 @@ function fightStats(context: Pick<BuildContext, "registry">, contentId: string, 
   return stats
 }
 
-/** Something on the map after a round — a survivor of either side, or the raid's structure: its
+/** Something on the map after a round — a survivor of either side, or the raid's building: its
  *  words, whose it is, and its health as it stands now. */
 export function fieldCard(context: Pick<BuildContext, "registry">, entity: FieldEntity, state?: SettingSource): Card {
   return {
@@ -246,11 +247,11 @@ const nextRound = (stat: CardStat): CardStat => ({ ...stat, value: `${stat.value
 /** The build range of a standing building cut off from the Nexus: it gives none. */
 const cutOff = (stat: CardStat): CardStat => ({ label: stat.label, value: "cut off" })
 
-/** Whether the standing structure under the cursor is linked to the Nexus, so its build range counts — or,
+/** Whether the standing building under the cursor is linked to the Nexus, so its build range counts — or,
  *  cut off from it, gives none (`src/build/territory.ts`). */
-function linkedHere(context: BuildContext, state: BuildState, structure: Readonly<{ contentId: string; anchor: Coord }>): boolean {
+function linkedHere(context: BuildContext, state: BuildState, building: Readonly<{ contentId: string; anchor: Coord }>): boolean {
   const member = buildRange(context, state).members.find(
-    (candidate) => candidate.contentId === structure.contentId && candidate.anchor.x === structure.anchor.x && candidate.anchor.y === structure.anchor.y,
+    (candidate) => candidate.contentId === building.contentId && candidate.anchor.x === building.anchor.x && candidate.anchor.y === building.anchor.y,
   )
   return member === undefined || member.linked
 }

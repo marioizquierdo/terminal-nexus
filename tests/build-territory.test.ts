@@ -21,11 +21,11 @@ import type { Coord, TerrainId } from "../src/engine/geometry/types.ts"
 import { BACKSPACE, ENTER, buildSide, keys } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
-const NEXUS = "structure.citizen.nexus"
-const BARRACKS = "structure.citizen.barracks"
-const TURRET = "structure.bench.beamturret"
-const HATCHERY = "structure.bench.hatchery"
-const DEN = "structure.ravel.den"
+const NEXUS = "building.citizen.nexus"
+const BARRACKS = "building.citizen.barracks"
+const TURRET = "building.bench.beamturret"
+const HATCHERY = "building.bench.hatchery"
+const DEN = "building.ravel.den"
 
 const turretAt = (ordinal: number, anchor: Coord): PlannedPlacement => ({ ordinal, contentId: TURRET, anchor })
 

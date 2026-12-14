@@ -40,7 +40,7 @@ import type { MouseEvent } from "../build/mouse.ts"
 import { moveStateChanges, moveStateEntry } from "../report/move-states.ts"
 import { buildMouseCommand, parseMouseEvent } from "../build/mouse.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
-import { applyBuildCommand, buildingActions, createBuildState, displayName, exportText, nexusTile, remaining, structureAtTile, withViewport, withoutScene } from "../build/state.ts"
+import { applyBuildCommand, buildingActions, createBuildState, displayName, exportText, nexusTile, remaining, buildingAtTile, withViewport, withoutScene } from "../build/state.ts"
 import { currentCard } from "../build/card.ts"
 import { cardActionRows } from "./build-card.ts"
 import { SHOWN_SETTINGS, setting } from "../build/all-settings.ts"
@@ -257,7 +257,7 @@ export class BuildSession {
   /** `BuildSessionOptions.fastForwardSpeed`; `undefined`: the tuned value. */
   private readonly fastForwardSpeed: number | undefined
   /** The raid last foreseen, and the round and build actions it was foreseen on. */
-  private foreseen: Readonly<{ context: BuildContext; planned: BuildState["planned"]; banner: BuildState["banner"]; raid: RaidForecast }> | null = null
+  private foreseen: Readonly<{ context: BuildContext; planned: BuildState["planned"]; rallyPoint: BuildState["rallyPoint"]; raid: RaidForecast }> | null = null
 
   constructor(options: BuildSessionOptions) {
     // Without scenes, no round is handed one: each opens on the menu, as it would after its scene.
@@ -304,16 +304,16 @@ export class BuildSession {
    */
   raid(): RaidForecast | undefined {
     if (this.foresee === null) return undefined
-    const { planned, banner } = this.buildState
+    const { planned, rallyPoint } = this.buildState
     const last = this.foreseen
-    if (last !== null && last.context === this.context && last.planned === planned && last.banner === banner) return last.raid
+    if (last !== null && last.context === this.context && last.planned === planned && last.rallyPoint === rallyPoint) return last.raid
     let raid: RaidForecast
     try {
       raid = this.foresee(this.context, this.buildState)
     } catch {
       raid = []
     }
-    this.foreseen = { context: this.context, planned, banner, raid }
+    this.foreseen = { context: this.context, planned, rallyPoint, raid }
     return raid
   }
 
@@ -492,13 +492,13 @@ export class BuildSession {
   /** A building's action that changed the build actions (`build.action`): the row its key was on before it, and whether it was
    *  taken or taken back — an upgrade bought this phase undone, an order given withdrawn. */
   private recordAction(before: BuildState, after: BuildState, key: string): void {
-    const structure = structureAtTile(this.context, before.planned, before.cursor)
-    const row = structure === null ? undefined : buildingActions(this.context, before, structure).find((each) => each.hotkey === key)
-    if (structure === null || row === undefined) return
-    const tile = loggedTile(structure.anchor, this.context.registry.get(structure.contentId).footprint)
+    const building = buildingAtTile(this.context, before.planned, before.cursor)
+    const row = building === null ? undefined : buildingActions(this.context, before, building).find((each) => each.hotkey === key)
+    if (building === null || row === undefined) return
+    const tile = loggedTile(building.anchor, this.context.registry.get(building.contentId).footprint)
     const back = row.value === "undo" || (row.action.kind === "order" && before.held.length > after.held.length)
     this.log.log("build.action", {
-      building: displayName(this.context, structure.contentId),
+      building: displayName(this.context, building.contentId),
       action: row.action.label,
       kind: row.action.kind,
       taken: !back,

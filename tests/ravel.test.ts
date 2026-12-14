@@ -71,7 +71,7 @@ test("a detonation is announced after the death that caused it", async () => {
       .find(
         (earlier) =>
           earlier.tick === event.tick &&
-          (earlier.kind === "entity.died" || earlier.kind === "structure.destroyed") &&
+          (earlier.kind === "entity.died" || earlier.kind === "building.destroyed") &&
           earlier.ordinal === event.ordinal,
       )
     assert.ok(death !== undefined, `${event.entity} detonated at ${event.tick} without dying first`)
@@ -103,14 +103,14 @@ test("chains are bounded: nothing detonates twice, and the cascade resolves insi
 })
 
 test("a Nexus is a flag on the definition, not a content id the battle engine knows by heart", async () => {
-  const citizen = FIXTURE_REGISTRY.get("structure.citizen.nexus")
-  const ravel = FIXTURE_REGISTRY.get("structure.ravel.nexus")
+  const citizen = FIXTURE_REGISTRY.get("building.citizen.nexus")
+  const ravel = FIXTURE_REGISTRY.get("building.ravel.nexus")
   assert.equal(citizen.nexus, true)
   assert.equal(ravel.nexus, true)
-  assert.equal(FIXTURE_REGISTRY.get("structure.ravel.den").nexus, undefined)
+  assert.equal(FIXTURE_REGISTRY.get("building.ravel.den").nexus, undefined)
 
   // Destroying a Nexus ends a Pulse whatever its id: the sandbox's is the bench's passive one, a third id.
-  const resolved = await playSandbox("structure-destruction.save.json")
+  const resolved = await playSandbox("building-destruction.save.json")
   assert.equal(resolved.run.finalState.outcome?.reason, "nexus-destroyed")
 })
 

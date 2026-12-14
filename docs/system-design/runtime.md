@@ -90,7 +90,7 @@ One structured shape serves every log (`src/log/`). RULE — `tests/log.test.ts`
 ## 5. Tools and modding
 
 First-party development uses explicit definitions and fast tools: maps as inspectable ASCII arrays
-plus metadata; armies, units, structures, upgrades, themes and glyphs as validated TypeScript; effects
+plus metadata; armies, units, buildings, upgrades, themes and glyphs as validated TypeScript; effects
 as typed functions; cutscenes as tableaux and timelines; missions as map, army, objective, trigger and
 scene definitions.
 

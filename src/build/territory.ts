@@ -2,17 +2,17 @@
 // a building: "They also can only be built within the build-range of the other buildings, so we should also
 // reflect that." On screen it is the **build range**, his word for it.
 //
-// - **Every structure that projects** (its content has a `constructionRadius`) lets its player build within
+// - **Every building that projects** (its content has a `constructionRadius`) lets its player build within
 //   that many tiles of it, measured as range is measured (`footprintWithin`, `src/engine/geometry/coords.ts`): to the
 //   nearest tile of its footprint, a row counting two columns, so a build range of 6 reaches 6 columns either side
 //   of the building and 3 rows above and below it — as far on screen either way. While the "Build range"
-//   Experiment is being felt, its value is every projecting structure's radius (it replaces the number on the
+//   Experiment is being felt, its value is every projecting building's radius (it replaces the number on the
 //   content).
-// - **The player's Nexus roots a network.** Two of the player's structures are linked when their build
+// - **The player's Nexus roots a network.** Two of the player's buildings are linked when their build
 //   ranges meet — share a tile, so their footprints are at most the two radii apart (`footprintDistance`): exactly
 //   so for build ranges of whole rows, an even number of columns, as every build range is — and the network is
-//   everything linked to the Nexus, step by step. Only a structure in the network projects: one **cut off**
-//   from it keeps working (it trains, it shoots) but gives no build range. A structure that projects nothing
+//   everything linked to the Nexus, step by step. Only a building in the network projects: one **cut off**
+//   from it keeps working (it trains, it shoots) but gives no build range. A building that projects nothing
 //   joins the network only where the network's range reaches it.
 // - **Only what stands projects** (the owner, round 5: "building range should only count for buildings already
 //   placed from previous round ... Expansing territory is only done at next round"): a building planned in this
@@ -36,33 +36,33 @@ import { tilesWithin } from "../engine/geometry/range.ts"
 import type { Coord, Footprint, MapTerrain } from "../engine/geometry/types.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { ContentRegistry } from "../content/index.ts"
-import type { StandingStructure } from "./types.ts"
+import type { StandingBuilding } from "./types.ts"
 
-/** One of the player's standing structures as the territory sees it. */
+/** One of the player's standing buildings as the territory sees it. */
 export type TerritoryMember = Readonly<{
   contentId: string
   anchor: Coord
   /** In the network: linked to the Nexus, so it projects its build range. */
   linked: boolean
-  /** How far it lets its player build from it, or `null` for a structure that projects nothing. */
+  /** How far it lets its player build from it, or `null` for a building that projects nothing. */
   radius: number | null
 }>
 
 export type Territory = Readonly<{
-  /** Whether a tile is inside the build range: within the radius of a structure in the network. */
+  /** Whether a tile is inside the build range: within the radius of a building in the network. */
   has: (tile: Coord) => boolean
-  /** The player's standing structures, each with whether it is linked. */
+  /** The player's standing buildings, each with whether it is linked. */
   members: readonly TerritoryMember[]
   /** Whether the player has a Nexus standing — the network's root. Without one nothing is inside. */
   rooted: boolean
 }>
 
 /** What the territory needs of a Build Phase's context. */
-export type TerritorySource = Readonly<{ terrain: MapTerrain; registry: ContentRegistry; standing: readonly StandingStructure[] }>
+export type TerritorySource = Readonly<{ terrain: MapTerrain; registry: ContentRegistry; standing: readonly StandingBuilding[] }>
 
 /**
- * How far a structure lets its player build from it — `override` (the "Build range" Experiment's value)
- * for every structure that projects at all, its own `constructionRadius` without one — or `null` for one
+ * How far a building lets its player build from it — `override` (the "Build range" Experiment's value)
+ * for every building that projects at all, its own `constructionRadius` without one — or `null` for one
  * that projects nothing.
  */
 export function constructionRadiusOf(definition: ContentDef, override?: number): number | null {
@@ -71,7 +71,7 @@ export function constructionRadiusOf(definition: ContentDef, override?: number):
 }
 
 /**
- * The build range a Build Phase opens with, and keeps: the standing structures linked from the Nexus as far
+ * The build range a Build Phase opens with, and keeps: the standing buildings linked from the Nexus as far
  * as their build ranges meet, and every tile within the radius of a linked one. `radius` is the "Build range"
  * Experiment's value (`constructionRadiusOf`). Nothing planned is part of it, so it is worked out once for a
  * context and a radius and kept (the context never changes while its screen is open; the radius is an
@@ -97,12 +97,12 @@ const TERRITORIES = new WeakMap<TerritorySource, Map<number | "own", Territory>>
 function workOut(source: TerritorySource, radius?: number): Territory {
   const { terrain, registry } = source
   type Draft = { contentId: string; anchor: Coord; footprint: Footprint; radius: number | null; linked: boolean }
-  const members: Draft[] = source.standing.map((structure) => {
-    const definition = registry.get(structure.contentId)
-    return { contentId: structure.contentId, anchor: structure.anchor, footprint: definition.footprint, radius: constructionRadiusOf(definition, radius), linked: false }
+  const members: Draft[] = source.standing.map((building) => {
+    const definition = registry.get(building.contentId)
+    return { contentId: building.contentId, anchor: building.anchor, footprint: definition.footprint, radius: constructionRadiusOf(definition, radius), linked: false }
   })
 
-  // The network, from the Nexus outward: a structure joins when its range and a member's meet — or, for one
+  // The network, from the Nexus outward: a building joins when its range and a member's meet — or, for one
   // that projects nothing, when a member's range reaches it.
   const queue: Draft[] = []
   for (const member of members) {

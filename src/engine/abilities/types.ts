@@ -52,7 +52,7 @@ export type Body = Readonly<{
 export type AbilityView = Readonly<{
   /** The tick it is. */
   tick: number
-  /** Every unit and structure still standing this tick, in ordinal order. */
+  /** Every unit and building still standing this tick, in ordinal order. */
   bodies: () => readonly Body[]
   /** Whether `b` is within `radius` of `a`, measured as range is: to the nearest tile of each footprint, a row counting
    *  two columns (battlefield.md). */
@@ -75,7 +75,7 @@ export type AbilityWorld = AbilityView &
   /**
    * Says the ability did something: an `ability.triggered` event naming the bearer and the ability, and what it
    * touched. With `credits`, the bearer's side earns them, to spend from its next Build Phase (the rules between
-   * rounds add them up: `src/match/earnings.ts`).
+   * rounds add them up: `src/between-rounds/earnings.ts`).
    */
   note: (bearer: Body, ability: AbilityUse, detail?: Readonly<{ target?: Body; amount?: number; credits?: number }>) => void
   }>

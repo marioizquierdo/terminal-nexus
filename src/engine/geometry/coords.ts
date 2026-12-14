@@ -164,7 +164,7 @@ export function tilesOf(anchor: Coord, footprint: Footprint): Coord[] {
 
 /**
  * The distance between two footprints (`tileDistance`), from the nearest occupied tile of one to the nearest of
- * the other (battlefield.md). Range is measured this way, so a large structure is easier to reach because it is large.
+ * the other (battlefield.md). Range is measured this way, so a large building is easier to reach because it is large.
  */
 export function footprintDistance(
   anchorA: Coord,
@@ -282,4 +282,17 @@ export function inBounds(terrain: MapTerrain, tile: Coord): boolean {
 
 export function tileIndex(terrain: MapTerrain, tile: Coord): number {
   return tile.y * terrain.width + tile.x
+}
+
+/** A rectangle of whole tiles: its north-west tile, width and height. A side's rally area is one. */
+type Rectangle = Readonly<{ x: number; y: number; width: number; height: number }>
+
+/** Whether a tile is inside a rectangle. */
+export const areaContains = (area: Rectangle, tile: Coord): boolean => tile.x >= area.x && tile.x < area.x + area.width && tile.y >= area.y && tile.y < area.y + area.height
+
+/** Every tile of a rectangle, in reading order. */
+export function areaTiles(area: Rectangle): Coord[] {
+  const tiles: Coord[] = []
+  for (let y = area.y; y < area.y + area.height; y += 1) for (let x = area.x; x < area.x + area.width; x += 1) tiles.push({ x, y })
+  return tiles
 }

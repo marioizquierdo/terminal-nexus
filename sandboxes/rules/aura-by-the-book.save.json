@@ -48,7 +48,7 @@
         "v": {"content":"unit.citizen.vasse"},
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":8,"y":4,"width":3,"height":5}
+      "rallyArea": {"x":8,"y":4,"width":3,"height":5}
     },
     "p2": {
       "at": {"x":9,"y":4},
@@ -62,7 +62,7 @@
       "legend": {
         "r": {"content":"unit.ravel.raider"}
       },
-      "target": {"x":6,"y":4,"width":1,"height":1}
+      "rallyArea": {"x":6,"y":4,"width":1,"height":1}
     }
   }
 }

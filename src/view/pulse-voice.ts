@@ -37,10 +37,11 @@ import { commanderName } from "../content/cards.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { footprintWithin, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import { buildFlightHoldTicks, flightHoldTicks } from "./effects/derive.ts"
 import { cosmeticHash } from "./effects/random.ts"
 import type { EffectInstance } from "./effects/types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /**
  * Her voice's numbers: first guesses, watched on PERIMETER's rounds rather than measured, kept here beside the
@@ -98,7 +99,7 @@ export const CUTS_IN: ReadonlySet<BarkMoment> = new Set<BarkMoment>(["falls", "r
 
 /** What the voice reads of a resolved round: its states and events, the content it ran on, its tick rate. */
 export type VoiceTimeline = Readonly<{
-  states: readonly MatchState[]
+  states: readonly BattlefieldState[]
   events: readonly DomainEvent[]
   registry: ContentRegistry
   ticksPerSecond: number
@@ -171,7 +172,7 @@ const ONE_TILE: Footprint = [{ x: 0, y: 0 }]
  * - **round-start**: a beat in, when she stands on the battlefield as the round begins;
  * - **first-contact**: the first shot either side fires at the other;
  * - **raid-arrives**: the other side's units arriving after the round began (a building's training excluded);
- * - **unit-lost**: one of her side's units falls within `near` tiles of her (structures and Commanders aside),
+ * - **unit-lost**: one of her side's units falls within `near` tiles of her (buildings and Commanders aside),
  *   measured as her aura reaches (`footprintWithin`);
  * - **building-lost**: one of her side's buildings falls, the Nexus aside (its fall ends the round);
  * - **badly-hurt**: a hit leaves her standing on `VOICE.hurtFraction` of her health or less;
@@ -231,12 +232,12 @@ export function voiceMoments(timeline: VoiceTimeline, speaker: Speaker, end: Rou
         }
         if (event.player !== speaker.player) break
         const definition = timeline.registry.get(event.contentId)
-        if (definition.layer === "obstacles" || definition.commander === true) break
+        if (isBuilding(definition) || definition.commander === true) break
         const her = herAt(event.tick) ?? herAt(event.tick - 1)
         if (her !== undefined && near(her, event.at)) add("unit-lost", landed(event.tick, event.ordinal))
         break
       }
-      case "structure.destroyed":
+      case "building.destroyed":
         if (event.player === speaker.player && timeline.registry.get(event.contentId).nexus !== true) {
           add("building-lost", landed(event.tick, event.ordinal))
         }
@@ -413,7 +414,7 @@ const LABEL_SLIDE = { most: 16, step: 2 } as const
 export function labelPlace(
   text: string,
   her: Coord,
-  over: readonly MatchState[],
+  over: readonly BattlefieldState[],
   registry: ContentRegistry,
   terrain: Readonly<{ width: number; height: number; tiles: readonly string[] }>,
   within: Readonly<{ firstX: number; lastX: number; firstY: number; lastY: number }> = {

@@ -54,7 +54,7 @@
         "t": {"content":"unit.citizen.trooper"},
         "m": {"content":"unit.citizen.marksman"}
       },
-      "target": {"x":42,"y":3,"width":4,"height":7}
+      "rallyArea": {"x":42,"y":3,"width":4,"height":7}
     },
     "p2": {
       "at": {"x":42,"y":3},
@@ -72,7 +72,7 @@
         "x": {"content":"unit.ravel.runner"},
         "z": {"content":"unit.ravel.slinger"}
       },
-      "target": {"x":3,"y":3,"width":5,"height":6}
+      "rallyArea": {"x":3,"y":3,"width":5,"height":6}
     }
   }
 }

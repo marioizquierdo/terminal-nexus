@@ -10,12 +10,13 @@ import type { BlockReason } from "../events/types.ts"
 import type { Coord, Direction, EntityLayer } from "../geometry/types.ts"
 import type { DomainEvent } from "../events/types.ts"
 import { Pcg32 } from "../rng/pcg32.ts"
-import type { BurningGround, EntityState, GroundItem, PlayerId, TargetArea } from "../state/types.ts"
+import type { BurningGround, EntityState, GroundItem, PlayerId, RallyArea } from "../state/types.ts"
 import { boostedAmount, guardedAmount } from "../abilities/index.ts"
 import type { PulseContext } from "./context.ts"
 import type { TickRoutes } from "./routes.ts"
 import type { March } from "./march.ts"
 import type { TickArmyGroups } from "./army-groups.ts"
+import { isBuilding } from "../../content/types.ts"
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] }
 
@@ -77,10 +78,10 @@ export type TickContext = {
    */
   targetObservers: Map<number, Set<Actor>>
   /**
-   * Where each side's fighting units head when no enemy is within range — the state's own `targets`, read
-   * and never changed by the battle engine (`intents.ts`, `perception.ts`). Empty for a battle with no target.
+   * Where each side's fighting units head when no enemy is within range — the state's own `rallyAreas`, read
+   * and never changed by the battle engine (`intents.ts`, `perception.ts`). Empty for a battle with no rally area.
    */
-  targets: Readonly<Partial<Record<PlayerId, TargetArea>>>
+  rallyAreas: Readonly<Partial<Record<PlayerId, RallyArea>>>
   /**
    * Who an ability guards this tick, by ordinal (an aura's `damageModifiers`, `abilities.ts`): decided as the attacks
    * begin and read by every hit after it in the tick, a blast's included. Empty until then, and for a battle with no
@@ -192,7 +193,7 @@ export function stepsBetween(a: Actor, b: Actor): number {
 /**
  * Whether `b` is within a range of `radius` of `a`, measured as range is (`footprintWithin`): its nearest tile no
  * further than `radius`, or touching along a side for any range of 1 or more. A ranged shot and a heal, the range a
- * unit heading for its target turns to fight within, a worker's nerve and a contact trigger are all asked this way.
+ * unit heading for its rally area turns to fight within, a worker's nerve and a contact trigger are all asked this way.
  */
 export function within(a: Actor, b: Actor, radius: number): boolean {
   return footprintWithin(a.anchor, a.definition.footprint, b.anchor, b.definition.footprint, radius)
@@ -372,7 +373,7 @@ export function displace(context: TickContext, actor: Actor, direction: Directio
 }
 
 export function isMobile(actor: Actor): boolean {
-  return actor.definition.layer !== "obstacles"
+  return !isBuilding(actor.definition)
 }
 
 /**

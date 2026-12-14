@@ -108,7 +108,7 @@ test("a building's card says the wave it spawns — how many of what, and when �
   assert.doesNotMatch(panelLines(turret, compose(turret)).join("\n"), /WAVE/)
 
   // A building with several waves (a Nexus power's to give, one day) says when each comes.
-  const barracks = STARTER_BUILD_MENU.find((item) => item.contentId === "structure.citizen.barracks")
+  const barracks = STARTER_BUILD_MENU.find((item) => item.contentId === "building.citizen.barracks")
   assert.ok(barracks?.spawns !== undefined)
   const three = { ...side.context, buildMenu: [{ ...barracks, spawns: { ...barracks.spawns, waves: 3 } }] }
   assert.deepEqual(wavesStat(three, barracks.contentId, side.build.state), { label: "WAVES", value: "4 at 5s, 15s, 25s" })
@@ -123,7 +123,7 @@ test("a turret's card shows its attack: how hard it hits, then its range as one 
   assert.equal(side.build.state.armed, 2)
   const card = panelLines(side, compose(side)).join("\n")
   assert.match(card, /Turret/)
-  const attack = side.context.registry.get("structure.bench.beamturret").attack
+  const attack = side.context.registry.get("building.bench.beamturret").attack
   assert.ok(attack !== undefined && attack.range > 1)
   assert.match(card, new RegExp(`^ATTACK +${attack.damage}\\nRANGE +${attack.range}$`, "m"))
   // A row counts two columns, so a range of 6 also reaches 3 rows up and down; the map draws that, the card does
@@ -193,7 +193,7 @@ test("a building's build range is one number: now for one standing, for next rou
   // every build range offered.
   const far = { x: 34, y: 18 }
   const apart = buildSide({
-    context: testBase(undefined, { standing: [...STARTER_STANDING, { contentId: "structure.citizen.barracks", anchor: far }] }),
+    context: testBase(undefined, { standing: [...STARTER_STANDING, { contentId: "building.citizen.barracks", anchor: far }] }),
   })
   moveTo(apart, far)
   const cutOff = (): void =>
@@ -244,7 +244,7 @@ test("every card is a title, a subtitle, a description and its numbers — and s
     assert.doesNotMatch(text, /\b(planned|standing|to build)\b/i, `${name}: the card still says where the building stands`)
   }
   // Every kind of thing the cursor can land on in the Build Phase has a card of its own.
-  for (const kind of ["terrain.plain", "terrain.rock", "terrain.deposit", "structure.citizen.nexus", ...STARTER_BUILD_MENU.map((item) => item.contentId)]) {
+  for (const kind of ["terrain.plain", "terrain.rock", "terrain.deposit", "building.citizen.nexus", ...STARTER_BUILD_MENU.map((item) => item.contentId)]) {
     assert.ok(kinds.has(kind), `no card was drawn for ${kind}`)
   }
 })

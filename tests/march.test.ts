@@ -18,16 +18,16 @@ import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import type { Actor } from "../src/engine/pulse/shared.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { EntityState, MatchState } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState } from "../src/engine/state/types.ts"
 import { loadSandbox } from "./helpers.ts"
 
 /** Every state of a sandbox's battle, and every event, on its own seed or `seed`. */
-async function play(name: string, seed?: number, opening?: BattleOpening): Promise<Readonly<{ states: MatchState[]; events: DomainEvent[] }>> {
+async function play(name: string, seed?: number, opening?: BattleOpening): Promise<Readonly<{ states: BattlefieldState[]; events: DomainEvent[] }>> {
   const map = opening ?? (await loadSandbox(`${name}.save.json`))
   return playMap(map, seed)
 }
 
-function playMap(map: BattleOpening, seed?: number): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
+function playMap(map: BattleOpening, seed?: number): Readonly<{ states: BattlefieldState[]; events: DomainEvent[] }> {
   const loaded = openBattle(map, { registry: FIXTURE_REGISTRY, seed: seed ?? map.seed })
   const context = contextFor(loaded.state, loaded.registry, map.pulseTicks)
   const states = [loaded.state]
@@ -42,7 +42,7 @@ function playMap(map: BattleOpening, seed?: number): Readonly<{ states: MatchSta
   return { states, events }
 }
 
-const of = (state: MatchState, player: "A" | "B", contentId: string): EntityState[] =>
+const of = (state: BattlefieldState, player: "A" | "B", contentId: string): EntityState[] =>
   state.entities.filter((entity) => entity.player === player && entity.contentId === contentId)
 
 const xs = (entities: readonly EntityState[]): number[] => entities.map((entity) => entity.anchor.x)
@@ -55,11 +55,11 @@ function firstStrike(events: readonly DomainEvent[], player: "A" | "B", unit = "
 }
 
 /** The ticks, up to `until`, at which a unit took a step. */
-function stepTicks(states: readonly MatchState[], ordinal: number, until: number = states.length - 1): number[] {
+function stepTicks(states: readonly BattlefieldState[], ordinal: number, until: number = states.length - 1): number[] {
   const ticks: number[] = []
   for (let tick = 1; tick <= until && tick < states.length; tick += 1) {
-    const before = (states[tick - 1] as MatchState).entities.find((entity) => entity.ordinal === ordinal)
-    const after = (states[tick] as MatchState).entities.find((entity) => entity.ordinal === ordinal)
+    const before = (states[tick - 1] as BattlefieldState).entities.find((entity) => entity.ordinal === ordinal)
+    const after = (states[tick] as BattlefieldState).entities.find((entity) => entity.ordinal === ordinal)
     if (before !== undefined && after !== undefined && (before.anchor.x !== after.anchor.x || before.anchor.y !== after.anchor.y)) ticks.push(tick)
   }
   return ticks
@@ -107,7 +107,7 @@ test("what the content does not say is derived from the attack: type, class, and
   assert.equal(classOf(unit({ attack: { ...gun(10), burn: { radius: 2, damage: 1, everyTicks: 12, ticks: 36 } } })), "siege")
   assert.equal(classOf(unit({ attack: gun(6) })), "fighter")
   assert.equal(classOf(unit({ attack: gun(6), class: "tank" })), "tank")
-  // No attack, a flyer and a structure keep no place.
+  // No attack, a flyer and a building keep no place.
   assert.equal(formationRank(unit()), null)
   assert.equal(formationRank(unit({ attack: gun(4), layer: "air" })), null)
   assert.equal(formationRank(unit({ attack: gun(4), layer: "obstacles" })), null)
@@ -128,7 +128,7 @@ test("a unit is marching, in battle or retreating, worked out from what it chose
   const body = (contentId: string, player: "A" | "B", x: number): Actor => ({ ordinal: x, player, anchor: { x, y: 4 }, definition: FIXTURE_REGISTRY.get(contentId) }) as unknown as Actor
   const trooper = body("unit.citizen.trooper", "A", 10)
   const enemy = body("unit.citizen.trooper", "B", 12)
-  const nexus = body("structure.bench.nexus", "B", 40)
+  const nexus = body("building.bench.nexus", "B", 40)
   const worker = body("unit.citizen.worker", "A", 10)
   const area = { x: 30, y: 2, width: 4, height: 4 }
   // Walking for its side's target, or for a Nexus beyond its vision: marching.
@@ -141,7 +141,7 @@ test("a unit is marching, in battle or retreating, worked out from what it chose
   assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: enemy, approach: { kind: "touch", steps: 1 } } }, enemy), "in-combat")
   assert.equal(moveStateOf(trooper, { kind: "stand" }, enemy), "in-combat")
   // The Nexus once it is within its vision is an enemy to fight.
-  const near = body("structure.bench.nexus", "B", 14)
+  const near = body("building.bench.nexus", "B", 14)
   assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: near, approach: { kind: "touch", steps: 1 } } }, near), "in-combat")
   // Running from a threat: retreating.
   assert.equal(moveStateOf(worker, { kind: "flee", threat: enemy }, enemy), "retreating")
@@ -181,7 +181,7 @@ function pair(rows: readonly string[], width = 70): BattleOpening {
     terrainLegend: { ".": "terrain.plain" },
     placements: {
       A: { at: { x: 4, y: 3 }, rows: [...rows], legend: { t: { content: "unit.citizen.trooper" }, m: { content: "unit.citizen.marksman" }, u: { content: "unit.citizen.mortar" }, w: { content: "unit.citizen.worker" } } },
-      B: { at: { x: width - 4, y: 3 }, rows: ["n"], legend: { n: { content: "structure.bench.nexus" } } },
+      B: { at: { x: width - 4, y: 3 }, rows: ["n"], legend: { n: { content: "building.bench.nexus" } } },
     },
   }
 }
@@ -192,8 +192,8 @@ test("a ranged unit walks at half speed until the melee ally of its army group i
   // behind it: the ranks close up, where the rule by sight left the marksman a vision (6 columns) behind.
   const alone = playMap(pair(["m"]))
   const together = playMap(pair(["m", "t"]))
-  const marksman = (run: ReturnType<typeof playMap>): number => (run.states[0] as MatchState).entities.find((entity) => entity.contentId === "unit.citizen.marksman")?.ordinal as number
-  const trooper = (run: ReturnType<typeof playMap>): number => (run.states[0] as MatchState).entities.find((entity) => entity.contentId === "unit.citizen.trooper")?.ordinal as number
+  const marksman = (run: ReturnType<typeof playMap>): number => (run.states[0] as BattlefieldState).entities.find((entity) => entity.contentId === "unit.citizen.marksman")?.ordinal as number
+  const trooper = (run: ReturnType<typeof playMap>): number => (run.states[0] as BattlefieldState).entities.find((entity) => entity.contentId === "unit.citizen.trooper")?.ordinal as number
   // Alone, every step of the marksman takes the beat of its rate: 4 ticks across.
   const free = gapsOf(stepTicks(alone.states, marksman(alone), 60))
   assert.ok(free.length >= 10 && free.every((gap) => gap === 4), `alone: ${free}`)
@@ -205,9 +205,9 @@ test("a ranged unit walks at half speed until the melee ally of its army group i
   // columns: level, it waits again.
   const quick = gapsOf(stepTicks(together.states, trooper(together), 40))
   assert.ok(quick.length >= 8 && quick.every((gap) => gap === 4), `trooper: ${quick}`)
-  const x = (state: MatchState, ordinal: number): number => (state.entities.find((entity) => entity.ordinal === ordinal) as EntityState).anchor.x
+  const x = (state: BattlefieldState, ordinal: number): number => (state.entities.find((entity) => entity.ordinal === ordinal) as EntityState).anchor.x
   for (let tick = first; tick < Math.min(200, together.states.length); tick += 1) {
-    const state = together.states[tick] as MatchState
+    const state = together.states[tick] as BattlefieldState
     const gap = x(state, trooper(together)) - x(state, marksman(together))
     assert.ok(gap >= 0 && gap <= 2, `tick ${tick}: the trooper ${gap} columns ahead`)
   }
@@ -216,7 +216,7 @@ test("a ranged unit walks at half speed until the melee ally of its army group i
 test("equals never slow each other, a lower unit never slows a higher one, and a unit with no place slows no one", () => {
   const gaps = (rows: readonly string[], content: string, until: number): number[] => {
     const run = playMap(pair(rows))
-    const first = (run.states[0] as MatchState).entities.find((entity) => entity.contentId === content)
+    const first = (run.states[0] as BattlefieldState).entities.find((entity) => entity.contentId === content)
     return gapsOf(stepTicks(run.states, (first as EntityState).ordinal, until))
   }
   // Two marksmen: equal priority.
@@ -235,12 +235,12 @@ test("equals never slow each other, a lower unit never slows a higher one, and a
 
 test("march-lines: shooters that start ahead of the troopers arrive behind them, ordered by range, and nothing stands still", async () => {
   const { states, events } = await play("march-lines")
-  const start = states[0] as MatchState
+  const start = states[0] as BattlefieldState
   assert.ok(Math.min(...xs(of(start, "A", "unit.citizen.marksman"))) > Math.max(...xs(of(start, "A", "unit.citizen.trooper"))), "the marksmen start ahead")
   // A marches east; on the tick its army first strikes, every trooper stands further east than every marksman, and
   // every marksman further than the mortar (range 10, behind the marksmen's 6).
   const contact = firstStrike(events, "A")
-  const arrival = states[contact] as MatchState
+  const arrival = states[contact] as BattlefieldState
   const troopers = xs(of(arrival, "A", "unit.citizen.trooper"))
   const marksmen = xs(of(arrival, "A", "unit.citizen.marksman"))
   const mortar = xs(of(arrival, "A", "unit.citizen.mortar"))
@@ -250,7 +250,7 @@ test("march-lines: shooters that start ahead of the troopers arrive behind them,
   assert.ok(events.some((event) => event.kind === "march.made-way"))
   // Sorting is slowing, never stopping: before contact no unit goes more than a slowed step's time without stepping,
   // and the troopers are never slowed (4 ticks a step, a swap or a turn aside, never a wait).
-  for (const unit of start.entities.filter((entity) => entity.player === "A" && entity.contentId !== "structure.bench.nexus")) {
+  for (const unit of start.entities.filter((entity) => entity.player === "A" && entity.contentId !== "building.bench.nexus")) {
     const gaps = gapsOf(stepTicks(states, unit.ordinal, contact - 8))
     const slowest = unit.contentId === "unit.citizen.mortar" ? 17 : 9
     assert.ok(gaps.length > 5 && Math.max(...gaps) <= slowest, `${unit.id}: gaps ${gaps}`)
@@ -260,9 +260,9 @@ test("march-lines: shooters that start ahead of the troopers arrive behind them,
 
 test("march-commander: the Commander is a regular troop - the troopers pass her, nobody waits for her, and she is slowed like anyone", async () => {
   const { states, events } = await play("march-commander")
-  const start = states[0] as MatchState
+  const start = states[0] as BattlefieldState
   const contact = firstStrike(events, "A", "trooper")
-  const arrival = states[contact] as MatchState
+  const arrival = states[contact] as BattlefieldState
   const vasse = of(arrival, "A", "unit.citizen.vasse")[0] as EntityState
   // At contact her troopers are ahead of her and her marksmen (range 6, a lower priority than her 4) behind her: none
   // of either further than level, since the ranks march closed up (the half-speed rule within an army group, F337), and
@@ -302,14 +302,14 @@ test("march-narrow-gap: troopers swap past the slower marksmen in a one-wide cor
   assert.ok(madeWay.every((event) => !event.ally.includes("raider")))
   // Every trooper leaves the north corridor (it ends at column 37) before either marksman does.
   const out = (contentId: string): number[] =>
-    of(states[0] as MatchState, "A", contentId)
+    of(states[0] as BattlefieldState, "A", contentId)
       .filter((entity) => entity.anchor.y === 2)
       .map((entity) => states.findIndex((state) => (state.entities.find((other) => other.ordinal === entity.ordinal)?.anchor.x ?? 0) > 37))
   assert.ok(Math.max(...out("unit.citizen.trooper")) < Math.min(...out("unit.citizen.marksman")), `troopers out at ${out("unit.citizen.trooper")}, marksmen at ${out("unit.citizen.marksman")}`)
 })
 
 /** A state as rows of side, content, place and health, each side's seen from the other end when `mirrored`. */
-function rows(state: MatchState, width: number, mirrored: boolean): string[] {
+function rows(state: BattlefieldState, width: number, mirrored: boolean): string[] {
   return state.entities
     .map((entity) => {
       const extent = footprintExtent(FIXTURE_REGISTRY.get(entity.contentId).footprint)
@@ -333,7 +333,7 @@ test("march-mirror: two mirrored armies sort themselves and march at each other,
 
 test("army-group-forms-up: an army group that arrives at its rally point forms up in ranks facing the enemy, melee in front, and stands", async () => {
   const { states, events } = await play("army-group-forms-up")
-  const end = states.at(-1) as MatchState
+  const end = states.at(-1) as BattlefieldState
   const xsOf = (contentId: string): number[] => xs(of(end, "A", contentId))
   const troopers = xsOf("unit.citizen.trooper")
   const marksmen = xsOf("unit.citizen.marksman")
@@ -353,7 +353,7 @@ test("army-group-faces-turret: a lone turret nearer the rally point than the ene
   // Faced from the rally point: measured from the units as they walk, the turret (north) and B's Nexus (east), about as
   // far off, swapped places every few ticks and the ranks swung between them without end.
   const { states, events } = await play("army-group-faces-turret")
-  const end = states.at(-1) as MatchState
+  const end = states.at(-1) as BattlefieldState
   const ysOf = (contentId: string): number[] => of(end, "A", contentId).map((entity) => entity.anchor.y)
   const troopers = ysOf("unit.citizen.trooper")
   const marksmen = ysOf("unit.citizen.marksman")
@@ -377,9 +377,9 @@ test("alert-range: an army group at its rally point answers a raid on its Barrac
   const firstAnswer = events.find((event) => event.kind === "damage.applied" && event.source.startsWith("A:") && event.entity.startsWith("B:runner"))
   assert.ok(firstRaid !== undefined && firstAnswer !== undefined, "the raid was never answered")
   assert.ok(firstAnswer.tick - firstRaid.tick <= 60, `answered ${firstAnswer.tick - firstRaid.tick} ticks after the first hit on the Barracks`)
-  const end = states.at(-1) as MatchState
+  const end = states.at(-1) as BattlefieldState
   assert.equal(end.entities.filter((entity) => entity.contentId === "unit.ravel.runner").length, 0, "a runner lived")
-  assert.ok(end.entities.some((entity) => entity.player === "A" && entity.contentId === "structure.bench.barracks"), "the Barracks fell")
+  assert.ok(end.entities.some((entity) => entity.player === "A" && entity.contentId === "building.bench.barracks"), "the Barracks fell")
   // Back on the rally point (columns 8-10, rows 6-8), formed up and still for the last five seconds.
   for (const entity of of(end, "A", "unit.citizen.trooper")) assert.ok(entity.anchor.x >= 7 && entity.anchor.x <= 11, `a trooper ends at ${entity.anchor.x},${entity.anchor.y}`)
   const last = events.filter((event) => event.kind === "entity.moved" && event.entity.startsWith("A:")).reduce((latest, event) => Math.max(latest, event.tick), 0)
@@ -391,14 +391,14 @@ test("a march with its sides' names swapped is the same march: nothing favours A
   const swapped: BattleOpening = {
     ...opening,
     placements: { A: opening.placements.B ?? { rows: [], legend: {} }, B: opening.placements.A ?? { rows: [], legend: {} } },
-    targets: { ...(opening.targets?.B === undefined ? {} : { A: opening.targets.B }), ...(opening.targets?.A === undefined ? {} : { B: opening.targets.A }) },
+    rallyAreas: { ...(opening.rallyAreas?.B === undefined ? {} : { A: opening.rallyAreas.B }), ...(opening.rallyAreas?.A === undefined ? {} : { B: opening.rallyAreas.A }) },
   }
   const once = await play("march-lines")
   const twice = await play("march-lines", undefined, swapped)
-  const named = (state: MatchState, swap: boolean): string[] =>
+  const named = (state: BattlefieldState, swap: boolean): string[] =>
     state.entities.map((entity) => `${swap ? (entity.player === "A" ? "B" : "A") : entity.player} ${entity.contentId} ${entity.anchor.x},${entity.anchor.y} ${entity.hp}`).sort()
   assert.equal(once.states.length, twice.states.length)
-  once.states.forEach((state, tick) => assert.deepEqual(named(state, false), named(twice.states[tick] as MatchState, true), `parted at tick ${tick}`))
+  once.states.forEach((state, tick) => assert.deepEqual(named(state, false), named(twice.states[tick] as BattlefieldState, true), `parted at tick ${tick}`))
 })
 
 test("the guide line covers mirrored tiles from either end, both tiles where it falls exactly between two", () => {

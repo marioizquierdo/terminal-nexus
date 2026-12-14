@@ -4,7 +4,7 @@
 // unit where it stood, a roof included, and a building planned on it moves it.
 //
 // Survivors once came home to their building's roof between rounds (Recall); since 2026-10-26 they stay on the battlefield and
-// regroup (src/match/regroup.ts, tests/regroup.test.ts), and the tests of the walk home went with it. The file keeps
+// regroup (src/between-rounds/regroup.ts, tests/regroup.test.ts), and the tests of the walk home went with it. The file keeps
 // its name while the design documents cite it.
 
 import { testBase } from "./starter-fixture.ts"
@@ -14,8 +14,8 @@ import { FIXTURE_REGISTRY, withProduction } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { tilesOf } from "../src/engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
-import { openingState, standDown } from "../src/match/index.ts"
-import type { Force, StructurePlacement } from "../src/match/index.ts"
+import { openingState, standDown } from "../src/between-rounds/index.ts"
+import type { Force, BuildingPlacement } from "../src/between-rounds/index.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
 import { OccupancyIndex } from "../src/engine/geometry/occupancy.ts"
 import { makingWay } from "../src/engine/pulse/make-way.ts"
@@ -28,11 +28,11 @@ import { starterContext } from "../src/cli/starter.ts"
 import { cellAt } from "../src/view/frame.ts"
 import type { Side } from "./build-helpers.ts"
 import { buildSide, compose, keys, screenText } from "./build-helpers.ts"
-import type { EntityState, MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 
-const NEXUS = "structure.citizen.nexus"
-const ENEMY_NEXUS = "structure.ravel.nexus"
-const BARRACKS = "structure.citizen.barracks"
+const NEXUS = "building.citizen.nexus"
+const ENEMY_NEXUS = "building.ravel.nexus"
+const BARRACKS = "building.citizen.barracks"
 const TROOPER = "unit.citizen.trooper"
 const CRAWLER = "unit.bench.siegecrawler"
 
@@ -42,8 +42,8 @@ const registry = withProduction(FIXTURE_REGISTRY, { [BARRACKS]: RECIPE })
 const WIDTH = 40
 const OPEN: MapTerrain = { width: WIDTH, height: 24, tiles: Array.from({ length: WIDTH * 24 }, () => "terrain.plain" as TerrainId) }
 
-function open(structures: readonly StructurePlacement[], forces: readonly Force[], content: ContentRegistry = registry): MatchState {
-  return openingState({ terrain: OPEN, registry: content, structures, setup: { seed: 7, pulseTicks: 240, forces } })
+function open(buildings: readonly BuildingPlacement[], forces: readonly Force[], content: ContentRegistry = registry): BattlefieldState {
+  return openingState({ terrain: OPEN, registry: content, buildings, setup: { seed: 7, pulseTicks: 240, forces } })
 }
 
 const key = (tile: Coord): string => `${tile.x},${tile.y}`
@@ -51,11 +51,11 @@ const footprintOf = (entity: EntityState) => registry.get(entity.contentId).foot
 const isBuilding = (entity: EntityState): boolean => registry.get(entity.contentId).layer === "obstacles"
 const tilesOfEntity = (entity: EntityState): Coord[] => tilesOf(entity.anchor, footprintOf(entity))
 const roofOf = (building: EntityState): Set<string> => new Set(tilesOfEntity(building).map(key))
-const find = (state: MatchState, contentId: string, player: PlayerId = "A"): EntityState[] =>
+const find = (state: BattlefieldState, contentId: string, player: PlayerId = "A"): EntityState[] =>
   state.entities.filter((entity) => entity.contentId === contentId && entity.player === player)
 
 /** Two units never on one tile, two buildings never; a unit on a building only on its own side's. */
-function assertHomeIsLegal(state: MatchState, label: string): void {
+function assertHomeIsLegal(state: BattlefieldState, label: string): void {
   const buildings = new Map<string, PlayerId>()
   for (const building of state.entities.filter(isBuilding)) {
     for (const tile of tilesOfEntity(building)) {
@@ -75,7 +75,7 @@ function assertHomeIsLegal(state: MatchState, label: string): void {
 }
 
 /** `state` with each unit of `ordinals` remembering `home` and, in turn, the tiles of `homeAts`. */
-function trainedBy(state: MatchState, ordinals: readonly number[], home: number, homeAts: readonly Coord[]): MatchState {
+function trainedBy(state: BattlefieldState, ordinals: readonly number[], home: number, homeAts: readonly Coord[]): BattlefieldState {
   return {
     ...state,
     entities: state.entities.map((entity) => {
@@ -121,8 +121,8 @@ test("the next round opens with a unit where it stood, on its own building's roo
   const roofTiles = tilesOfEntity(barracks)
   const trained = trainedBy(before, find(before, TROOPER).map((unit) => unit.ordinal), barracks.ordinal, roofTiles)
   const onRoof = new Set(find(trained, TROOPER).slice(0, 2).map((unit) => unit.ordinal))
-  const back: MatchState = { ...trained, entities: trained.entities.map((entity) => (onRoof.has(entity.ordinal) ? { ...entity, anchor: entity.homeAt as Coord } : entity)) }
-  const next = openingState({ terrain: OPEN, registry, structures: [], carried: back, setup: { seed: 7, pulseTicks: 240, forces: [] } })
+  const back: BattlefieldState = { ...trained, entities: trained.entities.map((entity) => (onRoof.has(entity.ordinal) ? { ...entity, anchor: entity.homeAt as Coord } : entity)) }
+  const next = openingState({ terrain: OPEN, registry, buildings: [], carried: back, setup: { seed: 7, pulseTicks: 240, forces: [] } })
   for (const unit of find(back, TROOPER)) {
     const opened = next.entities.find((entity) => entity.ordinal === unit.ordinal) as EntityState
     assert.deepEqual(opened.anchor, unit.anchor, `${unit.id} was moved off where it stood`)
@@ -131,7 +131,7 @@ test("the next round opens with a unit where it stood, on its own building's roo
   assertHomeIsLegal(next, "round 2 opens")
   // A Barracks planned on a trooper out on the ground moves the trooper: it walks out from under it (makeRoom).
   const beside = find(back, TROOPER).find((unit) => !onRoof.has(unit.ordinal)) as EntityState
-  const planned = openingState({ terrain: OPEN, registry, structures: [{ contentId: BARRACKS, anchor: beside.anchor }], carried: back, setup: { seed: 7, pulseTicks: 240, forces: [] } })
+  const planned = openingState({ terrain: OPEN, registry, buildings: [{ contentId: BARRACKS, anchor: beside.anchor }], carried: back, setup: { seed: 7, pulseTicks: 240, forces: [] } })
   const moved = planned.entities.find((entity) => entity.ordinal === beside.ordinal) as EntityState
   assert.notDeepEqual(moved.anchor, beside.anchor)
   assertHomeIsLegal(planned, "a Barracks planned on a survivor")
@@ -150,13 +150,13 @@ test("a wave owed onto a roof full of standing allies comes out within a few tic
   const barracks = find(before, BARRACKS)[0] as EntityState
   const roofTiles = tilesOfEntity(barracks)
   const recalled = standDown(trainedBy(before, find(before, TROOPER).map((unit) => unit.ordinal), barracks.ordinal, roofTiles), registry).state
-  const carried: MatchState = {
+  const carried: BattlefieldState = {
     ...recalled,
     entities: recalled.entities.map((entity) => (entity.contentId === TROOPER ? { ...entity, anchor: entity.homeAt as Coord } : entity)),
   }
   const roof = roofOf(barracks)
   assert.equal(find(carried, TROOPER).filter((unit) => roof.has(key(unit.anchor))).length, 6, "the roof is not full")
-  const initialState = openingState({ terrain: OPEN, registry, structures: [], carried, setup: { seed: 7, pulseTicks: 60, forces: [] } })
+  const initialState = openingState({ terrain: OPEN, registry, buildings: [], carried, setup: { seed: 7, pulseTicks: 60, forces: [] } })
   const run = resolvePulse({ initialState, registry, pulseTicks: 60, seed: 7 })
   const ticks = run.events.filter((event) => event.kind === "entity.spawned" && event.trainedBy !== undefined).map((event) => event.tick)
   assert.equal(ticks.length, 4, `the wave did not all come out: ${JSON.stringify(ticks)}`)
@@ -174,7 +174,7 @@ test("a wave owed onto a roof full of standing allies comes out within a few tic
 function contextOf(actors: Actor[]): TickContext {
   const index = new OccupancyIndex(OPEN)
   for (const actor of actors) index.add(actor.definition.layer, actor.ordinal, actor.anchor, actor.definition.footprint)
-  return { actors, byOrdinal: new Map(actors.map((actor) => [actor.ordinal, actor])), index, targets: {}, pulse: { registry } } as unknown as TickContext
+  return { actors, byOrdinal: new Map(actors.map((actor) => [actor.ordinal, actor])), index, rallyAreas: {}, pulse: { registry } } as unknown as TickContext
 }
 
 function actorOf(ordinal: number, contentId: string, player: PlayerId, anchor: Coord, fields: Partial<EntityState> = {}): Actor {
@@ -222,8 +222,8 @@ test("who makes way: one standing on its side's roofs while a wave is owed, unle
   assert.equal(makingWay(context, actorOf(4, TROOPER, "A", { x: 20, y: 14 }), null, stand).kind, "stand")
   // Owed, but the army has no place for the wave under its supply: the wave waits for a place, not for the roof, and
   // nobody is moved for it. A Supply Depot's places, every one taken by troopers standing far off.
-  const depot = actorOf(10, "structure.citizen.depot", "A", { x: 30, y: 2 })
-  const places = registry.get("structure.citizen.depot").supplyProvided ?? 0
+  const depot = actorOf(10, "building.citizen.depot", "A", { x: 30, y: 2 })
+  const places = registry.get("building.citizen.depot").supplyProvided ?? 0
   const army = Array.from({ length: places }, (_, index) => actorOf(11 + index, TROOPER, "A", { x: 2 + index, y: 20 }))
   const capped = contextOf([barracks, enemy, idle, depot, ...army])
   assert.equal(makingWay(capped, idle, null, stand).kind, "stand", "a wave the army has no place for moved a unit off the roof")
@@ -238,7 +238,7 @@ test("the Battle Round says how many wait to come out: for room on a roof, or fo
   const owing = { player: "A" as const, contentId: BARRACKS, owed: 3 }
   const raid = { player: "B" as const, contentId: BARRACKS, owed: 5 }
   const trooper = { player: "A" as const, contentId: TROOPER }
-  // With no structure giving supply an army has no cap: all three wait for room on the roof. Only the player's count.
+  // With no building giving supply an army has no cap: all three wait for room on the roof. Only the player's count.
   assert.deepEqual(waitingToComeOut([nexus, owing, raid], registry, "A"), { roof: 3, army: 0 })
   assert.deepEqual(waitingToComeOut([nexus, trooper], registry, "A"), { roof: 0, army: 0 })
   // A Nexus that gives two places, both taken: the three wait for a place in the army.

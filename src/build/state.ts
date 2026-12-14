@@ -11,7 +11,7 @@ import { baseContentId, fittedId, fittingsOf } from "../content/fitted.ts"
 import { stepListIndex } from "../terminal/list-keys.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import type { BuildingActionCard, BuildingCard, PowerCard, Schedule } from "../armies/types.ts"
 import { ORDERS, actionKey, fittingsWith, modeIn, modeSet } from "../armies/actions.ts"
 import { lasts as effectLasts } from "../armies/effects.ts"
@@ -69,13 +69,12 @@ import type {
   Popup,
   PlannedPlacement,
   PopupMessage,
-  StandingStructure,
+  StandingBuilding,
   DialogLine,
-  BannerStance,
-  PlantedBanner,
 } from "./types.ts"
 import { CONTEXT_POPUPS } from "./types.ts"
-import { bannerSpot, capitalised, currentBanner, defaultBanner, enemyNexusTile } from "./banner.ts"
+import { rallyCandidate, capitalised, currentRallyPoint, defaultRallyPoint, enemyNexusTile } from "./rally-point.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** Everything about the screen that never changes while it is open. Split from the state proper so
  *  the reducer's signature says plainly which half a command can move. */
@@ -83,7 +82,7 @@ export type BuildContext = Readonly<{
   terrain: MapTerrain
   registry: ContentRegistry
   buildMenu: readonly BuildMenuItem[]
-  standing: readonly StandingStructure[]
+  standing: readonly StandingBuilding[]
   /** The Build Phase's starting allotment. Build Phase only *spends* it; the worker economy
    *  (a later milestone) is what eventually earns it. */
   allotment: number
@@ -143,9 +142,6 @@ export type BuildContext = Readonly<{
   round?: Readonly<{
     number: number
     of: number
-    /** Where the round's match stands in the mode that plays it, when the mode says — a mode's own stage, as the retired runs said "battle 2 of
-     *  3" — said in the top bar before the round. Absent: a story mission's round, which needs no more. */
-    stage?: string
   }>
   /**
    * What the mode playing this round keeps between its rounds — a Skirmish's setup and the battle in
@@ -157,8 +153,8 @@ export type BuildContext = Readonly<{
    * The resolved state the last round left, after the regroup — what the next Pulse starts from, handed back
    * to the shell untouched (the reducer never reads it). `null` or absent for a first round.
    */
-  carried?: MatchState | null
-  /** What else is on the map: survivors of both sides, and a scripted side's structures. */
+  carried?: BattlefieldState | null
+  /** What else is on the map: survivors of both sides, and a scripted side's buildings. */
   field?: readonly FieldEntity[]
   /** The Commanders sitting this round out, and when each is back — handed on to the next round by the
    *  shell, and read by the Battle Round screen to say so. Absent: nobody is missing. */
@@ -226,16 +222,12 @@ export type BuildContext = Readonly<{
    *  the clipboard and saved to ...". Absent: the message says nothing was copied. */
   activityExportDestination?: string
   /**
-   * **The battle banner's default** (the Battle banner Experiment): where the round sends the player's troops when the
-   * player plants no banner — the enemy's Nexus, aggressive; or the place the level sends them, defensive, since
-   * they hold it — with its name in the player's words. Worked out by the shell (`src/cli/pulse-run.ts`). Absent: the
-   * enemy's Nexus on the map, or else the nearest enemy (`defaultBanner`, `banner.ts`).
+   * **The default rally point**, with its name in the player's words: where the troops go when the player places none.
+   * Absent: the enemy's Nexus on the map, or else the nearest enemy (`defaultRallyPoint`, `rally-point.ts`).
    */
-  bannerDefault?: Readonly<{ tile: Coord; name: string; stance: BannerStance }>
-  /** The places on the map with a name the player reads ("the line"): what the banner says it stands on. Absent: none. */
-  landmarks?: readonly Readonly<{ name: string; x: number; y: number; width: number; height: number }>[]
-  /** The banner planted last round, which this round's opens with (`BuildState.banner`). Absent: the default. */
-  placedBanner?: PlantedBanner | null
+  rallyDefault?: Readonly<{ tile: Coord; name: string }>
+  /** The rally point placed last round, which this round's opens with (`BuildState.rallyPoint`). Absent: the default. */
+  placedRallyPoint?: Coord | null
 }>
 
 /** A popup under the open one, and the row of it to come back to (`BuildState.popupUnder`). */
@@ -376,22 +368,22 @@ export type BuildState = Readonly<{
   /** How many times a note has been asked to be saved, counting up: the session hands the moment to the shell each
    *  time it goes up, as it does a save (`saveRequests`). */
   noteRequests: number
-  /** **The rally point** the player placed (the Battle banner Experiment), or `null` for the round's default
-   *  (`defaultBanner`): where Start Battle Round puts the cursor, and what starting the round hands the match. */
-  banner: PlantedBanner | null
-  /** While the cursor is the rally point (the `banner-place` popup): where the cursor and the camera were when Start
+  /** **The rally point** the player placed, or `null` for the round's default (`defaultRallyPoint`): where Start
+   *  Battle puts the cursor, and what starting the round hands the Battle Round. */
+  rallyPoint: Coord | null
+  /** While the cursor is the rally point (the `rally-point` popup): where the cursor and the camera were when Start
    *  Battle was pressed, given back by Esc, as the dialog gives back the round's. */
-  bannerFrom: Readonly<{ cursor: Coord; camera: Camera }> | null
+  rallyPointFrom: Readonly<{ cursor: Coord; camera: Camera }> | null
 }>
 
 /**
  * The tile the cursor opens on when nothing has been pointed at yet: the player's Nexus — its
- * centre tile, the way the cursor points at every structure (the owner: "or on
+ * centre tile, the way the cursor points at every building (the owner: "or on
  * top of the nexus by default"). Found by the Nexus flag on its content definition, never by an id;
  * `null` for a map with no Nexus standing on it.
  */
 export function nexusTile(context: Pick<BuildContext, "registry" | "standing">): Coord | null {
-  const nexus = context.standing.find((structure) => context.registry.get(structure.contentId).nexus === true)
+  const nexus = context.standing.find((building) => context.registry.get(building.contentId).nexus === true)
   if (nexus === undefined) return null
   const centre = footprintCentre(context.registry.get(nexus.contentId).footprint)
   return { x: nexus.anchor.x + centre.x, y: nexus.anchor.y + centre.y }
@@ -468,8 +460,8 @@ export function createBuildState(
     replayRequests: 0,
     noteField: "",
     noteRequests: 0,
-    banner: context.placedBanner ?? null,
-    bannerFrom: null,
+    rallyPoint: context.placedRallyPoint ?? null,
+    rallyPointFrom: null,
   }
   // A round that opens with a scene opens on the dialog: a popup the player does not open.
   return (context.scene ?? []).length > 0 ? openDialog(context, opened) : opened
@@ -584,7 +576,7 @@ export function pendingPicks(context: BuildContext, state: BuildState): number {
 }
 
 /**
- * The cursor points at a structure's **centre tile**, not its anchor — the same convention the
+ * The cursor points at a building's **centre tile**, not its anchor — the same convention the
  * sandbox's start already uses for a placement symbol (`footprintCentre`, `src/engine/geometry/coords.ts`).
  * A 3x2 barracks under the cursor therefore straddles the cursor the way it looks like it does,
  * rather than hanging south-east of it.
@@ -622,7 +614,7 @@ export function refusalText(refusal: Refusal): string {
 }
 
 /** Every tile build actions already claims, planned and standing alike, keyed `x,y`. Rebuilt per check
- *  rather than cached: a Build Phase's build actions are a handful of structures, and a stale cache is a bug that
+ *  rather than cached: a Build Phase's build actions are a handful of buildings, and a stale cache is a bug that
  *  costs more than the scan ever could. */
 function claimedTiles(
   context: BuildContext,
@@ -630,7 +622,7 @@ function claimedTiles(
 ): Map<string, string> {
   const claimed = new Map<string, string>()
   // Every building on the map, a scripted side's included: it blocks a placement like the player's own. A unit, the
-  // player's or the enemy's, walks out from under a new building as the Pulse starts (`makeRoom`, `src/match/make-room.ts`),
+  // player's or the enemy's, walks out from under a new building as the Pulse starts (`makeRoom`, `src/between-rounds/make-room.ts`),
   // so it claims nothing here.
   for (const { contentId, anchor } of buildingsOn(context, planned)) {
     for (const tile of tilesOf(anchor, context.registry.get(contentId).footprint)) claimed.set(`${tile.x},${tile.y}`, contentId)
@@ -639,30 +631,30 @@ function claimedTiles(
 }
 
 /** The short, plain name a message uses for a content id — "barracks", not
- *  "structure.citizen.barracks". */
+ *  "building.citizen.barracks". */
 export function shortName(context: BuildContext, contentId: string): string {
   return context.registry.get(contentId).short
 }
 
 /** The menu's row for a content id, or `undefined` for content the menu does not sell (the standing
- *  structures). The one build menu lookup by content. */
+ *  buildings). The one build menu lookup by content. */
 export function buildMenuItem(context: Pick<BuildContext, "buildMenu">, contentId: string): BuildMenuItem | undefined {
   return context.buildMenu.find((row) => row.contentId === baseContentId(contentId))
 }
 
-/** A structure's name as the menu writes it ("Barracks"), for a sentence that starts with it; for anything
+/** A building's name as the menu writes it ("Barracks"), for a sentence that starts with it; for anything
  *  the menu does not sell, its card's title ("Citizen Nexus"), or its short name when it has no card. */
 export function displayName(context: BuildContext, contentId: string): string {
   return buildMenuItem(context, contentId)?.label ?? cardTextFor(contentId)?.title ?? shortName(context, contentId)
 }
 
 /**
- * **The tech tree's lock**: the structures a menu row still needs standing for the player before it can be built,
+ * **The tech tree's lock**: the buildings a menu row still needs standing for the player before it can be built,
  * none when it can. What stands is what stood as the Build Phase opened — a building planned this round unlocks
  * what it leads to next round, once it stands — so a row is locked or open for the whole phase.
  */
 export function missingFor(context: Pick<BuildContext, "standing">, item: BuildMenuItem): string[] {
-  const standing = new Set(context.standing.map((structure) => baseContentId(structure.contentId)))
+  const standing = new Set(context.standing.map((building) => baseContentId(building.contentId)))
   return (item.needs ?? []).filter((contentId) => !standing.has(contentId))
 }
 
@@ -713,16 +705,16 @@ export function actionsOf(context: Pick<BuildContext, "buildMenu">, contentId: s
 }
 
 /** The building of the player's, standing or planned, whose anchor is `key` (`anchorKey`). */
-function structureAt(context: BuildContext, planned: readonly PlannedPlacement[], key: string): Readonly<{ contentId: string; anchor: Coord }> | undefined {
-  return [...planned, ...context.standing].find((structure) => anchorKey(structure.anchor) === key)
+function buildingAnchoredAt(context: BuildContext, planned: readonly PlannedPlacement[], key: string): Readonly<{ contentId: string; anchor: Coord }> | undefined {
+  return [...planned, ...context.standing].find((building) => anchorKey(building.anchor) === key)
 }
 
 /** What a building carries as this Build Phase leaves it: what it carried as the phase opened (its content id), with
  *  every upgrade and mode taken on it since, in its card's order (`fittingsWith`). */
-function fittingsNow(context: BuildContext, state: Pick<BuildState, "fitted">, structure: Readonly<{ contentId: string; anchor: Coord }>): string[] {
-  const actions = actionsOf(context, structure.contentId)
-  const key = anchorKey(structure.anchor)
-  let fittings = fittingsOf(structure.contentId)
+function fittingsNow(context: BuildContext, state: Pick<BuildState, "fitted">, building: Readonly<{ contentId: string; anchor: Coord }>): string[] {
+  const actions = actionsOf(context, building.contentId)
+  const key = anchorKey(building.anchor)
+  let fittings = fittingsOf(building.contentId)
   for (const taken of state.fitted) {
     const action = taken.anchor === key ? actions.find((each) => each.id === taken.action) : undefined
     if (action !== undefined) fittings = fittingsWith(actions, fittings, action)
@@ -735,26 +727,26 @@ function fittingsNow(context: BuildContext, state: Pick<BuildState, "fitted">, s
  * and the mode it is in once this Build Phase's are taken (`fittedId`, `src/content/fitted.ts`) — its own id for one
  * that carries nothing, so build actions that takes no action starts every building exactly as before.
  */
-export function fittedContentOf(context: BuildContext, state: Pick<BuildState, "fitted">, structure: Readonly<{ contentId: string; anchor: Coord }>): string {
-  return fittedId(baseContentId(structure.contentId), fittingsNow(context, state, structure))
+export function fittedContentOf(context: BuildContext, state: Pick<BuildState, "fitted">, building: Readonly<{ contentId: string; anchor: Coord }>): string {
+  return fittedId(baseContentId(building.contentId), fittingsNow(context, state, building))
 }
 
 /** Every building of the player's whose content this Build Phase changes — an upgrade bought on it, its mode switched
- *  — and the content id it starts the Battle Round with: what the opening gives it (`refits`, `src/match/opening.ts`). */
+ *  — and the content id it starts the Battle Round with: what the opening gives it (`refits`, `src/between-rounds/opening.ts`). */
 export function refitsOf(context: BuildContext, state: Pick<BuildState, "fitted" | "planned">): Readonly<{ anchor: Coord; contentId: string }>[] {
   const keys = new Set(state.fitted.map((taken) => taken.anchor))
-  return [...context.standing, ...state.planned].flatMap((structure) => {
-    if (!keys.has(anchorKey(structure.anchor))) return []
-    const contentId = fittedContentOf(context, state, structure)
-    return contentId === structure.contentId ? [] : [{ anchor: structure.anchor, contentId }]
+  return [...context.standing, ...state.planned].flatMap((building) => {
+    if (!keys.has(anchorKey(building.anchor))) return []
+    const contentId = fittedContentOf(context, state, building)
+    return contentId === building.contentId ? [] : [{ anchor: building.anchor, contentId }]
   })
 }
 
 /** What the upgrades bought and the modes switched this Build Phase cost, together. */
 function fittedCost(context: BuildContext, state: Pick<BuildState, "fitted" | "planned">): number {
   return state.fitted.reduce((total, taken) => {
-    const structure = structureAt(context, state.planned, taken.anchor)
-    const action = structure === undefined ? undefined : actionsOf(context, structure.contentId).find((each) => each.id === taken.action)
+    const building = buildingAnchoredAt(context, state.planned, taken.anchor)
+    const action = building === undefined ? undefined : actionsOf(context, building.contentId).find((each) => each.id === taken.action)
     return total + (action?.cost ?? 0)
   }, 0)
 }
@@ -765,8 +757,8 @@ function actionRefusal(context: BuildContext, state: BuildState, actions: readon
   const needed = (action.requires?.actions ?? []).filter((id) => !fittings.includes(id))
   if (needed.length > 0) return `${action.label} needs ${needed.map((id) => actions.find((each) => each.id === id)?.label ?? id).join(" and ")} first.`
   const cards = context.buildingCards ?? []
-  const missing = (action.requires?.buildings ?? []).flatMap((id) => cards.find((card) => card.id === id)?.structure ?? []).filter(
-    (structure) => !context.standing.some((standing) => baseContentId(standing.contentId) === structure),
+  const missing = (action.requires?.buildings ?? []).flatMap((id) => cards.find((card) => card.id === id)?.contentId ?? []).filter(
+    (building) => !context.standing.some((standing) => baseContentId(standing.contentId) === building),
   )
   if (missing.length > 0) return `${action.label} needs ${needsText(context, missing)}.`
   const left = remaining(context, state)
@@ -780,11 +772,11 @@ function actionRefusal(context: BuildContext, state: BuildState, actions: readon
  * it says `undo` — and each of its modes, the one in force saying `on`. An upgrade bought in an earlier round is not
  * offered again: its card says it carries it. None for a building whose card lists none.
  */
-export function buildingActions(context: BuildContext, state: BuildState, structure: Readonly<{ contentId: string; anchor: Coord }>): BuildingAction[] {
-  const actions = actionsOf(context, structure.contentId)
-  const key = anchorKey(structure.anchor)
-  const carried = fittingsOf(structure.contentId)
-  const now = fittingsNow(context, state, structure)
+export function buildingActions(context: BuildContext, state: BuildState, building: Readonly<{ contentId: string; anchor: Coord }>): BuildingAction[] {
+  const actions = actionsOf(context, building.contentId)
+  const key = anchorKey(building.anchor)
+  const carried = fittingsOf(building.contentId)
+  const now = fittingsNow(context, state, building)
   const rows: BuildingAction[] = []
   for (const action of actions) {
     const hotkey = actionKey(actions, action)
@@ -823,14 +815,14 @@ export function buildingActions(context: BuildContext, state: BuildState, struct
  * own row, `[c] Production line  undo`, and the mode in force by its row's `on`, so a card says each once and the
  * tallest still fits the panel at 80 x 24.
  */
-export function carriedStats(context: BuildContext, structure: Readonly<{ contentId: string }>): Readonly<{ label: string; value: string }>[] {
-  const carried = fittingsOf(structure.contentId)
-  return actionsOf(context, structure.contentId)
+export function carriedStats(context: BuildContext, building: Readonly<{ contentId: string }>): Readonly<{ label: string; value: string }>[] {
+  const carried = fittingsOf(building.contentId)
+  return actionsOf(context, building.contentId)
     .filter((action) => action.kind === "upgrade" && carried.includes(action.id))
     .map((action) => ({ label: "UPGRADE", value: action.label }))
 }
 
-/** What a build menu row costs, or 0 for content the build menu does not sell (the standing structures). */
+/** What a build menu row costs, or 0 for content the build menu does not sell (the standing buildings). */
 export function costOf(context: BuildContext, contentId: string): number {
   return buildMenuItem(context, contentId)?.cost ?? 0
 }
@@ -852,14 +844,14 @@ export type Footing = Readonly<{ contentId: string; anchor: Coord }>
 export function buildingsOn(context: BuildContext, planned: readonly PlannedPlacement[]): Footing[] {
   const buildings: Footing[] = [...context.standing, ...planned]
   for (const entity of context.field ?? []) {
-    if (context.registry.get(entity.contentId).layer === "obstacles") buildings.push(entity)
+    if (isBuilding(context.registry.get(entity.contentId))) buildings.push(entity)
   }
   return buildings
 }
 
 /**
  * Why a placement is refused, in a sentence a player can act on — and **never a silent correction**.
- * Nothing here moves a structure to a legal tile: build actions the player did not draw are worse than a
+ * Nothing here moves a building to a legal tile: build actions the player did not draw are worse than a
  * refusal they can understand.
  *
  * Order matters, and it is cheapest-answer-first only by coincidence; what it really is, is
@@ -917,9 +909,9 @@ export function legalityAt(
  * can go there, so a player who found a good spot and pressed the building's key places it there.
  * Otherwise the nearest spot within `TUNING.armSearchTiles` of the cursor along each axis where it can:
  *
- * 1. first among spots that leave **one free tile** between it and every other structure — "leaving
+ * 1. first among spots that leave **one free tile** between it and every other building — "leaving
  *    1 space with the previous building if possible" (rock and the map's edge may touch it; only
- *    structures need the gap);
+ *    buildings need the gap);
  * 2. then, when no such spot is in range, among spots that merely fit, touching or not.
  *
  * "Nearest" is the cheapest cursor move, where a tile sideways costs 1 and a tile up or down costs
@@ -989,7 +981,7 @@ export function armingSpot(
     }
     return inRange
   }
-  // One free tile between structures: nothing claimed on the ring around the footprint's box.
+  // One free tile between buildings: nothing claimed on the ring around the footprint's box.
   const spaced = (anchor: Coord): boolean => {
     for (let y = anchor.y - 1; y <= anchor.y + size.height; y += 1) {
       for (let x = anchor.x - 1; x <= anchor.x + size.width; x += 1) {
@@ -1034,7 +1026,7 @@ export function armingSpot(
 }
 
 /**
- * What Enter would do right now with the armed structure, derived in one place: `place()` acts on
+ * What Enter would do right now with the armed building, derived in one place: `place()` acts on
  * it, and the view draws it — the ghost under the cursor, the notice's live refusal. "What you
  * see is what Enter does" is then one function rather than several copies that have to agree (they
  * once disagreed about the budget).
@@ -1109,7 +1101,7 @@ function withCursor(
 /**
  * A click on a tile, as a cursor move: the view comes to the click — a click inside
  * an edge zone (`TUNING.clickZone` deep) scrolls, further the nearer the edge it lands, and the middle
- * of the view does not scroll. **With a structure armed it scrolls the same way** (the owner: "keep
+ * of the view does not scroll. **With a building armed it scrolls the same way** (the owner: "keep
  * clicking on the grid with the ghost building placement cursor to keep scrolling, and double click
  * will place"), rather than not scrolling at all: a view that slid under the pointer would make a
  * slow second click land on a different tile, so a quick **double click** places where the first click
@@ -1233,28 +1225,28 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
 // **The rally point** (the owner's idea, 2026-10-31, made simpler after he played it,
 // 2026-11-25: "as soon as the user clicks on Start Battle, the cursor should go straight into the banner and the user
 // can move the banner around and press Enter ... And when you accept, then the battle begins"). Start Battle Round
-// makes the cursor the rally point (the `banner-place` popup, which draws no box: the menu stays as it is, its Start
-// row lit, and the map is left clear), on the rally point where it stood last, or the round's default. The arrows and
+// makes the cursor the rally point (the `rally-point` popup, which draws no box: the menu stays as it is, its Start
+// row lit, and the map is left clear), on the tile it stood on last, or the round's default. The arrows and
 // the mouse move it; the notice, after the banner's flag, says where it stands and what Enter does, or why troops
 // could not get there — nothing is written beside it on the map (`rallyPointLine`, `src/build/help.ts`). Enter,
 // Space, `s`, the menu's Start row or a second click on the tile it stands on places it there and starts the Battle
 // Round at once. Esc, Backspace, `x` and a right click give back the cursor, the camera and the keyboard as they were,
 // the build actions untouched (the owner, 2026-11-26: "Canceling (esc/backspace) in the middle of the banner placement should
-// go back to the build mode, pressing enter begins the battle"). No stance is asked: the troops hold it.
+// go back to the build mode, pressing enter begins the battle").
 
 /** Start Battle: the cursor becomes the rally point, the camera on it, and where the cursor and the camera were is kept
  *  for Esc to give back. */
 function moveRallyPoint(context: BuildContext, state: BuildState): BuildState {
-  const bannerFrom = { cursor: state.cursor, camera: state.camera }
-  const looked = lookAt(context, disarm(state), currentBanner(context, state).tile)
-  return { ...pushPopup(looked, "banner-place", 0), bannerFrom }
+  const rallyPointFrom = { cursor: state.cursor, camera: state.camera }
+  const looked = lookAt(context, disarm(state), currentRallyPoint(context, state).tile)
+  return { ...pushPopup(looked, "rally-point", 0), rallyPointFrom }
 }
 
 /** Esc while the cursor is the rally point: back to the Build Phase exactly as it was before Start — the rally point
  *  where it stood, the cursor, the camera and the keyboard where they were. */
 function cancelRallyPoint(state: BuildState): BuildState {
-  const from = state.bannerFrom
-  const closed: BuildState = { ...closePopups(state), bannerFrom: null }
+  const from = state.rallyPointFrom
+  const closed: BuildState = { ...closePopups(state), rallyPointFrom: null }
   return from === null ? closed : { ...closed, cursor: from.cursor, camera: from.camera }
 }
 
@@ -1264,17 +1256,17 @@ function commitPlan(state: BuildState): BuildState {
   return {
     ...closePopups(disarm(state)),
     committed: true,
-    bannerFrom: null,
+    rallyPointFrom: null,
     status: status(`Build committed - ${state.planned.length} planned.`, "success"),
   }
 }
 
 /** Place the rally point at the cursor and start the Battle Round — or, where troops could not get, refuse and say
  *  why. Back on the round's own default tile it is the default again, so the round plays as it always did. */
-function bannerPlace(context: BuildContext, state: BuildState): BuildState {
-  if (state.popup !== "banner-place") return state
+function placeRallyPoint(context: BuildContext, state: BuildState): BuildState {
+  if (state.popup !== "rally-point") return state
   const tile = state.cursor
-  const spot = bannerSpot(context, state, tile)
+  const spot = rallyCandidate(context, state, tile)
   if (spot.refusal !== null) {
     return {
       ...state,
@@ -1282,9 +1274,8 @@ function bannerPlace(context: BuildContext, state: BuildState): BuildState {
       refusedTry: { seq: (state.refusedTry?.seq ?? 0) + 1, tile },
     }
   }
-  const fallback = defaultBanner(context)
-  const banner: PlantedBanner | null = fallback.tile.x === tile.x && fallback.tile.y === tile.y ? null : { tile, stance: "defensive" }
-  return commitPlan({ ...state, banner })
+  const fallback = defaultRallyPoint(context)
+  return commitPlan({ ...state, rallyPoint: fallback.tile.x === tile.x && fallback.tile.y === tile.y ? null : tile })
 }
 
 /** Spectating, the Nexus Pulse is the scripts' to pick: `n` says so and changes nothing. */
@@ -1297,12 +1288,12 @@ function openNexus(state: BuildState): BuildState {
   return openPopup(state, "nexus-powers")
 }
 
-/** Whether the structure under a tile is the player's own Nexus. */
+/** Whether the building under a tile is the player's own Nexus. */
 export function nexusUnder(context: BuildContext, planned: readonly PlannedPlacement[], tile: Coord): boolean {
   const nexus = nexusTile(context)
-  const structure = structureAtTile(context, planned, tile)
-  if (nexus === null || structure === null) return false
-  return tilesOf(structure.anchor, context.registry.get(structure.contentId).footprint).some((t) => t.x === nexus.x && t.y === nexus.y)
+  const building = buildingAtTile(context, planned, tile)
+  if (nexus === null || building === null) return false
+  return tilesOf(building.anchor, context.registry.get(building.contentId).footprint).some((t) => t.x === nexus.x && t.y === nexus.y)
 }
 
 /** Whether a tile is open ground: on the map, passable, with no building or unit on it, so the panel shows its
@@ -1311,7 +1302,7 @@ function openGround(context: BuildContext, planned: readonly PlannedPlacement[],
   if (!armingSpot(context, planned, ONE_TILE, tile).found) return false
   const spot = armingSpot(context, planned, ONE_TILE, tile).tile
   if (spot.x !== tile.x || spot.y !== tile.y) return false
-  if (structureAtTile(context, planned, tile) !== null) return false
+  if (buildingAtTile(context, planned, tile) !== null) return false
   const on = (entity: Readonly<{ contentId: string; anchor: Coord }>): boolean =>
     tilesOf(entity.anchor, context.registry.get(entity.contentId).footprint).some((t) => t.x === tile.x && t.y === tile.y)
   return !(context.field ?? []).some(on) && !(context.incoming ?? []).some(on)
@@ -1340,16 +1331,16 @@ export function openGroundNear(context: BuildContext, planned: readonly PlannedP
 
 /** The rows a building of the player's under the cursor offers: its actions, and Remove while it is only planned. */
 export function tileActions(context: BuildContext, state: BuildState): readonly Readonly<{ hotkey: string; label: string; value?: string; refusal?: string; command: BuildCommand }>[] {
-  const structure = structureAtTile(context, state.planned, state.cursor)
-  if (structure === null || nexusUnder(context, state.planned, state.cursor)) return []
-  const rows = buildingActions(context, state, structure).map((row) => ({
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  if (building === null || nexusUnder(context, state.planned, state.cursor)) return []
+  const rows = buildingActions(context, state, building).map((row) => ({
     hotkey: row.hotkey,
     label: row.label,
     ...(row.value === undefined ? {} : { value: row.value }),
     ...(row.refusal === undefined ? {} : { refusal: row.refusal }),
     command: { kind: "building-action", key: row.hotkey } as BuildCommand,
   }))
-  return structure.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
+  return building.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
 }
 
 /** The build popup's rows, in the order Up/Down walk them: every building in the build menu. */
@@ -1420,8 +1411,8 @@ function openBuild(context: BuildContext, state: BuildState): BuildState {
  */
 function selectTile(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null || state.committed) return state
-  const structure = structureAtTile(context, state.planned, state.cursor)
-  if (structure !== null) {
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  if (building !== null) {
     if (nexusUnder(context, state.planned, state.cursor)) return context.spectating === true ? refuseSpectating(state) : openNexus(state)
     return tileActions(context, state).length === 0 ? state : pushPopup(state, "building-actions", 0)
   }
@@ -1489,7 +1480,7 @@ function openPopup(state: BuildState, popup: Popup): BuildState {
   // either would be a second question on top of one. The game menu is the one exception: leaving can
   // always be asked about.
   if (popup !== "game-menu") {
-    const lock = state.committed || state.popup === "banner-place" ? editLock(state) : null
+    const lock = state.committed || state.popup === "rally-point" ? editLock(state) : null
     if (lock !== null) return { ...state, status: lock }
   }
   if (state.popup === "dialog") return pushPopup(state, popup, 0)
@@ -1525,7 +1516,7 @@ function place(context: BuildContext, state: BuildState): BuildState {
     return { ...state, status: status("Nothing selected - pick a building from the menu first.", "warning") }
   }
   if (preview.refusal !== null) {
-    // Refused, and nothing moved. Silently sliding a structure to the nearest legal tile is the one
+    // Refused, and nothing moved. Silently sliding a building to the nearest legal tile is the one
     // failure this check exists to prevent. The message names this tile, and its "danger" tone is how
     // the notice tells an attempt apart from merely looking.
     return {
@@ -1556,7 +1547,7 @@ function place(context: BuildContext, state: BuildState): BuildState {
  *  game menu. */
 function cancel(state: BuildState): BuildState {
   // The rally point: back to the Build Phase as it was before Start, nothing changed.
-  if (state.popup === "banner-place") return cancelRallyPoint(state)
+  if (state.popup === "rally-point") return cancelRallyPoint(state)
   // The dialog: the rest of the scene skipped, and the round as it opened.
   if (state.popup === "dialog") return closePopups(state)
   if (state.popup !== null) return popPopup(state)
@@ -1864,8 +1855,8 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       const target = clampToMap({ x: command.x, y: command.y }, context.terrain)
       // Moving the rally point: a click moves it there, and a second click on the tile it stands on places it and
       // starts the round, as a building is placed.
-      if (state.popup === "banner-place") {
-        return target.x === state.cursor.x && target.y === state.cursor.y ? bannerPlace(context, state) : withClickedCursor(context, state, target)
+      if (state.popup === "rally-point") {
+        return target.x === state.cursor.x && target.y === state.cursor.y ? placeRallyPoint(context, state) : withClickedCursor(context, state, target)
       }
       // A click outside an open popup closes it and moves the cursor to where it landed — and does nothing else, so a
       // click meant to dismiss never also places or picks.
@@ -1947,17 +1938,17 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     case "open-battle-round":
       // Pressed again with the cursor already the rally point — the card's `[s] Start Battle` clicked — it is what `s`
       // is there: the rally point placed where it stands, and the round started.
-      if (state.popup === "banner-place") return bannerPlace(context, state)
+      if (state.popup === "rally-point") return placeRallyPoint(context, state)
       // From a popup's own Start Battle row.
       return openBattleRound(context, state.popup === "nexus-powers" || state.popup === "game-menu" || (state.popup !== null && CONTEXT_POPUPS.has(state.popup)) ? closePopups(state) : state)
 
-    case "banner-place":
-      return bannerPlace(context, state)
+    case "place-rally-point":
+      return placeRallyPoint(context, state)
 
     case "start-pulse":
       // A driver's open-then-start: with the cursor as the rally point, Start is placing it where it stands.
       // Meaningless anywhere else, as a stray "3" is before anything is armed.
-      return state.popup === "banner-place" ? bannerPlace(context, state) : state
+      return state.popup === "rally-point" ? placeRallyPoint(context, state) : state
 
     case "look-at":
       return lookAt(context, state, { x: command.x, y: command.y })
@@ -2081,8 +2072,8 @@ function underActions(context: BuildContext, state: BuildState, command: BuildCo
 
 /** What was taken on a planned building that is going — its order given, its upgrades bought and its modes switched
  *  this Build Phase — gone with it: the state without them, and what they cost, refunded. */
-function takenOn(context: BuildContext, state: BuildState, structure: Readonly<{ anchor: Coord }>): Readonly<{ state: Pick<BuildState, "held" | "fitted">; refund: number }> {
-  const key = anchorKey(structure.anchor)
+function takenOn(context: BuildContext, state: BuildState, building: Readonly<{ anchor: Coord }>): Readonly<{ state: Pick<BuildState, "held" | "fitted">; refund: number }> {
+  const key = anchorKey(building.anchor)
   const fitted = state.fitted.filter((taken) => taken.anchor !== key)
   return { state: { held: state.held.filter((each) => each !== key), fitted }, refund: fittedCost(context, state) - fittedCost(context, { ...state, fitted }) }
 }
@@ -2098,7 +2089,7 @@ function takenOn(context: BuildContext, state: BuildState, structure: Readonly<{
 function buildingAction(context: BuildContext, state: BuildState, hotkey: string): BuildState {
   const lock = editLock(state)
   if (lock !== null) return { ...state, status: lock }
-  const target = state.armed === null ? structureAtTile(context, state.planned, state.cursor) : null
+  const target = state.armed === null ? buildingAtTile(context, state.planned, state.cursor) : null
   const row = target === null ? undefined : buildingActions(context, state, target).find((each) => each.hotkey === hotkey)
   // Map-first: `b` is Build wherever no building of the player's answers it.
   if (hotkey === "b" && row === undefined) return openBuild(context, state)
@@ -2132,7 +2123,7 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
     return {
       ...state,
       fitted: [...state.fitted, { anchor: key, action: action.id }],
-      status: status(`${name}: ${action.label}, ${action.cost ?? 0} spent. It keeps it for the rest of the match.`),
+      status: status(`${name}: ${action.label}, ${action.cost ?? 0} spent. It keeps it for the rest of the battle.`),
     }
   }
   // A mode: in place of whatever mode of its set was switched to this Build Phase — and nothing at all for the mode
@@ -2146,18 +2137,18 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
   return { ...state, fitted, status: status(`${name} set to ${action.label}${opened || cost === 0 ? "" : `, ${cost} spent`}. It stays so until switched again.`) }
 }
 
-/** The structure covering a tile, standing or planned, or `null` — what the card under the cursor shows. */
-export function structureAtTile(
+/** The building covering a tile, standing or planned, or `null` — what the card under the cursor shows. */
+export function buildingAtTile(
   context: BuildContext,
   planned: readonly PlannedPlacement[],
   tile: Coord,
 ): Readonly<{ contentId: string; anchor: Coord; planned: boolean }> | null {
   const plannedHere = plannedAt(context, planned, tile)
   if (plannedHere !== null) return { contentId: plannedHere.contentId, anchor: plannedHere.anchor, planned: true }
-  for (const structure of context.standing) {
-    const footprint = context.registry.get(structure.contentId).footprint
-    if (tilesOf(structure.anchor, footprint).some((t) => sameTile(t, tile))) {
-      return { contentId: structure.contentId, anchor: structure.anchor, planned: false }
+  for (const building of context.standing) {
+    const footprint = context.registry.get(building.contentId).footprint
+    if (tilesOf(building.anchor, footprint).some((t) => sameTile(t, tile))) {
+      return { contentId: building.contentId, anchor: building.anchor, planned: false }
     }
   }
   return null

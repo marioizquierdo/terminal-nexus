@@ -2,7 +2,7 @@
 // "Automatic production") — every unit of a wave on the same tick, side by side round the building, the first
 // wave a fixed delay into the Pulse and the rest a fixed gap apart. The battle engine's half — the schedule, the cap,
 // where a wave stands, that a crowded building never spawns fewer, and that nothing without a recipe changes by
-// a byte — and the match's half: a Barracks the player placed spawns, its survivors come home to it, and the
+// a byte — and the half between rounds: a Barracks the player placed spawns, its survivors come home to it, and the
 // counters start each Pulse afresh. Played on the starter map (`saves/starter.save.json`), against a raid of runners.
 
 import { test } from "node:test"
@@ -13,18 +13,18 @@ import { FIXTURE_REGISTRY, withProduction } from "../src/content/index.ts"
 import { hasRoom, supplyCostOf, supplyOf } from "../src/content/supply.ts"
 import type { ProductionRecipe } from "../src/content/index.ts"
 import { footprintRing, tilesOf } from "../src/engine/geometry/coords.ts"
-import { openingState, regroup, spawnRecipe, spawningRegistry } from "../src/match/index.ts"
-import type { Force, StructurePlacement } from "../src/match/index.ts"
+import { openingState, regroup, spawnRecipe, spawningRegistry } from "../src/between-rounds/index.ts"
+import type { Force, BuildingPlacement } from "../src/between-rounds/index.ts"
 import { ARMIES } from "../src/armies/index.ts"
 import type { BuildingSpawns } from "../src/armies/index.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
 import type { PulseRun } from "../src/engine/pulse/index.ts"
 import { TICKS_PER_SECOND } from "../src/engine/state/types.ts"
 import { hashState, serializeState } from "../src/engine/state/serialize.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 
-const BARRACKS = "structure.citizen.barracks"
-const HATCHERY = "structure.bench.hatchery"
+const BARRACKS = "building.citizen.barracks"
+const HATCHERY = "building.bench.hatchery"
 const TROOPER = "unit.citizen.trooper"
 const SWARMER = "unit.bench.spawnling"
 const terrain = starterTerrain()
@@ -44,7 +44,7 @@ function lone(given: ProductionRecipe, ticks = 90, anchor = { x: 25, y: 10 }, fo
   const initialState = openingState({
     terrain,
     registry,
-    structures: [{ contentId: BARRACKS, anchor }],
+    buildings: [{ contentId: BARRACKS, anchor }],
     setup: { seed: 1, pulseTicks: ticks, forces },
   })
   return { registry, run: resolvePulse({ initialState, registry, pulseTicks: ticks, seed: 1 }) }
@@ -63,7 +63,7 @@ test("no content trains by default: a recipe is given to a building by name, and
   assert.deepEqual(trained.get(BARRACKS).production, recipe())
   assert.equal(FIXTURE_REGISTRY.get(BARRACKS).production, undefined, "the shared content was changed")
   assert.deepEqual(trained.ids(), FIXTURE_REGISTRY.ids())
-  assert.throws(() => withProduction(FIXTURE_REGISTRY, { "structure.nope": recipe() }), /unknown building/)
+  assert.throws(() => withProduction(FIXTURE_REGISTRY, { "building.nope": recipe() }), /unknown building/)
   assert.throws(() => withProduction(FIXTURE_REGISTRY, { [TROOPER]: recipe() }), /not a building/)
   assert.throws(() => withProduction(FIXTURE_REGISTRY, { [BARRACKS]: recipe({ output: "unit.nope" }) }), /unknown "unit\.nope"/)
   assert.throws(() => withProduction(FIXTURE_REGISTRY, { [BARRACKS]: recipe({ output: BARRACKS }) }), /a building/)
@@ -88,7 +88,7 @@ test("a building makes its units one way in a battle: given a recipe, the Hatche
   const initialState = openingState({
     terrain,
     registry: opted,
-    structures: [{ contentId: HATCHERY, anchor: { x: 21, y: 13 } }],
+    buildings: [{ contentId: HATCHERY, anchor: { x: 21, y: 13 } }],
     setup: { seed: 1, pulseTicks: 180, forces: [] },
   })
   const run = resolvePulse({ initialState, registry: opted, pulseTicks: 180, seed: 1 })
@@ -159,7 +159,7 @@ test("a building without a recipe carries no production fields, so a state witho
   const initialState = openingState({
     terrain,
     registry,
-    structures: [{ contentId: BARRACKS, anchor: { x: 25, y: 10 } }],
+    buildings: [{ contentId: BARRACKS, anchor: { x: 25, y: 10 } }],
     setup: { seed: 1, pulseTicks: 30, forces: [] },
   })
   const run = resolvePulse({ initialState, registry, pulseTicks: 30, seed: 1 })
@@ -175,17 +175,17 @@ test("the same Barracks, the same seed, the same ticks: the same hash, every run
 
 // --- In a battle --------------------------------------------------------------------------------
 
-/** What each building Vasse's army offers spawns, by its structure: its army's own words for it. */
+/** What each building Vasse's army offers spawns, by its building: its army's own words for it. */
 const SPAWNS: Readonly<Record<string, BuildingSpawns>> = Object.fromEntries(
-  (ARMIES.arsenals["vasse"]?.buildings ?? []).flatMap((card) => (card.spawns === undefined ? [] : [[card.structure, card.spawns] as const])),
+  (ARMIES.arsenals["vasse"]?.buildings ?? []).flatMap((card) => (card.spawns === undefined ? [] : [[card.contentId, card.spawns] as const])),
 )
 /** Every building's first wave, in ticks: the owner's five seconds, as the tuned setting has it. */
 const FIRST_WAVE = defaultValue("firstWave") * TICKS_PER_SECOND
 const battleRegistry = spawningRegistry(FIXTURE_REGISTRY, SPAWNS, FIRST_WAVE)
 
 /** The starter map's base as round 1 opens: its Nexus, and a Barracks beside it. */
-const BASE: readonly StructurePlacement[] = [
-  { contentId: "structure.citizen.nexus", player: "A", anchor: { x: 17, y: 10 } },
+const BASE: readonly BuildingPlacement[] = [
+  { contentId: "building.citizen.nexus", player: "A", anchor: { x: 17, y: 10 } },
   { contentId: BARRACKS, player: "A", anchor: { x: 25, y: 10 } },
 ]
 /** Round 1's armies: Vasse's starting package ahead of the base, and a raid of eight runners coming from the east. */
@@ -197,15 +197,15 @@ const ROUND_TICKS = 360
 
 /** Round `pulse` on the starter map: the base and the armies in round 1, what the last round left after that, and
  *  `build actions`'s buildings newly placed. */
-function round(pulse: number, carried: MatchState | null, buildActions: readonly StructurePlacement[] = [], registry = battleRegistry) {
+function round(pulse: number, carried: BattlefieldState | null, buildActions: readonly BuildingPlacement[] = [], registry = battleRegistry) {
   const initialState = openingState({
     terrain,
     registry,
-    structures: [...(pulse === 1 ? BASE : []), ...buildActions.map((placed) => ({ player: "A" as const, ...placed }))],
+    buildings: [...(pulse === 1 ? BASE : []), ...buildActions.map((placed) => ({ player: "A" as const, ...placed }))],
     setup: { seed: 7, pulseTicks: ROUND_TICKS, forces: pulse === 1 ? FORCES : [] },
     ...(carried === null ? {} : { carried }),
   })
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const run = resolvePulse({ initialState, registry, pulseTicks: ROUND_TICKS, seed: 7, watch: (state) => states.push(state) })
   return { events: run.events, states, final: run.finalState }
 }
@@ -218,7 +218,7 @@ test("the Barracks and the Hatchery say what they spawn on their own cards, and 
   assert.deepEqual(battleRegistry.get(BARRACKS).production, { output: TROOPER, perWave: 4, waves: 1, firstTicks: 60, intervalTicks: 120 })
   assert.deepEqual(battleRegistry.get(HATCHERY).production, spawnRecipe({ unit: SWARMER, perWave: 3, waves: 1, secondsBetween: 10 }, 60))
   assert.equal(battleRegistry.get(HATCHERY).spawn, undefined, "the battle's Hatchery still breeds by its own timer")
-  assert.equal(battleRegistry.get("structure.bench.beamturret").production, undefined)
+  assert.equal(battleRegistry.get("building.bench.beamturret").production, undefined)
   // Nothing spawns, nothing changes.
   assert.equal(spawningRegistry(FIXTURE_REGISTRY, {}, FIRST_WAVE), FIXTURE_REGISTRY)
 })
@@ -246,7 +246,7 @@ test("a building the player placed spawns too, its wave on the same tick as the 
   const placed = [
     { contentId: BARRACKS, anchor: { x: 17, y: 13 } },
     { contentId: HATCHERY, anchor: { x: 24, y: 13 } },
-    { contentId: "structure.citizen.depot", anchor: { x: 30, y: 16 } },
+    { contentId: "building.citizen.depot", anchor: { x: 30, y: 16 } },
   ]
   const run = round(1, null, placed)
   const opening = run.states[0]?.entities ?? []
@@ -275,7 +275,7 @@ test("supply: an army fields no more than its buildings give, and a wave past it
     { contentId: HATCHERY, anchor: { x: 24, y: 13 } },
   ]
   const run = round(1, null, placed)
-  const unitsAt = (state: MatchState): number =>
+  const unitsAt = (state: BattlefieldState): number =>
     supplyOf(state.entities.filter((entity) => entity.player === "A").map((entity) => battleRegistry.get(entity.contentId))).used
   for (const state of run.states) assert.ok(unitsAt(state) <= 12, `the army took ${unitsAt(state)} places at tick ${state.tick}`)
   const trained = trainedEvents(run.events).map((event) => event.tick)
@@ -288,7 +288,7 @@ test("supply: an army fields no more than its buildings give, and a wave past it
   const initialState = openingState({
     terrain,
     registry: full,
-    structures: [{ contentId: "structure.citizen.nexus", anchor: { x: 17, y: 10 } }, { contentId: BARRACKS, anchor: { x: 25, y: 10 } }],
+    buildings: [{ contentId: "building.citizen.nexus", anchor: { x: 17, y: 10 } }, { contentId: BARRACKS, anchor: { x: 25, y: 10 } }],
     setup: {
       seed: 1,
       pulseTicks: 400,
@@ -307,9 +307,9 @@ test("supply: an army fields no more than its buildings give, and a wave past it
   came.forEach((tick, index) => assert.ok(fell.filter((death) => death < tick).length >= index + 1, `the ${index + 1}th came at ${tick} with no place for it`))
 })
 
-test("supply's arithmetic: a unit takes 1 unless it says, a Commander none, a structure none; no building giving any is no cap", () => {
+test("supply's arithmetic: a unit takes 1 unless it says, a Commander none, a building none; no building giving any is no cap", () => {
   const trooper = battleRegistry.get("unit.citizen.trooper")
-  const nexus = battleRegistry.get("structure.citizen.nexus")
+  const nexus = battleRegistry.get("building.citizen.nexus")
   const vasse = battleRegistry.get("unit.citizen.vasse")
   const pikeman = battleRegistry.get("unit.citizen.pikeman")
   assert.deepEqual([supplyCostOf(trooper), supplyCostOf(vasse), supplyCostOf(pikeman), supplyCostOf(nexus)], [1, 0, 2, 0])
@@ -323,7 +323,7 @@ test("supply's arithmetic: a unit takes 1 unless it says, a Commander none, a st
 test("a wave's survivors stay on the battlefield; the regroup and the next opening start its counters afresh, on the recipe that round runs", () => {
   // A Turret north of the Barracks, facing the raid's way in, so some of the wave live to come home: with nothing
   // built, the raid's raiders outlast all four.
-  const first = round(1, null, [{ contentId: "structure.bench.beamturret", anchor: { x: 25, y: 7 } }])
+  const first = round(1, null, [{ contentId: "building.bench.beamturret", anchor: { x: 25, y: 7 } }])
   const trained = trainedEvents(first.events)
   assert.equal(trained.length, 4, "round 1 did not train its wave")
   const back = regroup(first.final, battleRegistry)
@@ -358,4 +358,5 @@ test("round 1 with the Barracks's wave hashes the same on every run and on both 
 // troopers together five seconds in, a raid of eight runners from the east, and every rule a Battle Round walks by.
 // It was PERIMETER's round 1, a story mission's, until Story stopped (the owner, 2026-11-26), and was pinned again
 // then, on its own opening: what a change to any rule of the battle moves is seen here.
-const PINNED_ROUND_1 = "c65ee5ae524d75b28e72aba3db7105ea2d2df43d408734a4ade6750ad182b390"
+// Pinned again because content ids came to say building instead of structure: the same battle, hashed under the new ids.
+const PINNED_ROUND_1 = "127cb7f77ff5a28ac78579ae6a1cdb1b03c940e6def0d2414cfa6d2a8c0affb2"

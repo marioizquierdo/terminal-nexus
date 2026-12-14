@@ -24,7 +24,7 @@ import { TUNING } from "../src/build/tuning.ts"
 import { newSkirmishLevel } from "../src/cli/skirmish-play.ts"
 import { tileDistance } from "../src/engine/geometry/coords.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { beamFrame, endingTimes, openingEndMs, timerLit } from "../src/view/ending.ts"
 import { PulsePresenter } from "../src/view/pulse-live.ts"
 import type { ResolvedPulse } from "../src/view/pulse-live.ts"
@@ -50,7 +50,7 @@ function round(): Readonly<{ context: BuildContext; resolved: ResolvedPulse; kno
 }
 
 const ROUND = round()
-const opening = ROUND.resolved.timeline.states[0] as MatchState
+const opening = ROUND.resolved.timeline.states[0] as BattlefieldState
 const registry = ROUND.resolved.timeline.registry
 
 test("the reveals are the enemy's entities the Build Phase's map did not show, nearest their own Nexus first", () => {

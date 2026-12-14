@@ -33,7 +33,7 @@ import { rgbFor, sgrFor } from "./color-helpers.ts"
 
 /** The placement's numbers as the game plays them. */
 const FLAGS = TUNING
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 /** The Nexus power picked, then the Barracks armed with its hotkey and placed with Space where the cursor opens,
  *  on open ground beside the Nexus. */
 const PLACE_BARRACKS = "n 1 1 Space"
@@ -78,7 +78,7 @@ function footprintCells(run: BuildPlaytest, state: BuildState, contentId: string
 
 // --- Content ---------------------------------------------------------------------------------------
 
-test("every placement frame is exactly as big as its structure's footprint, and the three menu structures have their own", () => {
+test("every placement frame is exactly as big as its building's footprint, and the three menu buildings have their own", () => {
   for (const [contentId, frames] of Object.entries(PLACEMENT_ART)) {
     assert.ok(FIXTURE_REGISTRY.has(contentId), `PLACEMENT_ART draws "${contentId}", which no content declares`)
     assert.ok(frames.length > 0, `${contentId}'s placement frames are empty`)
@@ -88,13 +88,13 @@ test("every placement frame is exactly as big as its structure's footprint, and 
       for (const row of frame) assert.equal(row.length, shape.width, `${contentId} frame ${index + 1} has a ragged row`)
     })
   }
-  for (const contentId of [BARRACKS, "structure.bench.hatchery", "structure.bench.beamturret"]) {
+  for (const contentId of [BARRACKS, "building.bench.hatchery", "building.bench.beamturret"]) {
     assert.ok(PLACEMENT_ART[contentId] !== undefined, `${contentId} has no authored placement frames`)
   }
 })
 
-test("a structure nobody drew frames for still goes up: footings, then its own rows from the ground", () => {
-  for (const contentId of ["structure.citizen.nexus", "structure.ravel.den"]) {
+test("a building nobody drew frames for still goes up: footings, then its own rows from the ground", () => {
+  for (const contentId of ["building.citizen.nexus", "building.ravel.den"]) {
     assert.equal(PLACEMENT_ART[contentId], undefined)
     const footprint = FIXTURE_REGISTRY.get(contentId).footprint
     const run = placementRun(contentId, footprint)
@@ -219,13 +219,13 @@ test("reduced motion: the finished building at once, no light, and the sparks a 
 test("sparks fly in the effects band and never land on a building: the corruption law holds", () => {
   const { run, state } = placed()
   const placement = lastPlacement(state)
-  const structures = [...run.context.standing, ...state.planned].flatMap((s) => footprintCells(run, state, s.contentId, s.anchor))
+  const buildings = [...run.context.standing, ...state.planned].flatMap((s) => footprintCells(run, state, s.contentId, s.anchor))
   let sparks = 0
   const timing = placementTiming(false)
   for (let t = 0; t < timing.totalMs; t += 10) {
     const frame = compose(run, state, { placing: [{ ordinal: placement.ordinal, elapsedMs: t }] })
     const still = compose(run, state)
-    for (const c of structures) {
+    for (const c of buildings) {
       const role = cellAt(frame, c.x, c.y).style.fgRole
       assert.ok(role === undefined || role === "player.a" || role.startsWith("terrain."), `a spark replaced a building at ${t} ms`)
     }

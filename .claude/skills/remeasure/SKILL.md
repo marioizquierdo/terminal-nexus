@@ -34,7 +34,7 @@ own fix, and **no test is loosened, skipped or deleted to make it pass**.
 | Kind | How it looks | Fix |
 | --- | --- | --- |
 | **A pin moved** | A hash, a tick count or a winner held "so a change is a change on purpose" (measurement.md lists them) | Check it passed on the commit before, then re-pin and append to the pin's comment a clause saying why it moved: "…and when the Nexus came to fight back". |
-| **A premise broke** | The test is about something else, and the change got in its way: route saves sent a lone trooper at a Nexus that now shoots it | Isolate the rule under test with a fixture that lacks the new behaviour (the passive `structure.bench.nexus` in `src/content/proving-grounds.ts`), swap it in, and say why in a note. Never bend the rule to suit the test. |
+| **A premise broke** | The test is about something else, and the change got in its way: route saves sent a lone trooper at a Nexus that now shoots it | Isolate the rule under test with a fixture that lacks the new behaviour (the passive `building.bench.nexus` in `src/content/proving-grounds.ts`), swap it in, and say why in a note. Never bend the rule to suit the test. |
 | **The inputs no longer range the meaning** | The claim still holds, but its setup no longer shows it: "a force wiped out with its Nexus standing plays on" needs a raid the Nexus cannot stop | Find new inputs with a short probe script in `.playtest/` (four raiders, not one), and say in the comment why the number is what it is. |
 | **A false pass, revealed** | The test was passing for the wrong reason: an impact drawn in the same letter as the unit | Make it assert what it means (compare the style too). |
 
@@ -88,9 +88,9 @@ The validator refuses a measurement file with no row in the index.
 
 Before a sentence tells Mario where to look or what changed, find the moment it describes:
 
-- **A unit doing something in a level**: `node bin/measure.ts who <content id> --plan nothing --levels <level id>`
-  says, round by round, its hits, damage, kills and the second of its first hit. Quote the round it shows. ("Watch
-  the Nexus shoot in PERIMETER's round 1" was written from memory; it first fires in round 3.)
+- **A unit doing something**: play the battle or sandbox with the `skirmish` command's `--log` and read the unit's
+  hits, damage and first hit from its events. Quote the round it shows. ("Watch the Nexus shoot in round 1" was once
+  written from memory; it first fired in round 3.)
 - **A battle or level number**: copy it from `measure show` or `compare`, never from recall.
 - **A map or a level**: name it by the id the command printed. A commit message once named the wrong map.
 - **A verdict a measure gives**: take out the cases where the measure and the outcome are the same thing before

@@ -14,8 +14,8 @@ import type { LoadWorld } from "../src/armies/index.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 
 const WORLD: LoadWorld = { registry: FIXTURE_REGISTRY }
-const BARRACKS = "structure.citizen.barracks"
-const TURRET = "structure.bench.beamturret"
+const BARRACKS = "building.citizen.barracks"
+const TURRET = "building.bench.beamturret"
 
 /** What loading the game's armies with `army` beside them reports. */
 function problemsWith(army: object): readonly string[] {
@@ -36,7 +36,7 @@ const hatcheryWith = (actions: readonly object[], extra: object = {}): object =>
   buildings: [
     {
       id: "test-hatchery",
-      structure: "structure.bench.hatchery",
+      contentId: "building.bench.hatchery",
       cost: 30,
       spawns: { unit: "unit.bench.spawnling", perWave: 3, waves: 1, secondsBetween: 10 },
       actions,
@@ -113,7 +113,7 @@ test("a set of modes: the first is the building as written, every other changes 
     id: "test",
     title: "A test army",
     requires: ["all"],
-    buildings: [{ id: "test-turret", structure: "structure.bench.beamturret", cost: 15, actions: [{ id: "hold", kind: "order", label: "Hold production", order: "hold" }] }],
+    buildings: [{ id: "test-turret", contentId: "building.bench.beamturret", cost: 15, actions: [{ id: "hold", kind: "order", label: "Hold production", order: "hold" }] }],
   })
   assert.ok(turret.includes(`army "test": the building "test-turret" has the order action "hold", "hold", and makes no units for it to hold`), turret.join("\n"))
   const five = Array.from({ length: 5 }, (_, index) => ({ id: `up-${index}`, kind: "upgrade", label: `Up ${index}`, cost: 1, effects: [{ addWaves: { building: "test-hatchery", waves: 1 } }] }))
@@ -128,26 +128,26 @@ test("what an action changes is held to its effect's own rules: a range is 1 or 
     buildings: [
       {
         id: "test-turret",
-        structure: "structure.bench.beamturret",
+        contentId: "building.bench.beamturret",
         cost: 15,
         actions: [
-          { id: "odd", kind: "upgrade", label: "Odd reach", cost: 5, effects: [{ modifyAttack: { content: "structure.bench.beamturret", add: { range: 1 } } }] },
-          { id: "blunt", kind: "upgrade", label: "Blunt", cost: 5, effects: [{ modifyAttack: { content: "structure.bench.beamturret", add: { damage: -6 } } }] },
-          { id: "speed", kind: "upgrade", label: "Speed", cost: 5, effects: [{ modifyAttack: { content: "structure.bench.beamturret", add: { speed: 1 } } }] },
+          { id: "odd", kind: "upgrade", label: "Odd reach", cost: 5, effects: [{ modifyAttack: { content: "building.bench.beamturret", add: { range: 1 } } }] },
+          { id: "blunt", kind: "upgrade", label: "Blunt", cost: 5, effects: [{ modifyAttack: { content: "building.bench.beamturret", add: { damage: -6 } } }] },
+          { id: "speed", kind: "upgrade", label: "Speed", cost: 5, effects: [{ modifyAttack: { content: "building.bench.beamturret", add: { speed: 1 } } }] },
         ],
       },
     ],
   })
   for (const problem of [
-    `army "test": the building "test-turret" has the action "odd", which makes the attack of "structure.bench.beamturret" a range of 7: a range is 1 or even`,
-    `army "test": the building "test-turret" has the action "blunt", which leaves the attack of "structure.bench.beamturret" dealing 0`,
+    `army "test": the building "test-turret" has the action "odd", which makes the attack of "building.bench.beamturret" a range of 7: a range is 1 or even`,
+    `army "test": the building "test-turret" has the action "blunt", which leaves the attack of "building.bench.beamturret" dealing 0`,
     `army "test": the building "test-turret" has the action "speed", which adds to "speed", which is not one of an attack's "damage", "range", "cooldownTicks"`,
   ]) {
     assert.ok(problems.includes(problem), `not said: ${problem}\nsaid:\n${problems.join("\n")}`)
   }
 })
 
-test("one card says what a building can do: two cards giving one structure actions are refused", () => {
+test("one card says what a building can do: two cards giving one building actions are refused", () => {
   const problems = problemsWith({
     id: "test",
     title: "A test army",
@@ -155,13 +155,13 @@ test("one card says what a building can do: two cards giving one structure actio
     buildings: [
       {
         id: "test-turret",
-        structure: "structure.bench.beamturret",
+        contentId: "building.bench.beamturret",
         cost: 15,
-        actions: [{ id: "heavier", kind: "upgrade", label: "Heavier", cost: 5, effects: [{ modifyAttack: { content: "structure.bench.beamturret", add: { damage: 1 } } }] }],
+        actions: [{ id: "heavier", kind: "upgrade", label: "Heavier", cost: 5, effects: [{ modifyAttack: { content: "building.bench.beamturret", add: { damage: 1 } } }] }],
       },
     ],
   })
-  assert.ok(problems.includes(`the buildings "turret" and "test-turret" both give "structure.bench.beamturret" actions; one card says what a building can do`), problems.join("\n"))
+  assert.ok(problems.includes(`the buildings "turret" and "test-turret" both give "building.bench.beamturret" actions; one card says what a building can do`), problems.join("\n"))
 })
 
 test("the new effects also work as Nexus powers: every building of a kind, where a building's action changes one", () => {
@@ -176,7 +176,7 @@ test("the new effects also work as Nexus powers: every building of a kind, where
           requires: ["citizen"],
           powers: [
             { id: "drill", name: "Drill", description: "Every Barracks trains one more.", effect: { addPerWave: { building: "barracks", perWave: 1 } }, rarity: "common", role: "production" },
-            { id: "aim", name: "Aim", description: "Every Turret fires at units first.", effect: { setTargetPreference: { content: "structure.bench.beamturret", prefer: ["units"] } }, rarity: "common", role: "defense" },
+            { id: "aim", name: "Aim", description: "Every Turret fires at units first.", effect: { setTargetPreference: { content: "building.bench.beamturret", prefer: ["units"] } }, rarity: "common", role: "defense" },
           ],
         },
       ],

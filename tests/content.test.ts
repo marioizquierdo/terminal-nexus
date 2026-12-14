@@ -11,7 +11,7 @@ import { entityGlyph } from "../src/view/index.ts"
 test("every drawn piece of content is exactly as big as its footprint", () => {
   // The whole reason the art moved into src/content: a unit's shape and its drawing are two
   // declarations of the same fact, in two files, and nothing used to check they matched. A 3x2
-  // structure's six glyphs were a flat array in another directory whose *length* nothing asserted.
+  // building's six glyphs were a flat array in another directory whose *length* nothing asserted.
   for (const contentId of Object.keys(CONTENT_ART)) {
     assert.ok(
       FIXTURE_REGISTRY.has(contentId),

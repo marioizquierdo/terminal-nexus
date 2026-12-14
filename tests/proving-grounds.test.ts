@@ -86,7 +86,7 @@ test("splash: one attack.launched can produce more than one damage.applied in th
   assert.ok(sawMultiVictimHit, "no single tick's splash ever caught more than one victim")
 })
 
-test("targetPreference: a giant prefers a farther structure over a much closer soldier", async () => {
+test("targetPreference: a giant prefers a farther building over a much closer soldier", async () => {
   const resolved = await playSandbox("bench-ram-preference.save.json")
   const events = resolved.run.events
   const first = events.find(
@@ -100,7 +100,7 @@ test("targetPreference: a giant prefers a farther structure over a much closer s
   // *selection*, and nothing here should also need to touch attacks() to hold. Once the barracks falls it turns on the
   // trooper, by the preference's own fallback (the bench came within the ram's sight when every map came to give each
   // side a goal, the barracks its target, so the battle now lasts that long).
-  const razed = events.find((event) => event.kind === "structure.destroyed")?.tick ?? Infinity
+  const razed = events.find((event) => event.kind === "building.destroyed")?.tick ?? Infinity
   const ramAttacks = events.filter(
     (event) => event.kind === "attack.launched" && event.attacker.includes(":ram#") && event.tick <= razed && !event.target.includes(":barracks#"),
   )
@@ -130,7 +130,7 @@ test("support: a heal clamps at maxHp, raises hp, and reports as heal.applied, n
   assert.equal(medicDamageDealt.length, 0, "the medic dealt damage.applied instead of heal.applied")
 })
 
-test("spawn: a structure creates entities mid-Pulse, never more alive than the Hatchery's maxAlive", async () => {
+test("spawn: a building creates entities mid-Pulse, never more alive than the Hatchery's maxAlive", async () => {
   // In a Battle Round sandbox the Hatchery trains its card's wave (`src/skirmish/opening/training.ts`), which takes the
   // place of its own periodic spawner; the three of the wave stay within the spawner's cap all the same.
   const resolved = await playSandbox("bench-hatchery-spawn.save.json")
@@ -144,7 +144,7 @@ test("spawn: a structure creates entities mid-Pulse, never more alive than the H
     "every spawnling appeared at tick 0 - spawning never actually happened mid-Pulse",
   )
 
-  const hatchery = PROVING_GROUND_CONTENT.find((definition) => definition.id === "structure.bench.hatchery")
+  const hatchery = PROVING_GROUND_CONTENT.find((definition) => definition.id === "building.bench.hatchery")
   const cap = hatchery?.spawn?.maxAlive
   assert.ok(cap !== undefined)
 
@@ -157,7 +157,7 @@ test("spawn: a structure creates entities mid-Pulse, never more alive than the H
       alive.add(event.ordinal)
     }
     if (
-      (event.kind === "entity.died" || event.kind === "structure.destroyed") &&
+      (event.kind === "entity.died" || event.kind === "building.destroyed") &&
       alive.has(event.ordinal)
     ) {
       alive.delete(event.ordinal)
@@ -205,7 +205,7 @@ test("focusRamp: damage against a held target escalates and is capped", async ()
     "damage never actually increased over the engagement",
   )
 
-  const turret = PROVING_GROUND_CONTENT.find((definition) => definition.id === "structure.bench.beamturret")
+  const turret = PROVING_GROUND_CONTENT.find((definition) => definition.id === "building.bench.beamturret")
   const ramp = turret?.attack?.focusRamp
   assert.ok(ramp !== undefined)
   const capped = Math.round((turret!.attack!.damage * ramp!.maxPercent) / 100)
@@ -228,7 +228,7 @@ test("a wall segment is armed but never advances, even under fire", async () => 
   assert.ok(wallAttacks.length > 0, "the wall segment never fought back at all")
 })
 
-test("pure composition: the structure-only rushers needed no capability beyond targetLayers, air, and detonation", async () => {
+test("pure composition: the building-only rushers needed no capability beyond targetLayers, air, and detonation", async () => {
   const resolved = await playSandbox("bench-hog-saboteur-bomber.save.json")
   const events = resolved.run.events
 
@@ -243,7 +243,7 @@ test("pure composition: the structure-only rushers needed no capability beyond t
       if (event.kind !== "attack.launched") continue
       assert.ok(
         event.target.includes(":barracks#"),
-        `${short} attacked ${event.target}, not the structure targetLayers should have restricted it to`,
+        `${short} attacked ${event.target}, not the building targetLayers should have restricted it to`,
       )
     }
   }

@@ -614,7 +614,7 @@ the game menu opening over it. Its design is in the runs' history ([`challenge-r
 A popup may dock over the info panel instead of the map, when what it is about is on the map: the Battle Round panel.
 It runs from the rule under the top bar down to the frame's bottom border. Rows that do not fit are left off from the
 end, so such a panel puts its actions before anything that can be dropped. Esc goes back one panel at a time.
-(GUIDANCE — `tests/battle-banner.test.ts`)
+(GUIDANCE — `tests/rally-point.test.ts`)
 
 ### The rally point
 
@@ -622,7 +622,7 @@ The rally point is where the troops head and hold; the banner is the flag drawn 
 Start Battle (`s`, the Start Battle button, or the game menu's Start row) makes the cursor the rally point, where it stood last or on the
 round's default, and the cursor glides there. No panel opens.
 - **The default** in a Skirmish is in front of your base: the **Rally point start** Experiment's share of the way from
-  your Nexus to the enemy's (20% by default; 100 is the enemy Nexus), on open ground. Placing it back there keeps it.
+  your Nexus to the enemy's (30% by default; 100 is the enemy Nexus), on open ground. Placing it back there keeps it.
 - **Drawn as the cursor is** (the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better
   if it follows the same cursor pattern"): lit while it moves and for a while after, then blinking. Nothing round it.
 - **The notice** says `[arrows] Set Rally Point. [enter] Start battle.` and names no place. A refused spot (rock,
@@ -632,9 +632,9 @@ round's default, and the cursor glides there. No panel opens.
   Backspace or a right click goes back with nothing changed; the top bar says `back [esc]`. The troops hold it.
 - **On a building** its glyphs hide the flag, so the whole building takes the rally point's look, its glyphs kept.
 - **One line** runs to it from the player's Nexus, in the player's colour, round rock only and straight through every
-  building, the player's and the enemy's, standing or planned (`src/match/rally.ts`, shared with the Battle Round's
+  building, the player's and the enemy's, standing or planned (`src/between-rounds/rally.ts`, shared with the Battle Round's
   arrows).
-- The rally point carries to the next round until moved. (RULE — `tests/battle-banner.test.ts`, `tests/build-start.test.ts`)
+- The rally point carries to the next round until moved. (RULE — `tests/rally-point.test.ts`, `tests/build-start.test.ts`)
 
 ### Between rounds
 
@@ -723,8 +723,8 @@ round's default, and the cursor glides there. No panel opens.
   `tests/build-motion.test.ts`)
 - **What else is on the map**: after a round, every survivor stands where the regroup leaves it — the
   player's own and the enemy's — walking there over the Build Phase's first 10 seconds (reduced motion shows
-  them there at once), and the enemy's own structures stand where its build actions put them, each in its side's
-  colour. Placement reads where the troops will stand. A structure of the enemy's refuses a placement like the
+  them there at once), and the enemy's own buildings stand where its build actions put them, each in its side's
+  colour. Placement reads where the troops will stand. A building of the enemy's refuses a placement like the
   player's own; a unit does not, whoever's it is: **a building placed on units pushes them out**, and they walk
   from under it to the nearest free ground as it is placed, pushing those in their way on, so a unit is never
   drawn over a planned building. (RULE — `tests/kept-front.test.ts`) The card reads any of them under the cursor: its words, whose it is, its health now.

@@ -28,12 +28,13 @@ import { ringOffsets } from "../geometry/range.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import { TERRAIN } from "../geometry/types.ts"
 import { rockPatchesOf } from "../routing/index.ts"
-import type { PlayerId, TargetArea } from "../state/types.ts"
+import type { PlayerId, RallyArea } from "../state/types.ts"
 import type { Line, Ranked } from "./formation.ts"
 import { formationPlaces, forwardOf as forwardOfLine, forwardOfHalf, lineAcross, middleOf, quarterLine } from "./formation.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, within } from "./shared.ts"
-import { visionOf } from "./target.ts"
+import { visionOf } from "./rally-area.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /** How near two members of a side must stand to be of one army group, in tiles (a row counting two): an engagement's
  *  distance, the one rule the round's report and the troops' aiming share. */
@@ -63,7 +64,7 @@ export type ArmyGroup<T extends Body = Body> = Readonly<{
  *  for a unit that fights (an attack, or a place in the formation) or a building that shoots, else `null`. */
 export function armyGroupRole(definition: ContentDef): "nexus" | "member" | null {
   if (definition.nexus === true) return "nexus"
-  if (definition.layer === "obstacles") return definition.attack !== undefined ? "member" : null
+  if (isBuilding(definition)) return definition.attack !== undefined ? "member" : null
   if (definition.movementRate === undefined || definition.behavior === "flee") return null
   return definition.attack !== undefined || formationRank(definition) !== null ? "member" : null
 }
@@ -218,17 +219,17 @@ function boxGap(a: Box, b: Box): number {
 }
 
 /** The enemy army group nearest a side's rally point, area to body (`distanceToArea`): what an arrived group faces. */
-function nearestEnemyToArea<T extends Body>(player: PlayerId, area: TargetArea, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
+function nearestEnemyToArea<T extends Body>(player: PlayerId, area: RallyArea, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
   return nearestEnemy(player, groups, areaMiddle(area), (other) => Math.min(...other.members.map((member) => distanceToArea(member.anchor, member.definition.footprint, area))))
 }
 
 /** The middle of a rally point's area, in half tiles. */
-function areaMiddle(area: TargetArea): Coord {
+function areaMiddle(area: RallyArea): Coord {
   return { x: 2 * area.x + area.width - 1, y: 2 * area.y + area.height - 1 }
 }
 
 /** How far a body is from an area, by the battlefield's distance: 0 standing in it. */
-function distanceToArea(anchor: Coord, footprint: Footprint, area: TargetArea): number {
+function distanceToArea(anchor: Coord, footprint: Footprint, area: RallyArea): number {
   let best = Number.POSITIVE_INFINITY
   for (const tile of tilesOf(anchor, footprint)) {
     const dx = Math.max(area.x - tile.x, 0, tile.x - (area.x + area.width - 1))
@@ -288,7 +289,7 @@ export class TickArmyGroups {
     if (!group.nexus) {
       for (const attacker of this.fights.get(group.player) ?? []) {
         for (const member of group.members) {
-          if (member.definition.layer === "obstacles") continue
+          if (isBuilding(member.definition)) continue
           if (Math.abs(member.anchor.x - attacker.anchor.x) > ALERT_RANGE + 8) continue
           const distance = footprintDistance(member.anchor, member.definition.footprint, attacker.anchor, attacker.definition.footprint)
           if (distance > ALERT_RANGE || !this.canWalkTo(member, attacker)) continue
@@ -322,9 +323,9 @@ export class TickArmyGroups {
 
   /** Where `actor`'s army group marches when a fight within its alert range calls it: the attacker's tile, as an area
    *  the march walks for (so the group keeps its formation's order on the way), or `null`. */
-  alertArea(actor: Actor): TargetArea | null {
+  alertArea(actor: Actor): RallyArea | null {
     const group = this.groupOf(actor)
-    if (group === undefined || actor.definition.layer === "obstacles") return null
+    if (group === undefined || isBuilding(actor.definition)) return null
     const attacker = this.alertOf(group)
     return attacker === null ? null : { x: attacker.anchor.x, y: attacker.anchor.y, width: 1, height: 1 }
   }
@@ -363,7 +364,7 @@ export class TickArmyGroups {
    *  enemy's attack reaches it (a mortar's shells come from beyond sight). Read from where everyone stands. */
   engaged(group: ArmyGroup<Actor>): boolean {
     for (const member of group.members) {
-      if (member.definition.layer === "obstacles") continue
+      if (isBuilding(member.definition)) continue
       const vision = visionOf(member.definition)
       for (const other of this.context.actors) {
         if (other.player === member.player || other.pendingDead) continue
@@ -390,7 +391,7 @@ export class TickArmyGroups {
 
   private arrivedNow(group: ArmyGroup<Actor>): boolean {
     if (group.nexus || this.alertOf(group) !== null) return false
-    const area = this.context.targets[group.player]
+    const area = this.context.rallyAreas[group.player]
     if (area === undefined) return false
     if (distanceToArea(group.centre.anchor, group.centre.definition.footprint, area) > ARMY_GROUP_DISTANCE) return false
     return !this.engaged(group)
@@ -414,7 +415,7 @@ export class TickArmyGroups {
 
   private layOut(group: ArmyGroup<Actor>): ReadonlyMap<number, Coord> {
     const slots = new Map<number, Coord>()
-    const area = this.context.targets[group.player]
+    const area = this.context.rallyAreas[group.player]
     if (area === undefined) return slots
     const enemy = nearestEnemyToArea(group.player, area, this.groups)
     if (enemy === null) return slots
@@ -423,7 +424,7 @@ export class TickArmyGroups {
     if (line === null) return slots
     const front = rallyFront(line, area, (tile) => this.context.index.occupantAt("obstacles", tile) !== null)
     const across = lineAcross(line, forwardOfHalf(line, rally))
-    const units = group.members.filter((member) => member.definition.layer !== "obstacles" && member.definition.movementRate !== undefined)
+    const units = group.members.filter((member) => !isBuilding(member.definition) && member.definition.movementRate !== undefined)
     const ranked: Ranked<Actor>[] = units.map((member) => ({ member, ordinal: member.ordinal, definition: member.definition, here: centreTileOf(member.anchor, member.definition.footprint) }))
     const { width, height, tiles } = this.context.index.terrain
     const taken = new Set<number>()
@@ -463,7 +464,7 @@ export class TickArmyGroups {
  * building, whose area is the building and a ring of one), the area's front edge, the ring just in front of the
  * building, so the troops hold it from the side the enemy comes.
  */
-function rallyFront(line: Line, area: TargetArea, built: (tile: Coord) => boolean): number {
+function rallyFront(line: Line, area: RallyArea, built: (tile: Coord) => boolean): number {
   const middle = forwardOfHalf(line, areaMiddle(area))
   const middleTile = { x: Math.floor((2 * area.x + area.width - 1) / 2), y: Math.floor((2 * area.y + area.height - 1) / 2) }
   if (!built(middleTile)) return middle

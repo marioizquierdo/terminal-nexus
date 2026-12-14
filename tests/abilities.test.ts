@@ -12,7 +12,7 @@ import type { ContentDef } from "../src/content/index.ts"
 import { createRegistry, FIXTURE_REGISTRY, rectFootprint } from "../src/content/index.ts"
 import { literal, positiveWholeNumber, record } from "../src/content/shape.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
-import { creditsEarned } from "../src/match/index.ts"
+import { creditsEarned } from "../src/between-rounds/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
@@ -39,11 +39,11 @@ const striker = (id: string, damage: number, abilities?: ContentDef["abilities"]
 
 const REGISTRY = createRegistry([
   ...FIXTURE_REGISTRY.ids().map((id) => FIXTURE_REGISTRY.get(id)),
-  stander("unit.test.hunter", [{ kind: "bounty", name: "Bounty", radius: 6, credits: 3, structureCredits: 10 }]),
+  stander("unit.test.hunter", [{ kind: "bounty", name: "Bounty", radius: 6, credits: 3, buildingCredits: 10 }]),
   striker("unit.test.gambler", 10, [{ kind: "loadedDice", name: "Dice", chanceIn: 2, times: 3 }]),
   striker("unit.test.killer", 50),
   stander("unit.test.prey", undefined, { maxHp: 10 }),
-  stander("structure.test.shed", undefined, { layer: "obstacles", maxHp: 10, collidesWith: ["obstacles", "workers", "units"] }),
+  stander("building.test.shed", undefined, { layer: "obstacles", maxHp: 10, collidesWith: ["obstacles", "workers", "units"] }),
 ])
 
 type Placed = readonly [x: number, y: number, content: string]
@@ -97,7 +97,7 @@ test("a bounty pays for each enemy that falls within its reach while its bearer 
   const events = run(
     {
       A: [[2, 2, "unit.test.hunter"], [4, 2, "unit.test.killer"], [16, 2, "unit.test.killer"], [3, 5, "unit.test.killer"]],
-      B: [[5, 2, "unit.test.prey"], [17, 2, "unit.test.prey"], [3, 4, "structure.test.shed"], [23, 7, "unit.test.prey"]],
+      B: [[5, 2, "unit.test.prey"], [17, 2, "unit.test.prey"], [3, 4, "building.test.shed"], [23, 7, "unit.test.prey"]],
     },
     30,
   )
@@ -163,7 +163,7 @@ test("what a card says of a unit's abilities, and how far the furthest reaches, 
 test("a Nexus power changes an ability's numbers for the rest of the mission: Lucky Scrap doubles Dob's price", () => {
   const loadout = { registry: FIXTURE_REGISTRY, buildMenu: [], callups: [], cards: [], row: () => ({ contentId: "" }) }
   const changed = applyEffect(loadout, { modifyAbility: { content: "unit.ravel.dob", kind: "bounty", add: { credits: 3 } } })
-  assert.deepEqual(changed.registry.get("unit.ravel.dob").abilities?.[0], { kind: "bounty", name: "Bounty", radius: 6, credits: 6, structureCredits: 15 })
+  assert.deepEqual(changed.registry.get("unit.ravel.dob").abilities?.[0], { kind: "bounty", name: "Bounty", radius: 6, credits: 6, buildingCredits: 15 })
   // Nothing else changed: his dice, and every other unit.
   assert.deepEqual(changed.registry.get("unit.ravel.dob").abilities?.[1], FIXTURE_REGISTRY.get("unit.ravel.dob").abilities?.[1])
   assert.equal(changed.registry.get("unit.citizen.trooper"), FIXTURE_REGISTRY.get("unit.citizen.trooper"))
@@ -182,11 +182,11 @@ test("a tick hook acts every tick, after the attacks: a building that mends the 
     },
   }
   const table: AbilityTable = { ...ABILITIES, mend: mend as unknown as AbilityKind }
-  const mender = stander("structure.test.mender", [{ kind: "mend", radius: 4, amount: 1 }], { layer: "obstacles", collidesWith: ["obstacles", "workers", "units"] })
+  const mender = stander("building.test.mender", [{ kind: "mend", radius: 4, amount: 1 }], { layer: "obstacles", collidesWith: ["obstacles", "workers", "units"] })
   const tough = stander("unit.test.tough", undefined, { maxHp: 100 })
   const registry = createRegistry([...REGISTRY.ids().map((id) => REGISTRY.get(id)), mender, tough])
   // A tough unit beside the mender, a gambler hitting it every second: the mender's heals land between the hits.
-  const sides = { A: [[2, 2, "structure.test.mender"], [4, 2, "unit.test.tough"]] as const, B: [[5, 2, "unit.test.gambler"]] as const }
+  const sides = { A: [[2, 2, "building.test.mender"], [4, 2, "unit.test.tough"]] as const, B: [[5, 2, "unit.test.gambler"]] as const }
   const events = run(sides, 12, registry, table)
   const heals = events.filter((event) => event.kind === "heal.applied" && event.source.startsWith("A:mender"))
   assert.ok(heals.length > 0, "the mender never mended")

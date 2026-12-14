@@ -163,7 +163,7 @@ export function activityFilterStatus(filter: LogFilter, count: number): string {
   return `Filter: ${filter.name} - ${eventsWord(count)}.`
 }
 
-/** The tile a structure is said to stand on in a log line: its centre, where the cursor points at it
+/** The tile a building is said to stand on in a log line: its centre, where the cursor points at it
  *  (`footprintCentre`) — the tile a player clicked, and a script's `click:X,Y` names. */
 export function loggedTile(anchor: Coord, footprint: readonly Coord[]): Coord {
   const centre = footprintCentre(footprint)

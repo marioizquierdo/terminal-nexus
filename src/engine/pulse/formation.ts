@@ -1,7 +1,7 @@
 // An army group's formation ranks (movement.md, troop formation; the glossary's "formation"): an army
 // group's members in ranks across a line to the enemy it faces, the priority list front to back. One layout, two
 // readers: an army group that has arrived at its rally point in a Battle Round forms up on it (`army-groups.ts`), and the
-// regroup between rounds forms each side's main army group the same way (`src/match/regroup.ts`).
+// regroup between rounds forms each side's main army group the same way (`src/between-rounds/regroup.ts`).
 //
 // A line runs along the axis it covers more ground on, a row counting two columns, and faces one way along it: its
 // ranks stand across it, the front rank furthest forward, each rank behind the last by `RANK_STEP`. Whole numbers, no

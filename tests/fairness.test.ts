@@ -14,11 +14,11 @@ import type { DomainEvent } from "../src/engine/events/types.ts"
 import { footprintExtent } from "../src/engine/geometry/coords.ts"
 import { maskFrom, OccupancyIndex } from "../src/engine/geometry/occupancy.ts"
 import { playToEnd, SCRIPTED } from "../src/battle/index.ts"
-import { nearestFit } from "../src/match/index.ts"
+import { nearestFit } from "../src/between-rounds/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 
 /** A unit with a melee hit and a walk, nothing else. */
 const fighter = (id: string, extra: Partial<ContentDef> = {}): ContentDef => ({
@@ -49,7 +49,7 @@ const REGISTRY = createRegistry([
   fighter("unit.test.wide", { footprint: rectFootprint(3, 1), maxHp: 60 }),
   fighter("unit.test.slow", { maxHp: 1000, attack: { kind: "melee", range: 1, damage: 1, cooldownTicks: 600 } }),
   {
-    id: "structure.test.yard",
+    id: "building.test.yard",
     short: "yard",
     layer: "obstacles",
     footprint: rectFootprint(3, 3),
@@ -84,7 +84,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
 }
 
 /** An open battlefield with each side placed as given. */
-function opening(sides: Readonly<Record<PlayerId, readonly Placed[]>>, seed = 1): MatchState {
+function opening(sides: Readonly<Record<PlayerId, readonly Placed[]>>, seed = 1): BattlefieldState {
   const opening: BattleOpening = {
     id: "fairness",
     name: "fairness",
@@ -99,7 +99,7 @@ function opening(sides: Readonly<Record<PlayerId, readonly Placed[]>>, seed = 1)
 }
 
 /** Every state of a battle from `start`, `ticks` long or until it ends, and every event. */
-function run(start: MatchState, ticks: number): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
+function run(start: BattlefieldState, ticks: number): Readonly<{ states: BattlefieldState[]; events: DomainEvent[] }> {
   const context = contextFor(start, REGISTRY, ticks)
   const states = [start]
   const events: DomainEvent[] = []
@@ -115,7 +115,7 @@ function run(start: MatchState, ticks: number): Readonly<{ states: MatchState[];
 
 /** A state as a set of rows — side, content, place, health — each side's things seen from the other end of the battlefield
  *  when `mirrored`: the same battle mirrored west to east, sides swapped, has the same rows. */
-function rows(state: MatchState, mirrored: boolean): string[] {
+function rows(state: BattlefieldState, mirrored: boolean): string[] {
   return state.entities
     .map((entity) => {
       const { width } = footprintExtent(REGISTRY.get(entity.contentId).footprint)
@@ -138,10 +138,10 @@ test("a building sets its units down on its roof, on the edge facing the enemy, 
   // whichever end the yard is at.
   for (const [player, yard, enemy] of [["A", 3, 26], ["B", 26, 3]] as const) {
     const sides = { A: [] as Placed[], B: [] as Placed[] }
-    sides[player].push([yard, 4, "structure.test.yard"])
+    sides[player].push([yard, 4, "building.test.yard"])
     sides[player === "A" ? "B" : "A"].push([enemy, 4, "unit.test.slow"])
     const start = opening(sides)
-    const anchor = start.entities.find((entity) => entity.contentId === "structure.test.yard")?.anchor
+    const anchor = start.entities.find((entity) => entity.contentId === "building.test.yard")?.anchor
     assert.ok(anchor !== undefined)
     const { events } = run(start, 2)
     const spawned = events.filter((event): event is Extract<DomainEvent, { kind: "entity.spawned" }> => event.kind === "entity.spawned")
@@ -188,10 +188,10 @@ test("a battle with its sides' names swapped is the same battle: nothing favours
   }
   const once = run(opening(sides), 300)
   const swapped = run(opening({ A: sides.B, B: sides.A }), 300)
-  const named = (state: MatchState, swap: boolean): string[] =>
+  const named = (state: BattlefieldState, swap: boolean): string[] =>
     state.entities.map((entity) => `${swap ? (entity.player === "A" ? "B" : "A") : entity.player} ${entity.contentId} ${entity.anchor.x},${entity.anchor.y} ${entity.hp}`).sort()
   assert.equal(once.states.length, swapped.states.length)
-  once.states.forEach((state, tick) => assert.deepEqual(named(state, false), named(swapped.states[tick] as MatchState, true), `parted at tick ${tick}`))
+  once.states.forEach((state, tick) => assert.deepEqual(named(state, false), named(swapped.states[tick] as BattlefieldState, true), `parted at tick ${tick}`))
 })
 
 test("a mirror battle with nothing tied stays a mirror, tick for tick, a unit three tiles wide among them", () => {

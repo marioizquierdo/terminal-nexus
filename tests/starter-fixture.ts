@@ -18,7 +18,7 @@ import { starterContext } from "../src/cli/starter.ts"
 const MENU = ["barracks", "hatchery", "turret", "depot"] as const
 
 /** The Barracks standing beside the starter map's Nexus in the test base. */
-export const TEST_BARRACKS = { contentId: "structure.citizen.barracks", anchor: { x: 25, y: 10 } } as const
+export const TEST_BARRACKS = { contentId: "building.citizen.barracks", anchor: { x: 25, y: 10 } } as const
 
 /** **The test base**: the starter map's round 1 with a Barracks standing beside the Nexus, the menu of four and War
  *  Chest beside the hand. */

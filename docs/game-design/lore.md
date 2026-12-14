@@ -63,7 +63,7 @@ Prime Nexuses exist across the galaxy. They are always recognizably pyramidal, b
 - a political throne that legitimizes control of its territory;
 - a mirror that responds differently to each claimant civilization.
 
-**RULE: when the ancient protocol demands a challenge, a Prime Nexus stays home and replicates a Nexus.** The replica that fights is the **Nexus**, and the one that stays home is the **Prime Nexus**. The battle engine recognises a Nexus by a flag on its content definition, never by a name (`src/content/types.ts`). The Prime Nexus projects or fabricates a smaller copy of itself on a remote battlefield, along with bounded matter, stored patterns, and its chosen Commander. The settlement in a match grows around this replica; mature cities do not travel with it.
+**RULE: when the ancient protocol demands a challenge, a Prime Nexus stays home and replicates a Nexus.** The replica that fights is the **Nexus**, and the one that stays home is the **Prime Nexus**. The battle engine recognises a Nexus by a flag on its content definition, never by a name (`src/content/types.ts`). The Prime Nexus projects or fabricates a smaller copy of itself on a remote battlefield, along with bounded matter, stored patterns, and its chosen Commander. The settlement in a battle grows around this replica; mature cities do not travel with it.
 
 The Nexus is a real extension of the Prime, not a hologram. Destroying it ends the local claim, collapses dependent infrastructure, and releases a fragment of authority that the victor may absorb. It does not automatically exterminate the faction or destroy the distant Prime Nexus.
 
@@ -79,7 +79,7 @@ The symbolic synthesis is:
 
 ### 3.1 Naming the five Nexuses — RULE for the terminology
 
-**RULE: each Nexus is named for the faction that holds it: the Citizen Nexus, the Ravel Nexus, the Feudal Nexus, the Glitch Nexus, the Alder Nexus.** That is the name the design, the code, content ids, and the interface all use (`src/content/citizen.ts` and `src/content/ravel.ts` define `structure.citizen.nexus` and `structure.ravel.nexus`). There are no proper names, because a reader tracking five factions should not also have to track five names for the machines those factions hold.
+**RULE: each Nexus is named for the faction that holds it: the Citizen Nexus, the Ravel Nexus, the Feudal Nexus, the Glitch Nexus, the Alder Nexus.** That is the name the design, the code, content ids, and the interface all use (`src/content/citizen.ts` and `src/content/ravel.ts` define `building.citizen.nexus` and `building.ravel.nexus`). There are no proper names, because a reader tracking five factions should not also have to track five names for the machines those factions hold.
 
 Where the distinction matters, say **Citizen Prime Nexus** (rooted, at home) or **Citizen Nexus** (the replica standing on the battlefield). Unqualified, "the Citizen Nexus" means whichever one the sentence is about.
 
@@ -104,7 +104,7 @@ The Citizen Nexus answers none of the deliberate mysteries below. It is never sh
 
 ## 4. Claimants and compulsory conflict
 
-Claiming a Prime Nexus is reciprocal. A civilization occupies it, studies it, and surrounds it with recognizable structures of labor, authority, language, and intent. In return, the Nexus releases technologies and expresses powers through forms its claimant can understand.
+Claiming a Prime Nexus is reciprocal. A civilization occupies it, studies it, and surrounds it with recognizable buildings of labor, authority, language, and intent. In return, the Nexus releases technologies and expresses powers through forms its claimant can understand.
 
 The faction shapes the Nexus, and the Nexus reinforces the faction. It does not need to control minds. It makes certain behaviors unusually effective until strategy hardens into doctrine:
 
@@ -192,7 +192,7 @@ Three drift hazards, named so nobody trips on them:
 
 Civilizations that built over dormant world machines found their foundations awakening. These five factions successfully seized, bound, or contained a Prime Nexus. The same signal that granted them access also exposed them to the cosmos. Bound by a protocol they scarcely understand, each perceives the others as a potential existential threat. Isolation has ended; they must expand, adapt, bargain, or conquer to survive a newly connected galaxy.
 
-These are long-term identities, not a promise to implement five complete rosters before the first playable match. Integrated development begins with Citizens and Ravels.
+These are long-term identities, not a promise to implement five complete rosters before the first playable battle. Integrated development begins with Citizens and Ravels.
 
 Each faction entry below carries the same anatomy, because the audit that keeps the game honest runs down the same list every time: what the civilization believes, what the player does, what the mark looks like, and how it moves must all be one statement. The mechanical shapes that express each identity live in [`commander-armies.md`](commander-armies.md); this section owns who these people are and what playing them feels like.
 
@@ -334,12 +334,12 @@ The initial semantic grammar is:
 
 - `@` for the Commander/Nexus Symbol;
 - lowercase letters for common mobile actors;
-- uppercase letters for structures and rare anchors;
+- uppercase letters for buildings and rare anchors;
 - lines and blocks for terrain, walls, and construction boundaries;
 - punctuation for resources, salvage, projectiles, sparks, and temporary effects;
 - negative space for scale, silence, absence, and danger.
 
-The simulation knows semantic IDs such as `unit.worker` and `structure.nexus`, never literal glyphs.
+The simulation knows semantic IDs such as `unit.worker` and `building.nexus`, never literal glyphs.
 
 Good ASCII art follows these rules:
 
@@ -366,7 +366,7 @@ The same identity must hold at the level of individual frames. This grammar bind
 
 Strong full-screen glitches are reserved for Nexus authority, Glitch identity, Originals, Commander restoration, and catastrophic destruction. Ordinary weapons need distinct physical languages so every event does not become the same computer effect.
 
-A faction whose identity is illegibility lives under one rule, so that identity and readability can both survive: **corruption is drawn in the `effects` band and above, never in `units` or `structures`. It may add, overdraw, and unsettle; it may never remove or replace the only cell carrying a required semantic cue.** The screen may look wrong. The player must still be able to see what is attacking them. The compositor enforces this (RULE — `src/view/effects/composite.ts`, `tests/build-placement.test.ts`); the bands are in [`presentation.md`](../system-design/presentation.md).
+A faction whose identity is illegibility lives under one rule, so that identity and readability can both survive: **corruption is drawn in the `effects` band and above, never in `units` or `buildings`. It may add, overdraw, and unsettle; it may never remove or replace the only cell carrying a required semantic cue.** The screen may look wrong. The player must still be able to see what is attacking them. The compositor enforces this (RULE — `src/view/effects/composite.ts`, `tests/build-placement.test.ts`); the bands are in [`presentation.md`](../system-design/presentation.md).
 
 Useful artistic precedents include NetHack's semantic glyphs and inspection, Brogue's restrained lighting and terrain, Dwarf Fortress's accumulation of simulated meaning, and Cogmind's modern science-fiction ASCII interface and procedural effects. These are references, not templates.
 
@@ -545,7 +545,7 @@ three rows of `#`.
 **Five rules, each a RULE, and they bind future sessions as hard as any rule of the engine.**
 
 1. **Complexity grows through units and powers, never through plot.** A player who wants more game
-   should get a new structure, a new power, a new opponent doctrine — not a new faction quarrel to
+   should get a new building, a new power, a new opponent doctrine — not a new faction quarrel to
    follow. If a design proposal's interesting part is a story development, it is in the wrong document.
 2. **Every named character must earn its place mechanically.** The alignment test of the faction design law
    applies to the cast: a Commander exists because they *play* differently, and their fiction explains
@@ -564,7 +564,7 @@ three rows of `#`.
 
 **What the project actually has to prove** is not that the fiction is deep. It is that **a terminal
 full of ANSI characters is exciting to watch and legible to read** — that a player can tell what is
-happening, tell one thing from another, and want another match. Lore serves that proof or it is
+happening, tell one thing from another, and want another battle. Lore serves that proof or it is
 overhead. When a session must choose between enriching the story and making the screen clearer, the
 clearer screen wins every time.
 

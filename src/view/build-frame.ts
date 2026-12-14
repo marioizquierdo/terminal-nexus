@@ -180,8 +180,7 @@ export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack
   // A mission's round, when there is one: its goal is about rounds, so the header counts them
   // (`docs/game-design/story.md`: a Pulse counter "only when the goal is itself about Pulses").
   const round = context.round
-  const stage = round?.stage === undefined ? "" : `${round.stage} - `
-  const phase = round === undefined ? "build phase" : `build phase - ${stage}round ${round.number} of ${round.of}`
+  const phase = round === undefined ? "build phase" : `build phase - round ${round.number} of ${round.of}`
   const subtitle = input.pulse === undefined ? phase : pulseSubtitle(input.pulse)
   // What Esc does right now, right-aligned: "menu [esc]", "back [esc]", "close [esc]" —
   // the name quiet, the key in the hotkey colour after it, findable without competing with the game's
@@ -194,7 +193,7 @@ export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack
   // Map-first: the credits and the supply on the top bar, before the Esc label, while a Build Phase is planned.
   const creditsFrom = input.pulse === undefined && !state.committed ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
   const room = (escText === "" ? limit : creditsFrom - left - 1) - 15
-  const shorter = round === undefined || input.pulse !== undefined ? [subtitle] : [subtitle, `${stage}round ${round.number} of ${round.of}`, `round ${round.number}/${round.of}`]
+  const shorter = round === undefined || input.pulse !== undefined ? [subtitle] : [subtitle, `round ${round.number} of ${round.of}`, `round ${round.number}/${round.of}`]
   const fitted = shorter.find((candidate) => candidate.length <= room)
   if (fitted !== undefined) text(cells, band, left + 15, headerRow, fitted, "chrome.muted", { limit: room })
   const name = escText.slice(0, escText.length - ESC_KEY.length)

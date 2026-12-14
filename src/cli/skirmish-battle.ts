@@ -34,11 +34,12 @@ import { loadedBattle, newBattle, openSave } from "../skirmish/request.ts"
 import { BATTLE_OVER_REFUSAL } from "../skirmish/words.ts"
 import { battleLine, historyLines, roundLines, slotLabel, standing } from "../skirmish/lines.ts"
 import { hashState } from "../engine/state/serialize.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { playStrategies } from "./play-strategies.ts"
 import type { SkirmishRequest } from "./skirmish.ts"
 import { readGameFile } from "./skirmish-files.ts"
 import { playSandbox } from "./skirmish-sandbox.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** How many rounds `--play-to end` plays at most, unless `--rounds` says otherwise. */
 export const UNTIL_END_ROUNDS = 100
@@ -146,7 +147,7 @@ function roundLog(played: Played, setup: SaveSetup, round: number, level: LogLev
 export function playRounds(setup: SaveSetup, start: BattleState, builds: Seated["builds"], stop: number, profiles: Profiles, keep: Keep, write: Write): Ran {
   if (keep.out !== undefined) mkdirSync(keep.out, { recursive: true })
   // `--show`: each Battle Round played, as an ASCII screenshot at the ticks asked for and as it ends, after its report.
-  let states: MatchState[] = []
+  let states: BattlefieldState[] = []
   let events: DomainEvent[] = []
   let drawn: ContentRegistry | null = null
   const watch: RoundWatch | undefined = keep.show === undefined ? undefined : (battle, happened, registry) => {
@@ -176,7 +177,7 @@ export function playRounds(setup: SaveSetup, start: BattleState, builds: Seated[
  * ends (`end`): the round's states and events made into the view the screen plays (`createView`), sampled at each tick
  * — so each is what the screen draws there — with its ruler, legend and overlaps. Effects only when asked for.
  */
-export function roundScreenshots(states: readonly MatchState[], events: readonly DomainEvent[], registry: ContentRegistry, seed: number, ticks: readonly (number | "end")[], effects: boolean): string[] {
+export function roundScreenshots(states: readonly BattlefieldState[], events: readonly DomainEvent[], registry: ContentRegistry, seed: number, ticks: readonly (number | "end")[], effects: boolean): string[] {
   const first = states[0]
   if (first === undefined) return []
   const timeline = timelineOf({ id: "skirmish", name: "Skirmish" }, states, [...spawnEvents(first, registry), ...events], states.length - 1, seed, registry)
@@ -196,11 +197,11 @@ export function roundScreenshots(states: readonly MatchState[], events: readonly
 }
 
 /** What the picture cannot show: each side's Nexus health and how many units it has on the battlefield at that tick. */
-function standingLine(state: Pick<MatchState, "entities">, registry: ContentRegistry): string {
+function standingLine(state: Pick<BattlefieldState, "entities">, registry: ContentRegistry): string {
   const side = (player: "A" | "B", label: string): string => {
     const own = state.entities.filter((entity) => entity.player === player)
     const nexus = own.find((entity) => registry.get(entity.contentId).nexus === true)
-    const units = own.filter((entity) => registry.get(entity.contentId).layer !== "obstacles").length
+    const units = own.filter((entity) => !isBuilding(registry.get(entity.contentId))).length
     return `${label} Nexus ${nexus === undefined ? "fallen" : `${nexus.hp}/${registry.get(nexus.contentId).maxHp}`}, ${units} unit${units === 1 ? "" : "s"}`
   }
   return `Standing: ${side("A", "p1")}; ${side("B", "p2")}.`

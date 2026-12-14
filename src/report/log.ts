@@ -8,7 +8,7 @@
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { formatCoordinate, formatLine, formatScore } from "./format.ts"
 import type { LogLine } from "./format.ts"
 import { includesLevel } from "./levels.ts"
@@ -25,7 +25,7 @@ export type ReportInput = Readonly<{
   pulseTicks: number
   registry: ContentRegistry
   events: readonly DomainEvent[]
-  finalState: MatchState
+  finalState: BattlefieldState
   stateHash: string
   eventsHash: string
 }>
@@ -60,7 +60,7 @@ export function buildLog(input: ReportInput, level: LogLevel): string[] {
   for (const [tick, events] of byTick) {
     const deathsThisTick = new Set<number>()
     for (const event of events) {
-      if (event.kind === "entity.died" || event.kind === "structure.destroyed") {
+      if (event.kind === "entity.died" || event.kind === "building.destroyed") {
         deathsThisTick.add(event.ordinal)
       }
     }
@@ -298,7 +298,7 @@ export function buildLog(input: ReportInput, level: LogLevel): string[] {
           })
           break
 
-        case "structure.destroyed":
+        case "building.destroyed":
           emit({
             tick,
             level: "info",

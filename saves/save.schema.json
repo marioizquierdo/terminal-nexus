@@ -308,7 +308,7 @@
             }
           }
         },
-        "target": {
+        "rallyArea": {
           "$ref": "#/$defs/area"
         }
       }

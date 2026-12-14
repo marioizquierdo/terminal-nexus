@@ -1,7 +1,7 @@
 // An aura (the owner, 2026-10-04: Commanders "should be like heroes on warcraft3 ... Vasse should provide boost to
 // nearby units"): while its bearer stands, the units of its side within its radius — the bearer too, as a Warcraft
 // III aura covers its hero — take a share of every hit (`damageTakenPercent`: Vasse's By the Book guards), or deal a
-// share more (`damageDealtPercent`: Averno's Forward Order presses). Structures are not covered: it is the units.
+// share more (`damageDealtPercent`: Averno's Forward Order presses). Buildings are not covered: it is the units.
 //
 // Decided once a tick, as the attacks begin, from where everyone stands once the moves have settled, and held for the
 // whole of that tick's damage, a blast's included, even if the bearer falls in it (pulse.md). Auras never stack: a
@@ -11,6 +11,7 @@
 import type { Say, Shape } from "../../content/shape.ts"
 import { literal, positiveWholeNumber, record, text } from "../../content/shape.ts"
 import type { AbilityKind } from "./types.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /** An aura's numbers: its name on a card, how far it reaches, and one of the two shares. */
 export type Aura = Readonly<{ kind: "aura"; name: string; radius: number; damageTakenPercent?: number; damageDealtPercent?: number }>
@@ -47,7 +48,7 @@ export const AURA: AbilityKind<Aura> = {
   range: (aura) => aura.radius,
   damageModifiers: (bearer, aura, world, offer) => {
     for (const unit of world.bodies()) {
-      if (unit.player !== bearer.player || unit.layer === "obstacles" || !world.within(bearer, unit, aura.radius)) continue
+      if (unit.player !== bearer.player || isBuilding(unit) || !world.within(bearer, unit, aura.radius)) continue
       if (aura.damageTakenPercent !== undefined) offer(unit, "taken", aura.damageTakenPercent)
       if (aura.damageDealtPercent !== undefined) offer(unit, "dealt", aura.damageDealtPercent)
     }

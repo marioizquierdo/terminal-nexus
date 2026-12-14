@@ -61,7 +61,7 @@ test("route-falling-building: the troopers break the Barracks closing the gap an
   const opening = await loadSandbox("route-falling-building.save.json")
   const { battle } = measureSave(opening, 1)
   assert.equal(battle.winner, "A")
-  assert.equal(battle.sides.B.structuresLost, 2, "the Barracks and then the Nexus")
+  assert.equal(battle.sides.B.buildingsLost, 2, "the Barracks and then the Nexus")
 })
 
 test("route-breach: buildings closing the only way, far from the straight line, are broken rather than stood at", async () => {
@@ -71,8 +71,8 @@ test("route-breach: buildings closing the only way, far from the straight line, 
   const opening = await loadSandbox("route-breach.save.json")
   for (const seed of SEEDS) {
     const { run } = await playSandbox("route-breach.save.json", { seed })
-    const fell = run.events.flatMap((event) => (event.kind === "structure.destroyed" ? [event.contentId] : []))
-    assert.deepEqual(fell, ["structure.bench.barracks", "structure.bench.nexus"], `seed ${seed}: ${run.finalState.outcome?.reason}`)
+    const fell = run.events.flatMap((event) => (event.kind === "building.destroyed" ? [event.contentId] : []))
+    assert.deepEqual(fell, ["building.bench.barracks", "building.bench.nexus"], `seed ${seed}: ${run.finalState.outcome?.reason}`)
     assert.equal(run.finalState.outcome?.winner, "A")
   }
   // The same gap closed with rock instead: nothing to break, and nothing the troopers strike; they stand as near as

@@ -2,15 +2,14 @@
 // from its build actions (`BuildActions.rally`) on the battlefield as the round opens. A tile, the side's own Nexus or the
 // enemy's; absent or off the battlefield, the default in front of the side's base, the same tile the Skirmish screen starts the
 // rally point on, so the `skirmish` command and the screen play one default. The area, the refusal and the route are
-// the rules layer's (`src/match/rally.ts`); this is where a battle's build actions meets them.
+// the rules layer's (`src/between-rounds/rally.ts`); this is where a battle's build actions meets them.
 
 import { defaultValue } from "../build/all-settings.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
-import { TERRAIN } from "../engine/geometry/types.ts"
-import type { MatchState, TargetArea } from "../engine/state/types.ts"
-import { isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../match/rally.ts"
-import type { RallyRefusal, RallySpot, RallyStructure } from "../match/rally.ts"
+import type { BattlefieldState, RallyArea } from "../engine/state/types.ts"
+import { impassableAt, isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../between-rounds/rally.ts"
+import type { RallyRefusal, RallySpot, RallyBuilding } from "../between-rounds/rally.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleMap } from "./maps.ts"
 import { armyOf } from "./sides.ts"
@@ -21,14 +20,14 @@ const mapIn = (battle: Pick<BattleState, "setup">): BattleMap => (typeof battle.
 const otherSide = (side: Side): Side => (side === "A" ? "B" : "A")
 
 /** A side's Nexus as the map places it: its anchor and its army's Nexus footprint. */
-export function nexusOf(battle: Pick<BattleState, "setup" | "sides">, content: Readonly<Record<Side, ContentRegistry>>, side: Side): RallyStructure {
+export function nexusOf(battle: Pick<BattleState, "setup" | "sides">, content: Readonly<Record<Side, ContentRegistry>>, side: Side): RallyBuilding {
   return { anchor: mapIn(battle).nexus[side], footprint: content[side].get(armyOf(battle, side).nexus).footprint }
 }
 
-const middleOf = (structure: RallyStructure): Coord => {
-  const xs = structure.footprint.map((tile: Coord) => tile.x)
-  const ys = structure.footprint.map((tile: Coord) => tile.y)
-  return { x: structure.anchor.x + (Math.min(...xs) + Math.max(...xs)) / 2, y: structure.anchor.y + (Math.min(...ys) + Math.max(...ys)) / 2 }
+const middleOf = (building: RallyBuilding): Coord => {
+  const xs = building.footprint.map((tile: Coord) => tile.x)
+  const ys = building.footprint.map((tile: Coord) => tile.y)
+  return { x: building.anchor.x + (Math.min(...xs) + Math.max(...xs)) / 2, y: building.anchor.y + (Math.min(...ys) + Math.max(...ys)) / 2 }
 }
 
 /**
@@ -54,11 +53,7 @@ export function defaultRallyTile(
 /** The tile nearest `goal` troops can stand on — not rock, on the battlefield — ring by ring outward, on a ring the first
  *  in reading order; `null` on a battlefield of rock. */
 function nearestOpen(terrain: MapTerrain, goal: Coord): Coord | null {
-  const open = (x: number, y: number): boolean => {
-    if (x < 0 || y < 0 || x >= terrain.width || y >= terrain.height) return false
-    const ground = terrain.tiles[y * terrain.width + x]
-    return ground === undefined || !TERRAIN[ground].impassable
-  }
+  const open = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < terrain.width && y < terrain.height && !impassableAt(terrain, { x, y })
   for (let ring = 0; ring < Math.max(terrain.width, terrain.height); ring += 1) {
     for (let y = goal.y - ring; y <= goal.y + ring; y += 1) {
       for (let x = goal.x - ring; x <= goal.x + ring; x += 1) {
@@ -71,7 +66,7 @@ function nearestOpen(terrain: MapTerrain, goal: Coord): Coord | null {
 
 /** A side's rally point as the round reads it: the spot played, its area, and — when the build actions' own spot was refused —
  *  why, in the words its report says. */
-export type RallyRead = Readonly<{ spot: RallySpot; area: TargetArea; refusal?: string }>
+export type RallyRead = Readonly<{ spot: RallySpot; area: RallyArea; refusal?: string }>
 
 const REFUSALS: Readonly<Record<RallyRefusal, string>> = {
   off: "off the battlefield",
@@ -89,14 +84,14 @@ const REFUSALS: Readonly<Record<RallyRefusal, string>> = {
  */
 export function rallyOf(
   battle: Pick<BattleState, "setup" | "sides">,
-  opened: MatchState,
+  opened: BattlefieldState,
   side: Side,
   buildActions: Pick<BuildActions, "rally">,
   content: Readonly<Record<Side, ContentRegistry>>,
 ): RallyRead {
   const home = nexusOf(battle, content, side)
   const ground = rallyGroundOf(opened, (player) => content[player])
-  const placeArea = (spot: RallySpot & string): TargetArea => ringedArea(opened.terrain, spot === "HOME_NEXUS" ? home : nexusOf(battle, content, otherSide(side)))
+  const placeArea = (spot: RallySpot & string): RallyArea => ringedArea(opened.terrain, spot === "HOME_NEXUS" ? home : nexusOf(battle, content, otherSide(side)))
   const fallback = (): RallyRead => {
     const tile = defaultRallyTile(battle, content, side)
     return tile === null ? { spot: "ENEMY_NEXUS", area: placeArea("ENEMY_NEXUS") } : { spot: tile, area: rallyArea(ground, tile) }
@@ -107,7 +102,7 @@ export function rallyOf(
   // F338 (the owner, 2026-11-26: "if the UX shows that I can place the banner, then the units should march towards the
   // new location"): a spot on the battlefield is always marched to. Off it is the only refusal; on rock with nothing
   // built there the troops head for the nearest open ground; a spot with no ground to stand on in its area, or with no
-  // way there, is still their target: they walk as near as they can, fighting what is in the way.
+  // way there, is still their rally area: they walk as near as they can, fighting what is in the way.
   const refusal = rallyRefusal(ground, spot)
   if (refusal === "off") return { ...fallback(), refusal: `rally point at ${rallyWords(spot)}: ${REFUSALS.off} (${opened.terrain.width} by ${opened.terrain.height}), so the troops went to the default` }
   if (refusal === "rock") {

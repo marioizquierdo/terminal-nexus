@@ -5,7 +5,7 @@
 //
 // What it reuses rather than restates: the dealer (`dealHand`), the effect table (`applyEffect`, through each side's
 // loadout), the Build Phase's legality (`legalityAt`: build range, footprint, rock, cost — the rules a player's cursor
-// is held to), the opening and the regroup between rounds (`src/match`), the Commander's absence and return, and the battle engine
+// is held to), the opening and the regroup between rounds (`src/between-rounds`), the Commander's absence and return, and the battle engine
 // itself, each side on its own content (`PulseContext.sides`).
 
 import type { PowerCard } from "../armies/index.ts"
@@ -23,12 +23,12 @@ import { TERRAIN } from "../engine/geometry/types.ts"
 import type { Coord, Footprint, MapTerrain } from "../engine/geometry/types.ts"
 import { rallyOf } from "./rally.ts"
 import type { RallyRead } from "./rally.ts"
-import { centreTile, creditsEarned, fallen, regroup, spawningRegistry, standDown } from "../match/index.ts"
-import type { RegroupResult, StructurePlacement } from "../match/index.ts"
+import { centreTile, creditsEarned, fallen, regroup, spawningRegistry, standDown } from "../between-rounds/index.ts"
+import type { RegroupResult, BuildingPlacement } from "../between-rounds/index.ts"
 import { roundOpening } from "./round-opening.ts"
 import { resolvePulse } from "../engine/pulse/index.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
-import type { MatchState, TargetArea } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import type { BattleMap } from "./maps.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleArmy } from "./sides.ts"
@@ -36,6 +36,7 @@ import { armyOf, battleArmy, loadoutOf, powerOf } from "./sides.ts"
 import { nameOf, roundReader, scoreOf } from "./reading/index.ts"
 import type { BattleResult, BattleSetup, BattleState, BuildActions, Clash, BuildingLayout, Placement, RoundReport, Side, SideReport, SideState, Zone } from "./types.ts"
 import { APART_GAP, SIDES } from "./types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** The other side. */
 export const other = (side: Side): Side => (side === "A" ? "B" : "A")
@@ -71,7 +72,7 @@ export function mapOf(state: Pick<BattleState, "setup">): BattleMap {
 export function handOf(state: BattleState, side: Side): PowerCard[] {
   const army = armyOf(state, side)
   const kept = state.sides[side].kept.flatMap((id) => powerOf(army, id) ?? [])
-  const standing = new Set(army.buildings.filter((card) => standingOf(state, side).some((structure) => baseContentId(structure.contentId) === card.structure)).map((card) => card.id))
+  const standing = new Set(army.buildings.filter((card) => standingOf(state, side).some((building) => baseContentId(building.contentId) === card.contentId)).map((card) => card.id))
   return dealHand({
     pool: army.powers,
     kept,
@@ -82,11 +83,11 @@ export function handOf(state: BattleState, side: Side): PowerCard[] {
   })
 }
 
-/** A side's structures standing as the round opens: its Nexus alone before the first round. */
-export function standingOf(state: BattleState, side: Side): readonly StructurePlacement[] {
+/** A side's buildings standing as the round opens: its Nexus alone before the first round. */
+export function standingOf(state: BattleState, side: Side): readonly BuildingPlacement[] {
   if (state.carried === null) return [{ contentId: armyOf(state, side).nexus, player: side, anchor: mapOf(state).nexus[side] }]
   return state.carried.entities.flatMap((entity) =>
-    entity.player === side && contentFor(state, side).get(entity.contentId).layer === "obstacles" ? [{ contentId: entity.contentId, player: side, anchor: entity.anchor }] : [],
+    entity.player === side && isBuilding(contentFor(state, side).get(entity.contentId)) ? [{ contentId: entity.contentId, player: side, anchor: entity.anchor }] : [],
   )
 }
 
@@ -95,7 +96,7 @@ function contentFor(state: BattleState, side: Side): ContentRegistry {
   return loadoutOf(armyOf(state, side), state.sides[side]).registry
 }
 
-/** A Build Phase's context for one side: its own structures as what it builds from, everything else as the field —
+/** A Build Phase's context for one side: its own buildings as what it builds from, everything else as the field —
  *  what the Build Phase's legality needs to hold a battle's placement to a player's rules. */
 function sideBuild(state: BattleState, side: Side, terrain: MapTerrain, buildMenu: readonly BuildMenuItem[], registry: ContentRegistry, credits: number): BuildContext {
   const field: FieldEntity[] = []
@@ -104,7 +105,7 @@ function sideBuild(state: BattleState, side: Side, terrain: MapTerrain, buildMen
     field.push({ contentId: armyOf(state, enemy).nexus, anchor: mapOf(state).nexus[enemy], player: enemy, hp: 1 })
   } else {
     for (const entity of state.carried.entities) {
-      if (entity.player === side && registry.get(entity.contentId).layer === "obstacles") continue
+      if (entity.player === side && isBuilding(registry.get(entity.contentId))) continue
       field.push({ contentId: entity.contentId, anchor: entity.anchor, player: entity.player, hp: entity.hp })
     }
   }
@@ -143,7 +144,7 @@ export function zonePoint(state: BattleState, side: Side, zone: Zone, registry: 
       return clamp({ x: centre.x + way * 2, y: centre.y + 6 })
     case "forward": {
       // Ahead of the building furthest toward the enemy: a base pushed forward builds further forward.
-      const xs = standingOf(state, side).flatMap((structure) => tilesOf(structure.anchor, registry.get(structure.contentId).footprint).map((tile) => tile.x * way))
+      const xs = standingOf(state, side).flatMap((building) => tilesOf(building.anchor, registry.get(building.contentId).footprint).map((tile) => tile.x * way))
       const front = Math.max(centre.x * way, ...xs) * way
       return clamp({ x: front + way * 5, y: centre.y })
     }
@@ -237,15 +238,15 @@ function placeAll(
   const producers: Producer[] =
     layout === "zones"
       ? []
-      : standingOf(state, side).flatMap((structure) => (trains(structure.contentId) ? [{ anchor: structure.anchor, footprint: registry.get(structure.contentId).footprint }] : []))
+      : standingOf(state, side).flatMap((building) => (trains(building.contentId) ? [{ anchor: building.anchor, footprint: registry.get(building.contentId).footprint }] : []))
   let centre: Coord | undefined
   buildActions.build.forEach((placement: Placement, index) => {
     const card = army.buildings.find((candidate) => candidate.id === placement.building)
-    const row = card === undefined ? undefined : buildMenu.find((item) => item.contentId === card.structure)
+    const row = card === undefined ? undefined : buildMenu.find((item) => item.contentId === card.contentId)
     const say = (why: string): void => {
       refused.push(`${placement.building}: ${why}`)
     }
-    if (card === undefined || row === undefined) return say(`not a building you can build (${buildMenu.map((item) => buildingIdOf(army, item)).join(", ")})`)
+    if (card === undefined || row === undefined) return say(`not a building you can build (${buildMenu.map((item) => cardIdOf(army, item.contentId)).join(", ")})`)
     const missing = missingFor(context, row)
     if (missing.length > 0) return say(`needs ${missing.map((contentId) => titleOf(contentId)).join(" and ")} standing as the round opens`)
     const left = credits - spent
@@ -304,8 +305,8 @@ function actOn(state: BattleState, side: Side, buildActions: BuildActions, build
   const key = (anchor: Readonly<{ x: number; y: number }>): string => `${anchor.x},${anchor.y}`
   const standing = standingOf(state, side)
   const now = new Map<string, string>()
-  for (const structure of [...standing, ...planned]) now.set(key(structure.anchor), structure.contentId)
-  const standingIds = new Set(standing.map((structure) => baseContentId(structure.contentId)))
+  for (const building of [...standing, ...planned]) now.set(key(building.anchor), building.contentId)
+  const standingIds = new Set(standing.map((building) => baseContentId(building.contentId)))
   const held: Coord[] = []
   const costAt = new Map<string, number>()
   const took: string[] = []
@@ -319,7 +320,7 @@ function actOn(state: BattleState, side: Side, buildActions: BuildActions, build
       continue
     }
     const base = baseContentId(contentId)
-    const card = army.buildings.find((each) => each.structure === base)
+    const card = army.buildings.find((each) => each.contentId === base)
     const actions = buildMenu.find((item) => item.contentId === base)?.actions ?? []
     const action = actions.find((each) => each.id === asked.action)
     if (action === undefined) {
@@ -342,7 +343,7 @@ function actOn(state: BattleState, side: Side, buildActions: BuildActions, build
       continue
     }
     const needed = (action.requires?.actions ?? []).filter((id) => !fittings.includes(id))
-    const missing = (action.requires?.buildings ?? []).filter((id) => !standingIds.has(army.buildings.find((each) => each.id === id)?.structure ?? id))
+    const missing = (action.requires?.buildings ?? []).filter((id) => !standingIds.has(army.buildings.find((each) => each.id === id)?.contentId ?? id))
     if (needed.length > 0 || missing.length > 0) {
       refused.push(`${where}: needs ${[...needed, ...missing].join(" and ")} first`)
       continue
@@ -357,10 +358,10 @@ function actOn(state: BattleState, side: Side, buildActions: BuildActions, build
     now.set(key(asked), fittedId(base, fittingsWith(actions, fittings, action)))
     took.push(named)
   }
-  const fitted = (structure: Readonly<{ contentId: string; anchor: Coord }>): string => now.get(key(structure.anchor)) ?? structure.contentId
+  const fitted = (building: Readonly<{ contentId: string; anchor: Coord }>): string => now.get(key(building.anchor)) ?? building.contentId
   return {
     planned: planned.map((placed) => ({ ...placed, contentId: fitted(placed) })),
-    refits: standing.flatMap((structure) => (fitted(structure) === structure.contentId ? [] : [{ anchor: structure.anchor, contentId: fitted(structure) }])),
+    refits: standing.flatMap((building) => (fitted(building) === building.contentId ? [] : [{ anchor: building.anchor, contentId: fitted(building) }])),
     held,
     spent,
     costAt,
@@ -383,8 +384,8 @@ export function placementsOf(state: BattleState, side: Side, buildActions: Build
   return placeAll(state, side, buildActions, loadout.buildMenu, loadout.registry, credits).planned
 }
 
-/** A building card's id for its menu row. */
-const buildingIdOf = (army: BattleArmy, item: BuildMenuItem): string => army.buildings.find((card) => card.structure === item.contentId)?.id ?? item.contentId
+/** The id of the army's card that places `contentId`, or the content id itself when no card does. */
+export const cardIdOf = (army: BattleArmy, contentId: string): string => army.buildings.find((card) => card.contentId === contentId)?.id ?? contentId
 
 /** What a card calls a content id, or its short name. */
 export const titleOf = nameOf
@@ -454,7 +455,7 @@ export function checkBuildActions(state: BattleState, side: Side, buildActions: 
 /**
  * **One round of the battle.** Each side keeps the card its build actions name from its hand, builds what its build actions ask for that
  * the rules allow, and its troops head for its rally point and hold it; the Battle Round runs until a Nexus falls or time runs out; the
- * survivors stay on the battlefield and regroup (`regroup`, `src/match/regroup.ts`): a step back, then a formation across each
+ * survivors stay on the battlefield and regroup (`regroup`, `src/between-rounds/regroup.ts`): a step back, then a formation across each
  * side's march line, which the next round opens from; a Commander who fell is out by her own rule; credits carry over,
  * the next round adds the curve's and each side's battle earnings. Returns the battle after the round, what happened in
  * it, and the regroup's walks (`null` once the battle is over: nothing regroups after the last round). `watch`, when
@@ -464,7 +465,7 @@ export function checkBuildActions(state: BattleState, side: Side, buildActions: 
 export function playRound(
   state: BattleState,
   buildActions: Readonly<Record<Side, BuildActions>>,
-  watch?: (battle: MatchState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void,
+  watch?: (battle: BattlefieldState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void,
 ): Readonly<{ state: BattleState; report: RoundReport; regroup: RegroupResult | null }> {
   if (state.result !== null) throw new Error("the battle is over")
   const map = mapOf(state)
@@ -478,7 +479,7 @@ export function playRound(
 
   // The Battle Round's opening: what the regroup left, with every Commander due back set down beside her Nexus; both
   // build actions revealed together; the first round's Nexuses, Commanders and starting packages; this round's call-ups.
-  const built: StructurePlacement[] = []
+  const built: BuildingPlacement[] = []
   // The two build actions' buildings in turns, a building of each side at a time, the side going first alternating, so neither
   // side's buildings make room (`makeRoom`) before the other's by a rule of order.
   const longest = Math.max(phases.A.placed.planned.length, phases.B.placed.planned.length)
@@ -492,7 +493,7 @@ export function playRound(
   // Each side's rally point, read on the battlefield as it opens (one on a building just placed takes its footprint);
   // where a side named none, or one its troops cannot stand on, the default in front of its base.
   const rallies = { A: rallyOf(state, opened, "A", buildActions.A, sides), B: rallyOf(state, opened, "B", buildActions.B, sides) }
-  const start: MatchState = { ...opened, targets: { A: rallies.A.area, B: rallies.B.area } }
+  const start: BattlefieldState = { ...opened, rallyAreas: { A: rallies.A.area, B: rallies.B.area } }
 
   // The Battle Round, each side on its own content: the battle engine run from the opening until a Nexus falls or the
   // round's ticks run out, read as it goes. The same engine entry a sandbox, a measurement and a test run one by.
@@ -592,7 +593,7 @@ function clashesSettled<P extends Readonly<{ placed: ReturnType<typeof placeAll>
 function heldBy(state: BattleState, buildActions: Readonly<Record<Side, BuildActions>>, phases: Readonly<Record<Side, Readonly<{ acted: Acted }>>>): Readonly<{ held?: readonly Coord[] }> {
   const held = SIDES.flatMap((side) => {
     const own = standingOf(state, side)
-    const asked = (buildActions[side].hold ?? []).filter((anchor) => own.some((structure) => structure.anchor.x === anchor.x && structure.anchor.y === anchor.y))
+    const asked = (buildActions[side].hold ?? []).filter((anchor) => own.some((building) => building.anchor.x === anchor.x && building.anchor.y === anchor.y))
     // And the buildings its actions gave the order to, not already held.
     return [...asked, ...phases[side].acted.held.filter((anchor) => !asked.some((each) => each.x === anchor.x && each.y === anchor.y))]
   })

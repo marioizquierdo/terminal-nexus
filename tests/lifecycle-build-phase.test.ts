@@ -146,7 +146,7 @@ test("Esc with something armed disarms instead of leaving", async () => {
     input.emit("data", Buffer.from("1"))
     input.emit("data", Buffer.from(ESC))
   }, AFTER_ESC_TIMEOUT_MS + typed("Cancelled."))
-  assert.deepEqual(exits, [], "Esc quit while a structure was armed")
+  assert.deepEqual(exits, [], "Esc quit while a building was armed")
   assert.ok(stdout.lastWrite.includes("Cancelled."), "Esc did not disarm")
 })
 

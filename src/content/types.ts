@@ -120,6 +120,9 @@ export type Detonation = AreaDamage & {
   triggerRange?: number
 }
 
+/** Whether something is a building: buildings, and only buildings, sit on the `obstacles` layer. */
+export const isBuilding = (of: Readonly<{ layer: EntityLayer }>): boolean => of.layer === "obstacles"
+
 export type ContentDef = Readonly<{
   id: string
   /** The short name used in report lines: `A:trooper#1`. */
@@ -144,14 +147,14 @@ export type ContentDef = Readonly<{
   detonation?: Detonation
   /**
    * This entity is the player's Nexus, and losing it loses the Pulse. A flag rather than a
-   * content id: the first battles hardcoded `structure.citizen.nexus`, which stopped being true the moment a
+   * content id: the first battles hardcoded `building.citizen.nexus`, which stopped being true the moment a
    * second faction existed.
    */
   nexus?: boolean
   /**
    * This unit is its side's Commander (pulse.md): a persistent frontline unit that, when it falls, is
    * absent for the rest of that round's Pulse and the `roundsOut` whole rounds after it, and is then restored
-   * beside its side's Nexus. Only the rules between rounds read it (`src/match/commander.ts`); the
+   * beside its side's Nexus. Only the rules between rounds read it (`src/between-rounds/commander.ts`); the
    * engine sees a unit like any other, so a Commander's death is never the victory condition.
    */
   commander?: true
@@ -163,8 +166,8 @@ export type ContentDef = Readonly<{
    */
   roundsOut?: number
   /**
-   * How near an enemy must come before this unit turns from its side's target to fight it (`vision`,
-   * `src/engine/pulse/target.ts`), when it is not the shared one: Averno's charge, a Commander who leaves the line for
+   * How near an enemy must come before this unit turns from its side's rally area to fight it (`vision`,
+   * `src/engine/pulse/rally-area.ts`), when it is not the shared one: Averno's charge, a Commander who leaves the line for
    * what comes at it. Measured as range is; undefined for every other unit, which keeps the shared range.
    */
   vision?: number
@@ -191,7 +194,7 @@ export type ContentDef = Readonly<{
   /**
    * Soft bias: among the hostiles this entity could target (after `targetLayers`), prefer one on
    * these layers if any is in sight; fall back to the ordinary nearest-enemy scan only when none is.
-   * The siege-giant rule shape: "prefers structures" without ever being *unable* to fight back when
+   * The siege-giant rule shape: "prefers buildings" without ever being *unable* to fight back when
    * none remain.
    */
   targetPreference?: readonly EntityLayer[]
@@ -241,28 +244,28 @@ export type ContentDef = Readonly<{
    */
   production?: ProductionRecipe
   /**
-   * Construction territory (pulse.md): a structure with this projects a build range — its player may build
+   * Construction territory (pulse.md): a building with this projects a build range — its player may build
    * within this many tiles of it, measured as range is (`footprintWithin`), to the nearest tile of its footprint, a
    * row counting two columns — while it is linked to its side's Nexus. Absent: it projects none. Only the Build Phase reads it
    * (`src/build/territory.ts`); the battle engine never does. While the "Build range" Experiment is being felt, its
-   * value replaces this number on every structure that has one.
+   * value replaces this number on every building that has one.
    */
   constructionRadius?: number
   /**
-   * Supply (the owner, 2026-10-16: "Supply should be controlled by another building"): a structure with this lets its
-   * side field this many more units at once. A side's supply is the sum of what its standing structures give; a side
-   * whose structures give none has no cap, so every map and sandbox from before supply resolves exactly as it did.
+   * Supply (the owner, 2026-10-16: "Supply should be controlled by another building"): a building with this lets its
+   * side field this many more units at once. A side's supply is the sum of what its standing buildings give; a side
+   * whose buildings give none has no cap, so every map and sandbox from before supply resolves exactly as it did.
    * The battle engine reads it, in production only (`src/content/supply.ts`).
    */
   supplyProvided?: number
   /**
-   * How much health a structure regains between two rounds, as the survivors regroup, never past its `maxHp` (the owner, 2026-10-21:
+   * How much health a building regains between two rounds, as the survivors regroup, never past its `maxHp` (the owner, 2026-10-21:
    * "perhaps we add like a little bit of self-healing"). The Nexus's, so an early raid that hurt it is not a
    * wound it carries for the whole match. Absent: none.
    */
   mends?: number
   /**
-   * How many places of its side's supply a unit takes: absent, 1 for a unit and nothing for a structure. A stronger
+   * How many places of its side's supply a unit takes: absent, 1 for a unit and nothing for a building. A stronger
    * unit may take more; a Commander takes none.
    */
   supplyCost?: number
@@ -279,7 +282,7 @@ export type ContentDef = Readonly<{
  * gives a building a second or third wave raises `waves` and nothing else.
  */
 export type ProductionRecipe = Readonly<{
-  /** The content id it spawns: a unit, never a structure. */
+  /** The content id it spawns: a unit, never a building. */
   output: string
   /** How many units one wave sets down. */
   perWave: number
@@ -369,7 +372,7 @@ const CLASS_ORDER: Readonly<Record<UnitClass, number>> = { tank: 0, fighter: 1, 
  * A unit's place in the formation's priority list (movement.md, troop formation), as one whole number, front first:
  * its type (flanker, melee, ranged), then its attack's range, shorter first (a melee range counts as its range, 1),
  * then its class (tank, fighter, support, siege). A smaller number is a higher priority; equal numbers are equal
- * priority. `null` for what keeps no place: no attack (unless the content names a type), a flyer, a structure.
+ * priority. `null` for what keeps no place: no attack (unless the content names a type), a flyer, a building.
  */
 export function formationRank(definition: ContentDef): number | null {
   const line = lineOf(definition)

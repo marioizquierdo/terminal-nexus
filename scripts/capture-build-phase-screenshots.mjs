@@ -820,7 +820,7 @@ live(
 
 live(
   "spike-mouse-place",
-  "Two real SGR mouse clicks placing a structure - the first arms the preview at the tile, the second confirms it: the bytes a terminal actually sends, not a description of one",
+  "Two real SGR mouse clicks placing a building - the first arms the preview at the tile, the second confirms it: the bytes a terminal actually sends, not a description of one",
   {
     drive: () => {
       pickFirstPower()

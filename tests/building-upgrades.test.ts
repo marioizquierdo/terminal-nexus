@@ -2,9 +2,9 @@
 // production line ... and that could be per barracks. So it's not a general upgrade where all barracks get an upgrade";
 // "Buildings can also have a state change ... you can select the building to change the mode"). Selected in Explore
 // Map, a building of the player's lists its card's actions under their keys; an upgrade is bought at once, kept by that
-// building alone for the rest of the match, and carried by the regroup into every round after; a mode is switched between
+// building alone for the rest of the battle, and carried by the regroup into every round after; a mode is switched between
 // rounds and stays switched. The battle engine sees a building that carries any as a content id of its own
-// (`structure.citizen.barracks+production-line`), which its side's registry resolves.
+// (`building.citizen.barracks+production-line`), which its side's registry resolves.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
@@ -21,17 +21,17 @@ import type { ContentRegistry } from "../src/content/index.ts"
 import { FIXTURE_REGISTRY, baseContentId, fittedId } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import type { Coord, MapTerrain } from "../src/engine/geometry/types.ts"
-import { opening } from "../src/match/index.ts"
+import { openingState } from "../src/between-rounds/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { frameToText } from "../src/view/frame.ts"
 import { buildSide, clickCell, compose, keys } from "./build-helpers.ts"
 import { parseKeyScript } from "../src/playtest/keys.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
 import { ACTIVITY_EVENTS, entryProblems } from "../src/log/index.ts"
 
-const BARRACKS = "structure.citizen.barracks"
-const TURRET = "structure.bench.beamturret"
+const BARRACKS = "building.citizen.barracks"
+const TURRET = "building.bench.beamturret"
 const RIGHT = "\x1b[C"
 const ENTER = "\r"
 
@@ -71,7 +71,7 @@ test("c on a Barracks buys its production line at once: 15 spent, its card says 
   keys(side, "c")
   assert.deepEqual(side.build.state.fitted, [{ anchor: "25,10", action: "production-line" }])
   assert.equal(remaining(side.build.round, side.build.state), before - 15)
-  assert.equal(side.build.state.status.text, "Barracks: Production line, 15 spent. It keeps it for the rest of the match.")
+  assert.equal(side.build.state.status.text, "Barracks: Production line, 15 spent. It keeps it for the rest of the battle.")
   const card = currentCard(side.build.round, side.build.state)
   assert.deepEqual(actionRows(card), [{ hotkey: "z", label: "Hold production" }, { hotkey: "c", label: "Production line", value: "undo" }])
   assert.equal(card?.stats.find((stat) => stat.label === "WAVE")?.value, "5 troopers at 5s")
@@ -146,7 +146,7 @@ test("a production line on one Barracks makes its wave five, and a Barracks besi
   const second = { ordinal: 1, contentId: BARRACKS, anchor: { x: 25, y: 13 } }
   // And a Supply Depot, so the Nexus's 12 places do not hold the last trooper back: the battle plays differently since
   // an army sorts itself on the march, nobody dies in time to make room, and this test is about a wave's size.
-  const depot = { ordinal: 2, contentId: "structure.citizen.depot", anchor: { x: 29, y: 12 } }
+  const depot = { ordinal: 2, contentId: "building.citizen.depot", anchor: { x: 29, y: 12 } }
   const state: BuildState = { ...opened, planned: [second, depot], fitted: [{ anchor: "25,10", action: "production-line" }] }
   const resolved = DEFAULT_LEVEL.play.startPulse(context, state)
   assert.ok(resolved !== null)
@@ -163,7 +163,7 @@ test("a production line on one Barracks makes its wave five, and a Barracks besi
   assert.ok(resolved.regroup.state.entities.some((entity) => entity.contentId === `${BARRACKS}+production-line`))
   const next = DEFAULT_LEVEL.play.nextRound(context, state, resolved)
   assert.ok(next !== null)
-  const standing = next.standing.find((structure) => structure.anchor.x === 25 && structure.anchor.y === 10)
+  const standing = next.standing.find((building) => building.anchor.x === 25 && building.anchor.y === 10)
   assert.equal(standing?.contentId, `${BARRACKS}+production-line`)
   const round2 = createBuildState(withoutScene(next), { x: 26, y: 10 }, viewport)
   const card = currentCard(next, round2)
@@ -182,21 +182,21 @@ function plainTerrain(width: number, height: number): MapTerrain {
 }
 
 /**
- * A Turret of side A at 4,5, as `turret` (a content id, what it carries included), with the enemy's `structure` two
+ * A Turret of side A at 4,5, as `turret` (a content id, what it carries included), with the enemy's `building` two
  * tiles east of it and an enemy trooper five east: both in its range. Ticks until the Turret has fired `shots` times;
  * every one of its attacks, in order.
  */
-function turretFires(turret: string, registry: ContentRegistry, shots: number, structure = "structure.citizen.depot"): Extract<DomainEvent, { kind: "attack.launched" }>[] {
+function turretFires(turret: string, registry: ContentRegistry, shots: number, building = "building.citizen.depot"): Extract<DomainEvent, { kind: "attack.launched" }>[] {
   const terrain = plainTerrain(24, 11)
-  const start: MatchState = opening({
+  const start: BattlefieldState = openingState({
     terrain,
     registry,
-    structures: [
+    buildings: [
       { contentId: turret, anchor: { x: 4, y: 5 }, player: "A" },
-      { contentId: structure, anchor: { x: 6, y: 5 }, player: "B" },
+      { contentId: building, anchor: { x: 6, y: 5 }, player: "B" },
     ],
     setup: { seed: 7, pulseTicks: 600, forces: [{ player: "B", muster: { x: 10, y: 5 }, units: ["unit.citizen.trooper"] }] },
-  }).state
+  })
   const context = contextFor(start, registry, 600)
   const attacks: Extract<DomainEvent, { kind: "attack.launched" }>[] = []
   let state = start
@@ -257,7 +257,7 @@ test("a mode switched on the screen stays switched the round after, and switchin
   assert.ok(resolved.timeline.states[0]?.entities.some((entity) => entity.contentId === `${TURRET}+units-first`))
   const next = DEFAULT_LEVEL.play.nextRound(side.build.round, side.build.state, resolved)
   assert.ok(next !== null)
-  const standing = next.standing.find((structure) => baseContentId(structure.contentId) === TURRET)
+  const standing = next.standing.find((building) => baseContentId(building.contentId) === TURRET)
   assert.equal(standing?.contentId, `${TURRET}+units-first`)
   // The round after, with nothing taken: still Units first.
   const viewport = buildLayout({ columns: 80, rows: 24 }, next.terrain).viewport
@@ -309,19 +309,19 @@ test("a fitted id resolves from its base, in its card's order only, and a regist
 test("the opening sets a carried building down as the content its Build Phase gave it, health and place its own, and leaves the units on its roof alone", () => {
   const registry = ARMIES.registry
   const terrain = plainTerrain(20, 10)
-  const first = opening({
+  const first = openingState({
     terrain,
     registry,
-    structures: [{ contentId: BARRACKS, anchor: { x: 4, y: 4 }, player: "A" }],
+    buildings: [{ contentId: BARRACKS, anchor: { x: 4, y: 4 }, player: "A" }],
     setup: { seed: 1, pulseTicks: 10, forces: [{ player: "A", muster: { x: 12, y: 4 }, units: ["unit.citizen.trooper"] }] },
-  }).state
+  })
   // The Barracks hurt, and a trooper home on its roof, at its very anchor.
-  const hurt: MatchState = {
+  const hurt: BattlefieldState = {
     ...first,
     entities: first.entities.map((entity) => (entity.contentId === BARRACKS ? { ...entity, hp: 70 } : { ...entity, anchor: { x: 4, y: 4 } })),
   }
   const at: Coord = { x: 4, y: 4 }
-  const next = opening({ terrain, registry, structures: [], setup: { seed: 1, pulseTicks: 10, forces: [] }, carried: hurt, refits: [{ anchor: at, contentId: `${BARRACKS}+production-line` }] }).state
+  const next = openingState({ terrain, registry, buildings: [], setup: { seed: 1, pulseTicks: 10, forces: [] }, carried: hurt, refits: [{ anchor: at, contentId: `${BARRACKS}+production-line` }] })
   const barracks = next.entities.find((entity) => baseContentId(entity.contentId) === BARRACKS)
   assert.equal(barracks?.contentId, `${BARRACKS}+production-line`)
   assert.equal(barracks?.hp, 70)

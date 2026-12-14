@@ -73,7 +73,7 @@ export function replayEvents(events: readonly DomainEvent[]): ReplayState {
         break
       }
       case "entity.died":
-      case "structure.destroyed": {
+      case "building.destroyed": {
         const entity = entities.get(event.ordinal)
         if (entity !== undefined) {
           entity.alive = false

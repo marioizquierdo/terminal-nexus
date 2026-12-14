@@ -140,7 +140,7 @@ measurement after, testers with a goal, and only then Mario. Each step ends on a
    fixed or registered with a recommendation, each fixed one is held by an invariant test, and what was learned is in
    `docs/history/lessons-learned.md`.
 6. **Hand Mario a build that works.** Only now play it yourself (section 3), then ask, and only for what numbers cannot
-   reach: whether the banner feels strategic, whether the screen reads, whether a battle is fun (section 6). *Done when* the
+   reach: whether the rally point feels strategic, whether the screen reads, whether a battle is fun (section 6). *Done when* the
    pull request carries the numbers that held, the testers' findings that were fixed, and the asks, each tagged play,
    watch, decide or do.
 
@@ -272,7 +272,6 @@ against the events (the `skirmish` command's log) before writing it.
 node bin/measure.ts run --spec quick --jobs 4 --question "<what it must answer>"   # a look while working
 node bin/measure.ts run --spec full --jobs 4 --routing "<the rules>" --out docs/history/measurements/<date>-<what>.json
 node bin/measure.ts compare <before.json> <after.json>
-node bin/measure.ts who structure.citizen.nexus --plan nothing          # what one unit did, round by round
 ```
 
 **The log is the feedback loop for the battle engine.** The `skirmish` command's `--log-level` writes fixed-column lines
@@ -381,7 +380,7 @@ time"). So the loop spends it only on what a person alone can judge — is it fu
 - **Testers and measurements reach him first.** Before anything reaches him, play the flow yourself with the playtest script
   (and, once Milestone 20 builds it, the player's diary): the keys a task takes, what reads badly, what does nothing; and
   finish section 2, so he receives a build that already works and numbers that already hold. His time goes where numbers
-  cannot reach: whether the banner feels strategic, whether the screen reads, whether a battle is fun.
+  cannot reach: whether the rally point feels strategic, whether the screen reads, whether a battle is fun.
 - **Every ask says what kind it is**: *play* (needs his hands, the only expensive kind), *watch* (a picture, a GIF or one
   command, readable on a phone), *decide* (one line, with a recommendation), or *do* (a chore only he can do), and about
   how long it takes. Batch the *play* asks into one Skirmish session.
@@ -417,7 +416,7 @@ something feels; hide a blocker by changing a pinned runtime, fixture or target;
 service or an external write.
 
 **Which past decisions bind** (the owner, 2026-11-13: "Decisions are important for general design, architecture, but
-not small details"). The game is not playable yet, and the core mechanics (the banner, the economy, the interface's
+not small details"). The game is not playable yet, and the core mechanics (the rally point, the economy, the interface's
 feel for a person) are still being tried. So:
 
 - **They bind:** the rules that do not bend (`AGENTS.md`), the architecture, the modes and the shape of a battle, and
@@ -452,7 +451,7 @@ current name. History keeps the words it was written with. The [glossary](GLOSSA
 Everything a person reads — pull requests, commit messages, chat replies, any document written for
 Mario rather than for the next agent — says **what the thing is**, not where it is filed.
 
-- Bad: "per the engine document's section on match structure, proceeding under the recommendation
+- Bad: "per the engine document's section on battle structure, proceeding under the recommendation
   for the open question about the Nexus Pulse."
 - Good: "the Nexus offers the player a small choice of upgrades each round; nobody has designed what
   those are yet."

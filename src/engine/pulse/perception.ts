@@ -7,11 +7,12 @@ import { directionOf, ROW_DISTANCE } from "../geometry/coords.ts"
 import { wholeRows } from "../geometry/range.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { distanceBetween, drawAmong, inAttackRange, isMobile, setTarget, within } from "./shared.ts"
-import { visionOf, followsTarget, targetFor } from "./target.ts"
+import { visionOf, followsRally, rallyAreaFor } from "./rally-area.ts"
 import { purposeOf, approachOf, TickRoutes } from "./routes.ts"
 import { UNREACHABLE } from "../routing/index.ts"
 import { burnsOn } from "./burning.ts"
 import { marchesOn, marchOf } from "./march.ts"
+import { isBuilding } from "../../content/types.ts"
 
 export function hostilesOf(context: TickContext, actor: Actor): Actor[] {
   return context.actors.filter((other) => other.player !== actor.player && !other.pendingDead)
@@ -207,13 +208,13 @@ function freshChoice(context: TickContext, actor: Actor, released: number | null
     candidates = eligibleTargets(actor, woundedAlliesOf(context, actor))
   } else if (actor.definition.behavior === "flee") {
     candidates = hostilesOf(context, actor).filter((other) => other.definition.attack !== undefined)
-  } else if (targetFor(context, actor) !== null) {
-    // A unit whose side has a target fights only what has come within its vision range, measured as range is;
-    // with nothing there it heads for the target instead (`target.ts`, `intents.ts`).
+  } else if (rallyAreaFor(context, actor) !== null) {
+    // A unit whose side has a rally area fights only what has come within its vision range, measured as range is;
+    // with nothing there it heads for the rally area instead (`rally-area.ts`, `intents.ts`).
     const vision = visionOf(actor.definition)
     candidates = eligibleTargets(actor, hostilesOf(context, actor).filter((other) => within(actor, other, vision)))
   } else {
-    // With no target of its side's, a fighting unit heads for the enemy's Nexus (`headsForNexus`), fighting
+    // With no rally area of its side's, a fighting unit heads for the enemy's Nexus (`headsForNexus`), fighting
     // what comes within its range on the way; one that cannot strike a Nexus, or on a map with none, still engages
     // the nearest enemy wherever it is.
     const hostiles = hostilesOf(context, actor)
@@ -357,7 +358,7 @@ function beyondTheLine(actor: Actor, candidates: readonly Actor[]): readonly Act
   const beyond = candidates.filter((other) => {
     const line = lineOf(other.definition)
     if (line === null || line === "melee") return false
-    if (other.definition.layer === "obstacles" && other.definition.attack?.kind === "heal") return false
+    if (isBuilding(other.definition) && other.definition.attack?.kind === "heal") return false
     return within(actor, other, vision)
   })
   return beyond.length > 0 ? beyond : null
@@ -389,7 +390,7 @@ function canWalkTo(routes: TickRoutes, actor: Actor, target: Actor): boolean {
 /**
  * A walking unit's choice, made again knowing the routes. **A melee unit fights the enemy nearest to walk to**, not
  * the nearest across a wall: by the walk to a tile beside it, then the one it holds, the weakest, a draw; and a unit
- * heading for its side's target turns only to what it could walk to within its vision range. **Any other unit keeps
+ * heading for its side's rally area turns only to what it could walk to within its vision range. **Any other unit keeps
  * the nearest by range**, shots and heals reaching over rock, but one it cannot get within range of — walled off, or
  * deep in a crowd that stands — is passed over for the nearest it can. With nothing it can reach, a unit turns on the
  * enemy building in its way when breaking one opens the way (`breach`), and otherwise keeps its choice and walks as
@@ -406,7 +407,7 @@ function chooseByRoute(context: TickContext, routes: TickRoutes, choice: Choice)
     if (actor.definition.attack?.kind !== "melee") return reachable.includes(selection.target) ? selection : selectTarget(context, actor, reachable)
     return nearestToWalk(context, routes, actor, reachable)
   }
-  const heading = targetFor(context, actor) === null && headsForNexus(actor, candidates)
+  const heading = rallyAreaFor(context, actor) === null && headsForNexus(actor, candidates)
   // A unit that aims at a crowd keeps the crowd it chose, as a shot keeps the nearest: by range, passing over one it
   // cannot reach for the thickest it can.
   if (actor.definition.attack?.kind !== "melee" || actor.definition.aim === "crowd") {
@@ -429,11 +430,11 @@ function chooseByRoute(context: TickContext, routes: TickRoutes, choice: Choice)
     } else if (walk === best && walk !== UNREACHABLE) nearest.push(candidate)
   }
   if (nearest.length === 0) return breach(routes, actor, selection.target) ?? searchWider(context, routes, actor, selection)
-  // Heading for its side's target, it turns only to what it can get to without a detour: every candidate is already
+  // Heading for its side's rally area, it turns only to what it can get to without a detour: every candidate is already
   // within its sight by range, so a walk longer than its sight is no reason to drop one at the edge of it (the unit
   // would drop it and take it up again every few ticks as the walk crossed the line). Only a walk more than
   // twice its sight, a way round a wall, is not worth leaving the march for (`detourLimit`).
-  if (targetFor(context, actor) !== null && best > detourLimit(actor)) return null
+  if (rallyAreaFor(context, actor) !== null && best > detourLimit(actor)) return null
   // Heading for the enemy's Nexus, likewise, the Nexus aside: what it could not walk to without a detour is passed
   // over for the Nexus.
   if (heading && best > detourLimit(actor) && !nearest.some((candidate) => candidate.definition.nexus === true)) {
@@ -511,12 +512,12 @@ function breach(routes: TickRoutes, actor: Actor, target: Actor): Choice["select
 }
 
 /**
- * Whether `actor`, among `hostiles`, heads for the enemy's Nexus: a fighting unit (`followsTarget`) whose side
- * has no target, with an enemy Nexus it can strike. The owner, 2026-10-20, on where a side goes when its level names
+ * Whether `actor`, among `hostiles`, heads for the enemy's Nexus: a fighting unit (`followsRally`) whose side
+ * has no rally area, with an enemy Nexus it can strike. The owner, 2026-10-20, on where a side goes when its level names
  * nowhere: "It's just going to be going to the enemy nexus."
  */
 export function headsForNexus(actor: Actor, hostiles: readonly Actor[]): boolean {
-  return followsTarget(actor.definition) && eligibleTargets(actor, hostiles.filter((other) => other.definition.nexus === true)).length > 0
+  return followsRally(actor.definition) && eligibleTargets(actor, hostiles.filter((other) => other.definition.nexus === true)).length > 0
 }
 
 /**

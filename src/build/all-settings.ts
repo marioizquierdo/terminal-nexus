@@ -313,7 +313,7 @@ export const ALL_SETTINGS = {
    *  owner's "the last 3 seconds". */
   endWarnMs: { tier: "tuned", default: 3000 },
   /** How long after the fight stops the result shows; the owner's settings export (once the pause before the walk home,
-   *  which is gone: the survivors regroup in the Build Phase, `src/match/regroup.ts`). */
+   *  which is gone: the survivors regroup in the Build Phase, `src/between-rounds/regroup.ts`). */
   endWalkPauseMs: { tier: "tuned", default: 500 },
 
   // --- The mission's loop ------------------------------------------------------------------
@@ -352,7 +352,7 @@ export const ALL_SETTINGS = {
 
   /** How far the Nexus and every building linked to it let the player build from them, in tiles, as range
    *  is measured (`src/build/territory.ts`): a row counts two columns, so 6 reaches 6 columns either side and 3
-   *  rows up and down. It replaces each projecting structure's own `constructionRadius` while it is felt. Every
+   *  rows up and down. It replaces each projecting building's own `constructionRadius` while it is felt. Every
    *  value is a whole number of rows, so two buildings' ranges meet exactly where the buildings are no further
    *  apart than the two ranges. Measured on PERIMETER's starter map at the start of round 1, where the Barracks
    *  beside the Nexus is linked at every value: at 4, 66 tiles are buildable, a Barracks fits in 55 places and the
@@ -416,7 +416,7 @@ export const ALL_SETTINGS = {
     default: "route",
   },
 
-  // --- The rally point (the owner, 2026-11-25, after playing the banner in a Skirmish) -------------------------
+  // --- The rally point (the owner, 2026-11-25, after playing it in a Skirmish) -------------------------
   // The troops gather at the rally point and hold it (the owner settled it, 2026-11-26, with the stance folded into
   // the rally point): nothing to choose. Owner's playtest feedback: docs/history/feedback/2026-11-25-rally-point.md.
 

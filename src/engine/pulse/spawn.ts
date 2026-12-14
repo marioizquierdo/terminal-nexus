@@ -24,13 +24,14 @@ import { freshEntityFields } from "../../content/index.ts"
 import { contentOf } from "./context.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { distanceBetween, drawAmong, ownSideLayers } from "./shared.ts"
-import { followsTarget } from "./target.ts"
+import { followsRally } from "./rally-area.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /**
  * Sets one new entity of `contentId` down for `origin`'s player: a building's on its own roof (`onItsRoof`), a unit's
  * on a free tile touching it (`roundIt`), either fitting its body under its own collision rule; of those, **the one
  * nearest where it is headed** —
- * its side's target when it follows one, else the enemy's Nexus, else the nearest enemy — so a building's units come out
+ * its side's rally area when it follows one, else the enemy's Nexus, else the nearest enemy — so a building's units come out
  * on the side facing the fight, east or west alike, and a tie between equally near tiles is a draw (`drawAmong`). With nowhere to head,
  * the first free tile of the ring. The new entity is wired
  * into `context.actors`/`byOrdinal`/`index` and given an `entity.spawned` event exactly as if the opening (`openBattle`) had
@@ -50,7 +51,7 @@ export function spawnOneNear(
   const registry = contentOf(context.pulse, origin.player)
   if (!registry.has(contentId)) return null
   const childDef = registry.get(contentId)
-  const free = origin.definition.layer === "obstacles" && childDef.layer !== "air" ? onItsRoof(context, origin, childDef) : roundIt(context, origin, childDef)
+  const free = isBuilding(origin.definition) && childDef.layer !== "air" ? onItsRoof(context, origin, childDef) : roundIt(context, origin, childDef)
   const toward = nearestHeading(context, origin, childDef, free)
   // With nowhere to head there is no side to favour: the ring's own order, so a wave still stands together.
   const anchor = toward === null ? free[0] : drawAmong(context, toward)
@@ -171,15 +172,15 @@ export function frontFirst(context: TickContext, actors: readonly Actor[]): Acto
 }
 
 /**
- * The tiles of `free` nearest where a new `child` of `origin`'s side is headed: its side's target when it follows one
- * (`followsTarget`), else the enemy's Nexus when it would head there, else the nearest enemy as the tick began, measured footprint to footprint (`footprintDistance`).
- * `null` when there is nowhere to head: no target and no enemy.
+ * The tiles of `free` nearest where a new `child` of `origin`'s side is headed: its side's rally area when it follows one
+ * (`followsRally`), else the enemy's Nexus when it would head there, else the nearest enemy as the tick began, measured footprint to footprint (`footprintDistance`).
+ * `null` when there is nowhere to head: no rally area and no enemy.
  */
 function nearestHeading(context: TickContext, origin: Actor, child: ContentDef, free: readonly Coord[]): Coord[] | null {
-  const area = followsTarget(child) ? context.targets[origin.player] : undefined
+  const area = followsRally(child) ? context.rallyAreas[origin.player] : undefined
   const all = area !== undefined ? [] : context.actors.filter((other) => other.player !== origin.player && !other.pendingDead && other.ordinal < context.bornFrom)
-  // A fighting unit with no target heads for the enemy's Nexus (`headsForNexus`, perception.ts).
-  const nexus = followsTarget(child) ? all.filter((other) => other.definition.nexus === true) : []
+  // A fighting unit with no rally area heads for the enemy's Nexus (`headsForNexus`, perception.ts).
+  const nexus = followsRally(child) ? all.filter((other) => other.definition.nexus === true) : []
   const enemies = nexus.length > 0 ? nexus : all
   if (area === undefined && enemies.length === 0) return null
   const away = (anchor: Coord): number =>

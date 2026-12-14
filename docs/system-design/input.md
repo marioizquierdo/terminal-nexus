@@ -11,7 +11,7 @@ menu should also work with the mouse; keyboard, mouse and agent interfaces are a
 **One command vocabulary — RULE** (`tests/build-phase.test.ts`, `tests/build-placement.test.ts`,
 `tests/build-nexus.test.ts`: the same build actions by hotkeys, by clicks and from a driver script is the same
 state and the same frame). Everything a player can do on an interactive screen — pick a row, move
-the cursor, arm a structure for placement, place it, open a tile's popup, remove a building,
+the cursor, arm a building for placement, place it, open a tile's popup, remove a building,
 pick a Nexus power, go back one level, commit the Build Phase, start the Battle Round, advance a cutscene, ask
 to leave, quit — is a **named command**. Commands are the only way input reaches the application shell,
 and a command's effect never depends on which adapter produced it. **Keyboard, mouse and a driver are
@@ -59,7 +59,7 @@ role (`chrome.hotkey`) colours it where colour exists, and colour never carries 
 **The battlefield cursor — RULE for what it is** (`tests/build-motion.test.ts`, `tests/build-camera.test.ts`);
 the numbers are GUIDANCE. There is one cursor, on the battlefield, moved by the arrow keys one tile at a time,
 with a modifier for a longer jump; it drives scrolling as [`battlefield.md`](battlefield.md) states. Clicking a battlefield
-tile moves the cursor to it. In the Build Phase a structure is *armed* by its digit, by its row in the build popup,
+tile moves the cursor to it. In the Build Phase a building is *armed* by its digit, by its row in the build popup,
 or by a click on that row, and placed at the cursor with Enter or Space, or by a second click on the same tile
 (below). The camera and the cursor ease toward their targets over a few frames while the state is already at the
 destination; that is presentation only, and keys never wait for it.
@@ -191,7 +191,7 @@ terminals that could not be tested are in
   within the hold window of the one before is a repeat. The browser page behaves the same way from the
   browser's own key-down and key-up events. Only how a repeat is recognised differs, never where the
   cursor goes (RULE — `tests/build-motion.test.ts`, `src/terminal/key-events.ts`).
-- **A second click on the same tile places the armed structure — RULE**
+- **A second click on the same tile places the armed building — RULE**
   (`tests/build-phase.test.ts`, `tests/build-motion.test.ts`). A first click
   on a tile only moves the cursor there and shows the armed preview, as arriving by arrow keys does; a second click
   **on that same tile** commits the placement. A first click within the scroll margin can slide the battlefield under the
@@ -204,7 +204,7 @@ terminals that could not be tested are in
   future Build Phase action is genuinely irreversible, confirmation belongs on that one action, never back on every
   click.
 - **The tile just built on never reads as a refusal — RULE** (`tests/build-view.test.ts`). The moment
-  after a structure is placed, the tile under the cursor is occupied by that same structure; a preview
+  after a building is placed, the tile under the cursor is occupied by that same building; a preview
   that redrew its normal legality check there would report the tile as taken and show the
   illegal-placement block on top of what the player had just correctly built, reading as a failure. It
   holds by construction: every placement disarms and moves the cursor on, back to the map at rest, so no

@@ -14,7 +14,7 @@ import type { ShownName } from "./all-settings.ts"
  * One building on the Build Phase menu, in build menu order (it has no group headings). `hotkey` addresses
  * the row's position in the **whole menu**: the first convention in docs/system-design/input.md is
  * that digits always address the list and never mean anything else, so should the menu grow groups
- * again — a faction's common structures and one Commander's own — one digit sequence runs through them.
+ * again — a faction's common buildings and one Commander's own — one digit sequence runs through them.
  */
 export type BuildMenuItem = Readonly<{
   hotkey: string
@@ -26,7 +26,7 @@ export type BuildMenuItem = Readonly<{
    *  shows, and what the shell gives it to spawn when a battle starts (`src/cli/pulse-run.ts`). Absent: it
    *  spawns nothing. */
   spawns?: BuildingSpawns
-  /** The structures, by content id, that must stand for the player as the Build Phase opens before it can be built:
+  /** The buildings, by content id, that must stand for the player as the Build Phase opens before it can be built:
    *  its place in the tech tree (`requires` on its card). Absent: none, open from the start. */
   needs?: readonly string[]
   /** What a building of it lets the player do once it is planned or stands, selected with the cursor, as its army's card
@@ -124,16 +124,16 @@ export type BuildCommand =
   | Readonly<{ kind: "save-note" }>
   /** What the shell answers once the note is written, or not: the notice's words. Sent by the session. */
   | Readonly<{ kind: "note-result"; ok: boolean; text: string }>
-  /** `s` (or `p`), or the menu's last row, `[s] Start Battle Round` — the cursor becomes the rally point
-   *  (`banner-place`). Refused while a Nexus power must be picked first, and while a building is armed. */
+  /** `s` (or `p`), or the menu's last row, `[s] Start Battle` — the cursor becomes the rally point
+   *  (the `rally-point` popup). Refused while a Nexus power must be picked first, and while a building is armed. */
   | Readonly<{ kind: "open-battle-round" }>
-  /** A driver's start: with the cursor as the rally point it is `banner-place` — placed where it stands, and the round
+  /** A driver's start: with the cursor as the rally point it is `place-rally-point`: placed where it stands, and the round
    *  starts. Nothing anywhere else. */
   | Readonly<{ kind: "start-pulse" }>
-  /** **The rally point**, while Start Battle Round has made the cursor the rally point:
+  /** **Place the rally point**, while Start Battle has made the cursor the rally point:
    *  Enter, Space, `s`, a click on the menu's Start row, or a second click on the tile it stands on. It is placed there
    *  and the Battle Round starts at once — or, where troops could not get, refused, saying why beside it. */
-  | Readonly<{ kind: "banner-place" }>
+  | Readonly<{ kind: "place-rally-point" }>
   /**
    * Up/Down inside a popup's list: move its highlight `delta` rows (negative is up). **A tap at either end comes
    * round** (`wrap`: the owner, 2026-12-05, "Pressing up from the top option on the modal should go to the bottom
@@ -258,21 +258,13 @@ export type MapEdgeStyle = "solid" | "half" | "heavy" | "double" | "shade" | "fe
 /** Every style a map may name, in the order the tests walk them. */
 export const MAP_EDGE_STYLES: readonly MapEdgeStyle[] = ["solid", "half", "heavy", "double", "shade", "fence"]
 
-/** A battle banner's stance: aggressive — go to the banner, then on to the enemy's Nexus — or defensive, hold it. */
-export type BannerStance = "aggressive" | "defensive"
-
-/** The rally point the player placed this Build Phase: the tile it stands on, and its stance. The screen asks no
- *  stance (the owner, 2026-11-25: "Don't think we need any options to do aggressive or defensive"): it is the Rally
- *  point Experiment's, hold (defensive) or push on (aggressive), taken when the rally point is placed. */
-export type PlantedBanner = Readonly<{ tile: Coord; stance: BannerStance }>
-
 /** The popups this screen has — one popup shape for all of them (`src/build/popup.ts`): the Nexus
  *  powers, the game menu (Settings, Controls, Activity logs, Restart,
  *  Quit), Settings, the export, a message — `BuildState.message`, a title and text with nothing to
  *  choose — the Controls and hotkeys page, the Activity logs window, and **the dialog**: a round's scene,
  *  a line at a time, docked at the bottom of the map — the one popup the player does not open
  *  (`BuildState.dialog`) — **Save game**, a name to type over the game menu, the note, and **the rally point**
- *  being moved (`banner-place`), which draws no popup: the cursor is the rally point, its words beside it on the map. */
+ *  being moved (`rally-point`), which draws no popup: the cursor is the rally point, its words beside it on the map. */
 export type Popup =
   | "nexus-powers"
   | "game-menu"
@@ -284,7 +276,7 @@ export type Popup =
   | "dialog"
   | "save-game"
   | "note"
-  | "banner-place"
+  | "rally-point"
   | "building-actions"
   | "build"
   | "tile"
@@ -329,7 +321,7 @@ export type ExportKind = "settings" | "activity"
  */
 export type PopupMessage = Readonly<{ title: string; text: string }>
 
-/** A structure the player has planned but not committed. Nothing here ever reaches the battle engine: a
+/** A building the player has planned but not committed. Nothing here ever reaches the battle engine: a
  *  build actions are build actions on a screen, and committing it is what turns it into one. */
 export type PlannedPlacement = Readonly<{
   ordinal: number
@@ -339,28 +331,28 @@ export type PlannedPlacement = Readonly<{
 
 /** Something already standing on the battlefield when the screen opens. The starter map has two, so there is
  *  something to build next to and something a placement can illegally overlap. */
-export type StandingStructure = Readonly<{
+export type StandingBuilding = Readonly<{
   contentId: string
   anchor: Coord
 }>
 
 /**
  * Something on the map the player did not build and does not own build actions for: a unit of
- * either side that survived the last round, or a scripted side's structure. Drawn in its side's colour,
- * read by the card under the cursor; a structure blocks a placement, a unit steps aside for one when the Pulse
- * starts (`src/match/opening.ts`).
+ * either side that survived the last round, or a scripted side's building. Drawn in its side's colour,
+ * read by the card under the cursor; a building blocks a placement, a unit steps aside for one when the Pulse
+ * starts (`src/between-rounds/opening.ts`).
  */
 export type FieldEntity = Readonly<{
   contentId: string
   /** Where it stands: where the next round finds it, what placement reads. */
   anchor: Coord
   /** Its ordinal in the state the round carries (`BuildContext.carried`), when it has one: how the view finds the walk a
-   *  building planned on it makes it take (`makeRoom`, `src/match/make-room.ts`). */
+   *  building planned on it makes it take (`makeRoom`, `src/between-rounds/make-room.ts`). */
   ordinal?: number
   player: "A" | "B"
   hp: number
   /** The walk that brought it there, when the survivors regrouped as the round ended (a battle's, a run's:
-   *  `src/match/regroup.ts`): where it stood when the last Battle Round ended, and each step, by the tick of the regroup
+   *  `src/between-rounds/regroup.ts`): where it stood when the last Battle Round ended, and each step, by the tick of the regroup
    *  it lands on (12 a second). The Build Phase plays it over its first seconds; nothing reads it but the picture. */
   walk?: FieldWalk
 }>
@@ -384,7 +376,7 @@ export type IncomingEntity = Readonly<{
 
 /**
  * A Commander who fell and sits a round out: whose, which, the round she fell in and the round the Nexus
- * restores her at the start of (the rule is the match layer's, `src/match/commander.ts`). Plain data, so
+ * restores her at the start of (the rule is one of the rules between rounds, `src/between-rounds/commander.ts`). Plain data, so
  * the Build Phase can say she is absent without reaching the rules.
  */
 export type CommanderAbsence = Readonly<{

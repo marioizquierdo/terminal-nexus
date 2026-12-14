@@ -23,7 +23,7 @@ import { beginBattle, playRound } from "../src/battle/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import { spawnEvents } from "../src/engine/pulse/index.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { timelineOf } from "../src/cli/timeline.ts"
 import { TUNING } from "../src/build/tuning.ts"
 import { FAST_FORWARD_LEAST_MS, SETTLED, closeToFinal, fastForwardStep, fastForwardWindow, settledTick } from "../src/view/fast-forward.ts"
@@ -36,13 +36,13 @@ import { battleRoundScreen } from "./battle-round-frame.ts"
 import { frameToText } from "../src/view/frame.ts"
 import { buildSide, timed } from "./build-helpers.ts"
 
-const HITS = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "structure.destroyed"])
+const HITS = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "building.destroyed"])
 
 /** Round 1 of a Skirmish on the Crossing, Vasse against Vasse, each side's build actions as given: the resolved round as the
  *  screen is handed it. */
 function roundOf(A: BuildActions, B: BuildActions): PulseTimeline {
   const state: BattleState = beginBattle({ map: "crossing", seed: 1, rounds: 3, pulseTicks: 360, commanders: { A: "vasse", B: "vasse" } })
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const events: DomainEvent[] = []
   let registry: ContentRegistry | null = null
   playRound(state, { A, B }, (battle, happened, content) => {
@@ -51,22 +51,22 @@ function roundOf(A: BuildActions, B: BuildActions): PulseTimeline {
     registry ??= content
   })
   const content = registry as unknown as ContentRegistry
-  return timelineOf({ id: "fast-forward", name: "fast forward" }, states, [...spawnEvents(states[0] as MatchState, content), ...events], 360, 1, content)
+  return timelineOf({ id: "fast-forward", name: "fast forward" }, states, [...spawnEvents(states[0] as BattlefieldState, content), ...events], 360, 1, content)
 }
 
 const AT_HOME = roundOf({ power: 0, build: [], rally: "HOME_NEXUS" }, { power: 0, build: [], rally: "HOME_NEXUS" })
 const FIGHT = roundOf({ power: 0, build: [], rally: "ENEMY_NEXUS" }, { power: 0, build: [], rally: "ENEMY_NEXUS" })
 
 function resolvedOf(timeline: PulseTimeline): ResolvedPulse {
-  const last = timeline.states[timeline.states.length - 1] as MatchState
+  const last = timeline.states[timeline.states.length - 1] as BattlefieldState
   return { timeline, regroup: { state: last, paths: [], ticks: 0 }, nexus: null }
 }
 
 /** The second count of the owner's rule: how many units stand exactly where they end, within 1 tile, within 2, further. */
 function apart(timeline: PulseTimeline, tick: number): Readonly<{ exact: number; near: number; far: number; beyond: number; of: number }> {
-  const final = timeline.states[timeline.states.length - 1] as MatchState
-  const now = timeline.states[tick] as MatchState
-  const units = (state: MatchState) => state.entities.filter((entity) => timeline.registry.get(entity.contentId).layer !== "obstacles")
+  const final = timeline.states[timeline.states.length - 1] as BattlefieldState
+  const now = timeline.states[tick] as BattlefieldState
+  const units = (state: BattlefieldState) => state.entities.filter((entity) => timeline.registry.get(entity.contentId).layer !== "obstacles")
   const counts = { exact: 0, near: 0, far: 0, beyond: 0, of: 0 }
   for (const unit of units(final)) {
     counts.of += 1
@@ -116,11 +116,11 @@ test("a round with a fight to the end never fast-forwards", () => {
 })
 
 test("the owner's rule: half exactly where they end, the rest within a tile, at most two within two", () => {
-  const final = AT_HOME.states[AT_HOME.states.length - 1] as MatchState
+  const final = AT_HOME.states[AT_HOME.states.length - 1] as BattlefieldState
   const units = final.entities.filter((entity) => AT_HOME.registry.get(entity.contentId).layer !== "obstacles")
   assert.ok(units.length >= 6, "the test wants six units at least")
   /** The final state with the first `count` units moved `dx` tiles across. */
-  const shifted = (moves: readonly Readonly<{ count: number; dx: number }>[]): MatchState => {
+  const shifted = (moves: readonly Readonly<{ count: number; dx: number }>[]): BattlefieldState => {
     const by = new Map<number, number>()
     let index = 0
     for (const move of moves) for (let n = 0; n < move.count; n += 1) by.set((units[index++] as (typeof units)[number]).ordinal, move.dx)

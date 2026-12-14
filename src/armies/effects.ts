@@ -22,7 +22,7 @@ import type { AbilityUse } from "../content/types.ts"
 import { abilityProblems } from "../engine/abilities/index.ts"
 import type { BuildingCard, BuildingSpawns, PowerEffect } from "./types.ts"
 
-/** A row of a side's build menu, as far as an effect reads it: the structure it builds and what it spawns. */
+/** A row of a side's build menu, as far as an effect reads it: the building it builds and what it spawns. */
 export type BuildingRow = Readonly<{ contentId: string; spawns?: BuildingSpawns }>
 
 /** Units a power calls up for the round it is picked in, set down at the side's Nexus as the battle starts. */
@@ -102,10 +102,10 @@ const addWaves: EffectKind<Readonly<{ building: string; waves: number }>> = {
     return sight.spawns(building) ? [] : [`adds waves to the building "${building}", which spawns nothing`]
   },
   apply: (loadout, { building, waves }) => {
-    const structure = loadout.cards.find((card) => card.id === building)?.structure
+    const contentId = loadout.cards.find((card) => card.id === building)?.contentId
     return {
       buildMenu: loadout.buildMenu.map((row) =>
-        row.contentId === structure && row.spawns !== undefined ? { ...row, spawns: { ...row.spawns, waves: row.spawns.waves + waves } } : row,
+        row.contentId === contentId && row.spawns !== undefined ? { ...row, spawns: { ...row.spawns, waves: row.spawns.waves + waves } } : row,
       ),
     }
   },
@@ -124,10 +124,10 @@ const addPerWave: EffectKind<Readonly<{ building: string; perWave: number }>> = 
     return sight.spawns(building) ? [] : [`adds units a wave to the building "${building}", which spawns nothing`]
   },
   apply: (loadout, { building, perWave }) => {
-    const structure = loadout.cards.find((card) => card.id === building)?.structure
+    const contentId = loadout.cards.find((card) => card.id === building)?.contentId
     return {
       buildMenu: loadout.buildMenu.map((row) =>
-        row.contentId === structure && row.spawns !== undefined ? { ...row, spawns: { ...row.spawns, perWave: row.spawns.perWave + perWave } } : row,
+        row.contentId === contentId && row.spawns !== undefined ? { ...row, spawns: { ...row.spawns, perWave: row.spawns.perWave + perWave } } : row,
       ),
     }
   },
@@ -208,7 +208,7 @@ const addBuilding: EffectKind<Readonly<{ building: string }>> = {
   },
   apply: (loadout, { building }) => {
     const card = loadout.cards.find((candidate) => candidate.id === building)
-    if (card === undefined || loadout.buildMenu.some((row) => row.contentId === card.structure)) return {}
+    if (card === undefined || loadout.buildMenu.some((row) => row.contentId === card.contentId)) return {}
     return { buildMenu: [...loadout.buildMenu, loadout.row(card, loadout.buildMenu.length)] }
   },
   lasts: true,

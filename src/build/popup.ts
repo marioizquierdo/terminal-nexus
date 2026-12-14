@@ -41,7 +41,7 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, structureAtTile, tileActions } from "./state.ts"
+import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, buildingAtTile, tileActions } from "./state.ts"
 import { currentCard } from "./card.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
@@ -137,7 +137,7 @@ export type PopupSpec = Readonly<{
   scroll?: PopupScroll
   valueWidth?: number
   /** `bottom`: at the bottom of the map (the dialog). `panel`: over the info panel, where the menu is, leaving the
-   *  map clear to look at (the battle banner's panels). */
+   *  map clear to look at (the rally point's panels). */
   dock?: "bottom" | "panel" | "cursor"
   /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
    *  too near, then left of it. */
@@ -615,12 +615,12 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     case "note":
       return noteSpec(context, state)
     // Moving the rally point draws no box: the card stays, and its words are beside it on the map
-    // (`src/view/banner-marks.ts`) and in the notice.
-    case "banner-place":
+    // (`src/view/rally-point-marks.ts`) and in the notice.
+    case "rally-point":
       return null
     case "building-actions": {
-      const structure = structureAtTile(context, state.planned, state.cursor)
-      const name = structure === null ? "Building" : displayName(context, structure.contentId)
+      const building = buildingAtTile(context, state.planned, state.cursor)
+      const name = building === null ? "Building" : displayName(context, building.contentId)
       // Its own actions first; Delete, the one that undoes, below the line. The card's quick actions, the same rows.
       const actions = tileActions(context, state)
       const own = actions.filter((row) => row.command.kind !== "remove")

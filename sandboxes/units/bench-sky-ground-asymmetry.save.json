@@ -1,7 +1,7 @@
 {
   "format": "terminal-nexus.save/1",
   "name": "Proving Grounds - the ground-air asymmetry",
-  "notes": "Mario's first requested design: a flying unit that goes to the nearest enemy and follows, and ground units that cannot reach it. The grunt's attack.targetLayers excludes air, so it never selects the skyraider as a target at all and simply idles the whole match - not a bug, the perception filter working. The flaktrooper carries no such restriction (targetLayers left undefined, its default), so it engages normally: the same field proves both halves of the asymmetry with the same mechanism.",
+  "notes": "Mario's first requested design: a flying unit that goes to the nearest enemy and follows, and ground units that cannot reach it. The grunt's attack.targetLayers excludes air, so it never selects the skyraider as a target at all and simply idles the whole battle - not a bug, the perception filter working. The flaktrooper carries no such restriction (targetLayers left undefined, its default), so it engages normally: the same field proves both halves of the asymmetry with the same mechanism.",
   "setup": {
     "map": {
       "id": "bench-sky-ground-asymmetry",
@@ -43,7 +43,7 @@
       "legend": {
         "s": {"content":"unit.bench.skyraider"}
       },
-      "target": {"x":4,"y":4,"width":1,"height":2}
+      "rallyArea": {"x":4,"y":4,"width":1,"height":2}
     },
     "p2": {
       "at": {"x":4,"y":4},
@@ -55,7 +55,7 @@
         "g": {"content":"unit.bench.grunt"},
         "f": {"content":"unit.bench.flaktrooper"}
       },
-      "target": {"x":18,"y":5,"width":1,"height":1}
+      "rallyArea": {"x":18,"y":5,"width":1,"height":1}
     }
   }
 }

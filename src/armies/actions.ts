@@ -2,7 +2,7 @@
 // building of theirs in a Build Phase, selected with the cursor — never with a unit, never during a Battle Round. Each is
 // declared with the building on its card in its army file (`BuildingActionCard`), of one of three kinds:
 //
-// - an **upgrade**, bought with credits and kept by that one building for the rest of the match;
+// - an **upgrade**, bought with credits and kept by that one building for the rest of the battle;
 // - a **mode**, one of the building's named states, switched between rounds and kept until switched again;
 // - an **order**, for the coming Battle Round only: Hold production.
 //
@@ -22,7 +22,7 @@ import type { BuildingActionCard, BuildingCard } from "./types.ts"
 /**
  * **The orders the game has**, by the name a card's order gives (`BuildingActionCard.order`): its key, the same on
  * every building that has it, and whether it needs a building that makes units. What each does is the opening's for
- * the round it is given (`held`, `src/match/opening.ts`): an order never changes a building's content.
+ * the round it is given (`held`, `src/between-rounds/opening.ts`): an order never changes a building's content.
  *
  * - `hold`: **Hold production** — the building sends no wave this round's Battle Round, and trains again the round
  *   after (the owner, 2026-10-16: "Pause production, that stops producing units for the next round"). `z`, not `h`,
@@ -126,12 +126,12 @@ export function fitted(actions: readonly BuildingActionCard[], base: ContentDef,
 }
 
 /** The fitter the game's registries resolve a building's own content by: each building's actions, from its card. One
- *  card declares a structure's actions (the loader refuses two). */
+ *  card declares a building's actions (the loader refuses two). */
 export function fitterOf(cards: readonly BuildingCard[]): Fitter {
-  const byStructure = new Map<string, readonly BuildingActionCard[]>()
-  for (const card of cards) if ((card.actions ?? []).length > 0 && !byStructure.has(card.structure)) byStructure.set(card.structure, card.actions ?? [])
+  const byBuilding = new Map<string, readonly BuildingActionCard[]>()
+  for (const card of cards) if ((card.actions ?? []).length > 0 && !byBuilding.has(card.contentId)) byBuilding.set(card.contentId, card.actions ?? [])
   return (base, fittings) => {
-    const actions = byStructure.get(base.id)
+    const actions = byBuilding.get(base.id)
     return actions === undefined ? null : fitted(actions, base, fittings)
   }
 }

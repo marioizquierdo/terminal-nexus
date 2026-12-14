@@ -9,7 +9,7 @@ import { asciiScreenshot, asciiScreenshotLines } from "../view/ascii-screenshot.
 
 export const drawBattleMap: DrawMap = (state: BattleState, registry: (side: Side) => ContentRegistry) => {
   const entities = state.carried === null
-    ? (["A", "B"] as const).flatMap((side) => standingOf(state, side).map((structure) => ({ contentId: structure.contentId, player: side, anchor: structure.anchor })))
+    ? (["A", "B"] as const).flatMap((side) => standingOf(state, side).map((building) => ({ contentId: building.contentId, player: side, anchor: building.anchor })))
     : state.carried.entities.map((entity) => ({ contentId: entity.contentId, player: entity.player as Side, anchor: entity.anchor }))
   // Each thing is drawn from its own side's content: the two armies are two registries.
   const both: ContentRegistry = {

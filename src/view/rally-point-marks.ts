@@ -6,11 +6,11 @@
 // - **The banner** is a mark on the ground — `!`, or `⚑` in the Unicode pack — in the player's colour, on the ground
 //   band, so a unit or a building standing on its tile keeps its own glyph (the corruption law). While the cursor *is*
 //   the rally point (Start Battle Round has made it so), it pulses: inverse and bold on the beat, plain bold off it —
-//   a pure function of the time since it became the cursor (`BannerClock`); still frames draw it on the beat.
+//   a pure function of the time since it became the cursor (`RallyPointClock`); still frames draw it on the beat.
 // - **On a building** the flag is under the building's glyphs, so the building itself is lit: every tile of its
 //   footprint takes the banner's pulse (a restyle, its glyphs kept). Placed and left, its footprint stays underlined, as
 //   the flag on open ground stays dim.
-// - **The march line** runs from the player's Nexus to it (`bannerLines`, `src/build/banner.ts`) — one line, none
+// - **The march line** runs from the player's Nexus to it (`marchLine`, `src/build/rally-point.ts`) — one line, none
 //   from the Commander: the raid trail's arrows (`trailMarks`), in the player's colour, moving toward it on the same
 //   clock. Only on open plain ground, never over a glyph, like the raid's trail.
 // - **Moving it** (map-first; the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better
@@ -25,7 +25,7 @@ import { inBounds } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
-import { bannerLines, structureTilesAt } from "../build/banner.ts"
+import { marchLine, buildingTilesAt } from "../build/rally-point.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { chromeGlyph, playerRole } from "./theme.ts"
@@ -40,20 +40,19 @@ export const BANNER_BEAT_MS = 500
 const LINE_FADE = 0.15
 
 /** The rally point's place for the state on screen — or `null` with nothing to draw. */
-function bannerShown(input: BuildCompositionInput): Readonly<{ tile: Coord; moving: boolean }> | null {
+function rallyPointShown(input: BuildCompositionInput): Readonly<{ tile: Coord; moving: boolean }> | null {
   const { state } = input
   if (state.committed || input.pulse !== undefined) return null
   // The cursor is the rally point: where it is drawn mid-glide.
-  if (state.popup === "banner-place") return { tile: input.cursor ?? state.cursor, moving: true }
+  if (state.popup === "rally-point") return { tile: input.cursor ?? state.cursor, moving: true }
   // Elsewhere the rally point the player placed stands quietly on the map; the default is the level's own and is
   // marked by the level's own marks.
-  if (state.banner === null) return null
-  return { tile: state.banner.tile, moving: false }
+  return state.rallyPoint === null ? null : { tile: state.rallyPoint, moving: false }
 }
 
 /** The rally point and its line, for this frame. */
-export function drawBanner(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
-  const shown = bannerShown(input)
+export function drawRallyPoint(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
+  const shown = rallyPointShown(input)
   if (shown === null) return
   const { context, state, layout } = input
   const range = visibleRange(state.camera, state.viewport)
@@ -61,9 +60,8 @@ export function drawBanner(cells: BandCell[], input: BuildCompositionInput, pack
   const taken = takenTiles(context, state.planned)
   if (shown.moving) {
     // The troops hold the rally point: one line, from the Nexus to it.
-    const lines = bannerLines(context, state, shown.tile)
-    const elapsedMs = input.banner?.pulseMs ?? null
-    const path = lines.fromNexus
+    const path = marchLine(context, state, shown.tile)
+    const elapsedMs = input.rallyPointClock?.pulseMs ?? null
     if (path.length >= 2) {
       const end = path[path.length - 1] as Coord
       for (const mark of trailMarks(path, [end], elapsedMs, { spacing: 3, stepMs: 120 })) {
@@ -79,7 +77,7 @@ export function drawBanner(cells: BandCell[], input: BuildCompositionInput, pack
     }
   }
 
-  const building = structureTilesAt(context, state, shown.tile)
+  const building = buildingTilesAt(context, state, shown.tile)
   // Map-first (the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better if it follows
   // the same cursor pattern"): no arrows round it — moving it, it is drawn as the cursor is, steady while it moves and
   // for a while after, then blinking (`src/view/cursor-pulse.ts`). Placed and left, it is a quiet mark.

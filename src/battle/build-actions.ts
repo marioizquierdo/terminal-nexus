@@ -5,20 +5,14 @@
 // dropped with a problem said, never the whole of them; a rally point it cannot read is the default, in front of the
 // base; a layout it does not name is none, each building where its placement says. What the round then refuses (a
 // building it cannot afford, a card number past the hand, a rally point on rock) is the round's to say (`playRound`).
-//
-// **Files from before the rally point** (the owner, 2026-11-26: the stance goes, the rally point says where the troops
-// go) still play: their `"stance"` is read as a rally point — `"attack"` the enemy's Nexus, `"hold"` the side's own —
-// and their `"banner"` as a rally point on its tile, each with a problem said (`retired`), never refused.
 
-import { RALLY_PLACES } from "../match/rally.ts"
-import type { RallyPlace, RallySpot } from "../match/rally.ts"
+import { RALLY_PLACES } from "../between-rounds/rally.ts"
+import type { RallyPlace, RallySpot } from "../between-rounds/rally.ts"
 import type { BuildingOrder, BuildingLayout, Placement, BuildActions, Zone } from "./types.ts"
 import { BUILDING_LAYOUTS, ZONES } from "./types.ts"
 
-/** Build actions read from text, every problem found reading them, and which of those problems only say an old field
- *  was read in its new form (`"stance"`, `"banner"`): the build actions play as they are, and a save is not refused
- *  for them. */
-export type ReadBuildActions = Readonly<{ actions: BuildActions; problems: readonly string[]; retired: readonly string[] }>
+/** Build actions read from text, and every problem found reading them. */
+export type ReadBuildActions = Readonly<{ actions: BuildActions; problems: readonly string[] }>
 
 /** The words a problem names the rally point's forms in. */
 const RALLY_FORMS = `{ "x", "y" } (a tile), ${RALLY_PLACES.map((place) => `"${place}"`).join(" or ")}`
@@ -70,7 +64,7 @@ export function readBuildActions(given: string | unknown): ReadBuildActions {
   const problems: string[] = []
   const value = typeof given === "string" ? objectIn(given) : given
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return { actions: { build: [] }, problems: ["no build actions found: keep nothing, build nothing, rally in front of the base"], retired: [] }
+    return { actions: { build: [] }, problems: ["no build actions found: keep nothing, build nothing, rally in front of the base"] }
   }
   const raw = value as Record<string, unknown>
   let power: number | undefined
@@ -114,36 +108,12 @@ export function readBuildActions(given: string | unknown): ReadBuildActions {
       actions.push({ x, y, action })
     })
   }
-  // The rally point; or, from a file written before it, the banner's tile, or else the stance's Nexus.
-  const retired: string[] = []
   let rally: RallySpot | undefined
   const named = raw["rally"]
   if (named !== undefined && named !== null) {
     rally = rallyIn(named)
     if (rally === undefined) problems.push(`"rally" should be ${RALLY_FORMS}, not ${JSON.stringify(named)}; the troops rally in front of the base`)
   }
-  const banner = raw["banner"]
-  if (banner !== undefined && banner !== null) {
-    const tile = rallyIn(banner)
-    const read = tile === undefined || typeof tile === "string" ? null : tile
-    if (rally !== undefined || named !== undefined) retired.push(`"banner" is no longer read: "rally" says where the troops go`)
-    else if (read === null) retired.push(`"banner" is no longer read, and this one names no tile: write "rally": ${RALLY_FORMS}`)
-    else {
-      rally = read
-      retired.push(`"banner" is read as "rally": { "x": ${read.x}, "y": ${read.y} }, and held: write "rally" instead`)
-    }
-  }
-  const stance = raw["stance"]
-  if (stance !== undefined && stance !== null) {
-    const place: RallyPlace | undefined = stance === "attack" ? "ENEMY_NEXUS" : stance === "hold" ? "HOME_NEXUS" : undefined
-    if (rally !== undefined || named !== undefined || (banner !== undefined && banner !== null)) retired.push(`"stance" is no longer read: the rally point says where the troops go`)
-    else if (place === undefined) retired.push(`"stance" is no longer read, and ${JSON.stringify(stance)} was never one: write "rally": ${RALLY_FORMS}`)
-    else {
-      rally = place
-      retired.push(`"stance": "${String(stance)}" is read as "rally": "${place}": write "rally" instead`)
-    }
-  }
-  problems.push(...retired)
   const note = typeof raw["note"] === "string" ? raw["note"].slice(0, 300) : undefined
   return {
     actions: {
@@ -155,7 +125,6 @@ export function readBuildActions(given: string | unknown): ReadBuildActions {
       ...(note === undefined ? {} : { note }),
     },
     problems,
-    retired,
   }
 }
 

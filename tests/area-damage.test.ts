@@ -1,6 +1,6 @@
 // Area damage against a tight army (step 16K; the owner, 2026-10-21: "implement those to test differences in
 // formations with units"): aiming at a crowd (`ContentDef.aim`, the Ravel bomber and the Citizen mortar), burning ground
-// (`AttackDef.burn`, `MatchState.burning`: lit by a landing hit, burning every unit and worker on it of either side by
+// (`AttackDef.burn`, `BattlefieldState.burning`: lit by a landing hit, burning every unit and worker on it of either side by
 // the battle engine's own clock, weighed by the routes, put out by the regroup), and the two units as their armies define them.
 
 import { test } from "node:test"
@@ -11,14 +11,14 @@ import { FIXTURE_REGISTRY, createRegistry, rectFootprint } from "../src/content/
 import type { ContentDef, ContentRegistry } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import type { Coord } from "../src/engine/geometry/index.ts"
-import { regroup } from "../src/match/index.ts"
+import { regroup } from "../src/between-rounds/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { BURNING_WEIGHT } from "../src/engine/pulse/routes.ts"
 import { onPatch } from "../src/engine/pulse/burning.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { BurningGround, MatchState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { BurningGround, BattlefieldState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
 import { playSandbox } from "./helpers.ts"
 
 const TROOPER = "unit.citizen.trooper"
@@ -44,11 +44,11 @@ function block(placed: readonly Placed[]): PlacementBlock {
   return { rows: rows.map((row) => row.join("")), legend }
 }
 
-/** An open battlefield, 50 by 30, each side placed as given, its targets, rock on every tile `rocks` names. */
+/** An open battlefield, 50 by 30, each side placed as given, its rallyAreas, rock on every tile `rocks` names. */
 function field(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
-  { targets = {}, rocks = [], registry = FIXTURE_REGISTRY }: Readonly<{ targets?: Partial<Record<PlayerId, TargetArea>>; rocks?: readonly Coord[]; registry?: ContentRegistry }> = {},
-): MatchState {
+  { rallyAreas = {}, rocks = [], registry = FIXTURE_REGISTRY }: Readonly<{ rallyAreas?: Partial<Record<PlayerId, RallyArea>>; rocks?: readonly Coord[]; registry?: ContentRegistry }> = {},
+): BattlefieldState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
     const placed = sides[side]
@@ -64,15 +64,15 @@ function field(
     terrain: Array.from({ length: 30 }, (_, y) => Array.from({ length: 50 }, (_, x) => (rock(x, y) ? "#" : ".")).join("")),
     terrainLegend: { ".": "terrain.plain", "#": "terrain.rock" },
     placements,
-    ...(Object.keys(targets).length === 0 ? {} : { targets }),
+    ...(Object.keys(rallyAreas).length === 0 ? {} : { rallyAreas }),
   }
   return openBattle(opening, { registry }).state
 }
 
 /** Every state after the first, and every event, resolved tick by tick for at most `ticks`. */
-function play(state: MatchState, ticks: number, registry: ContentRegistry = FIXTURE_REGISTRY): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
+function play(state: BattlefieldState, ticks: number, registry: ContentRegistry = FIXTURE_REGISTRY): Readonly<{ states: BattlefieldState[]; events: DomainEvent[] }> {
   const context = contextFor(state, registry, ticks)
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const events: DomainEvent[] = []
   let at = state
   while (at.outcome === null && at.tick < ticks) {
@@ -84,7 +84,7 @@ function play(state: MatchState, ticks: number, registry: ContentRegistry = FIXT
   return { states, events }
 }
 
-const at = (state: MatchState, x: number, y: number): MatchState["entities"][number] => {
+const at = (state: BattlefieldState, x: number, y: number): BattlefieldState["entities"][number] => {
   const found = state.entities.find((entity) => entity.anchor.x === x && entity.anchor.y === y)
   assert.ok(found !== undefined, `nothing stands at ${x},${y}`)
   return found
@@ -96,7 +96,7 @@ const STILL: readonly ContentDef[] = [
   { id: "unit.test.post", short: "post", layer: "units", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 2, collidesWith: ["obstacles", "units"], behavior: "static", salvage: 0 },
   { id: "unit.test.digger", short: "digger", layer: "workers", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 2, collidesWith: ["obstacles", "workers"], behavior: "static", salvage: 0 },
   { id: "unit.test.kite", short: "kite", layer: "air", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 2, collidesWith: ["air"], behavior: "static", salvage: 0 },
-  { id: "structure.test.wall", short: "wall", layer: "obstacles", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 9, collidesWith: ["obstacles", "workers", "units"], behavior: "static", salvage: 0 },
+  { id: "building.test.wall", short: "wall", layer: "obstacles", footprint: rectFootprint(1, 1), maxHp: 100, speedTier: 9, collidesWith: ["obstacles", "workers", "units"], behavior: "static", salvage: 0 },
 ]
 const STILL_REGISTRY = createRegistry([...FIXTURE_REGISTRY.ids().map((id) => FIXTURE_REGISTRY.get(id)), ...STILL])
 
@@ -192,7 +192,7 @@ test("aiming at a crowd: the most of a side round it first, the nearest of those
       ],
     })
     const { states } = play(state, 1)
-    const after = states[0] as MatchState
+    const after = states[0] as BattlefieldState
     const bomber = after.entities.find((entity) => entity.contentId === BOMBER)
     const target = after.entities.find((entity) => entity.ordinal === bomber?.targetOrdinal)
     return target === undefined ? null : { x: x(target.anchor.x), y: target.anchor.y }
@@ -203,7 +203,7 @@ test("aiming at a crowd: the most of a side round it first, the nearest of those
 
 test("a unit that does not aim at a crowd still takes the nearest", () => {
   const state = field({ A: [[10, 10, "unit.citizen.marksman"]], B: [[14, 10, TROOPER], [22, 10, TROOPER], [23, 10, TROOPER]] })
-  const after = play(state, 1).states[0] as MatchState
+  const after = play(state, 1).states[0] as BattlefieldState
   const marksman = after.entities.find((entity) => entity.contentId === "unit.citizen.marksman")
   assert.equal(after.entities.find((entity) => entity.ordinal === marksman?.targetOrdinal)?.anchor.x, 14)
   const chose = play(state, 1).events.find((event) => event.kind === "target.selected")
@@ -236,7 +236,7 @@ test("a mortar's burst hurts only the enemy round its target, and the fire it le
   const { states, events } = play(state, 120, STILL_REGISTRY)
   const shot = events.find((event) => event.kind === "attack.launched")
   assert.ok(shot?.kind === "attack.launched")
-  const hp = (tick: number, x: number, y: number): number => at(states[tick - 1] as MatchState, x, y).hp
+  const hp = (tick: number, x: number, y: number): number => at(states[tick - 1] as BattlefieldState, x, y).hp
   // The burst, the tick the shell lands: 12 to each enemy, nothing to its own.
   assert.deepEqual([hp(shot.tick, 15, 10), hp(shot.tick, 13, 10)], [88, 88])
   assert.deepEqual([hp(shot.tick, 17, 10), hp(shot.tick, 15, 11)], [100, 100], "the burst hurt the mortar's own side")
@@ -260,12 +260,12 @@ test("a death's blast that hits only enemies passes over its own side; without, 
     const registry = createRegistry([...STILL_REGISTRY.ids().map((id) => STILL_REGISTRY.get(id)), bomb])
     // The bomb (side A) between a post of its own and one of the enemy's, each 4 columns off; a fire of one tile's
     // reach on the bomb alone sets it off.
-    const state: MatchState = {
+    const state: BattlefieldState = {
       ...field({ A: [[20, 10, "unit.test.bomb"], [24, 10, "unit.test.post"]], B: [[16, 10, "unit.test.post"]] }, { registry }),
       burning: [patch({ x: 20, y: 10 }, { radius: 1, damage: 50 })],
     }
     const { states } = play(state, 13, registry)
-    const last = states[states.length - 1] as MatchState
+    const last = states[states.length - 1] as BattlefieldState
     return [at(last, 24, 10).hp, at(last, 16, 10).hp]
   }
   assert.deepEqual(blast(true), [100, 70], "its own post caught, or the enemy's spared")
@@ -273,10 +273,10 @@ test("a death's blast that hits only enemies passes over its own side; without, 
 })
 
 test("burning ground burns every unit and worker on it, of either side, each beat until its time is up, then goes out; never a flyer or a building", () => {
-  const state: MatchState = {
+  const state: BattlefieldState = {
     ...field(
       {
-        A: [[20, 10, "unit.test.post"], [22, 10, "unit.test.kite"], [20, 11, "structure.test.wall"], [30, 10, "unit.test.post"]],
+        A: [[20, 10, "unit.test.post"], [22, 10, "unit.test.kite"], [20, 11, "building.test.wall"], [30, 10, "unit.test.post"]],
         B: [[21, 10, "unit.test.post"], [19, 10, "unit.test.digger"], [24, 10, "unit.test.post"], [20, 12, "unit.test.post"]],
       },
       { registry: STILL_REGISTRY },
@@ -286,7 +286,7 @@ test("burning ground burns every unit and worker on it, of either side, each bea
   const { states, events } = play(state, 90, STILL_REGISTRY)
   const burned = events.filter((event) => event.kind === "ground.burned")
   assert.deepEqual(burned.map((event) => event.tick), [12, 24, 36, 48, 60, 72])
-  const last = states[states.length - 1] as MatchState
+  const last = states[states.length - 1] as BattlefieldState
   const hp = (x: number, y: number): number => at(last, x, y).hp
   // Six burns of 4: both sides' units and workers on it.
   assert.equal(hp(20, 10), 76)
@@ -309,7 +309,7 @@ test("burning ground burns every unit and worker on it, of either side, each bea
 })
 
 test("two patches on one tile are one hit, and a kill by fire is the shooter's", () => {
-  const state: MatchState = {
+  const state: BattlefieldState = {
     ...field({ B: [[20, 10, "unit.test.post"], [40, 20, "unit.test.post"]], A: [[2, 2, "unit.test.post"]] }, { registry: STILL_REGISTRY }),
     burning: [patch({ x: 20, y: 10 }, { damage: 30 }), patch({ x: 21, y: 10 }, { damage: 30, source: "A:post#1", sourceOrdinal: 0 })],
   }
@@ -321,12 +321,12 @@ test("two patches on one tile are one hit, and a kill by fire is the shooter's",
   // (the post, ordinal 0, before the fallen mortar, 98). The kill is that shooter's.
   const died = events.find((event) => event.kind === "entity.died" && event.tick === 24)
   assert.ok(died?.kind === "entity.died" && died.killer === "A:post#1")
-  assert.deepEqual((states[0] as MatchState).burning?.map((each) => each.source), ["A:post#1", "A:mortar#99"])
+  assert.deepEqual((states[0] as BattlefieldState).burning?.map((each) => each.source), ["A:post#1", "A:mortar#99"])
 })
 
 test("routes go round burning ground when that is quicker, and through it when it is not", () => {
   const steps = (burning: readonly BurningGround[], rocks: readonly Coord[] = []): Coord[] => {
-    const state = field({ A: [[5, 10, TROOPER]] }, { targets: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks })
+    const state = field({ A: [[5, 10, TROOPER]] }, { rallyAreas: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks })
     const { events } = play({ ...state, ...(burning.length === 0 ? {} : { burning }) }, 200)
     return events.flatMap((event) => (event.kind === "entity.moved" ? [event.to] : []))
   }
@@ -351,14 +351,14 @@ test("routes go round burning ground when that is quicker, and through it when i
 test("a walker crossing fire steps as quickly as on open ground: a route weighs the fire, a step's credit does not", () => {
   const walls = Array.from({ length: 50 }, (_, x) => [{ x, y: 9 }, { x, y: 11 }]).flat()
   const ticks = (burning: readonly BurningGround[]): number[] => {
-    const state = field({ A: [[5, 10, TROOPER]] }, { targets: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks: walls })
+    const state = field({ A: [[5, 10, TROOPER]] }, { rallyAreas: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks: walls })
     return play({ ...state, ...(burning.length === 0 ? {} : { burning }) }, 200).events.flatMap((event) => (event.kind === "entity.moved" ? [event.tick] : []))
   }
   assert.deepEqual(ticks([patch({ x: 20, y: 10 }, { untilTick: 400 })]), ticks([]))
 })
 
 test("The regroup puts the fire out: the next round opens on ground with nothing burning", () => {
-  const state: MatchState = { ...field({ A: [[5, 10, TROOPER]], B: [[30, 10, TROOPER]] }), burning: [patch({ x: 20, y: 10 }, { untilTick: 400 })] }
+  const state: BattlefieldState = { ...field({ A: [[5, 10, TROOPER]], B: [[30, 10, TROOPER]] }), burning: [patch({ x: 20, y: 10 }, { untilTick: 400 })] }
   const { state: recalled } = regroup(state, FIXTURE_REGISTRY)
   assert.ok(!("burning" in recalled))
 })
@@ -379,14 +379,15 @@ test("battles with a bomber and with burning ground resolve to the same hashes o
   // The mortar's hashes moved when a unit that cannot reach its target came to let it go and march on: the same tick, a
   // walker taking another way round the fire.
   // Both moved when every map came to give each side that fights a goal: the bomber's side heads for where the block
-  // stands, falling by the same tick; the mortar heads for the west end of its strip above the block's target, so its
+  // stands, falling by the same tick; the mortar heads for the west end of its strip above the block's rally area, so its
   // first shell lands two columns sooner (its walker moved up two to meet the fire) and the block falls by tick 200.
-  // The mortar's moved when army groups came: the block, its army group arrived at its target before the first shell,
+  // The mortar's moved when army groups came: the block, its army group arrived at its rally area before the first shell,
   // starts toward its ranks and stands a row looser when the fire lands, so one trooper outlives the round (tick 240).
   const pins: Readonly<Record<string, readonly [string, string, number]>> = {
     // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
-    "bomber-crowd.save.json": ["9b104563dd7074af500d0185e98f657b90231dacce47f525e2e38039204675c8", "68819c077dd11333e70771ca4a4b8834f6693062ac0fccdb9f45a29db3c1e9b5", 37],
-    "mortar-burning-ground.save.json": ["2867deeb281260dc044f1bc8542a811f836a4c25bd25bb5acb43ce71d65359aa", "25d0bf08886a87621ded239eb5e22256db34e8d1934234225d8f5331c3fd01d2", 240],
+    // And the state hashes again when the state's targets field came to be named rallyAreas.
+    "bomber-crowd.save.json": ["0bc81ddf8b68e879d3b5067091eafa211bf1af50033adec5f5b6be2383fdbf1f", "68819c077dd11333e70771ca4a4b8834f6693062ac0fccdb9f45a29db3c1e9b5", 37],
+    "mortar-burning-ground.save.json": ["430a9b3a7ab7c3245c0c92dbe834924876bdd2930635c4aa975e0d2b072124e5", "25d0bf08886a87621ded239eb5e22256db34e8d1934234225d8f5331c3fd01d2", 240],
   }
   for (const [name, [stateHash, eventsHash, ticks]] of Object.entries(pins)) {
     const first = await playSandbox(name)
@@ -396,7 +397,7 @@ test("battles with a bomber and with burning ground resolve to the same hashes o
   }
 })
 
-test("in the mortar's sandbox the ground burns both the block and, standing in it, the block at its target; a walker behind goes round the patch", async () => {
+test("in the mortar's sandbox the ground burns both the block and, standing in it, the block in its rally area; a walker behind goes round the patch", async () => {
   const { run } = await playSandbox("mortar-burning-ground.save.json")
   const lit = run.events.filter((event) => event.kind === "ground.lit")
   assert.ok(lit.length >= 2)

@@ -8,7 +8,7 @@ import type { DomainEvent } from "../../engine/events/types.ts"
 import { tileDistance } from "../../engine/geometry/coords.ts"
 import { ARMY_GROUP_DISTANCE } from "../../engine/pulse/army-groups.ts"
 import type { Coord } from "../../engine/geometry/types.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
 import type { Composition, RoundContext } from "./context.ts"
 import type { Tracker } from "./index.ts"
@@ -41,7 +41,7 @@ type Open = {
   lost: Record<Side, string[]>
 }
 
-export function readEngagements(context: RoundContext, start: Pick<MatchState, "entities">): Tracker<readonly Engagement[]> {
+export function readEngagements(context: RoundContext, start: Pick<BattlefieldState, "entities">): Tracker<readonly Engagement[]> {
   const open: Open[] = []
   // Where each entity last stood: a unit killed by a hit is gone from the state the tick ends on, and its killing blow
   // still lands where it stood.
@@ -63,7 +63,7 @@ export function readEngagements(context: RoundContext, start: Pick<MatchState, "
     }
   }
   return {
-    step(state: MatchState, events: readonly DomainEvent[]) {
+    step(state: BattlefieldState, events: readonly DomainEvent[]) {
       for (let index = open.length - 1; index >= 0; index -= 1) {
         if (state.tick - (open[index] as Open).last > ENGAGEMENT_QUIET) closed.push(...open.splice(index, 1))
       }
@@ -87,7 +87,7 @@ export function readEngagements(context: RoundContext, start: Pick<MatchState, "
           engagement.engaged[victim].set(event.entity, context.content(event.entity) ?? "")
           engagement.engaged[attacker].set(event.source, context.content(event.source) ?? "")
         }
-        if (event.kind === "entity.died" || event.kind === "structure.destroyed") {
+        if (event.kind === "entity.died" || event.kind === "building.destroyed") {
           const engagement = open.find((candidate) => near(candidate, event.at))
           if (engagement !== undefined) engagement.lost[event.player as Side].push(event.contentId)
         }

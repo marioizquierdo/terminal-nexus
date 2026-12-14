@@ -1,5 +1,5 @@
 import type { Coord, TerrainId } from "../../engine/geometry/types.ts"
-import type { PlayerId, TargetArea } from "../../engine/state/types.ts"
+import type { PlayerId, RallyArea } from "../../engine/state/types.ts"
 import type { MapPreset } from "./presets.ts"
 
 export type MapSpec = Readonly<{ preset: MapPreset }> | Readonly<{ width: number; height: number }>
@@ -9,14 +9,14 @@ export type MapSpec = Readonly<{ preset: MapPreset }> | Readonly<{ width: number
  *
  * Deliberately an object with one required field rather than a bare content-id string: everything a
  * sandbox will eventually want to vary per placed entity — starting damage now, and later whatever
- * a Build Phase or a mid-match Pulse needs to carry forward — belongs here, and a bare string would
+ * a Build Phase or a mid-battle Pulse needs to carry forward — belongs here, and a bare string would
  * have to be widened into this shape the first time any of it arrived.
  */
 export type PlacementEntry = Readonly<{
   content: string
   /**
    * Starting health, when this entity does not begin the Pulse intact. Defaults to the definition's
-   * `maxHp`. A sandbox that opens mid-match — the third Pulse of a game, say — needs some units
+   * `maxHp`. A sandbox that opens mid-battle — the third Pulse of a game, say — needs some units
    * already hurt, and the alternative is a fixture that has to spend ticks damaging them first.
    *
    * The symbol is what carries the difference: `t` and `T` can both be troopers and differ only in
@@ -76,12 +76,10 @@ export type BattleOpening = Readonly<{
    */
   placements: Readonly<Partial<Record<PlayerId, PlacementBlock>>>
   /**
-   * A side's target (pulse.md): the rectangle its fighting units head for, engaging what comes within their
-   * range on the way and standing there when nothing does — a Story level's target, written into a map
-   * so the rule has a sandbox of its own. Absent for a side that engages the nearest enemy wherever it is,
-   * as every side did before targets.
+   * A side's rally area (pulse.md): the rectangle its fighting units head for, engaging what comes within their
+   * range on the way and standing there when nothing does. Absent for a side that heads for the enemy's Nexus.
    */
-  targets?: Readonly<Partial<Record<PlayerId, TargetArea>>>
+  rallyAreas?: Readonly<Partial<Record<PlayerId, RallyArea>>>
 }>
 
 /**

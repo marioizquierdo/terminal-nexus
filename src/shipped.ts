@@ -1,6 +1,6 @@
 // What the game ships: its army files, as plain JSON. Nothing here is checked or resolved, and nothing
 // here is code, so both readers can import it without importing each other: the content registry
-// (`src/content/army-content.ts`) reads the units and structures the armies define, and the loader
+// (`src/content/army-content.ts`) reads the units and buildings the armies define, and the loader
 // (`src/armies/index.ts`) checks everything against that registry.
 //
 // Adding an army is a folder under `armies/` with its `army.json` and one line in `ARMY_FILES`

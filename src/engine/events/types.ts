@@ -198,7 +198,7 @@ export type DomainEvent =
       }>)
   | (Base &
       Readonly<{
-        kind: "structure.destroyed"
+        kind: "building.destroyed"
         entity: string
         ordinal: number
         player: PlayerId
@@ -234,7 +234,7 @@ export type DomainEvent =
         targetOrdinal?: number
         /** A number it changed: what a lucky hit dealt. */
         amount?: number
-        /** Credits its side earned, to spend from its next Build Phase (`src/match/earnings.ts`). */
+        /** Credits its side earned, to spend from its next Build Phase (`src/between-rounds/earnings.ts`). */
         credits?: number
       }>)
   | (Base &
@@ -317,7 +317,7 @@ export const DOMAIN_EVENT_KINDS: readonly DomainEventKind[] = [
   "damage.applied",
   "heal.applied",
   "entity.died",
-  "structure.destroyed",
+  "building.destroyed",
   "entity.detonated",
   "ability.triggered",
   "ground.lit",

@@ -25,7 +25,7 @@ sides A and B; a Skirmish calls them slots `p1` (west) and `p2` (east).
 3. **The Battle Round**: each side's troops head for its rally point and hold it (`HOME_NEXUS`, `ENEMY_NEXUS` or a tile;
    in front of its base when its build actions name none), and the battle engine runs it, **each side on its own content** (`PulseContext.sides`): what one side's
    powers changed is that side's alone, though both may field troopers.
-4. **Between rounds**: survivors stay on the battlefield and regroup across their march line (`src/match/regroup.ts`), a Commander who fell is out by her own rule, credits carry over,
+4. **Between rounds**: survivors stay on the battlefield and regroup across their march line (`src/between-rounds/regroup.ts`), a Commander who fell is out by her own rule, credits carry over,
    and each side adds the curve's credits for the round and what its abilities earned (Dob's bounty).
 
 **A round opens in one function** (`roundOpening`, `src/battle/round-opening.ts`): the Commanders due back set down, the
@@ -81,8 +81,7 @@ below); `rally` (optional) is where the side's troops head this round, and hold:
 tile `{ "x", "y" }`. On a building, the building and a ring of one; on open ground, the 3 by 3 round the tile; on a
 Nexus, its footprint and a ring of one. Left out, or refused (off the battlefield, rock with nothing built, no open
 ground, no way there), the troops rally in front of the base: the Rally point start share of the way toward the enemy
-Nexus, 20% by default. A refusal is said in the side's report. An old `stance` or `banner` is read as a rally point,
-with a problem said. Each side's rally point is public in the next brief. What the rules refuse is said in the next brief, and a field it cannot
+Nexus, 30% by default. A refusal is said in the side's report. Each side's rally point is public in the next brief. What the rules refuse is said in the next brief, and a field it cannot
 read (a building layout it does not know) is dropped with the problem said.
 
 The brief also says, in a section of its own, that where a side builds decides how tight its army fights and what that

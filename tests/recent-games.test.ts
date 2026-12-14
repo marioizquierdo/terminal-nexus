@@ -43,7 +43,7 @@ test("a game played is recorded on its own: a note a round, as it opened, with e
     assert.equal(note?.recorded, "result", "round 4's last record is its result")
     assert.equal(note?.line, "")
     assert.equal(note?.save?.state?.round, 4, "its save is the round as its Build Phase opened")
-    assert.ok(note?.pressed.some((entry) => entry.command.kind === "banner-place"), "with the keys pressed, the battle's start included")
+    assert.ok(note?.pressed.some((entry) => entry.command.kind === "place-rally-point"), "with the keys pressed, the battle's start included")
     assert.ok(note?.activity.some((line) => /pulse\.end|unit\.state/u.test(line)), "its Activity Logs reach the result")
     const last = readNote(readFileSync(join(folder, games[0]!, "round-05.note.json"), "utf8"), SHIPPED_PROFILES).note
     assert.equal(last?.recorded, "quit")

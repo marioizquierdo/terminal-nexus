@@ -48,7 +48,7 @@
         "$": {"content":"unit.ravel.dob"},
         "x": {"content":"unit.ravel.runner"}
       },
-      "target": {"x":16,"y":3,"width":1,"height":5}
+      "rallyArea": {"x":16,"y":3,"width":1,"height":5}
     },
     "p2": {
       "at": {"x":16,"y":3},
@@ -62,7 +62,7 @@
       "legend": {
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":2,"y":3,"width":2,"height":5}
+      "rallyArea": {"x":2,"y":3,"width":2,"height":5}
     }
   }
 }

@@ -30,7 +30,7 @@ const POOL = ARMIES.arsenals["vasse"]?.powers ?? []
 const play = STARTER_LEVEL.play
 const VASSE = "unit.citizen.vasse"
 const TROOPER = "unit.citizen.trooper"
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 
 /** One of Vasse's powers, by id. */
 function power(id: string): PowerCard {
@@ -319,7 +319,7 @@ test("Drill Schedule sends every Barracks a second wave: its card says so, and t
       ...opened(first),
       planned: [
         { ordinal: 0, contentId: BARRACKS, anchor: { x: 21, y: 13 } },
-        { ordinal: 1, contentId: "structure.citizen.depot", anchor: { x: 13, y: 13 } },
+        { ordinal: 1, contentId: "building.citizen.depot", anchor: { x: 13, y: 13 } },
       ],
     }
     const resolved = level.play.startPulse(first, state)
@@ -421,7 +421,7 @@ test("a power kept lasts: the next round lists it as active, and the round's han
 test("the Nexus pick Experiment: required refuses Start Battle Round until a power is kept; optional starts without one", () => {
   const optional = buildSide()
   keys(optional, "s")
-  assert.equal(optional.build.state.popup, "banner-place", "an optional pick held the round back")
+  assert.equal(optional.build.state.popup, "rally-point", "an optional pick held the round back")
 
   const required = buildSide()
   required.build.dispatch({ kind: "experiment-adjust", field: "powerPick", step: 1 })
@@ -430,5 +430,5 @@ test("the Nexus pick Experiment: required refuses Start Battle Round until a pow
   assert.equal(required.build.state.popup, null, "the round opened with the pick still waiting")
   assert.equal(required.build.state.status.text, "Pick a Nexus power first: [n].")
   keys(required, "n", "1", "s")
-  assert.equal(required.build.state.popup, "banner-place")
+  assert.equal(required.build.state.popup, "rally-point")
 })

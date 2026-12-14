@@ -8,7 +8,7 @@
 // screens the game's menu loop draws, and the saves Load game lists, the profiles and the seed's clock are handed in.
 
 import { commandAnswer, rallyPointLine } from "../build/help.ts"
-import { bannerSpot } from "../build/banner.ts"
+import { rallyCandidate } from "../build/rally-point.ts"
 import { armedPreview } from "../build/state.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
 import type { Experiments } from "../build/experiments.ts"
@@ -172,7 +172,7 @@ export function runGamePlaytest(options: GamePlaytestOptions): GamePlaytest {
     const driver = build as unknown as BuildDriver
     // The summary is the notice over the map, or what the popup open is.
     const state = driver.build.state
-    const answer = state.popup === "banner-place" ? rallyPointLine(bannerSpot(driver.build.round, state, state.cursor)) : commandAnswer(state, armedPreview(driver.build.round, state)).text
+    const answer = state.popup === "rally-point" ? rallyPointLine(rallyCandidate(driver.build.round, state, state.cursor)) : commandAnswer(state, armedPreview(driver.build.round, state)).text
     const summary = `${state.popup === null ? "" : `[${state.popup}] `}${answer === "" ? "(no notice)" : answer}`
     return { index, label, bytes, screen: "build", frame: driver.compose(), state, settings: state.settings, moveKind, summary }
   }

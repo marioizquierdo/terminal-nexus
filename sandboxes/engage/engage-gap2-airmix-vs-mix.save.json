@@ -60,11 +60,11 @@
         ""
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"},
+        "n": {"content":"building.bench.nexus"},
         "a": {"content":"unit.citizen.trooper"},
         "b": {"content":"unit.bench.skyraider"}
       },
-      "target": {"x":45,"y":7,"width":3,"height":2}
+      "rallyArea": {"x":45,"y":7,"width":3,"height":2}
     },
     "p2": {
       "at": {"x":40,"y":4},
@@ -79,11 +79,11 @@
         "ab"
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"},
+        "n": {"content":"building.bench.nexus"},
         "a": {"content":"unit.citizen.trooper"},
         "b": {"content":"unit.citizen.marksman"}
       },
-      "target": {"x":0,"y":7,"width":3,"height":2}
+      "rallyArea": {"x":0,"y":7,"width":3,"height":2}
     }
   }
 }

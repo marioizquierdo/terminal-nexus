@@ -1,7 +1,7 @@
 // The Commander (pulse.md): a persistent `@` on the units layer who, when she falls, is absent for the
 // rest of that round's Pulse and for as many whole rounds after it as her definition says (`roundsOut`: none for
 // Vasse), and is then restored beside her side's Nexus. The battle engine's half is that it knows nothing of her, so
-// her death decides nothing; the match's half is the absence and the restoration (`src/match/commander.ts`),
+// her death decides nothing; the half between rounds is the absence and the restoration (`src/between-rounds/commander.ts`),
 // proven on a named fixture (`tests/commander-fixture.ts`) that hashes the same on every run and both runtimes,
 // played with Vasse as she is and with a test-only Vasse who sits one round out, or two. What a player reads of
 // it is tests/commander-screen.test.ts.
@@ -13,23 +13,23 @@ import { FIXTURE_REGISTRY, createRegistry } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { artFor } from "../src/content/art.ts"
 import { footprintSteps } from "../src/engine/geometry/coords.ts"
-import { fallen, openingState, regroup, restoreCommanders, roundsOutOf } from "../src/match/index.ts"
-import type { Absence } from "../src/match/index.ts"
+import { fallen, openingState, regroup, restoreCommanders, roundsOutOf } from "../src/between-rounds/index.ts"
+import type { Absence } from "../src/between-rounds/index.ts"
 import { ARMIES } from "../src/armies/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { entityGlyph } from "../src/view/theme.ts"
 import { FIXTURE_BASE, VASSE, playWithCommanders, sittingOut } from "./commander-fixture.ts"
 import type { FixtureRound } from "./commander-fixture.ts"
 
 const terrain = starterTerrain()
 const registry = FIXTURE_REGISTRY
-const NEXUS = "structure.citizen.nexus"
+const NEXUS = "building.citizen.nexus"
 
 type Round = FixtureRound
 const STARTER_STANDING = FIXTURE_BASE
 
-const vasseIn = (state: MatchState) => state.entities.filter((entity) => entity.contentId === VASSE)
+const vasseIn = (state: BattlefieldState) => state.entities.filter((entity) => entity.contentId === VASSE)
 
 // --- Vasse -------------------------------------------------------------------------------------------
 
@@ -52,11 +52,11 @@ test("Vasse is a Commander: a persistent @ on the units layer, who walks out wit
   // Persistent: round 2 opens with the same Vasse, her id, her ordinal and her health, home at the Nexus.
   const [round1, round2] = playWithCommanders(registry, false)
   assert.ok(round1 !== undefined && round2 !== undefined)
-  const [first] = vasseIn(round1.pulse.states[0] as MatchState)
+  const [first] = vasseIn(round1.pulse.states[0] as BattlefieldState)
   assert.ok(first !== undefined, "round 1 opened without her")
   const survived = vasseIn(round1.pulse.final)[0]
   assert.ok(survived !== undefined, "she fell in round 1 beside her line")
-  const [again] = vasseIn(round2.pulse.states[0] as MatchState)
+  const [again] = vasseIn(round2.pulse.states[0] as BattlefieldState)
   assert.ok(again !== undefined)
   assert.deepEqual([again.id, again.ordinal, again.hp], [first.id, first.ordinal, survived.hp])
   // Between the rounds she stays on the battlefield and regroups with her army, the same unit (no walk home any more).
@@ -69,7 +69,7 @@ test("she falls in round 1 and is gone for the rest of it; her death ends nothin
   const [round1] = playWithCommanders()
   assert.ok(round1 !== undefined)
   const { pulse } = round1
-  assert.equal(vasseIn(pulse.states[0] as MatchState).length, 1, "round 1 opened without her")
+  assert.equal(vasseIn(pulse.states[0] as BattlefieldState).length, 1, "round 1 opened without her")
   const died = pulse.events.find((event) => event.kind === "entity.died" && event.contentId === VASSE)
   assert.ok(died !== undefined, "she did not fall")
   assert.ok(pulse.states.slice(died.tick).every((state) => vasseIn(state).length === 0), "she came back during the Pulse she fell in")
@@ -87,15 +87,15 @@ test("she falls in round 1 and is gone for the rest of it; her death ends nothin
 /** Round `round` opened with her restored: a new body at full health, on a tile touching the Nexus. */
 function assertRestored(rounds: readonly Round[], round: number): void {
   const opened = rounds[round - 1]
-  const first = vasseIn(rounds[0]?.pulse.states[0] as MatchState)[0]
+  const first = vasseIn(rounds[0]?.pulse.states[0] as BattlefieldState)[0]
   assert.ok(opened !== undefined && first !== undefined)
   assert.equal(opened.restored.length, 1)
-  const [back] = vasseIn(opened.pulse.states[0] as MatchState)
+  const [back] = vasseIn(opened.pulse.states[0] as BattlefieldState)
   assert.ok(back !== undefined, `round ${round} opened without her`)
   assert.notEqual(back.ordinal, first.ordinal, "a restored Commander is a new body, not the fallen one")
   assert.equal(back.player, "A")
   assert.equal(back.hp, registry.get(VASSE).maxHp)
-  const nexus = (opened.pulse.states[0] as MatchState).entities.find((entity) => entity.contentId === NEXUS)
+  const nexus = (opened.pulse.states[0] as BattlefieldState).entities.find((entity) => entity.contentId === NEXUS)
   assert.ok(nexus !== undefined)
   assert.equal(footprintSteps(back.anchor, registry.get(VASSE).footprint, nexus.anchor, registry.get(NEXUS).footprint), 1, "she was not set down touching the Nexus")
 }
@@ -166,18 +166,19 @@ test("the named fixture is the same every run, and on both runtimes, whatever sh
 // army groups came: her line, formed up on its rally point, meets the runners in ranks. Rounds 2 and 3 again when the
 // regroup came to step a fighting group back and form each group where it stands (F343, F344), and army groups to answer
 // a fight in their alert range (F346).
+// Pinned again because content ids came to say building instead of structure: the same battle, hashed under the new ids.
 const PINNED_ROUNDS = [
-  "8871d42bd6a375666a33c69f11e14cde1efd81aa6706c71e89153d922eb013c9",
-  "c46432f65b01776acd5acc625991bf245cef3a47bbed75aaa439f0b1ac1c45c0",
-  "f4c1ec04d7ab39adda160d5b1e988f9a69cedc5f445c83bf0bff73beb7a442df",
+  "f4279379efc2742f8540777de935f21c911f9b48037217f661428c786f63ab25",
+  "a26ae6caf2bd58accb2fc1c3e550fab6078b5e017770dc21591014fce6b3ac24",
+  "ff40158679ecba650bcfee36a450e187d2de703dd03e38deb173e57e0d2e69f0",
 ]
 
 // The same three rounds with a test-only Vasse who sits one round out: the rule as it stood before Vasse came back at
 // once. Rounds 2 and 3 pinned again for the regroup by army group and the alert range, as above.
 const PINNED_SITTING_OUT = [
-  "8871d42bd6a375666a33c69f11e14cde1efd81aa6706c71e89153d922eb013c9",
-  "32416a75e9e1cf01e7255f339cf6c14a50cef967b87d932dbf4e455ddf630a49",
-  "d51e98507e205b66592cd5b2a4a6c1703c6e685bc5b1782c1c5fd03f801ce12f",
+  "f4279379efc2742f8540777de935f21c911f9b48037217f661428c786f63ab25",
+  "ea1377c63759e005bb56d09152b23bdbab3923797b4ea1e78dfe2c701a765efa",
+  "a2b1578bff939e52929636da18f7e19f09efba9eaa6f56524dad8178f13d531e",
 ]
 
 // --- The rule's edges --------------------------------------------------------------------------------
@@ -197,8 +198,8 @@ test("how many rounds a Commander sits out is a whole number from 0, and only a 
 
 test("a Commander due back with no Nexus standing stays absent until there is one", () => {
   const due: Absence = { player: "A", contentId: VASSE, fellInRound: 1, returnsInRound: 3 }
-  const withNexus = openingState({ terrain, registry, structures: STARTER_STANDING, setup: { seed: 1, pulseTicks: 10, forces: [] } })
-  const noNexus: MatchState = { ...withNexus, entities: withNexus.entities.filter((entity) => entity.contentId !== NEXUS) }
+  const withNexus = openingState({ terrain, registry, buildings: STARTER_STANDING, setup: { seed: 1, pulseTicks: 10, forces: [] } })
+  const noNexus: BattlefieldState = { ...withNexus, entities: withNexus.entities.filter((entity) => entity.contentId !== NEXUS) }
 
   const early = restoreCommanders(withNexus, [due], 2, registry)
   assert.deepEqual([early.restored, early.absent], [[], [due]], "she came back a round early")
@@ -225,11 +226,11 @@ test("Vasse's health is her own, settled at 80, and a carried Commander never ha
   const opening = openingState({
     terrain,
     registry,
-    structures: STARTER_STANDING,
+    buildings: STARTER_STANDING,
     setup: { seed: 1, pulseTicks: 10, forces: [{ player: "A", muster: { x: 22, y: 10 }, units: [VASSE] }] },
   })
-  const carried: MatchState = { ...opening, entities: opening.entities.map((entity) => (entity.contentId === VASSE ? { ...entity, hp: 70 } : entity)) }
-  const next = openingState({ terrain, registry: tuned, structures: [], setup: { seed: 1, pulseTicks: 10, forces: [] }, carried })
+  const carried: BattlefieldState = { ...opening, entities: opening.entities.map((entity) => (entity.contentId === VASSE ? { ...entity, hp: 70 } : entity)) }
+  const next = openingState({ terrain, registry: tuned, buildings: [], setup: { seed: 1, pulseTicks: 10, forces: [] }, carried })
   assert.equal(vasseIn(next)[0]?.hp, 20)
   // Nothing else is touched: every other carried entity keeps its health.
   for (const entity of next.entities.filter((candidate) => candidate.contentId !== VASSE)) {

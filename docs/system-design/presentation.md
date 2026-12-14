@@ -103,7 +103,7 @@ system that survives monochrome. A pack may only draw from a curated single-widt
 
 **Faction visual identity lives in the glyph family and the effect language; ownership keeps the
 colour** (RULE — `tests/content.test.ts`, which holds that art is authored lower case so ownership can
-flip its case, and `tests/effects.test.ts`). A mirror match stays legible, and monochrome stays whole.
+flip its case, and `tests/effects.test.ts`). A mirror battle stays legible, and monochrome stays whole.
 
 **The style attributes beyond roles** are each a role and a number, so "never a colour" stays literally
 true. Each resolves in one place for every renderer.
@@ -187,7 +187,7 @@ popup, the notice and the card's reveal are chrome, drawn last in the `chrome` b
 rules' own tiles (*A tile is one column*).
 
 **Burning ground is drawn on its own ground, under what stands on it** (RULE — `tests/burning-ground.test.ts`). A
-patch a mortar's shell sets alight (`MatchState.burning`) is every tile within its radius of its centre by the battlefield's
+patch a mortar's shell sets alight (`BattlefieldState.burning`) is every tile within its radius of its centre by the battlefield's
 own test (`tilesWithin`, which is the battle engine's `withinArea`), so the patch drawn and the patch that burns cannot
 disagree, and it is drawn in the state of the tick shown, from the tick it was lit to its last. It has four roles of its own, red and
 yellow (the owner, 2026-10-21: "that red seems too intense ... red and yellow, more transparent and use flashing
@@ -255,7 +255,7 @@ point:
 | 1 `terrain` | `terrain` layer |
 | 2 `territory` | construction coverage: the build range while a building is armed; the raid's trail in the Build Phase; a Commander's aura's range and burning ground during a Battle Round |
 | 3 `ground-items` | salvage, rubble, deposits |
-| 4 `structures` | `obstacles` layer |
+| 4 `buildings` | `obstacles` layer |
 | 5 `units` | `workers` and `units` layers |
 | 6 `air` | `air` layer |
 | 7 `projectiles` | presentation only |
@@ -274,7 +274,7 @@ for overlays would be the free z-index this design refuses.
 **The corruption law** (RULE — `src/view/effects/composite.ts`, `tests/effects.test.ts`,
 `tests/build-placement.test.ts`). Effects that deliberately degrade the display (Glitch identity, Nexus
 authority, Commander restoration, catastrophic destruction) live in `effects` or above, never in
-`units` or `structures`. They may add, overdraw and unsettle. They may never remove or replace the only
+`units` or `buildings`. They may add, overdraw and unsettle. They may never remove or replace the only
 cell carrying a required semantic cue. The screen may look wrong; the player must still be able to see
 what is attacking them.
 
@@ -298,9 +298,9 @@ scatters the same way, and the cosmetic seed cannot reach the battle engine).
 The particle system, its contract, its starter vocabulary, and the craft rules that make ASCII motion
 read as weight are specified in [`effects.md`](effects.md).
 
-**Placement juice.** A structure may carry **placement frames**: a short list of footprint-sized frames
+**Placement juice.** A building may carry **placement frames**: a short list of footprint-sized frames
 played before its finished art as it is placed (a space is empty ground). Only the Build Phase view
-reads them; a structure without them gets a generic run derived from its finished art, so no content
+reads them; a building without them gets a generic run derived from its finished art, so no content
 waits on an artist. The live loop times each placement from the first frame that drew it, the view draws a
 pure function of the build actions and the time since placement, and a placement that leaves the build actions stop at once.
 **A placement is one *play* of its frames on that building's animation track, and the light (`fx.light.flash`,
@@ -327,5 +327,5 @@ every duration and intensity is an Experiment. The families and the animation tr
   from the same presentation time; nothing is cropped (RULE — `tests/playback.test.ts`,
   `tests/view.test.ts`).
 
-The simulation knows semantic ids such as `unit.worker` and `structure.nexus`. **It never knows a
+The simulation knows semantic ids such as `unit.worker` and `building.nexus`. **It never knows a
 glyph** (RULE — `tests/architecture.test.ts`).

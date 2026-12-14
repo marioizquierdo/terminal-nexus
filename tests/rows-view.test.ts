@@ -20,7 +20,7 @@ import { ROW_DISTANCE, footprintWithin, tileDistance, tileSteps } from "../src/e
 import type { Coord, TerrainId } from "../src/engine/geometry/types.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
 import { DEFAULT_SETTINGS } from "../src/settings/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 import { rangeOutline } from "../src/view/build-areas.ts"
 import { outlineWithin } from "../src/view/range-outline.ts"
 import { LOOK_AHEAD, trailGlyph, trailMarks } from "../src/view/build-map.ts"
@@ -31,9 +31,9 @@ import { CHROME_GLYPHS } from "../src/view/theme.ts"
 import { ENTER, MAXIMUM, MINIMUM, WIDE, buildSide, compose, keys } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
-const NEXUS = "structure.citizen.nexus"
-const BARRACKS = "structure.citizen.barracks"
-const TURRET = "structure.bench.beamturret"
+const NEXUS = "building.citizen.nexus"
+const BARRACKS = "building.citizen.barracks"
+const TURRET = "building.bench.beamturret"
 const TROOPER = "unit.citizen.trooper"
 const VASSE = "unit.citizen.vasse"
 const ONE: readonly Coord[] = [{ x: 0, y: 0 }]
@@ -347,7 +347,7 @@ test("near her, for her voice, is her aura's range by the rule: a trooper fallin
   })
   const nearLost = (falls: EntityState): boolean => {
     const cast = [her, aside, below]
-    const states = Array.from({ length: 13 }, (_, tick) => ({ tick, entities: cast.filter((each) => each !== falls || tick < 6) }) as unknown as MatchState)
+    const states = Array.from({ length: 13 }, (_, tick) => ({ tick, entities: cast.filter((each) => each !== falls || tick < 6) }) as unknown as BattlefieldState)
     const timeline = { states, events: [died(6, falls)], registry: FIXTURE_REGISTRY, ticksPerSecond: 12 }
     const speaker = speakerOf(timeline, () => ARMIES.commanders[0]?.barks ?? {})
     assert.ok(speaker !== null)

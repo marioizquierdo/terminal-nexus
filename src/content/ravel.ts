@@ -32,7 +32,7 @@ import { rectFootprint } from "./types.ts"
 
 const GROUND_UNIT_COLLISIONS = ["obstacles", "units"] as const
 const SCAVENGER_COLLISIONS = ["obstacles", "workers"] as const
-const STRUCTURE_COLLISIONS = ["obstacles", "workers", "units"] as const
+const BUILDING_COLLISIONS = ["obstacles", "workers", "units"] as const
 // An air unit collides only with other air - never obstacles, workers, or units - and its mask
 // ignores terrain entirely (src/engine/pulse/shared.ts, maskForActor). "Arrives from a direction nobody
 // planned for" is the runner's doctrine already; the buzzard below is that doctrine taken literally.
@@ -194,7 +194,7 @@ export const RAVEL_CONTENT: readonly ContentDef[] = [
   {
     // A Nexus welded out of the same scrap as everything else, and true to the doctrine: when
     // it goes, it goes loudly, and it takes the block with it.
-    id: "structure.ravel.nexus",
+    id: "building.ravel.nexus",
     short: "nexus",
     nexus: true,
     layer: "obstacles",
@@ -208,7 +208,7 @@ export const RAVEL_CONTENT: readonly ContentDef[] = [
     attack: { kind: "ranged", range: 6, damage: 40, cooldownTicks: 36, projectileTilesPerTick: 5 },
     targetLayers: ["units", "workers", "air"],
     mends: 40,
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 120,
     detonation: { radius: 2, damage: 15 },
@@ -220,13 +220,13 @@ export const RAVEL_CONTENT: readonly ContentDef[] = [
   },
   {
     // Scrap welded into a shape. Cheaper to kill than a barracks, and it takes the block with it.
-    id: "structure.ravel.den",
+    id: "building.ravel.den",
     short: "den",
     layer: "obstacles",
     footprint: rectFootprint(3, 2),
     maxHp: 90,
     speedTier: 9,
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 40,
     detonation: { radius: 1, damage: 12 },

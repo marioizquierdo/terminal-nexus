@@ -9,12 +9,12 @@
 //
 // Each phase's functions live in their own file — perception.ts, intents.ts, arbitration.ts,
 // attacks.ts, death.ts, victory.ts — and this file is only the composition: build the tick's
-// context, call the phases in order, fold the result back into a MatchState.
+// context, call the phases in order, fold the result back into a BattlefieldState.
 
 import type { DomainEvent } from "../events/types.ts"
 import { OccupancyIndex, VacatedOverlay } from "../geometry/occupancy.ts"
 import { Pcg32 } from "../rng/pcg32.ts"
-import type { EntityState, MatchState } from "../state/types.ts"
+import type { EntityState, BattlefieldState } from "../state/types.ts"
 import type { PulseContext } from "./context.ts"
 import { contentOf } from "./context.ts"
 import { arbitrate, settle } from "./arbitration.ts"
@@ -29,7 +29,7 @@ import type { Actor, TickContext } from "./shared.ts"
 import { spawning } from "./spawn.ts"
 import { victory } from "./victory.ts"
 
-export type TickResult = Readonly<{ state: MatchState; events: readonly DomainEvent[] }>
+export type TickResult = Readonly<{ state: BattlefieldState; events: readonly DomainEvent[] }>
 
 export { DEATH_SETTLE_TICKS } from "./death.ts"
 
@@ -47,7 +47,7 @@ function economyAndProduction(context: TickContext): void {
 // One tick
 // ---------------------------------------------------------------------------
 
-export function stepTick(state: MatchState, pulse: PulseContext): TickResult {
+export function stepTick(state: BattlefieldState, pulse: PulseContext): TickResult {
   if (state.outcome !== null) return { state, events: [] }
 
   const actors: Actor[] = state.entities.map((entity) => ({
@@ -84,8 +84,8 @@ export function stepTick(state: MatchState, pulse: PulseContext): TickResult {
     targetObservers: new Map(),
     nextOrdinal: state.nextOrdinal,
     bornFrom: state.nextOrdinal,
-    // The sides' targets are the state's, read and never written: only the trigger runner sets them.
-    targets: state.targets ?? {},
+    // The sides' rally areas are the state's, read and never written.
+    rallyAreas: state.rallyAreas ?? {},
     // Who an aura guards is decided as the attacks begin (`attacks.ts`), once the tick's moves have settled.
     guards: new Map(),
     boosts: new Map(),
@@ -109,7 +109,7 @@ export function stepTick(state: MatchState, pulse: PulseContext): TickResult {
   const outcome = victory(context) // 9
 
   // Named field by field on purpose, unlike the actor.ts -> Actor conversion above: this is the
-  // boundary back into MatchState, which is hashed, serialized, and replayed (state/serialize.ts).
+  // boundary back into BattlefieldState, which is hashed, serialized, and replayed (state/serialize.ts).
   // `Actor` carries `definition` and the two per-tick flags `pendingDead`/`killer` that must never
   // reach that boundary; spreading and destructuring them away would work today, but it would also
   // mean a *new* actor-only field some future phase adds (a target lock timer, anything else that
@@ -153,7 +153,7 @@ export function stepTick(state: MatchState, pulse: PulseContext): TickResult {
 
   // `burning` only while something burns, so a state without fire keeps every byte it had before fire existed.
   const { burning: _burning, ...rest } = state
-  const next: MatchState = {
+  const next: BattlefieldState = {
     ...rest,
     ...(context.burning.length === 0 ? {} : { burning: context.burning }),
     tick: context.tick,
@@ -168,7 +168,7 @@ export function stepTick(state: MatchState, pulse: PulseContext): TickResult {
 }
 
 /** Exposed for the collision invariant test: the occupancy the battle engine would build for a state. */
-export function occupancyFor(state: MatchState, pulse: PulseContext): OccupancyIndex {
+export function occupancyFor(state: BattlefieldState, pulse: PulseContext): OccupancyIndex {
   const index = new OccupancyIndex(state.terrain)
   for (const entity of state.entities) {
     const definition = contentOf(pulse, entity.player).get(entity.contentId)

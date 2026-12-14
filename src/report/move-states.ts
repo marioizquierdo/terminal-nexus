@@ -25,7 +25,8 @@ import type { DomainEvent } from "../engine/events/types.ts"
 import { footprintWithin } from "../engine/geometry/coords.ts"
 import { wholeRows } from "../engine/geometry/range.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** What a unit is doing, in a word: the battle engine's `MoveState`. */
 export type MoveStateName = "marching" | "in-combat" | "retreating"
@@ -42,7 +43,7 @@ export type MoveStateChange = Readonly<{
   to: MoveStateName
 }>
 
-/** The vision a unit turns to fight within: the battle engine's `VISION` (src/engine/pulse/target.ts), held equal by a test. */
+/** The vision a unit turns to fight within: the battle engine's `VISION` (src/engine/pulse/rally-area.ts), held equal by a test. */
 export const DEFAULT_VISION = 6
 
 /** The battle engine's `visionOf`, restated here because a report may not reach the battle engine (tests/architecture.test.ts). */
@@ -53,7 +54,7 @@ export function visionRange(definition: ContentDef): number {
 /** Whether this entity is a unit whose state is worth a line: one that walks. A turret has a state by the battle engine's
  *  word too, in combat whenever it has a target, but it never moves, so it is left out. */
 function hasState(definition: ContentDef): boolean {
-  return definition.layer !== "obstacles" && definition.movementRate !== undefined && definition.behavior !== "static"
+  return !isBuilding(definition) && definition.movementRate !== undefined && definition.behavior !== "static"
 }
 
 /** The state an entity was in during the tick that settled it, `start` holding everyone as that tick began. */
@@ -85,7 +86,7 @@ function stateOf(
  * on the tick it first appears. Pure: the same states and events give the same list, on any runtime.
  */
 export function moveStateChanges(
-  pulse: Readonly<{ states: readonly MatchState[]; events: readonly DomainEvent[]; registry: ContentRegistry }>,
+  pulse: Readonly<{ states: readonly BattlefieldState[]; events: readonly DomainEvent[]; registry: ContentRegistry }>,
 ): MoveStateChange[] {
   const fledAt = new Map<number, Set<number>>()
   const madeWayAt = new Map<number, Set<number>>()

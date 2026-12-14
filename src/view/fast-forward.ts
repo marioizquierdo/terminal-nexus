@@ -14,12 +14,13 @@
 // Presentation only, like every other thing the screen does with the clock: it changes which instant of the resolved
 // round is drawn when, never what the round did (`docs/system-design/architecture.md`, the three worlds).
 
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import type { EndingTimes } from "./ending.ts"
 import { openingEndMs } from "./ending.ts"
 import type { PulseTimeline } from "./snapshot.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** The owner's rule for "close to the final state", as named numbers: the share of units that must stand exactly
  *  where they end, how near the rest must be, and how many may be a step further. Distances are in tiles, a diagonal
@@ -36,12 +37,12 @@ export const SETTLED = {
 
 /** What counts as a hit, of either side: a shot or blow started, damage done, a death, a blast, a building down. A heal
  *  is not one. */
-const HITS: ReadonlySet<DomainEvent["kind"]> = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "structure.destroyed"])
+const HITS: ReadonlySet<DomainEvent["kind"]> = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "building.destroyed"])
 
-/** The units the rule counts: every unit (a structure stands still, and a 400-point Nexus is not a unit) of either
+/** The units the rule counts: every unit (a building stands still, and a 400-point Nexus is not a unit) of either
  *  side. Workers, when they exist, are left out here: they keep moving and collecting. */
-function counted(state: MatchState, registry: ContentRegistry): MatchState["entities"] {
-  return state.entities.filter((entity) => registry.has(entity.contentId) && registry.get(entity.contentId).layer !== "obstacles")
+function counted(state: BattlefieldState, registry: ContentRegistry): BattlefieldState["entities"] {
+  return state.entities.filter((entity) => registry.has(entity.contentId) && !isBuilding(registry.get(entity.contentId)))
 }
 
 /** How far apart two tiles are, a diagonal step counting one. */
@@ -51,7 +52,7 @@ const tilesApart = (a: Readonly<{ x: number; y: number }>, b: Readonly<{ x: numb
  * Whether the units at `now` stand close enough to where they stand in `final`, by the owner's rule (`SETTLED`). A unit
  * of `final` not on the battlefield at `now` (one trained since) is as far as can be.
  */
-export function closeToFinal(now: MatchState, final: MatchState, registry: ContentRegistry): boolean {
+export function closeToFinal(now: BattlefieldState, final: BattlefieldState, registry: ContentRegistry): boolean {
   const ending = counted(final, registry)
   if (ending.length === 0) return true
   const at = new Map(counted(now, registry).map((entity) => [entity.ordinal, entity.anchor]))

@@ -32,7 +32,7 @@ debrief and artifact entry are real creative work this milestone owns. PERIMETER
 the same document is the template for shape and weight.
 
 **The salvage economy, pulled forward from the backlog.** The engine design already describes it:
-destroying a structure returns half its value to its owner and drops the other half as salvage on the
+destroying a building returns half its value to its owner and drops the other half as salvage on the
 battlefield, workers from either side can drain it, and building over remaining salvage destroys it.
 [`backlog.md`](backlog.md) held this as unowned. RIGHT OF SALVAGE needs it, so it lands here.
 

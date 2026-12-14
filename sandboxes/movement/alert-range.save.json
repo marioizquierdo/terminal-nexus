@@ -52,10 +52,10 @@
       "legend": {
         "t": {"content":"unit.citizen.trooper"},
         "m": {"content":"unit.citizen.marksman"},
-        "n": {"content":"structure.bench.nexus"},
-        "b": {"content":"structure.bench.barracks"}
+        "n": {"content":"building.bench.nexus"},
+        "b": {"content":"building.bench.barracks"}
       },
-      "target": {"x":8,"y":6,"width":3,"height":3}
+      "rallyArea": {"x":8,"y":6,"width":3,"height":3}
     },
     "p2": {
       "at": {"x":26,"y":9},
@@ -69,9 +69,9 @@
       ],
       "legend": {
         "r": {"content":"unit.ravel.runner"},
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       },
-      "target": {"x":13,"y":10,"width":3,"height":2}
+      "rallyArea": {"x":13,"y":10,"width":3,"height":2}
     }
   }
 }

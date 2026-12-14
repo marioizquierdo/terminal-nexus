@@ -28,7 +28,7 @@
           "name": "Bounty",
           "radius": 6,
           "credits": 3,
-          "structureCredits": 15
+          "buildingCredits": 15
         },
         {"kind": "loadedDice", "name": "Loaded Dice", "chanceIn": 4, "times": 3}
       ],

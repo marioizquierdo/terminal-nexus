@@ -42,3 +42,4 @@ _History: the words retired before the glossary moved to [`GLOSSARY.md`](../../G
 | reinforcement unit | straggler | Reinforcements are units added to the battlefield |
 | the kept front, front (alone) | army group front, or say where the regroup leaves the armies | The glossary's grill |
 | reach | range | One word for the area round a unit |
+| structure, `structure.*` content ids | building | One word for what a player places on the battlefield | <!-- stale-ok -->

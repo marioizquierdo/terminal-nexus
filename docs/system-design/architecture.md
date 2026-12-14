@@ -39,15 +39,14 @@ everything above at once.
 | Layer | What it is | Knows nothing of | Where |
 | --- | --- | --- | --- |
 | **The battle engine** | Given a state on a map, the content its things are made of and a seed, it plays a Battle Round tick by tick until a Nexus falls, one side is gone or the round's ticks run out, and records every event on the way. Pure and deterministic: the same state, seed and ticks hash the same on Node and Bun, every run | rounds, credits, players, saves, screens | `src/engine/`: the tick loop (`pulse/`), the state and its hashing (`state/`), the battlefield's geometry (`geometry/`), events, the seeded stream (`rng/`), routes (`routing/`) and the ability kinds (`abilities/`); it reads `src/content/` and nothing else above it |
-| **The rules between rounds** | How a Battle Round's opening state is built from the battle so far (the regroup, banners, Commanders returning, buildings set down, units mustered and trained) | who plays, credits, the screen | `src/match/` |
+| **The rules between rounds** | How a Battle Round's opening state is built from the battle so far (the regroup, rally points, Commanders returning, buildings set down, units mustered and trained) | who plays, credits, the screen | `src/between-rounds/` |
 | **The game** | The battle as a player has it: the Nexus Pulse's hand, the Build Phase's build actions and credits, rounds and who wins, the brief and the battle reading; the save file, the setup, who plays each slot | keys, terminals, files on disk | `src/battle/`, `src/skirmish/` |
 | **The doors** | Everything that runs the game for someone. **The game itself** (`bin/terminal-nexus.ts`) draws it on a screen, tick by tick, for a person. **The `skirmish` command** (`bin/skirmish.ts`) plays the same Skirmish headless for an agent: a save or a new setup, build files or scripts, a round or the whole battle, many seeds, ASCII screenshots. **The `measure` command** (`bin/measure.ts`) plays many battles the same way before and after a change. The scripted playtest and the browser page press keys on the game's own screens | the rules: a door adds only what it is for | `src/cli/`, `src/view/`, `src/terminal/`, `scripts/`, `src/web/` |
 
 **A Battle Round is the engine run from a state** (RULE — one entry, `resolvePulse`, `src/engine/pulse/resolve.ts`): a
 state on a map, its content, a seed and a number of ticks in; every tick's state and events out, until a Nexus falls,
-one side is gone or the ticks run out. The rules layer's one say inside a round is `retarget`: between two ticks, the
-sides' rally areas for the next, a pure function of the state the tick settled (an aggressive banner reached releases its
-side, `src/match/banner.ts`). The Build Phase is apart from it: it builds the state (what each side built,
+one side is gone or the ticks run out. A side's rally area is in the state from the
+start, and nothing changes it mid-round. The Build Phase is apart from it: it builds the state (what each side built,
 kept and called up, laid on what the last round left) and the engine plays it until the round ends. The game, the
 `skirmish` command, the measurement and a unit test all play a Battle Round on the same engine, so a test through the
 `skirmish` command exercises the code a player's battle runs. A **sandbox** (a save whose `start` sets the battlefield up by hand,
@@ -65,7 +64,7 @@ player or a new way to look at a battle adds no rule; a rule added in a door is 
 
 A **unit test** lives in `tests/`, runs on every build and pull request on Node and Bun, and is fast; it holds one rule
 at the layer that owns it: an engine rule from a state written in the test or a sandbox, a rule between rounds through
-`src/match/`, a game rule through `src/battle/` or the `skirmish` command, a screen through the scripted playtest. A
+`src/between-rounds/`, a game rule through `src/battle/` or the `skirmish` command, a screen through the scripted playtest. A
 **verifier** is the check a session runs to show its task works: the `skirmish` command, the `measure` command, the
 scripted playtest, or a test written for the task and thrown away. Keep a verifier as a unit test only when its rule
 must stay true for every later change. How each is chosen and written: [`testing.md`](testing.md).
@@ -130,7 +129,7 @@ rounds, projection, presentation, adapters and the shell never reach into one an
 | Layer | Owns | Must not own |
 | --- | --- | --- |
 | Battle engine | ticks, state transitions, randomness, occupancy, movement, targeting, damage, economy, legality, victory | terminal objects, wall clocks, network calls, glyphs, prose |
-| Content definitions | units, attacks, structures, upgrades, Commanders, armies, factions, maps, semantic themes | mutable match authority, backend classes |
+| Content definitions | units, attacks, buildings, upgrades, Commanders, armies, factions, maps, semantic themes | mutable battle authority, backend classes |
 | Rules between rounds | starting state, objectives, triggers, mission progress, win/loss requests, unlocks | direct mutation bypassing the engine |
 | Player projection | visibility-filtered state, legal public actions, visible ordered events | hidden-actions leakage, invented facts |
 | Presentation | semantic cues, animation state, portraits, cell frames or graphical scenes, accessibility | damage, targeting, legal placement, victory |
@@ -182,7 +181,7 @@ The three worlds and the layers above are not repeated here.
 | The simulation never knows a glyph; it knows semantic ids such as `unit.worker` | `tests/architecture.test.ts` | [`presentation.md`](presentation.md) |
 | `(0,0)` is the north-west tile, `x` grows east, `y` grows south, a battlefield's rows read north to south: one convention in every module | `tests/sandboxes.test.ts` | [`battlefield.md`](battlefield.md) |
 | The battlefield has five layers; layers define render order only, and collision is a mask composed from a chosen set of layers | `tests/layers.test.ts` | [`battlefield.md`](battlefield.md) |
-| Every entity has an anchor, a footprint and a facing; units as well as structures may span tiles, a mover tests its whole footprint, range measures to the nearest occupied tile | `tests/layers.test.ts` | [`battlefield.md`](battlefield.md) |
+| Every entity has an anchor, a footprint and a facing; units as well as buildings may span tiles, a mover tests its whole footprint, range measures to the nearest occupied tile | `tests/layers.test.ts` | [`battlefield.md`](battlefield.md) |
 | A unit stands two squares tall: every distance, range, reach and radius counts a row up or down as two columns (`ROW_DISTANCE`), a step takes as long as the distance it covers, a range is a diamond as wide as it is tall on screen, and touching is a side shared, which melee reaches with its range of 1 | `tests/rows.test.ts`, `tests/battlefield-pictures.test.ts` | [`battlefield.md`](battlefield.md), [`pulse.md`](pulse.md) |
 | The viewport is clamped between 48 × 16 and 72 × 24 tiles, the cursor drives scrolling, there is no minimap, and 80 × 24 is the floor and the acceptance target | `tests/build-camera.test.ts` | [`battlefield.md`](battlefield.md) |
 | Orientation is a rendering choice; portrait and landscape change no coordinate | (RULE — settled; no code holds it yet) | [`battlefield.md`](battlefield.md) |
@@ -192,7 +191,7 @@ The three worlds and the layers above are not repeated here.
 | A tile is one terminal column at every size, so a range is as wide as it is tall on screen, and a picture of an area the rules decide (a range, the build range, a room, an aura, a blast) draws the rules' own tiles | `tests/rows-view.test.ts`, `tests/build-camera.test.ts`, `tests/effects.test.ts` | [`presentation.md`](presentation.md) |
 | Effects are pure functions of absolute presentation time; presentation has four families (animations, particles, shading, tweens) and an animation's completion is scheduled data, never a callback | `tests/effects.test.ts`, `tests/animation.test.ts`, `tests/tween.test.ts` | [`effects.md`](effects.md) |
 | The corruption law: effects live in the `effects` band or above and never remove the only carrier of a semantic cue; the compositor drops any effect cell that would replace an entity's glyph | `tests/effects.test.ts` | [`effects.md`](effects.md) |
-| Faction identity lives in the glyph family and the effect language; ownership keeps the colour, so a mirror match stays legible and monochrome stays whole | (RULE — settled; no code holds it yet) | [`presentation.md`](presentation.md) |
+| Faction identity lives in the glyph family and the effect language; ownership keeps the colour, so a mirror battle stays legible and monochrome stays whole | (RULE — settled; no code holds it yet) | [`presentation.md`](presentation.md) |
 | Every interactive action is a named command; keyboard, mouse and driver are three adapters onto one vocabulary; every menu item shows its hotkey and a click activates what it lands on | `tests/title-menu-adapters.test.ts`, `tests/build-phase.test.ts` | [`input.md`](input.md) |
 | The Build Phase screen follows one set of interface patterns: the four controller actions, the cursor, cards and quick actions, popups, lists, the notice, the map's edge | the tests named in that document | [`ui-patterns.md`](ui-patterns.md) |
 | The browser playtest page is a development tool, never a platform: it runs the terminal's own screen loops and converts only frames, input bytes and settings storage | `tests/web.test.ts` | [`runtime.md`](runtime.md) |
@@ -204,7 +203,7 @@ The three worlds and the layers above are not repeated here.
 The game documents own these, GUIDANCE until built and played:
 
 - A Commander Army is the playable content boundary: a faction and Nexus, a Commander, starting
-  units and structures, blueprints and a real tech tree, upgrades, Nexus powers and Specials. A
+  units and buildings, blueprints and a real tech tree, upgrades, Nexus powers and Specials. A
   faction is a wide pool and an army fields a few of them; the battle only ever sees an army. "A deck
   of cards" is not the model ([`commander-armies.md`](../game-design/commander-armies.md)).
 - A mode is data over one battle: Skirmish, Story and Versus; nothing below the mode knows which it serves, and

@@ -15,7 +15,7 @@ The words to know first. Every section below builds on them.
   name one of them the Terminal Nexus; no story says whether that is true. The concept:
   [`concept.md`](docs/game-design/concept.md).
 - **battle** — one battlefield, two sides, rounds until a result: the unit of play. Skirmish, one battle against a
-  scripted Commander Army, is the mode built first. _Avoid_: duel, game (for one battle).
+  scripted Commander Army, is the mode built first. _Avoid_: duel, match, game (for one battle).
 - **round** — one Nexus Pulse, one Build Phase and one Battle Round, in that order ("round 2 of 3"). A battle lasts at
   most its **round limit**. Each part has its entry under [The round](#the-round). _Avoid_: turn.
 - **Nexus** — the pyramid each side defends, which must not fall. It is named for its faction ("the Citizen Nexus"),
@@ -30,9 +30,9 @@ The words to know first. Every section below builds on them.
   upgrades, Nexus powers and Specials. Its data is an **army file** (`armies/<id>/army.json`), stacked on top of
   `armies/all` and the faction's army. Mario calls it a *deck*; the word names the package and never means deck rules.
 - **unit**, **building** — what fights and moves, and what a player places on the battlefield; a Commander is a unit
-  too. Some buildings make units (producers), some shoot.
+  too. Some buildings make units (producers), some shoot. _Avoid_: structure.
 - **the four layers** — the code, each layer knowing nothing of those above it: the **battle engine** (`src/engine/`,
-  one Battle Round, tick by tick), the **rules between rounds** (`src/match/`, each Battle Round's opening), **the
+  one Battle Round, tick by tick), the **rules between rounds** (`src/between-rounds/`, each Battle Round's opening), **the
   game** (`src/battle/`, `src/skirmish/`: hands, credits, build actions, rounds, saves) and the **doors** (what runs
   the game for someone: the screen, the `skirmish` command, the `measure` command, the scripted playtest). A rule lives
   in the lowest layer that can hold it, never in a door. Rules: [`architecture.md`](docs/system-design/architecture.md).
@@ -164,8 +164,8 @@ Rules: [`architecture.md`](docs/system-design/architecture.md), [`pulse.md`](doc
   Battle Round tick by tick and records events. It knows no rounds, credits, players or screens, and reads no clock and
   no `Math.random`. _Avoid_: engine (alone), kernel.
 - **the Pulse** — the battle engine's tick loop (`src/engine/pulse/`). Not the Nexus Pulse, and never shown on screen.
-- **rules between rounds** — `src/match/`: they build each Battle Round's **opening** (the state it starts from) out of
-  the battle so far: the regroup, banners, returning Commanders, training.
+- **rules between rounds** — `src/between-rounds/`: they build each Battle Round's **opening** (the state it starts from) out of
+  the battle so far: the regroup, rally points, returning Commanders, training.
 - **the three worlds** — **state** (what is true), **the Pulse** (how it changes) and **presentation** (how it looks).
   Only the Pulse changes state.
 - **tick**, **in-game second** — one step of the simulation; 12 ticks make an in-game second. Durations inside the
@@ -242,6 +242,8 @@ Rules: [`DEVELOPMENT.md`](DEVELOPMENT.md), [`testing.md`](docs/system-design/tes
 - **ASCII screenshot**, **screenshot** — the battlefield written out as text (`skirmish --show`); an image (PNG) of the
   screen, made by the scripted playtest.
 - **measurement** — the same battles played before and after a change, so the numbers compare (`bin/measure.ts`).
+- **pairing** — two Commanders' armies played against each other, a mirror included, each Commander from both sides.
+  The `measure` command plays every pairing (`--parts pairings`), as does `skirmish --commanders all`. _Avoid_: matchup.
 - **pin** — a test that holds one battle's exact number or hash, so any change that moves it is noticed. A moved pin is
   **re-pinned** with a reason, never loosened (the `remeasure` skill).
 - **unit test**, **verifier** — a check kept in `tests/`, fast, holding one rule at the layer that owns it; and a check
@@ -268,14 +270,12 @@ Say which job every time.
 | step | a milestone step | a unit's step on the battlefield |
 | pulse | the Nexus Pulse (the player's word) | the Pulse (the engine's tick loop); the "Popup pulse" Experiment is a light effect |
 | skill | a Commander's own ability | an agent skill in `.claude/skills/` |
-| target | the enemy a unit attacks | the code's `target`, which is the rally area until the rename |
 | door | the top layer of the code: what runs the game for someone | a narrow gap in the rock |
 
 ## Code names to rename
 
 The code still uses older names for these; renames land one pull request at a time. Until each lands, read them as
-the glossary's word: `banner` (rally point), `target` (rally area), `structure` (building), `match` (battle), side A and
-B (`p1` and `p2`).
+the glossary's word: side A and B (`p1` and `p2`).
 
 ## Changing this page
 

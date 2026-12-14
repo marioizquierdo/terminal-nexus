@@ -18,7 +18,7 @@ import type { DomainEvent } from "../src/engine/events/types.ts"
 import { contextFor, resolvePulse, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 import { placementRun } from "../src/view/placement.ts"
 import { COLOR_DEPTHS, DEFAULT_PRESENTATION, EFFECT_RECIPES, MEND_GLYPH, STYLE_ROLES, cellAt, mendTile } from "../src/view/index.ts"
 import type { EffectContext, EffectInstance, EffectRecipe } from "../src/view/index.ts"
@@ -26,7 +26,7 @@ import { battleRoundScreen } from "./battle-round-frame.ts"
 import { MAXIMUM, MINIMUM, buildSide, compose, keys, panelLines } from "./build-helpers.ts"
 import { loadSandbox, playSandbox } from "./helpers.ts"
 
-const AID = "structure.citizen.aidstation"
+const AID = "building.citizen.aidstation"
 
 /** A trooper that stands where it is put: wounded or not, it only takes hits and patches. */
 const STANDING: ContentDef = { ...FIXTURE_REGISTRY.get("unit.citizen.trooper"), id: "unit.test.standing", short: "standing", behavior: "static" }
@@ -52,7 +52,7 @@ const REGISTRY = createRegistry([
   striker("unit.test.pricker", 1),
 ])
 
-/** One placement: a content at a tile (a structure by its centre tile, as a map writes it), and its health. */
+/** One placement: a content at a tile (a building by its centre tile, as a map writes it), and its health. */
 type Placed = readonly [x: number, y: number, content: string, hp?: number]
 
 /** One side's placement block. */
@@ -72,10 +72,10 @@ function block(placed: readonly Placed[]): PlacementBlock {
 }
 
 /** The raid's Nexus, alone in the far corner: it keeps a battle going to its last tick and is in nobody's range. */
-const FAR_NEXUS: Placed = [16, 8, "structure.ravel.nexus"]
+const FAR_NEXUS: Placed = [16, 8, "building.ravel.nexus"]
 
 /** A small battlefield with each side placed as given, resolved tick by tick for `ticks`: every event, and every state. */
-function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number): { events: DomainEvent[]; states: MatchState[] } {
+function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number): { events: DomainEvent[]; states: BattlefieldState[] } {
   const opening: BattleOpening = {
     id: "aid-station-edges",
     name: "aid station edges",
@@ -89,7 +89,7 @@ function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number
   const loaded = openBattle(opening, { registry: REGISTRY })
   const context = contextFor(loaded.state, REGISTRY, ticks)
   const events: DomainEvent[] = []
-  const states: MatchState[] = [loaded.state]
+  const states: BattlefieldState[] = [loaded.state]
   let state = loaded.state
   while (state.outcome === null && state.tick < ticks) {
     const result = stepTick(state, context)
@@ -102,7 +102,7 @@ function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number
 
 type Heal = Extract<DomainEvent, { kind: "heal.applied" }>
 const healsOf = (events: readonly DomainEvent[]): Heal[] => events.filter((event): event is Heal => event.kind === "heal.applied")
-const at = (state: MatchState | undefined, x: number, y: number) => state?.entities.find((entity) => entity.anchor.x === x && entity.anchor.y === y)
+const at = (state: BattlefieldState | undefined, x: number, y: number) => state?.entities.find((entity) => entity.anchor.x === x && entity.anchor.y === y)
 
 // --- The content ---------------------------------------------------------------------------------------
 
@@ -165,7 +165,7 @@ test("it never mends an enemy, a building or itself, and never moves", () => {
   const { events, states } = run(
     {
       A: [
-        [3, 3, "structure.citizen.barracks", 50], // its tiles 2..4, 3..4: touching the station
+        [3, 3, "building.citizen.barracks", 50], // its tiles 2..4, 3..4: touching the station
         [5, 3, AID],
         [9, 7, "unit.test.standing"], // the side's one unit, unhurt and far away
       ],
@@ -186,7 +186,7 @@ test("it never mends an enemy, a building or itself, and never moves", () => {
   const final = states.at(-1)
   const after = final?.entities.find((entity) => entity.ordinal === station.ordinal)
   assert.ok(after !== undefined && after.hp < 60, "the raid unit never wounded the station")
-  assert.equal(final?.entities.find((entity) => entity.contentId === "structure.citizen.barracks")?.hp, 50)
+  assert.equal(final?.entities.find((entity) => entity.contentId === "building.citizen.barracks")?.hp, 50)
   assert.equal(final?.entities.find((entity) => entity.player === "B" && entity.contentId === "unit.test.pricker")?.hp, 20)
   // It stands where it was placed, every tick.
   for (const state of states) assert.deepEqual(state.entities.find((entity) => entity.ordinal === station.ordinal)?.anchor, { x: 5, y: 3 })
@@ -213,7 +213,7 @@ test("aid-station-repair: the trooper beside the station wins its battle and is 
   const { run: battle } = await playSandbox("aid-station-repair.save.json")
   const opening = battle.initialState.entities
   const station = opening.find((entity) => entity.contentId === AID)
-  const barracks = opening.find((entity) => entity.contentId === "structure.bench.barracks")
+  const barracks = opening.find((entity) => entity.contentId === "building.bench.barracks")
   assert.ok(station !== undefined && barracks !== undefined)
   const heals = healsOf(battle.events)
   assert.ok(heals.length > 0, "the station mended nobody")
@@ -257,14 +257,17 @@ test("the bench medic, the one healer before buildings could heal, heals exactly
 // Pinned again when the Nexus came to fight back: its shots are among the battle's.
 // Pinned again when a unit came to keep the target it holds until it falls, or goes 30 ticks unable to strike it
 // (commitment), the healer to keep its patient while it is wounded, and a building to take only what its attack reaches.
-// Its state's hash pinned again when every map came to give each side that fights a goal: the raid now has a target
+// Its state's hash pinned again when every map came to give each side that fights a goal: the raid now has a rally area
 // of its own, where the station's side stands, carried in the state; its events are the same battle's.
 // Pinned again when a building in a sandbox came to train as its card says: the sandbox's Barracks became the bench's Practice Barracks, which trains nothing, so the battle is the same one under another content id.
 // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
 // Pinned again when army groups came: the half-speed rule within an army group, ahead meaning nearer its nearest enemy army group, and an army group that arrives at its rally point forming up there: the raid's walk to the station's side moved.
+// Both state hashes pinned again when the state's targets field came to be named rallyAreas: the same battles (events
+// unchanged), hashed under the new name.
+// Pinned again, state and events, because content ids came to say building instead of structure: the same battle, hashed under the new ids.
 const PINNED_AID_STATION = [
-  "dfe8d59c7d659139b0358075c2ded057bb85efd9408205335fa7b747babe3c85",
-  "465833054e11a9c0cfeb4aa80d634d5430071020bd0eaaec066744998041e3d0",
+  "7aa4a5eef0a0e6c478f555e54be60101f5ef3851ebf50ee5c38013b3ab206a17",
+  "fce48976bf4e31aac60b58e73e5fb535e23af4eaf1b6cba697d3cfd609382c1c",
 ]
 // Its state's hash was the one from before the Aid Station, its events' pinned again when a unit among equally near
 // enemies came to keep the one it holds, then take the weakest (no side wins by where it stands): the same battle,
@@ -277,7 +280,7 @@ const PINNED_AID_STATION = [
 // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
 // Pinned again when army groups came: the half-speed rule within an army group, ahead meaning nearer its nearest enemy army group, and an army group that arrives at its rally point forming up there: the walks changed, not what the medic heals.
 const PINNED_MEDIC = [
-  "3ce96d0a3d1e82430fb79ff4d4a7e7a816cf248c30e17c7faa849ba9d1f1b1ce",
+  "a880c0d09b9ec6efee98c1828e2d3ec9bca659d20f66dcea5c304e7b8d3ac69f",
   "568183d507c428223a18968ca6b7d3502f0c5cb721642e2fefab0c73f180b4f9",
 ]
 

@@ -57,7 +57,7 @@ test("buildings the battle destroyed are said as the next round opens, counted a
     const played = playedOf(resolved)
     assert.ok(played !== undefined)
     if (played.battle.result !== null) break
-    const destroyed = resolved.timeline.events.filter((event) => event.kind === "structure.destroyed" && event.player === "A").length
+    const destroyed = resolved.timeline.events.filter((event) => event.kind === "building.destroyed" && event.player === "A").length
     const next = level.play.nextRound(planned.context, planned.state, resolved)
     assert.ok(next !== null)
     const lost = (next.scene ?? []).map((line) => line.text).find((text) => text.startsWith("Lost in the battle: "))
