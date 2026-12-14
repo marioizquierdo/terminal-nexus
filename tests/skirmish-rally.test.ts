@@ -16,7 +16,7 @@ import { buildActionsOf, newSkirmishLevel, playedOf, positionOf, saveOfRound } f
 import type { MatchState, RallyArea } from "../src/engine/state/types.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { followsRally } from "../src/engine/pulse/rally-area.ts"
-import { readSave, saveText } from "../src/skirmish/save.ts"
+import { readSave, saveText, newSetup, saveOf } from "../src/skirmish/save.ts"
 import { roundLines } from "../src/skirmish/lines.ts"
 
 /** A tile far off the march line on the Crossing: the top-left, on open ground, where no unit walks by default. */
@@ -121,6 +121,16 @@ test("a build file names its rally point, and says what is wrong with one it can
     assert.equal(read.actions.rally, undefined, JSON.stringify(rally))
     assert.ok(read.problems.some((problem) => problem.startsWith(`"rally" should be`)), JSON.stringify(rally))
   }
+})
+
+test("a save from before the rally point is refused by name, not opened half-read", () => {
+  const setup = newSetup({ map: "crossing", seed: 3 })
+  const battle = playRound(beginBattle({ map: "crossing", seed: 3, rounds: 8, pulseTicks: 360, commanders: { A: "vasse", B: "dob" } }), { A: { build: [] }, B: { build: [] } }).state
+  const old = JSON.parse(saveText(saveOf(setup, battle))) as { state: { history: { sides: Record<string, Record<string, unknown>> }[] } }
+  delete old.state.history[0]?.sides["A"]?.["rally"]
+  const read = readSave(JSON.stringify(old))
+  assert.equal(read.save, null)
+  assert.match(read.problems.join("\n"), /^state\.history\[0\]: .*before the rally point/u)
 })
 
 // --- The Skirmish screen ---------------------------------------------------------------------------------------------

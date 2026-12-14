@@ -17,7 +17,7 @@ import type { Armies } from "../armies/index.ts"
 import { ARMIES } from "../armies/index.ts"
 import type { MatchState } from "../engine/state/types.ts"
 import type { BattleMap, BattleSetup, BattleState, Side, BuildActions } from "../battle/index.ts"
-import { BATTLE_MAPS, BATTLE_ROUND_TICKS, BATTLE_ROUNDS, battleArmy, battleTerrain, beginBattle, readBuildActions, scriptedName } from "../battle/index.ts"
+import { BATTLE_MAPS, BATTLE_ROUND_TICKS, BATTLE_ROUNDS, SIDES, battleArmy, battleTerrain, beginBattle, readBuildActions, scriptedName } from "../battle/index.ts"
 import { isObject, isWhole } from "../content/shape.ts"
 import { openBattle } from "./opening/open.ts"
 import type { SaveStart } from "./start.ts"
@@ -385,6 +385,7 @@ export function readSave(text: string, profiles: Profiles = NO_PROFILES): ReadSa
       // Every round's report carries its reading (the battle's numbers live there); a save from before that is written again.
       state["history"].forEach((report, index) => {
         if (!isObject(report) || !isObject(report["reading"])) problems.push(`state.history[${index}]: a round's report with its "reading" (a save from before the one battle reader: play it again, or remove state to start from round 1)`)
+        else if (!hasRallyPoints(report["sides"])) problems.push(`state.history[${index}]: a round's report with each side's "rally" (a save from before the rally point: play it again, or remove state to start from round 1)`)
       })
     }
   }
@@ -415,6 +416,9 @@ export function readSave(text: string, profiles: Profiles = NO_PROFILES): ReadSa
   }
   return problems.length > 0 ? { save: null, problems } : { save: value as SaveFile, problems }
 }
+
+/** Whether a round's report says where each side's troops headed. */
+const hasRallyPoints = (sides: unknown): boolean => isObject(sides) && SIDES.every((side) => isObject(sides[side]) && "rally" in (sides[side] as object))
 
 // --- Writing -----------------------------------------------------------------------------------------------------------
 
