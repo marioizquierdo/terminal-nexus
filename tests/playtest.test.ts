@@ -37,7 +37,7 @@ test("an unknown key name fails loudly instead of becoming some other key", () =
   assert.throws(() => parseKeyScript("Down Dwn"), /unknown key "Dwn"/)
 })
 
-test("Select three times plans a building — the build popup, the first building armed, placed — and again", () => {
+test("Select three times build actions a building — the build popup, the first building armed, placed — and again", () => {
   const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*3 Enter*3") })
   assert.equal(run.frames.length, 7, "the opening screen plus one frame per key")
   const states = run.frames.map((frame) => frame.state)
@@ -95,15 +95,15 @@ test("wait is a step where nothing is pressed and time passes: a second by defau
 
 test("a scripted playtest plays a Battle Round on the script's own clock and shows every phase of its ending", () => {
   // A Nexus power, two Turrets and a Hatchery, the commit and its confirmation; then the script lets it play.
-  const plan = `${DEFENCE_KEYS} s s`
+  const buildActions = `${DEFENCE_KEYS} s s`
   // Quarter-second frames, so the half-second cease fire is never stepped over.
   // Next round on manual, so the ending's last phase, the result, stays to be seen (the default goes straight on).
-  const run = runBuildPlaytest({ scenes: false, experiments: { nextRound: "key" }, at: { kind: "level", level: testLevel(), round: 1 }, steps: parseKeyScript(`${plan} wait~250*104`) })
+  const run = runBuildPlaytest({ scenes: false, experiments: { nextRound: "key" }, at: { kind: "level", level: testLevel(), round: 1 }, steps: parseKeyScript(`${buildActions} wait~250*104`) })
   const texts = run.frames.map((frame) => frameToText(frame.frame))
   const started = texts.findIndex((text) => text.includes("battle round"))
   assert.ok(started > 0, "the script never reached the Pulse")
   // The frame right after the second `s` is the Pulse's own first moment, already looking at the Nexus. (The clock is
-  // how long the test battle runs with this plan: 17 seconds, its raid beaten by the Turrets and the squads.)
+  // how long the test battle runs with these build actions: 17 seconds, its raid beaten by the Turrets and the squads.)
   assert.match(texts[started]!, /^\| BATTLE ROUND 1 +0:17 /m)
   // Centred on the Nexus's own tile (the position readout that once said so is gone).
   const first = run.frames[started]!.state

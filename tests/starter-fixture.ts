@@ -1,6 +1,6 @@
 // The Build Phase tests' base — not a test file itself: the runners only pick up `*.test.ts`. The starter map's
 // Skirmish round 1 (`starterContext`, `saves/starter.save.json`), with what the placement tests are written against: a
-// Barracks standing beside the Nexus (something to build next to, whose build range a plan reaches into, and something
+// Barracks standing beside the Nexus (something to build next to, whose build range build actions reach into, and something
 // a careless placement overlaps), a build menu of four, Barracks, Hatchery, Turret and Supply Depot, under digits 1 to
 // 4, War Chest beside the hand the Nexus Pulse deals, the plain notice as the round opens, and a fence
 // for the map's own edge (a map may name its edge; no Skirmish map does yet). It is the base PERIMETER, a Story mission, gave the screen until Story stopped (the owner,

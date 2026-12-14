@@ -537,7 +537,7 @@ export class TitleScreens {
     this.refreshLoad()
   }
 
-  /** Open: the save with its changed setup, at its Build Phase; p1's draft dropped when p1 is no longer a player. */
+  /** Open: the save with its changed setup, at its Build Phase; p1's build actions dropped when p1 is no longer a player. */
   private openLoaded(): void {
     const loading = this.loading
     if (loading === null) return
@@ -550,8 +550,8 @@ export class TitleScreens {
       this.noticeNow = problem
       return
     }
-    const { draft, ...rest } = loading.save
-    const kept = draft?.p1 !== undefined && controllerKind(loading.setup.slots.p1.controller) === "player" ? { draft: { p1: draft.p1 } } : {}
+    const { buildActions, ...rest } = loading.save
+    const kept = buildActions?.p1 !== undefined && controllerKind(loading.setup.slots.p1.controller) === "player" ? { buildActions: { p1: buildActions.p1 } } : {}
     // A recent game's round is the game's record, not a save: Save game offers a new name, never to write over it.
     this.open({ ...rest, setup: loading.setup, ...kept }, loading.entry.recent === undefined ? { file: loading.entry.shown } : {})
   }

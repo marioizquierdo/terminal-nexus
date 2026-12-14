@@ -9,7 +9,7 @@ two. The owner's direction: when a player is proficient they should be able to m
 menu should also work with the mouse; keyboard, mouse and agent interfaces are all supported.
 
 **One command vocabulary — RULE** (`tests/build-phase.test.ts`, `tests/build-placement.test.ts`,
-`tests/build-nexus.test.ts`: the same plan by hotkeys, by clicks and from a driver script is the same
+`tests/build-nexus.test.ts`: the same build actions by hotkeys, by clicks and from a driver script is the same
 state and the same frame). Everything a player can do on an interactive screen — pick a row, move
 the cursor, arm a structure for placement, place it, open a tile's popup, remove a building,
 pick a Nexus power, go back one level, commit the Build Phase, start the Battle Round, advance a cutscene, ask
@@ -92,7 +92,7 @@ terminals send and the fallbacks they need are RULE, marked where they appear.
 | `g` | **Back to base**: from outside the base, the cursor goes to the nearest open ground inside it; from inside, onto the Nexus; the view follows | the owner's "jump to nexus" (2026-10-09), on `g` because `n` is the Nexus Pulse. The roguelikes' jump-to-thing keys are the precedent ([the survey](../history/reports/2026-10-09-roguelike-navigation.md)) |
 | `e` | **Enemy Nexus**: the cursor goes onto the enemy's Nexus; the view follows. Also a row of the tile popup, beside Back to base | the owner, 2026-12-05: Enter far from the base opens "go to base" and "go to enemy nexus" |
 | `b` | the build popup, on open ground in the base — the ground card's `[b] Build` | Select on that ground opens it too |
-| `q` | open the game menu | never quits outright, so a stray press cannot lose a plan; only the game menu's own `[q]` (or Enter or a click on its Quit row) quits. The top bar's `menu [esc]` is Esc, which at rest opens it |
+| `q` | open the game menu | never quits outright, so a stray press cannot lose build actions; only the game menu's own `[q]` (or Enter or a click on its Quit row) quits. The top bar's `menu [esc]` is Esc, which at rest opens it |
 | Ctrl+C | quit at once | the one immediate way out, from anywhere |
 | `?` | the **Controls and hotkeys** page — every key and click, grouped by where the player is; also the game menu's `[c]` row | one scrolling popup, from one table (`src/build/help.ts`); opened from the game menu, Esc goes back to it; opened with `?`, Esc closes it |
 | `q`, Space, `.`, `,`, `[`, `]`, `r` | during a Battle Round: quit, pause, step, speed, restart | one playback keymap |
@@ -200,7 +200,7 @@ terminals that could not be tested are in
   A quick double click (two left clicks on the same screen cell within 400 ms, an Experiment) places where the first
   click pointed. Keyboard placement (Enter, Space) stays a single press, which already asks two deliberate actions
   (arm, then place). A later `Shift+click` is planned as a one-click escape hatch, not built. **What makes any of this
-  safe is that a plan is revisable** — undo, remove-under-cursor, and nothing committed until the commit key. If a
+  safe is that build actions are revisable** — undo, remove-under-cursor, and nothing committed until the commit key. If a
   future Build Phase action is genuinely irreversible, confirmation belongs on that one action, never back on every
   click.
 - **The tile just built on never reads as a refusal — RULE** (`tests/build-view.test.ts`). The moment

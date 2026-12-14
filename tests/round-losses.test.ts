@@ -12,13 +12,13 @@ import type { BuildContext } from "../src/build/state.ts"
 import { createBuildState, nexusTile, withoutScene } from "../src/build/state.ts"
 import { readBuildActions, scriptedPlayer } from "../src/battle/index.ts"
 import type { Player } from "../src/battle/index.ts"
-import { newSkirmishLevel, planOnRound, playedOf, scriptedRound, skirmishLevel } from "../src/cli/skirmish-play.ts"
+import { newSkirmishLevel, layOnRound, playedOf, scriptedRound, skirmishLevel } from "../src/cli/skirmish-play.ts"
 import { readSave } from "../src/skirmish/save.ts"
 import { SHIPPED_PROFILES } from "../src/skirmish/shipped-players.ts"
 import { readProfiles } from "../src/skirmish/profile-files.ts"
 
 test("a clash is said once, counted, with the refund, looking at the ground", { timeout: 120_000 }, () => {
-  // Round 7, Vasse against the agro script: the plan's Turret at 22,16 is where the enemy builds this round.
+  // Round 7, Vasse against the agro script: the build actions' Turret at 22,16 is where the enemy builds this round.
   const profiles = readProfiles()
   const read = readSave(readFileSync(new URL("./fixtures/clash-turret.save.json", import.meta.url), "utf8"), profiles)
   assert.ok(read.save !== null, read.problems.join("; "))
@@ -26,8 +26,8 @@ test("a clash is said once, counted, with the refund, looking at the ground", { 
   const context = withoutScene(level.firstRound())
   const viewport = buildLayout({ columns: 80, rows: 24 }, context.terrain).viewport
   const opened = createBuildState(context, nexusTile(context) ?? { x: 0, y: 0 }, viewport)
-  const plan = readBuildActions(read.save.draft?.p1 ?? {}).actions
-  const planned = planOnRound(context, opened, plan, level.play.keep as NonNullable<typeof level.play.keep>)
+  const buildActions = readBuildActions(read.save.buildActions?.p1 ?? {}).actions
+  const planned = layOnRound(context, opened, buildActions, level.play.keep as NonNullable<typeof level.play.keep>)
   const resolved = level.play.startPulse(planned.context, planned.state)
   assert.ok(resolved !== null)
   const played = playedOf(resolved)

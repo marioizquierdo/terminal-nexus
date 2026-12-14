@@ -358,7 +358,7 @@ export function takenOnMap(context: BuildContext, state: BuildState): Set<string
 const outLook = (player: PlayerId): CellStyle => ({ fgRole: playerRole(player), dim: true })
 
 /** A Build Phase she sits out: her dim glyph beside the Nexus that will restore her. Not where she will stand — the
- *  Nexus sets her down on the free tile nearest it as her round opens, which the plan may still change. */
+ *  Nexus sets her down on the free tile nearest it as her round opens, which the build actions may still change. */
 export function drawOutInBuild(cells: BandCell[], input: BuildCompositionInput): void {
   const { context, state, layout } = input
   const contentId = context.commander?.contentId

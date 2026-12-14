@@ -48,7 +48,7 @@ node scripts/playtest.mjs --help
 **Start from a save.** A change to the battle or the Build Phase is seen in a Skirmish, and with no
 `--at`, `--load` or `--note` the script opens `saves/crossing-new.save.json` (a new battle on the Crossing, Vasse
 against Dob Hunter's `balanced` script, seed 7; Esc skips its opening lines). `--load <save>` opens another at its
-Build Phase with the plan it was saved with, and `--p1`/`--p2` as the `skirmish` command takes them
+Build Phase with the build actions it was saved with, and `--p1`/`--p2` as the `skirmish` command takes them
 ([`skirmish-saves.md`](../../../docs/system-design/skirmish-saves.md)). Which save shows what: `crossing-new` round 1
 and its first hand; `crossing-round-4` bases built and armies regrouped; `mirror-vasse` both slots scripted
 (spectating); `pocket-short` a whole battle to its result and `[m] Setup screen` in a few rounds (`--p1 script:agro` to
@@ -71,7 +71,7 @@ pressed since replayed at their times, the very screen the note shows; `--keys` 
 **Save game in a script**: `Esc v`, then the name (`Bksp*40` clears the offered one, then `type:mine`; Space types
 `-`), then `Enter`. A bare name goes into the script's own saves folder (`.playtest/saves/`, git-ignored, or
 `--saves <dir>`), never the player's; a name with a folder is written there, from the working folder. The file then
-opens with `--load .playtest/saves/mine.save.json`, on the round it was saved at, with the plan restored, or from the
+opens with `--load .playtest/saves/mine.save.json`, on the round it was saved at, with the build actions restored, or from the
 title menu: `--at 'skirmish?setup=load'`.
 
 `--at <route>` opens a place in the game's own route grammar (`src/cli/route.ts`, the same as `terminal-nexus --at`): a

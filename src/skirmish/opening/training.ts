@@ -6,7 +6,7 @@
 // this gives a Battle Round sandbox the same recipe, with the same first wave (the tuned `firstWave`) and roof exit
 // (the default, along the route). Nothing is checked about resources: production costs no credits in a battle, so a
 // sandbox has always had "enough". The Build Phase trains nothing, and a building that already has a recipe (a caller's
-// own, as `measure formations` gives its Barracks) keeps it, so it never doubles up. A building's structure belongs to
+// own, as `measure layouts` gives its Barracks) keeps it, so it never doubles up. A building's structure belongs to
 // one army's card, so two cards giving it different spawns does not arise; if it ever did, the first army in
 // `ARMIES` order wins, as in a battle.
 

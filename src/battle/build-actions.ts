@@ -1,9 +1,9 @@
 // A side's build actions for a round as a player hands them in: a JSON object (`BuildActions`: the power it keeps, the
-// buildings and where, the actions taken on its buildings, the formation and the rally point), read leniently, because a
+// buildings and where, the actions taken on its buildings, the layout and the rally point), read leniently, because a
 // language model writes it; and a build file, those actions for one round or many, chosen by round. The first `{ ... }`
 // in the text is the build actions, whatever prose or fence surrounds it; a field of the wrong kind is
 // dropped with a problem said, never the whole of them; a rally point it cannot read is the default, in front of the
-// base; a formation it does not name is none, each building where its placement says. What the round then refuses (a
+// base; a layout it does not name is none, each building where its placement says. What the round then refuses (a
 // building it cannot afford, a card number past the hand, a rally point on rock) is the round's to say (`playRound`).
 //
 // **Files from before the rally point** (the owner, 2026-11-26: the stance goes, the rally point says where the troops
@@ -12,8 +12,8 @@
 
 import { RALLY_PLACES } from "../match/rally.ts"
 import type { RallyPlace, RallySpot } from "../match/rally.ts"
-import type { BuildingOrder, Formation, Placement, BuildActions, Zone } from "./types.ts"
-import { FORMATIONS, ZONES } from "./types.ts"
+import type { BuildingOrder, BuildingLayout, Placement, BuildActions, Zone } from "./types.ts"
+import { BUILDING_LAYOUTS, ZONES } from "./types.ts"
 
 /** Build actions read from text, every problem found reading them, and which of those problems only say an old field
  *  was read in its new form (`"stance"`, `"banner"`): the build actions play as they are, and a save is not refused
@@ -96,10 +96,10 @@ export function readBuildActions(given: string | unknown): ReadBuildActions {
       build.push({ building: fields["building"], ...(zone === undefined ? {} : { at: zone }), ...tile })
     })
   }
-  const formationGiven = raw["formation"]
-  const formation = typeof formationGiven === "string" && (FORMATIONS as readonly string[]).includes(formationGiven) ? (formationGiven as Formation) : undefined
-  if (formationGiven !== undefined && formationGiven !== null && formation === undefined) {
-    problems.push(`"formation" should be ${FORMATIONS.map((name) => `"${name}"`).join(", ")}; each building goes where its "at" says`)
+  const layoutGiven = raw["layout"]
+  const layout = typeof layoutGiven === "string" && (BUILDING_LAYOUTS as readonly string[]).includes(layoutGiven) ? (layoutGiven as BuildingLayout) : undefined
+  if (layoutGiven !== undefined && layoutGiven !== null && layout === undefined) {
+    problems.push(`"layout" should be ${BUILDING_LAYOUTS.map((name) => `"${name}"`).join(", ")}; each building goes where its "at" says`)
   }
   const actions: BuildingOrder[] = []
   const acting = raw["actions"]
@@ -149,7 +149,7 @@ export function readBuildActions(given: string | unknown): ReadBuildActions {
     actions: {
       ...(power === undefined ? {} : { power }),
       build,
-      ...(formation === undefined ? {} : { formation }),
+      ...(layout === undefined ? {} : { layout }),
       ...(actions.length === 0 ? {} : { actions }),
       ...(rally === undefined ? {} : { rally }),
       ...(note === undefined ? {} : { note }),

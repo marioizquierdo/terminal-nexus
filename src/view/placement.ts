@@ -11,11 +11,11 @@
 //     light over the footprint (`fx.light.flash`, `effects/shading.ts`) and a **Particles** burst
 //     around it (`fx.sparks.burst`, `effects/particles.ts`) — both generic recipes, usable by anything.
 //
-// **Every answer here is a pure function of the plan and the time since the placement.** The reducer
+// **Every answer here is a pure function of the build actions and the time since the placement.** The reducer
 // never learns a placement is animating: the live loop (`src/view/build-live.ts`) notes when it first
 // saw each planned ordinal and hands the Build Phase view "ordinal N, placed this many ms ago". So a
 // still frame, a test, or a scripted playtest draws any instant of the animation by naming it, and the
-// plan is identical with every effect on or off (the three worlds: presentation never touches state).
+// build actions are identical with every effect on or off (the three worlds: presentation never touches state).
 //
 // Timeline of one placement, its two lengths — and the sparks' count — the owner's tuned values
 // (`src/build/tuning.ts`; a flash that settles and a few sparks, 2026-09-30):
@@ -46,7 +46,7 @@ import { entityGlyph } from "./theme.ts"
 /** One planned placement still animating: which one, and how long ago it was placed. */
 export type PlacementClock = Readonly<{ ordinal: number; elapsedMs: number }>
 
-/** A building that just left the plan (undone or removed), still throwing its sparks: which one, where
+/** A building that just left the build actions (undone or removed), still throwing its sparks: which one, where
  *  it stood, and how long ago it went. */
 export type RemovalClock = PlacedStructure & Readonly<{ elapsedMs: number }>
 
@@ -173,8 +173,8 @@ function sparksFollowUp(placement: PlacedStructure, footprint: Footprint, glowMs
  * "Canceling a placed building should also have spark effect"): no frames, the building is gone at
  * once, and the same burst of sparks a placement throws flies off where it stood, for the same glow and
  * as many sparks. Reduced motion keeps the burst's own still form, as a placement's does. Like a
- * placement, it is presentation alone: the live loop notes when an ordinal left the plan and hands the
- * view "this one, removed this long ago"; the plan never learns it.
+ * placement, it is presentation alone: the live loop notes when an ordinal left the build actions and hands the
+ * view "this one, removed this long ago"; the build actions never learns it.
  */
 export function removalSchedule(placement: PlacedStructure, footprint: Footprint, reducedMotion: boolean, tuning: PlacementTuning = TUNING): TrackSchedule {
   const glowMs = placementTiming(reducedMotion, tuning).glowMs

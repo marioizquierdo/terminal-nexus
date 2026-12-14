@@ -1,7 +1,7 @@
 // Skirmish save files and the `skirmish` command (docs/system-design/skirmish-saves.md). Here: a battle saved after any
 // round and loaded plays on exactly as the battle played straight through; a save the loader refuses names every
-// problem at once; the command checks a plan without building it, plays a round and saves, keeps a slot's controller
-// across a load, keeps a plan as the save's draft, and refuses what a loaded battle cannot change; and every save
+// problem at once; the command checks build actions without building it, plays a round and saves, keeps a slot's controller
+// across a load, keeps build actions in the save, and refuses what a loaded battle cannot change; and every save
 // checked in loads and plays a round.
 
 import { test } from "node:test"
@@ -52,28 +52,28 @@ test("a save the loader refuses names every problem at once", () => {
     JSON.stringify({
       format: "terminal-nexus.save/0",
       setup: { map: "nowhere", seed: 1.5, goal: "economy", modifiers: ["triple-income"], rounds: 0, roundTicks: 360, slots: { p1: { commander: "nobody", controller: "player" }, p2: { commander: "dob", controller: "script:nope" }, p3: {} } },
-      draft: { p1: { build: "barracks" } },
+      buildActions: { p1: { build: "barracks" } },
     }),
   )
   assert.equal(save, null)
-  for (const part of ["format", "setup.map", "setup.seed", "setup.goal", "setup.modifiers", "setup.rounds", "setup.slots.p1.commander", "setup.slots.p2.controller", "setup.slots.p3", "draft.p1"]) {
+  for (const part of ["format", "setup.map", "setup.seed", "setup.goal", "setup.modifiers", "setup.rounds", "setup.slots.p1.commander", "setup.slots.p2.controller", "setup.slots.p3", "buildActions.p1"]) {
     assert.ok(problems.some((problem) => problem.startsWith(part)), `nothing said about ${part}: ${problems.join(" | ")}`)
   }
   assert.deepEqual(readSave("{ not json").save, null)
 })
 
-test("skirmish: a plan is checked without building, a round is played and saved, and a load keeps the slots' controllers", { timeout: 60_000 }, () => {
+test("skirmish: build actions are checked without building, a round is played and saved, and a load keeps the slots' controllers", { timeout: 60_000 }, () => {
   const dir = mkdtempSync(join(tmpdir(), "skirmish-"))
   try {
-    const plan = join(dir, "build.json")
-    writeFileSync(plan, JSON.stringify({ build: [{ building: "barracks", at: "forward" }, { building: "garrison" }], stance: "attack" }))
+    const buildActions = join(dir, "build.json")
+    writeFileSync(buildActions, JSON.stringify({ build: [{ building: "barracks", at: "forward" }, { building: "garrison" }], stance: "attack" }))
     const save = join(dir, "s.save.json")
 
-    // No plan: p1's brief. A plan: checked, the refusal said with its reason, and the exit code says so.
+    // No build actions: p1's brief. Build actions: checked, the refusal said with its reason, and the exit code says so.
     const brief = run(["--map", "crossing", "--p1", "build:", "--p2", "script:rush"])
     assert.equal(brief.code, 0)
     assert.match(brief.out, /--- brief for p1 \(west, vasse, player\)/)
-    const checked = run(["--map", "crossing", "--p1", `build:${plan}`, "--p2", "script:rush"])
+    const checked = run(["--map", "crossing", "--p1", `build:${buildActions}`, "--p2", "script:rush"])
     assert.equal(checked.code, EXIT.refused)
     assert.match(checked.out, /builds barracks at/)
     assert.match(checked.out, /REFUSED garrison: needs Barracks/)
@@ -90,14 +90,14 @@ test("skirmish: a plan is checked without building, a round is played and saved,
     assert.match(run(["--load", save]).out, /brief for p1/)
     assert.match(run(["--load", save, "--p1", "script:", "--p2", "build:"]).out, /brief for p2 \(east, dob, player\)/)
 
-    // A plan kept as the draft, no battle; then -f plays it and saves over the file.
-    writeFileSync(plan, JSON.stringify({ build: [{ building: "turret" }], stance: "attack" }))
-    run(["--load", save, `--p1=build:${plan}`, "--save", save])
-    assert.equal(readSave(readFileSync(save, "utf8")).save!.draft?.p1?.build[0]?.building, "turret")
+    // Build actions kept in the save, no battle; then -f plays it and saves over the file.
+    writeFileSync(buildActions, JSON.stringify({ build: [{ building: "turret" }], stance: "attack" }))
+    run(["--load", save, `--p1=build:${buildActions}`, "--save", save])
+    assert.equal(readSave(readFileSync(save, "utf8")).save!.buildActions?.p1?.build[0]?.building, "turret")
     const fromDraft = run(["-f", save, "--play-to", "next"])
     assert.match(fromDraft.out, /p1 vasse: .* built 1/)
     const after = readSave(readFileSync(save, "utf8")).save!
-    assert.deepEqual([after.state?.round, after.draft], [3, undefined])
+    assert.deepEqual([after.state?.round, after.buildActions], [3, undefined])
 
     // What a loaded battle keeps, and an option nobody knows, are refused by name.
     assert.throws(() => run(["--load", save, "--p1-commander", "averno"]), /--p1-commander sets up a new battle: a loaded save keeps its own/)
@@ -124,7 +124,7 @@ test("skirmish: two scripts play a battle to its end, a round a command", { time
 
 test("the JSON Schema names the loader's fields and nothing else", () => {
   const schema = JSON.parse(readFileSync(join(SAVES, "save.schema.json"), "utf8")) as { properties: Record<string, { properties?: Record<string, unknown> }> }
-  assert.deepEqual(Object.keys(schema.properties).sort(), ["draft", "format", "name", "notes", "setup", "start", "state"])
+  assert.deepEqual(Object.keys(schema.properties).sort(), ["buildActions", "format", "name", "notes", "setup", "start", "state"])
   assert.deepEqual(Object.keys(schema.properties["setup"]!.properties!).sort(), Object.keys(newSetup({})).sort())
 })
 
@@ -179,11 +179,11 @@ test("a sandbox the loader refuses names every problem at once, its units' fit i
       format: "terminal-nexus.save/1",
       setup: { map, seed: 1, goal: "elimination", modifiers: [], rounds: 3, roundTicks: 60, slots },
       start: { p1: { rows: ["t"] }, p3: {}, p2: { rows: ["t"], legend: { t: { content: "unit.citizen.trooper" } }, target: { x: 1 } } },
-      draft: {},
+      buildActions: {},
     }),
   )
   assert.equal(shape.save, null)
-  for (const part of ["setup.rounds", "setup.slots.p1.controller", "start.p1.legend", "start.p3", "start.p2.target", "draft"]) {
+  for (const part of ["setup.rounds", "setup.slots.p1.controller", "start.p1.legend", "start.p3", "start.p2.target", "buildActions"]) {
     assert.ok(shape.problems.some((problem) => problem.startsWith(part)), `nothing said about ${part}: ${shape.problems.join(" | ")}`)
   }
   // The shape right, a unit off the battlefield is the opening's refusal, named by its place in the start.

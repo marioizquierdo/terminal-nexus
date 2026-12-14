@@ -7,11 +7,11 @@
 import type { BattleOpening } from "../skirmish/opening/types.ts"
 import type { MeasureSpec } from "./spec.ts"
 import { playerPairs } from "./spec.ts"
-import type { DuelMeasure, SaveMeasure } from "./suites.ts"
-import { measureDuel, measureSave } from "./suites.ts"
+import type { PairingMeasure, SaveMeasure } from "./suites.ts"
+import { measurePairing, measureSave } from "./suites.ts"
 
 export * from "./battle.ts"
-export * from "./formations.ts"
+export * from "./layouts.ts"
 export * from "./merge.ts"
 export * from "./spec.ts"
 export * from "./suites.ts"
@@ -20,7 +20,7 @@ export { luckByCards, summaryLines } from "./summary.ts"
 export type SpecInputs = Readonly<{
   /** The maps to play, already read. */
   saves: readonly BattleOpening[]
-  /** Which parts to play: any of "saves", "duels". */
+  /** Which parts to play: any of "saves", "pairings". */
   parts: ReadonlySet<string>
   /** Told of each battle as it is played, for a line on the console. */
   progress?: (line: string) => void
@@ -28,7 +28,7 @@ export type SpecInputs = Readonly<{
 
 export type SpecResult = Readonly<{
   saves: readonly SaveMeasure[]
-  duels: readonly DuelMeasure[]
+  pairings: readonly PairingMeasure[]
   /** Every tick played, for the time a tick took. */
   ticks: number
 }>
@@ -37,7 +37,7 @@ export type SpecResult = Readonly<{
 export function runSpec(spec: MeasureSpec, inputs: SpecInputs): SpecResult {
   const say = inputs.progress ?? (() => {})
   const saves: SaveMeasure[] = []
-  const duels: DuelMeasure[] = []
+  const pairings: PairingMeasure[] = []
   let ticks = 0
   if (inputs.parts.has("saves")) {
     const maps = inputs.saves.filter((opening) => spec.saves === "all" || opening.id.startsWith("route-"))
@@ -52,25 +52,25 @@ export function runSpec(spec: MeasureSpec, inputs: SpecInputs): SpecResult {
       }
     }
   }
-  if (inputs.parts.has("duels")) {
-    const { duels: setup } = spec
+  if (inputs.parts.has("pairings")) {
+    const { pairings: setup } = spec
     for (const name of setup.players) {
       for (const pair of playerPairs(setup, name)) {
         const label = pair.A === pair.B ? pair.A : `${pair.A} v ${pair.B}`
         for (const a of setup.west ?? setup.commanders) {
           for (const b of setup.commanders) {
             for (const seed of spec.seeds) {
-              const duel = measureDuel({ map: setup.map, seed, rounds: setup.rounds, pulseTicks: setup.pulseTicks, commanders: { A: a, B: b } }, pair)
-              ticks += duel.rounds.reduce((sum, round) => sum + round.battle.ticks, 0)
-              duels.push(duel)
-              const won = duel.result.winner
-              const winner = won === null ? "draw" : pair.A === pair.B ? duel.commanders[won] : `${duel.commanders[won]} (${duel.players[won]})`
-              say(`duel ${label} ${a} v ${b} seed ${seed}: ${winner} (${duel.result.by}, round ${duel.result.round})`)
+              const pairing = measurePairing({ map: setup.map, seed, rounds: setup.rounds, pulseTicks: setup.pulseTicks, commanders: { A: a, B: b } }, pair)
+              ticks += pairing.rounds.reduce((sum, round) => sum + round.battle.ticks, 0)
+              pairings.push(pairing)
+              const won = pairing.result.winner
+              const winner = won === null ? "draw" : pair.A === pair.B ? pairing.commanders[won] : `${pairing.commanders[won]} (${pairing.players[won]})`
+              say(`pairing ${label} ${a} v ${b} seed ${seed}: ${winner} (${pairing.result.by}, round ${pairing.result.round})`)
             }
           }
         }
       }
     }
   }
-  return { saves, duels, ticks }
+  return { saves, pairings, ticks }
 }

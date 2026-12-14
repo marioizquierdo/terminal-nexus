@@ -10,7 +10,7 @@
 // `pulse-scene.ts`), on open plain ground only, never over a glyph that stands (the corruption law); a flag whose tile
 // something stands on is not drawn at all. Everything here is a pure function of the resolved Pulse and the
 // presentation time: the route is walked once per round from the opening state (`rallyPlan`), and what shows at an
-// instant (`rallyMarksAt`) reads only that plan, the time and the state's own targets at that tick — so a side whose
+// instant (`rallyMarksAt`) reads only those build actions, the time and the state's own targets at that tick — so a side whose
 // target is released (an aggressive rally point reached) shows nothing from that tick on, and nothing at all when it
 // was released before the run. Nothing here reaches the state: a match resolves the same with it deleted.
 //
@@ -140,31 +140,31 @@ function runArrows(route: RallyRoute, count: number, localMs: number, reducedMot
 
 /**
  * What shows of the rally points `timeMs` into the round's presentation, given the targets the state holds at that
- * instant: from 0, each side's `plan.count` arrows run along its route, both sides at once, each in its side's colour;
+ * instant: from 0, each side's `build actions.count` arrows run along its route, both sides at once, each in its side's colour;
  * as a side's last arrow arrives its flag shows, for `FLAG_MS`, and then nothing more. A side whose target is no longer
  * the one its route was walked to (released, or changed by the level) shows nothing; nothing at all once the shooting
- * stops. Pure: the same plan, time, targets and motion give the same marks.
+ * stops. Pure: the same build actions, time, targets and motion give the same marks.
  */
-export function rallyMarksAt(plan: RallyPlan, timeMs: number, targets: MatchState["targets"], reducedMotion: boolean): RallyMark[] {
+export function rallyMarksAt(buildActions: RallyPlan, timeMs: number, targets: MatchState["targets"], reducedMotion: boolean): RallyMark[] {
   const localMs = timeMs
-  if (localMs < 0 || timeMs >= plan.stopMs || plan.count <= 0) return []
+  if (localMs < 0 || timeMs >= buildActions.stopMs || buildActions.count <= 0) return []
   const marks: RallyMark[] = []
   for (const player of ["A", "B"] as const) {
-    const route = plan.routes[player]
+    const route = buildActions.routes[player]
     if (route === undefined || !sameArea(targets?.[player], route.area)) continue
-    const arrives = runLengthMs(route, plan.count, reducedMotion)
-    if (localMs < arrives) marks.push(...runArrows(route, plan.count, localMs, reducedMotion))
+    const arrives = runLengthMs(route, buildActions.count, reducedMotion)
+    if (localMs < arrives) marks.push(...runArrows(route, buildActions.count, localMs, reducedMotion))
     else if (localMs < arrives + FLAG_MS) marks.push({ kind: "flag", tile: route.flag, player })
   }
   return marks
 }
 
-/** When the last of the plan's marks is gone, on its clock: the longer side's run and its flag. 0 with nothing to run. */
-export function rallyEndMs(plan: RallyPlan, reducedMotion: boolean): number {
-  if (plan.count <= 0) return 0
+/** When the last of the build actions' marks is gone, on its clock: the longer side's run and its flag. 0 with nothing to run. */
+export function rallyEndMs(buildActions: RallyPlan, reducedMotion: boolean): number {
+  if (buildActions.count <= 0) return 0
   let end = 0
-  for (const route of Object.values(plan.routes)) {
-    if (route !== undefined && route.path.length >= 2) end = Math.max(end, runLengthMs(route, plan.count, reducedMotion) + FLAG_MS)
+  for (const route of Object.values(buildActions.routes)) {
+    if (route !== undefined && route.path.length >= 2) end = Math.max(end, runLengthMs(route, buildActions.count, reducedMotion) + FLAG_MS)
   }
-  return Math.min(end, plan.stopMs)
+  return Math.min(end, buildActions.stopMs)
 }

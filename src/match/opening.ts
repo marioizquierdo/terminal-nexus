@@ -1,5 +1,5 @@
-// The state a Battle Round starts from — the start-of-Pulse rule in pulse.md: "At Pulse start plans reveal together and
-// valid construction becomes operational." The Build Phase's plan is a list of placements on a screen;
+// The state a Battle Round starts from — the start-of-Pulse rule in pulse.md: "At Pulse start build actions reveal together and
+// valid construction becomes operational." The Build Phase's build actions are a list of placements on a screen;
 // this is where it becomes entities the battle engine can resolve.
 //
 // It follows the conventions of a sandbox's opening (`openBattle`) exactly — ids, ordinals in battlefield reading order, a
@@ -7,16 +7,16 @@
 // is indistinguishable, to the battle engine, from one a `.save.json` file started. What it adds is the two
 // things a Build Phase has and a file does not: structures given by an anchor (the way the Build Phase
 // stores a placement) rather than by a centre tile in a character block, and units mustered around a
-// point on whatever free tiles the plan left them.
+// point on whatever free tiles the build actions left them.
 //
 // **A later Pulse of a mission starts from what the last one left**: the state after the regroup is
 // `carried` in, and everything in it keeps its ordinal, id, health and place — a survivor is the same
-// unit it was — while the new plan's structures and whatever arrives at tick 0 are added after it, with
+// unit it was — while the new build actions' structures and whatever arrives at tick 0 are added after it, with
 // ordinals from where the last Pulse stopped (in battlefield reading order among themselves). A carried unit may stand on
 // the roof of one of its side's standing buildings, as a wave that never walked off leaves it. **A building planned
 // where units stand makes room first** (`makeRoom`, `src/match/make-room.ts`): every unit it covers, the player's or
 // the enemy's, walks out to the nearest free ground by the way, pushing those in its way on in turn, the walk the Build
-// Phase drew; the plan is the player's, and a unit steps aside for it. Anyone still without room after that (a battlefield
+// Phase drew; the build actions are the player's, and a unit steps aside for it. Anyone still without room after that (a battlefield
 // packed full) steps aside to the nearest free tile, after everyone who keeps their place, in a fixed order.
 
 import type { ContentDef, ContentRegistry } from "../content/index.ts"
@@ -202,7 +202,7 @@ export function opening(input: OpeningInput): Opening {
 
   // Units are set down after every structure, on tiles no other entity holds: at the start of a Pulse
   // nobody shares a tile, on any layer (the loader's rule for two players, kept for all of them, so a
-  // plan can never begin with a unit inside a building). **In turns**, one unit of each force at a time, the
+  // build actions can never begin with a unit inside a building). **In turns**, one unit of each force at a time, the
   // forces taking turns in the order given and then in the order reversed, so two forces whose musters meet share
   // the ground between them rather than the first claiming all of it (no side wins by where it stands, pulse.md).
   const turns: Array<Readonly<{ force: (typeof setup.forces)[number]; forceIndex: number; contentId: string; unitIndex: number }>> = []

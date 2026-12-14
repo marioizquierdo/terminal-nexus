@@ -14,7 +14,7 @@ export type { DrawMap } from "./brief.ts"
 export type { Brief, BriefBuilding, BriefCard, BriefData } from "./brief.ts"
 export { actionsFor, entryFits, readBuildActions, readBuildFile } from "./build-actions.ts"
 export type { BuildEntry, ReadBuildActions, ReadBuildFile, RoundSelector } from "./build-actions.ts"
-export { inFormation, SCRIPTED, scriptedName, scriptedNames, scriptedPlayer } from "./players.ts"
+export { inLayout, SCRIPTED, scriptedName, scriptedNames, scriptedPlayer } from "./players.ts"
 export type { Player } from "./players.ts"
 export { restoredOf, roundOpening } from "./round-opening.ts"
 export type { Callup, Restored, RoundOpeningInput } from "./round-opening.ts"
@@ -24,12 +24,12 @@ export { defaultRallyTile, nexusOf, rallyOf } from "./rally.ts"
 export type { RallyRead } from "./rally.ts"
 export type { BattleArmy } from "./sides.ts"
 
-/** A whole battle, each side's plans from its player, round by round until it ends. */
+/** A whole battle, each side's build actions from its player, round by round until it ends. */
 export function playToEnd(setup: BattleSetup, players: Readonly<Record<Side, Player>>): BattleState {
   let state = beginBattle(setup)
   while (state.result === null) {
-    const plans: Record<Side, BuildActions> = { A: players.A(briefOf(state, "A").data), B: players.B(briefOf(state, "B").data) }
-    state = playRound(state, plans).state
+    const buildActions: Record<Side, BuildActions> = { A: players.A(briefOf(state, "A").data), B: players.B(briefOf(state, "B").data) }
+    state = playRound(state, buildActions).state
   }
   return state
 }

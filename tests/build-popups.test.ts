@@ -282,29 +282,29 @@ test("a message popup: a title and its text, nothing to choose, closed by Esc or
 })
 
 test("the game menu's Restart: r, Enter on its row, and a click on it start the Build Phase over, keeping every setting", () => {
-  const plan = (side: Side): void => {
-    keys(side, "n", "1", "1", ENTER) // pick a power, plan a Barracks
+  const buildActions = (side: Side): void => {
+    keys(side, "n", "1", "1", ENTER) // pick a power, place a Barracks
     side.build.dispatch({ kind: "experiment-adjust", field: "nextRound", step: 1 })
     side.build.dispatch({ kind: "setting-adjust", field: "theme", step: 1 })
     assert.equal(side.build.state.planned.length, 1)
   }
   const byKey = buildSide()
-  plan(byKey)
+  buildActions(byKey)
   keys(byKey, ESC)
   assert.equal(byKey.build.state.popup, "game-menu")
   keys(byKey, "r")
   const byEnter = buildSide()
-  plan(byEnter)
+  buildActions(byEnter)
   keys(byEnter, "q")
   goToGameMenuRow(byEnter, "restart")
   keys(byEnter, ENTER)
   const byClick = buildSide()
-  plan(byClick)
+  buildActions(byClick)
   const hint = escLabelEnd(byClick)
   clickCell(byClick, hint.from, hint.row)
   clickPopupOption(byClick, "r")
   const byDriver = buildSide()
-  plan(byDriver)
+  buildActions(byDriver)
   byDriver.build.run([{ kind: "open-game-menu" }, { kind: "restart" }])
 
   const expected = byKey.build.state

@@ -7,7 +7,7 @@
 //
 // It travels with the raid's forecast (`RaidForecast`, `BuildSession.raid`): one more group, the player's own,
 // carrying the target it heads for (`post`) — so the panel and the map read one forecast, worked out once per
-// plan, as the raid's own lines and trail are. Drawn in the Build Phase only, never during a battle, like the
+// build actions, as the raid's own lines and trail are. Drawn in the Build Phase only, never during a battle, like the
 // raid's trail; never over a glyph (the corruption law), like every mark on the map.
 
 import { visibleRange } from "../build/camera.ts"

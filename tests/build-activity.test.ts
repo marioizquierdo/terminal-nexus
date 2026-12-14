@@ -139,7 +139,7 @@ test("the window opens from the game menu by a, by Enter on its row and by a cli
   assert.match(screenText(byKey).split("\n")[1] ?? "", /close \[esc\]/)
 })
 
-test("it opens over a committed plan too, so what a Pulse logged can be exported", () => {
+test("it opens over a committed build actions too, so what a Pulse logged can be exported", () => {
   const side = session()
   keys(side, "n", "1", "s", "s", ESC, "a")
   assert.ok(side.build.state.committed)
@@ -305,7 +305,7 @@ test("under the list: the filter's question, what the export holds, or what an e
   // The details are there even where the list cut the row short, and the event's meaning above them.
   const text = screenText(side)
   assert.ok(text.includes(`credits=${String(entry.props["credits"])}`), "the note does not show the line's end")
-  assert.ok(text.includes("A building was placed on the plan."))
+  assert.ok(text.includes("A building was placed this round."))
 })
 
 test("every filter's question fits the note at the narrowest popup", () => {
@@ -446,7 +446,7 @@ test("placing a building records a schema-valid build.placed with its building, 
   // Its tile is the one the cursor pointed at: where the player put it.
   assert.deepEqual({ x: entry.props["x"], y: entry.props["y"] }, pointed)
   assert.equal(entry.props["credits"], 60)
-  // Undone, it is taken off the plan, with the credits back.
+  // Undone, it is taken off the build actions, with the credits back.
   keys(side, "u")
   const removed = side.activity.entries().filter((candidate) => candidate.event === "build.removed")
   assert.deepEqual(removed.map((candidate) => [candidate.props["building"], candidate.props["credits"]]), [["Barracks", 100]])

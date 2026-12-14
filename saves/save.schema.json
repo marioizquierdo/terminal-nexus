@@ -174,16 +174,16 @@
         }
       }
     },
-    "draft": {
+    "buildActions": {
       "type": "object",
       "description": "A slot's build actions so far this Build Phase (docs/system-design/battles.md, the brief and the build actions).",
       "additionalProperties": false,
       "properties": {
         "p1": {
-          "$ref": "#/$defs/plan"
+          "$ref": "#/$defs/buildActions"
         },
         "p2": {
-          "$ref": "#/$defs/plan"
+          "$ref": "#/$defs/buildActions"
         }
       }
     },
@@ -313,7 +313,7 @@
         }
       }
     },
-    "plan": {
+    "buildActions": {
       "type": "object",
       "properties": {
         "power": {
@@ -329,7 +329,7 @@
             ]
           }
         },
-        "formation": {
+        "layout": {
           "enum": [
             "block",
             "apart",

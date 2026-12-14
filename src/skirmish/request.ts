@@ -48,12 +48,12 @@ export function loadedBattle(text: string, path: string, profiles: Profiles): Sa
 export type SlotChange = Readonly<{ ask?: SlotAsk; credits?: number }>
 
 /** A setup with its slots seated, and the build actions each player's slot brings, by round: from its build file, else
- *  the save's draft for the round it is at. */
+ *  the save's build actions for the round it is at. */
 export type Seated = Readonly<{
   setup: SaveSetup
-  /** Each player slot's build file (`actionsFor` picks a round's); a draft is one entry, for the first round played. */
+  /** Each player slot's build file (`actionsFor` picks a round's); build actions is one entry, for the first round played. */
   builds: Readonly<Partial<Record<Slot, readonly BuildEntry[]>>>
-  /** The slots whose build actions came from a build file this time, rather than the draft. */
+  /** The slots whose build actions came from a build file this time, rather than the save's build actions. */
   fromFile: ReadonlySet<Slot>
   /** What a build file said that its reader had to drop or guess, each with its slot and file. */
   problems: readonly string[]
@@ -61,7 +61,7 @@ export type Seated = Readonly<{
 
 /**
  * **The slots seated**: each slot's controller and credits share as changed, and each player's build actions, read from
- * its build file through `readFile` when one is named, otherwise the save's draft. A slot that changes nothing keeps
+ * its build file through `readFile` when one is named, otherwise the save's own. A slot that changes nothing keeps
  * what the save had. A build file that cannot be read throws.
  */
 export function seat(save: SaveFile, changes: Readonly<Partial<Record<Slot, SlotChange>>>, readFile: (path: string) => string): Seated {
@@ -90,8 +90,8 @@ export function seat(save: SaveFile, changes: Readonly<Partial<Record<Slot, Slot
       builds[slot] = read.entries
       fromFile.add(slot)
       problems.push(...read.problems.map((problem) => `${slot}'s build file (${file}): ${problem}`))
-    } else if (save.draft?.[slot] !== undefined) {
-      builds[slot] = [{ actions: save.draft[slot] as BuildActions }]
+    } else if (save.buildActions?.[slot] !== undefined) {
+      builds[slot] = [{ actions: save.buildActions[slot] as BuildActions }]
     }
   }
   return { setup, builds, fromFile, problems }
@@ -121,7 +121,7 @@ export type OpenSave = Readonly<{
 }>
 
 /** A save opened: the save as read, its setup with the slots seated and the rules changed, the battle as it stands
- *  under that setup, and the seating (each player slot's build file or draft, and what its reader dropped). */
+ *  under that setup, and the seating (each player slot's build file or build actions, and what its reader dropped). */
 export type Opened = Readonly<{ save: SaveFile; setup: SaveSetup; state: BattleState; seated: Seated }>
 
 /**

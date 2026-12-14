@@ -1,8 +1,8 @@
 // **A battle's rally points** (the owner, 2026-11-26, F324): where each side's troops head for a Battle Round, read
-// from its plan (`BuildActions.rally`) on the battlefield as the round opens. A tile, the side's own Nexus or the
+// from its build actions (`BuildActions.rally`) on the battlefield as the round opens. A tile, the side's own Nexus or the
 // enemy's; absent or off the battlefield, the default in front of the side's base, the same tile the Skirmish screen starts the
 // rally point on, so the `skirmish` command and the screen play one default. The area, the refusal and the route are
-// the rules layer's (`src/match/rally.ts`); this is where a battle's plan meets them.
+// the rules layer's (`src/match/rally.ts`); this is where a battle's build actions meets them.
 
 import { defaultValue } from "../build/all-settings.ts"
 import type { ContentRegistry } from "../content/index.ts"
@@ -69,7 +69,7 @@ function nearestOpen(terrain: MapTerrain, goal: Coord): Coord | null {
   return null
 }
 
-/** A side's rally point as the round reads it: the spot played, its area, and — when the plan's own spot was refused —
+/** A side's rally point as the round reads it: the spot played, its area, and — when the build actions' own spot was refused —
  *  why, in the words its report says. */
 export type RallyRead = Readonly<{ spot: RallySpot; area: TargetArea; refusal?: string }>
 
@@ -82,7 +82,7 @@ const REFUSALS: Readonly<Record<RallyRefusal, string>> = {
 
 /**
  * **Where a side's troops head this round**, on the battlefield as it opens (a rally point on a building just placed
- * takes its footprint): the plan's spot — a tile's area (`rallyArea`), or a Nexus's footprint and a ring of one; a rock
+ * takes its footprint): the build actions' spot — a tile's area (`rallyArea`), or a Nexus's footprint and a ring of one; a rock
  * tile's nearest open ground — or, with none, or one off the battlefield, the default (`defaultRallyTile`), or the
  * enemy's Nexus when the default is it. Nothing else is refused: a spot crowded with buildings, or one rock closes
  * off, is still marched toward (the battle engine walks its troops to the nearest tiles they can reach, and breaches).
@@ -91,7 +91,7 @@ export function rallyOf(
   battle: Pick<BattleState, "setup" | "sides">,
   opened: MatchState,
   side: Side,
-  plan: Pick<BuildActions, "rally">,
+  buildActions: Pick<BuildActions, "rally">,
   content: Readonly<Record<Side, ContentRegistry>>,
 ): RallyRead {
   const home = nexusOf(battle, content, side)
@@ -101,7 +101,7 @@ export function rallyOf(
     const tile = defaultRallyTile(battle, content, side)
     return tile === null ? { spot: "ENEMY_NEXUS", area: placeArea("ENEMY_NEXUS") } : { spot: tile, area: rallyArea(ground, tile) }
   }
-  const spot = plan.rally
+  const spot = buildActions.rally
   if (spot === undefined) return fallback()
   if (isRallyPlace(spot)) return { spot, area: placeArea(spot) }
   // F338 (the owner, 2026-11-26: "if the UX shows that I can place the banner, then the units should march towards the
