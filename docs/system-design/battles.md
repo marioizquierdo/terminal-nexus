@@ -81,7 +81,7 @@ below); `rally` (optional) is where the side's troops head this round, and hold:
 tile `{ "x", "y" }`. On a building, the building and a ring of one; on open ground, the 3 by 3 round the tile; on a
 Nexus, its footprint and a ring of one. Left out, or refused (off the battlefield, rock with nothing built, no open
 ground, no way there), the troops rally in front of the base: the Rally point start share of the way toward the enemy
-Nexus, 20% by default. A refusal is said in the side's report. Each side's rally point is public in the next brief. What the rules refuse is said in the next brief, and a field it cannot
+Nexus, 30% by default. A refusal is said in the side's report. Each side's rally point is public in the next brief. What the rules refuse is said in the next brief, and a field it cannot
 read (a building layout it does not know) is dropped with the problem said.
 
 The brief also says, in a section of its own, that where a side builds decides how tight its army fights and what that

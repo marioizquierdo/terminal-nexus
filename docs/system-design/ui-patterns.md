@@ -614,7 +614,7 @@ The rally point is where the troops head and hold; the banner is the flag drawn 
 Start Battle (`s`, a card's or a popup's Start row) makes the cursor the rally point, where it stood last or on the
 round's default, and the cursor glides there. No panel opens.
 - **The default** in a Skirmish is in front of your base: the **Rally point start** Experiment's share of the way from
-  your Nexus to the enemy's (20% by default; 100 is the enemy Nexus), on open ground. Placing it back there keeps it.
+  your Nexus to the enemy's (30% by default; 100 is the enemy Nexus), on open ground. Placing it back there keeps it.
 - **Drawn as the cursor is** (the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better
   if it follows the same cursor pattern"): lit while it moves and for a while after, then blinking. Nothing round it.
 - **The notice** says `[arrows] Set Rally Point. [enter] Start battle.` and names no place. A refused spot (rock,
