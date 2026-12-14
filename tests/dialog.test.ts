@@ -78,8 +78,8 @@ const registry = FIXTURE_REGISTRY
 const ROUND_ONE = starterContext()
 const herTile = (ROUND_ONE.incoming ?? []).find((entity) => entity.contentId === VASSE)?.anchor ?? { x: 0, y: 0 }
 const enemyTiles = (ROUND_ONE.incoming ?? []).filter((entity) => entity.player === "B").map((entity) => entity.anchor)
-const nexusAt = ROUND_ONE.standing.find((structure) => ROUND_ONE.registry.get(structure.contentId).nexus === true)?.anchor ?? { x: 0, y: 0 }
-const nexusTiles = tilesOf(nexusAt, ROUND_ONE.registry.get("structure.citizen.nexus").footprint)
+const nexusAt = ROUND_ONE.standing.find((building) => ROUND_ONE.registry.get(building.contentId).nexus === true)?.anchor ?? { x: 0, y: 0 }
+const nexusTiles = tilesOf(nexusAt, ROUND_ONE.registry.get("building.citizen.nexus").footprint)
 const middle = (tiles: readonly Coord[]): Coord => ({
   x: Math.floor((Math.min(...tiles.map((tile) => tile.x)) + Math.max(...tiles.map((tile) => tile.x))) / 2),
   y: Math.floor((Math.min(...tiles.map((tile) => tile.y)) + Math.max(...tiles.map((tile) => tile.y))) / 2),
@@ -666,7 +666,7 @@ test("the game opens the starter map on its opening lines, and Enter reads on", 
 test("Vasse is drawn bold at full strength in her side's colour while a Pulse plays, at every colour depth", () => {
   assert.equal(drawnBold(registry.get(VASSE)), true)
   assert.equal(drawnBold(registry.get("unit.citizen.trooper")), false)
-  assert.equal(drawnBold(registry.get("structure.citizen.barracks")), true)
+  assert.equal(drawnBold(registry.get("building.citizen.barracks")), true)
   const side = sceneSide({ scenes: false })
   side.build.dispatch({ kind: "pick-nexus", index: 0 })
   side.build.run([{ kind: "open-battle-round" }, { kind: "start-pulse" }])

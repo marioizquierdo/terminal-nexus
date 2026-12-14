@@ -53,7 +53,7 @@
         "m": {"content":"unit.citizen.marksman"},
         "@": {"content":"unit.citizen.vasse"},
         "r": {"content":"unit.bench.flanker"},
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       }
     },
     "p2": {
@@ -62,7 +62,7 @@
         "n"
       ],
       "legend": {
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       }
     }
   }

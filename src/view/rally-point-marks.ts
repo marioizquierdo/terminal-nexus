@@ -25,7 +25,7 @@ import { inBounds } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
-import { marchLine, structureTilesAt } from "../build/rally-point.ts"
+import { marchLine, buildingTilesAt } from "../build/rally-point.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { chromeGlyph, playerRole } from "./theme.ts"
@@ -77,7 +77,7 @@ export function drawRallyPoint(cells: BandCell[], input: BuildCompositionInput, 
     }
   }
 
-  const building = structureTilesAt(context, state, shown.tile)
+  const building = buildingTilesAt(context, state, shown.tile)
   // Map-first (the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better if it follows
   // the same cursor pattern"): no arrows round it — moving it, it is drawn as the cursor is, steady while it moves and
   // for a while after, then blinking (`src/view/cursor-pulse.ts`). Placed and left, it is a quiet mark.

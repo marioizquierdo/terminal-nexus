@@ -45,6 +45,7 @@ import { NO_PRELUDE, preludeAt, preludePlan } from "./prelude.ts"
 import type { FastForwardWindow } from "./fast-forward.ts"
 import { fastForwardStep, fastForwardWindow, settledTick } from "./fast-forward.ts"
 import type { PresentationOptions, PulseTimeline, PulseView } from "./snapshot.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** A Pulse the battle engine has resolved, and the regroup that follows it — everything the screen needs to play it, built by
  *  the application shell (`src/cli/pulse-run.ts`, `src/cli/skirmish-play.ts`) and never by the view. */
@@ -126,9 +127,9 @@ type VoicePlan = Readonly<{ speaker: Speaker; lines: readonly SpokenLine[]; fell
  *  hands it others. */
 export type BarksOf = (contentId: string) => Barks
 
-/** A unit rather than a structure: structures sit on the obstacles layer, and a force bar leaves them out
+/** A unit rather than a building: buildings sit on the obstacles layer, and a force bar leaves them out
  *  (a 400-point Nexus would swamp it). */
-const isMobile = (timeline: PulseTimeline, contentId: string): boolean => timeline.registry.get(contentId).layer !== "obstacles"
+const isMobile = (timeline: PulseTimeline, contentId: string): boolean => !isBuilding(timeline.registry.get(contentId))
 
 const finalStateOf = (timeline: PulseTimeline) => timeline.states[timeline.states.length - 1]
 

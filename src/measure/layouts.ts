@@ -33,10 +33,10 @@ export const SHAPE_WORDS: Readonly<Record<Shape, string>> = {
 
 const WIDTH = 72
 const HEIGHT = 28
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 // The bench's passive Nexus: the layouts ask how armies meet each other. Against a Nexus that shoots back (the
 // game's own since 2026-10-21) twelve troopers seldom bring it down, and nearly every one of these battles is a draw.
-const NEXUS = "structure.bench.nexus"
+const NEXUS = "building.bench.nexus"
 const CRAWLER = "unit.bench.siegecrawler"
 
 /** What hits an area, set beside a side's own shape or alone before its Nexus. */

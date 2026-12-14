@@ -52,7 +52,7 @@ export type Body = Readonly<{
 export type AbilityView = Readonly<{
   /** The tick it is. */
   tick: number
-  /** Every unit and structure still standing this tick, in ordinal order. */
+  /** Every unit and building still standing this tick, in ordinal order. */
   bodies: () => readonly Body[]
   /** Whether `b` is within `radius` of `a`, measured as range is: to the nearest tile of each footprint, a row counting
    *  two columns (battlefield.md). */

@@ -167,7 +167,7 @@ There is no minimap.**
   (`tests/build-lists.test.ts`).
 - **A click scrolls the view the same way, armed or not** (RULE — `tests/build-motion.test.ts`). A click inside an
   edge zone (a third of the view to start; a tuned value) carries the clicked tile toward the middle in proportion to
-  its depth: all the way at the very edge, not at all at the zone's inner boundary. With a structure armed, the
+  its depth: all the way at the very edge, not at all at the zone's inner boundary. With a building armed, the
   preview follows the click. **A double click places where its first click pointed** (two left clicks on the same
   screen cell within 400 ms, a tuned value, even if the first scrolled the view): the input path reads the clicks'
   timing and sends the reducer an ordinary click on the first click's tile, so a driver script means the same thing.
@@ -190,7 +190,7 @@ stacked:
 | # | Layer | Holds |
 | --- | --- | --- |
 | 1 | `terrain` | ground type, movement cost, buildability, resource deposits |
-| 2 | `obstacles` | structures, walls, rubble, destructible and immutable blockers |
+| 2 | `obstacles` | buildings, walls, rubble, destructible and immutable blockers |
 | 3 | `workers` | workers and other non-combat labour |
 | 4 | `units` | ground combat units, the Commander |
 | 5 | `air` | air units |
@@ -223,7 +223,7 @@ Different questions compose different masks, and that is the point:
 | Where may a ground unit step? | `terrain` (impassable) + `obstacles` + `units` |
 | Where may a worker step? | `terrain` (impassable) + `obstacles` + `workers` |
 | Where may an air unit fly? | `air` only |
-| Where may a structure be placed? | `terrain` (unbuildable) + `obstacles` + `workers` + `units` |
+| Where may a building be placed? | `terrain` (unbuildable) + `obstacles` + `workers` + `units` |
 | What can this unit see or shoot? | every layer holding a hostile entity |
 
 So a worker and a soldier of one side may share a tile, because neither one's movement mask includes the other's
@@ -283,7 +283,7 @@ interface Placement {
 ```
 
 - **Entities occupy one tile or many, and both are normal** (RULE — `tests/layers.test.ts`). Many units
-  are one tile. Structures usually are not: a Nexus or a barracks covers several. **Large units
+  are one tile. Buildings usually are not: a Nexus or a barracks covers several. **Large units
   exist and matter strategically**: a Ravel raider drawn `>x<` is one unit spanning three tiles, and
   the collision system handles it as such. Multi-tile is a first-class case, never a later extension.
   Write the footprint loop once, at the start, and every entity is the same code path.
@@ -295,7 +295,7 @@ interface Placement {
   ties break on it, presentation hangs badges and portraits off it, and it is what "where is that
   thing" means.
 - **Range is measured to the nearest occupied tile** of the target's footprint, not to its anchor
-  (RULE — `tests/layers.test.ts`), in the distance section 7 describes. A large structure is easier to reach
+  (RULE — `tests/layers.test.ts`), in the distance section 7 describes. A large building is easier to reach
   because it is large, which is the intuitive answer.
 - **Facing is presentation-only for now** (RULE for now; whether it should ever affect rules is an open
   question, Q9, answered as no). It is derived from the last movement step, or from the current target when

@@ -19,7 +19,7 @@ type Placed = readonly [x: number, y: number, content: string]
 
 const TROOPER = "unit.citizen.trooper"
 const MARKSMAN = "unit.citizen.marksman"
-const NEXUS = "structure.citizen.nexus"
+const NEXUS = "building.citizen.nexus"
 const MEDIC = "unit.bench.medic"
 const WORKER = "unit.citizen.worker"
 

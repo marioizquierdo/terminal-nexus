@@ -49,7 +49,7 @@ const REGISTRY = createRegistry([
   fighter("unit.test.wide", { footprint: rectFootprint(3, 1), maxHp: 60 }),
   fighter("unit.test.slow", { maxHp: 1000, attack: { kind: "melee", range: 1, damage: 1, cooldownTicks: 600 } }),
   {
-    id: "structure.test.yard",
+    id: "building.test.yard",
     short: "yard",
     layer: "obstacles",
     footprint: rectFootprint(3, 3),
@@ -138,10 +138,10 @@ test("a building sets its units down on its roof, on the edge facing the enemy, 
   // whichever end the yard is at.
   for (const [player, yard, enemy] of [["A", 3, 26], ["B", 26, 3]] as const) {
     const sides = { A: [] as Placed[], B: [] as Placed[] }
-    sides[player].push([yard, 4, "structure.test.yard"])
+    sides[player].push([yard, 4, "building.test.yard"])
     sides[player === "A" ? "B" : "A"].push([enemy, 4, "unit.test.slow"])
     const start = opening(sides)
-    const anchor = start.entities.find((entity) => entity.contentId === "structure.test.yard")?.anchor
+    const anchor = start.entities.find((entity) => entity.contentId === "building.test.yard")?.anchor
     assert.ok(anchor !== undefined)
     const { events } = run(start, 2)
     const spawned = events.filter((event): event is Extract<DomainEvent, { kind: "entity.spawned" }> => event.kind === "entity.spawned")

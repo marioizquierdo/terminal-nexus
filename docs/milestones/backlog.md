@@ -56,7 +56,7 @@ day its own battle or mission needs it. Nothing here is more authorized than it 
   salvage, supply cap, and the seeded production-contention process described in
   [`pulse.md`](../system-design/pulse.md). **Level 1 pulls in a slice of this directly**
   ([`milestone-07-worker-economy.md`](milestone-07-worker-economy.md), and step 6C for a Barracks that
-  trains), so what stays here is the rest: several resource-yielding structures, storage and warehouse
+  trains), so what stays here is the rest: several resource-yielding buildings, storage and warehouse
   capacity, and a full deposit and salvage economy.
 - **Target scoring.** Something better than nearest-enemy, with the score and reason carried on the
   event so presentation and players can both explain a choice.
@@ -202,7 +202,7 @@ genuinely fine to leave unanswered until the project reaches them.
 - whether a Commander Army is a deck of cards at all, or a composite of separate systems that share a legality check: left for building and playing to settle;
 - whether Specials earn a third Build Phase decision channel beside placement and the Nexus Pulse's pick: Milestone 5 builds the slot, Milestone 6 plays the first whole loop, and only then is it defended or retired ([`commander-armies.md`](../game-design/commander-armies.md));
 - drafting modes and player-defined Commanders: designed only when a milestone wants them;
-- the army-breadth caps (structures and tech tree depth, Nexus powers, Specials) and the size of the hand each Nexus Pulse deals;
+- the army-breadth caps (buildings and tech tree depth, Nexus powers, Specials) and the size of the hand each Nexus Pulse deals;
 - presets of opponent and credits offered as challenges, daily seeds and leaderboards ([`game-modes.md`](../game-design/game-modes.md), the later list);
 - hidden reveal conflicts, and building inside enemy coverage;
 - equal-tick mutual Nexus destruction;

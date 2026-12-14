@@ -251,7 +251,7 @@ test("the cursor keeps whatever glyph is beneath it", () => {
   assert.notEqual(drawn.glyph, " ", "and the Nexus is still visible under it")
 })
 
-test("a planned structure is drawn at full strength, like one already standing", () => {
+test("a planned building is drawn at full strength, like one already standing", () => {
   // Owner, 2026-09-27: "not sure why they are greyed out, it will look better if they are fully
   // built." Undo and remove are what keep build actions revisable, not the grey.
   const planned = screenAt(MINIMUM, (build, layout) => {
@@ -266,7 +266,7 @@ test("a planned structure is drawn at full strength, like one already standing",
 test("right after a placement the tile reads as built, and the notice says so with the budget", () => {
   // The bug an owner playtest found (2026-09-26): still armed and the cursor still on the tile just
   // placed, the ghost preview used to recompute legality fresh, find the build actions' own last entry "in
-  // the way", and paint an illegal block over a structure that had just been correctly built - and
+  // the way", and paint an illegal block over a building that had just been correctly built - and
   // the info panel independently made the identical mistake with its own refusal block.
   const justPlaced = screenAt(MINIMUM, (build, layout) => {
     build.handleData("1", layout)
@@ -274,7 +274,7 @@ test("right after a placement the tile reads as built, and the notice says so wi
   })
   assert.doesNotMatch(justPlaced.text, /Cannot build here/i, "nothing refuses the tile it just built on")
   const cell = cellForTile(justPlaced.layout, justPlaced.build.state.camera, { x: 26, y: 13 })
-  assert.notEqual(cellAt(justPlaced.frame, cell.x, cell.y).glyph, "x", "no illegal block over the built structure")
+  assert.notEqual(cellAt(justPlaced.frame, cell.x, cell.y).glyph, "x", "no illegal block over the built building")
   // Owner, 2026-09-27: "hatch placed (credits: 30) - [u] undo" — what is left, and the way back.
   assert.equal(noticeOf(justPlaced), "Barracks placed (credits: 60) - [u] undo", "the notice reports the success")
   assert.equal(justPlaced.build.state.armed, null)
@@ -515,7 +515,7 @@ test("no top bar line or quick action is cut off at the 80-column floor", () => 
 })
 
 test("a building that costs more than is left cannot be armed: the notice says why", () => {
-  // Since a placement disarms and budgets only fall by placing, an armed structure can never become
+  // Since a placement disarms and budgets only fall by placing, an armed building can never become
   // unaffordable while armed; the refusal moved to the moment of arming, and names the cost first.
   const context = neutralContext()
   const layout = buildLayout(MINIMUM, context.terrain)
@@ -719,7 +719,7 @@ test("the committed screen names the pick and the count, and the notice carries 
   })
   assert.match(built.text, /BUILD COMMITTED/)
   assert.match(built.text, /Nexus: Test Pick/)
-  assert.match(built.text, /1 structure planned/)
+  assert.match(built.text, /1 building planned/)
   assert.match(built.text, /\[esc\] menu/)
   // The committed screen a session draws when nothing starts a Pulse (no presenter here): the build actions are
   // frozen and the notice says so — it no longer promises a Pulse "would begin here".

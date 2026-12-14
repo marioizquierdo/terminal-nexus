@@ -16,6 +16,7 @@ import type { PulseContext } from "./context.ts"
 import type { TickRoutes } from "./routes.ts"
 import type { March } from "./march.ts"
 import type { TickArmyGroups } from "./army-groups.ts"
+import { isBuilding } from "../../content/types.ts"
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] }
 
@@ -372,7 +373,7 @@ export function displace(context: TickContext, actor: Actor, direction: Directio
 }
 
 export function isMobile(actor: Actor): boolean {
-  return actor.definition.layer !== "obstacles"
+  return !isBuilding(actor.definition)
 }
 
 /**

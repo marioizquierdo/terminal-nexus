@@ -112,7 +112,7 @@ RULE — `tests/determinism.test.ts`, `tests/architecture.test.ts`, `tests/rng.t
 RULE — `tests/layers.test.ts`, `tests/rules.test.ts`.
 
 - No two entities overlap in a collision mask that includes both their layers, at any tick of any
-  sandbox; a worker and a ground unit may share a tile; a ground unit is blocked by a structure on a
+  sandbox; a worker and a ground unit may share a tile; a ground unit is blocked by a building on a
   different layer; an air unit crosses terrain a ground unit never could.
 - A multi-tile entity is tested by its whole footprint: a three-wide hauler is refused a two-tile gap
   and admitted a three-tile one, range measures to the nearest occupied tile, and the entity is damaged

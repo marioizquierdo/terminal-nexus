@@ -9,16 +9,16 @@ import type { ContentRegistry } from "../src/content/index.ts"
 import { tileDistance, tilesOf } from "../src/engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
 import { PulseSetupError, centreTile, openingState, regroup } from "../src/between-rounds/index.ts"
-import type { Force, PulseSetup, StructurePlacement } from "../src/between-rounds/index.ts"
+import type { Force, PulseSetup, BuildingPlacement } from "../src/between-rounds/index.ts"
 import { gameplayRng } from "../src/engine/rng/pcg32.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { BattleOpening } from "../src/skirmish/opening/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
 import type { EntityState, BattlefieldState } from "../src/engine/state/types.ts"
 
-const NEXUS = "structure.citizen.nexus"
-const BARRACKS = "structure.citizen.barracks"
-const HATCHERY = "structure.bench.hatchery"
+const NEXUS = "building.citizen.nexus"
+const BARRACKS = "building.citizen.barracks"
+const HATCHERY = "building.bench.hatchery"
 const TROOPER = "unit.citizen.trooper"
 const MARKSMAN = "unit.citizen.marksman"
 const RUNNER = "unit.ravel.runner"
@@ -43,12 +43,12 @@ function setupOf(forces: readonly Force[], pulseTicks = 240, seed = 4242): Pulse
 }
 
 function open(
-  structures: readonly StructurePlacement[],
+  buildings: readonly BuildingPlacement[],
   forces: readonly Force[],
   terrain: MapTerrain = OPEN,
   registry: ContentRegistry = FIXTURE_REGISTRY,
 ): BattlefieldState {
-  return openingState({ terrain, registry, structures, setup: setupOf(forces) })
+  return openingState({ terrain, registry, buildings, setup: setupOf(forces) })
 }
 
 const definitionOf = (entity: EntityState) => FIXTURE_REGISTRY.get(entity.contentId)
@@ -269,7 +269,7 @@ test("a setup the loader would refuse is refused, by name", () => {
   const refuses = (run: () => unknown, pattern: RegExp, label: string): void => {
     assert.throws(run, (error: unknown) => error instanceof PulseSetupError && pattern.test(error.message), label)
   }
-  refuses(() => open([{ contentId: "structure.nothing", anchor: { x: 0, y: 0 } }], []), /unknown content id "structure.nothing"/, "unknown id")
+  refuses(() => open([{ contentId: "building.nothing", anchor: { x: 0, y: 0 } }], []), /unknown content id "building.nothing"/, "unknown id")
   refuses(() => open([{ contentId: NEXUS, anchor: { x: 38, y: 0 } }], []), /outside the 40x24 battlefield/, "off the battlefield")
   refuses(() => open([{ contentId: BARRACKS, anchor: { x: 1, y: 0 } }], [], walled), /impassable terrain\.rock/, "on rock")
   refuses(
@@ -286,7 +286,7 @@ test("a setup the loader would refuse is refused, by name", () => {
   )
   refuses(() => open([], []), /nothing on the battlefield/, "an empty battle")
   refuses(
-    () => openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, structures: [], setup: { seed: 1.5, pulseTicks: 10, forces: [] } }),
+    () => openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, buildings: [], setup: { seed: 1.5, pulseTicks: 10, forces: [] } }),
     /seed must be an integer/,
     "a fractional seed",
   )
@@ -295,7 +295,7 @@ test("a setup the loader would refuse is refused, by name", () => {
       openingState({
         terrain: OPEN,
         registry: FIXTURE_REGISTRY,
-        structures: [{ contentId: NEXUS, anchor: { x: 1, y: 1 } }],
+        buildings: [{ contentId: NEXUS, anchor: { x: 1, y: 1 } }],
         setup: { seed: 1, pulseTicks: 0, forces: [] },
       }),
     /pulseTicks must be a positive integer/,
@@ -315,7 +315,7 @@ test("a setup the loader would refuse is refused, by name", () => {
 
 /** A Pulse's aftermath, drawn by hand: the player's Nexus at (6,10), troopers far out east, a raid
  *  survivor further still. */
-function afterwards(extra: readonly StructurePlacement[] = []): BattlefieldState {
+function afterwards(extra: readonly BuildingPlacement[] = []): BattlefieldState {
   return open(
     [{ contentId: NEXUS, anchor: { x: 6, y: 10 } }, ...extra],
     [
@@ -371,7 +371,7 @@ test("the Nexus mends between rounds: what it lost, up to its mending, never pas
   // is not a wound it carries all match. The Citizen and the Ravel Nexus mend alike, for now.
   const nexus = FIXTURE_REGISTRY.get(NEXUS)
   assert.equal(nexus.mends, 40)
-  assert.equal(FIXTURE_REGISTRY.get("structure.ravel.nexus").mends, nexus.mends)
+  assert.equal(FIXTURE_REGISTRY.get("building.ravel.nexus").mends, nexus.mends)
   const before = afterwards([{ contentId: HATCHERY, anchor: { x: 20, y: 3 } }])
   const hurt = (nexusHp: number): BattlefieldState => ({
     ...before,

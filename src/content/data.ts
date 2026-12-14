@@ -1,4 +1,4 @@
-// Content written as data: a unit or a structure defined in an army file (`armies/<id>/army.json`, its `content`
+// Content written as data: a unit or a building defined in an army file (`armies/<id>/army.json`, its `content`
 // list), with the words its card says and the glyphs that draw it beside its numbers — so a Commander, her units and
 // her buildings live in one file a modder can write without TypeScript (docs/system-design/army-authoring.md).
 //
@@ -24,12 +24,13 @@ import type { AbilityUse, AreaDamage, AttackDef, Behavior, Burn, ContentDef, Det
 import { rectFootprint } from "./types.ts"
 import { abilityProblems } from "../engine/abilities/index.ts"
 import type { CardText } from "./cards.ts"
+import { isBuilding } from "./types.ts"
 
-/** How a unit or a structure is drawn: rows north to south, one glyph per tile (`src/content/art.ts`). */
+/** How a unit or a building is drawn: rows north to south, one glyph per tile (`src/content/art.ts`). */
 export type Glyph = readonly string[]
 
 /**
- * A unit or a structure as an army file writes it. Every field but `size`, `card`, `glyph` and `notes` is the
+ * A unit or a building as an army file writes it. Every field but `size`, `card`, `glyph` and `notes` is the
  * `ContentDef` field of the same name (`src/content/types.ts` says what each does); what may be left out has the
  * default its comment gives.
  */
@@ -44,12 +45,12 @@ export type ContentEntry = Readonly<{
   size: readonly [number, number]
   maxHp: number
   movementRate?: MovementRate
-  /** Absent: 2 for anything that moves, 9 for a structure. */
+  /** Absent: 2 for anything that moves, 9 for a building. */
   speedTier?: number
   attack?: AttackDef
   /** Absent: what its layer collides with (`DEFAULT_COLLISIONS`). */
   collidesWith?: readonly EntityLayer[]
-  /** Absent: `"advance"` for anything that moves, `"static"` for a structure. */
+  /** Absent: `"advance"` for anything that moves, `"static"` for a building. */
   behavior?: Behavior
   /** Absent: 0. */
   salvage?: number
@@ -76,7 +77,7 @@ export type ContentEntry = Readonly<{
 }>
 
 /** What each layer collides with when an entry does not say: a ground unit bumps buildings and units, a worker
- *  buildings and workers, a structure everything on the ground, a flyer only other flyers. */
+ *  buildings and workers, a building everything on the ground, a flyer only other flyers. */
 export const DEFAULT_COLLISIONS: Readonly<Record<EntityLayer, readonly EntityLayer[]>> = {
   units: ["obstacles", "units"],
   workers: ["obstacles", "workers"],
@@ -167,7 +168,7 @@ export function entryProblems(entry: ContentEntry): string[] {
   })
   if (entry.commander === true && entry.card.pronouns === undefined) problems.push(`${whose} is a Commander, and its card needs pronouns`)
   if (entry.roundsOut !== undefined && entry.commander !== true) problems.push(`${whose} sits rounds out, and only a Commander does`)
-  if (entry.layer === "obstacles" && entry.movementRate !== undefined) problems.push(`${whose} is a structure, and a structure does not move`)
+  if (isBuilding(entry) && entry.movementRate !== undefined) problems.push(`${whose} is a building, and a building does not move`)
   ;(entry.abilities ?? []).forEach((ability, index) => problems.push(...abilityProblems(ability, `${whose}'s ability ${index + 1}`)))
   // Whole rows (battlefield.md): a range of R covers R / 2 rows up and down, so an odd range above 1 buys a column at each
   // end of its rows and no row. Every range is 1, which is touching, or even; a melee range is 1.
@@ -196,7 +197,7 @@ export function entryProblems(entry: ContentEntry): string[] {
 /** The battle engine's definition of an entry: its fields, its size as a footprint, and the defaults filled in. */
 export function definitionOf(entry: ContentEntry): ContentDef {
   const { size, card: _card, glyph: _glyph, notes: _notes, short, speedTier, collidesWith, behavior, salvage, ...rest } = entry
-  const moves = entry.layer !== "obstacles"
+  const moves = !isBuilding(entry)
   return {
     ...rest,
     short: short ?? entry.id.slice(entry.id.lastIndexOf(".") + 1),

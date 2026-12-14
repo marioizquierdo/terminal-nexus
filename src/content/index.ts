@@ -11,6 +11,7 @@ import { CITIZEN_CONTENT } from "./citizen.ts"
 import { RAVEL_CONTENT } from "./ravel.ts"
 import { PROVING_GROUND_CONTENT } from "./proving-grounds.ts"
 import { ARMY_CONTENT } from "./army-content.ts"
+import { isBuilding } from "./types.ts"
 
 export type ContentRegistry = Readonly<{
   get(id: string): ContentDef
@@ -107,7 +108,7 @@ export const FIXTURE_REGISTRY: ContentRegistry = createRegistry([...BENCH_CONTEN
  * shared content carries none, so every other map that has the same building on it resolves exactly as it
  * did. **A building makes its units one way in a battle**: one given a recipe loses any `spawn` of its own,
  * the periodic spawner the bench Hatchery has, so the recipe alone decides what it makes and when. Throws
- * for an unknown id, or one that is not a structure, a recipe whose output is a structure or unknown, or
+ * for an unknown id, or one that is not a building, a recipe whose output is a building or unknown, or
  * one of its numbers that is not a positive whole number.
  */
 export function withProduction(
@@ -116,9 +117,9 @@ export function withProduction(
 ): ContentRegistry {
   for (const [id, recipe] of Object.entries(recipes)) {
     if (!registry.has(id)) throw new Error(`production: unknown building "${id}"`)
-    if (registry.get(id).layer !== "obstacles") throw new Error(`production: "${id}" is not a building`)
+    if (!isBuilding(registry.get(id))) throw new Error(`production: "${id}" is not a building`)
     if (!registry.has(recipe.output)) throw new Error(`production: "${id}" spawns the unknown "${recipe.output}"`)
-    if (registry.get(recipe.output).layer === "obstacles") throw new Error(`production: "${id}" spawns "${recipe.output}", a building`)
+    if (isBuilding(registry.get(recipe.output))) throw new Error(`production: "${id}" spawns "${recipe.output}", a building`)
     for (const field of ["perWave", "waves", "firstTicks", "intervalTicks"] as const) {
       const value = recipe[field]
       if (!Number.isInteger(value) || value <= 0) throw new Error(`production: "${id}" ${field} must be a positive integer, received ${value}`)

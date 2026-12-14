@@ -12,7 +12,7 @@
 //
 // The rule, in the terms the state can express:
 //
-// - **Everything stays on the battlefield.** Structures stand where they stand; a survivor walks, a step at a time at its own
+// - **Everything stays on the battlefield.** Buildings stand where they stand; a survivor walks, a step at a time at its own
 //   pace (movement credit, `src/engine/pulse/movement.ts`), downhill on a distance field (`src/engine/routing/`), never onto rock, an
 //   enemy's building or another body. Nothing attacks, trains or shoots: the battle engine does not run.
 // - **Why** (the owner, 2026-12-03): a rest between fights, a front set up for the next clash, and broken army groups
@@ -30,7 +30,7 @@
 //   the other's nearest enemy, fronts facing, are held `FRONT_GAP` apart. A walk not done when the time ends stops.
 // - **Mirror-fair**: every tie goes by what a side faces (forward, back, north, south), never by a compass order or an
 //   ordinal read in reading order; the sides claim slots and step in turns that alternate.
-// - What a round's end resets, the regroup resets: every entity's transient fields (`freshEntityFields`), a structure that
+// - What a round's end resets, the regroup resets: every entity's transient fields (`freshEntityFields`), a building that
 //   `mends` mends, the clock, the outcome, the cooling tiles and the fire.
 
 import type { ContentDef, ContentRegistry } from "../content/index.ts"
@@ -50,6 +50,7 @@ import { acrossOf, formationPlaces, forwardOf, lineBetween, middleOf, rankWidth 
 import { centreTile, nearestFit } from "./placement.ts"
 import type { RegroupPath, RegroupResult, RegroupStep } from "./types.ts"
 import { REGROUP_TICKS, STEP_BACK_TICKS } from "./types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** A survivor with an enemy unit or building this near (the battlefield's distance, a row counting two columns) is in a fight
  *  and steps back: the march's own "near" (movement.md, closing). */
@@ -70,7 +71,7 @@ function definitionsOf(state: BattlefieldState, registry: ContentRegistry, sides
 }
 
 /** The state between rounds with every survivor at `anchors` (or where it stands), facing as `facing` says: every
- *  entity's transient fields fresh (a producer's waves start afresh, nobody holds a target), a structure that `mends`
+ *  entity's transient fields fresh (a producer's waves start afresh, nobody holds a target), a building that `mends`
  *  mended, the clock, the outcome, the cooling tiles and the fire cleared. The gameplay stream carries on. */
 function settled(state: BattlefieldState, definitionOf: Definitions, anchors: ReadonlyMap<number, Coord>, facing: ReadonlyMap<number, Direction> = new Map()): BattlefieldState {
   const entities: EntityState[] = state.entities.map((entity) => {
@@ -95,7 +96,7 @@ function settled(state: BattlefieldState, definitionOf: Definitions, anchors: Re
 export function standDown(state: BattlefieldState, registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>): RegroupResult {
   const definitionOf = definitionsOf(state, registry, sides)
   const paths: RegroupPath[] = state.entities
-    .filter((entity) => definitionOf(entity).layer !== "obstacles")
+    .filter((entity) => !isBuilding(definitionOf(entity)))
     .map((entity) => ({ ordinal: entity.ordinal, player: entity.player, contentId: entity.contentId, from: entity.anchor, to: entity.anchor, steps: [], slot: null }))
   return { state: settled(state, definitionOf, new Map()), paths, ticks: 0 }
 }
@@ -114,7 +115,7 @@ function groupsOf(state: BattlefieldState, definitionOf: Definitions, at?: Reado
  * **reinforcement units** (the owner, 2026-11-26).
  */
 function mainGroupOf(groups: Groups, player: PlayerId, rally: Coord | null): Groups[number] | undefined {
-  const own = groups.filter((group) => group.player === player && !group.nexus && group.members.some((member) => member.definition.movementRate !== undefined && member.definition.layer !== "obstacles"))
+  const own = groups.filter((group) => group.player === player && !group.nexus && group.members.some((member) => member.definition.movementRate !== undefined && !isBuilding(member.definition)))
   if (own.length === 0) return undefined
   if (rally === null) {
     return own.find((group) => group.members.some((member) => member.definition.commander === true)) ?? [...own].sort((a, b) => b.members.length - a.members.length)[0]
@@ -155,14 +156,14 @@ export function regroup(state: BattlefieldState, registry: ContentRegistry, side
   const inside = (tile: Coord): boolean => tile.x >= 0 && tile.y >= 0 && tile.x < terrain.width && tile.y < terrain.height
   const rock = (tile: Coord): boolean => TERRAIN[terrain.tiles[key(tile)] as keyof typeof TERRAIN].impassable
 
-  const structures = state.entities.filter((entity) => definitionOf(entity).layer === "obstacles")
-  const survivors = state.entities.filter((entity) => definitionOf(entity).layer !== "obstacles")
+  const buildings = state.entities.filter((entity) => isBuilding(definitionOf(entity)))
+  const survivors = state.entities.filter((entity) => !isBuilding(definitionOf(entity)))
   const walkers = survivors.filter((entity) => definitionOf(entity).movementRate !== undefined)
   const players: readonly PlayerId[] = ["A", "B"]
 
   // Who owns each tile a building stands on.
   const builtOn = new Map<number, PlayerId>()
-  for (const structure of structures) for (const tile of tilesOf(structure.anchor, definitionOf(structure).footprint)) builtOn.set(key(tile), structure.player)
+  for (const building of buildings) for (const tile of tilesOf(building.anchor, definitionOf(building).footprint)) builtOn.set(key(tile), building.player)
   // Where every survivor stands, tile by tile: a tile may hold two at the round's end (a flyer over a trooper), never
   // after anyone steps onto it.
   const at = new Map<number, Coord>()
@@ -215,7 +216,7 @@ export function regroup(state: BattlefieldState, registry: ContentRegistry, side
       if (cached !== undefined) return cached
     }
     const walls = wallsOf(terrain, air ? "ignore" : "impassable")
-    if (!air) for (const structure of structures) if (structure.player !== entity.player) addWall(walls, structure.anchor, definitionOf(structure).footprint)
+    if (!air) for (const building of buildings) if (building.player !== entity.player) addWall(walls, building.anchor, definitionOf(building).footprint)
     for (const wall of extraWalls) addWall(walls, wall.anchor, wall.footprint)
     const ground = groundFor(walls, definition.footprint)
     if (extraWalls.length === 0) groundCache.set(name, ground)
@@ -225,10 +226,10 @@ export function regroup(state: BattlefieldState, registry: ContentRegistry, side
   // The army groups as the round ended, and each side's line from its own Nexus toward the enemy's: the order the walk
   // breaks its ties by, the same from either end of a mirrored map.
   const endGroups = groupsOf(state, definitionOf)
-  const nexusOf = (player: PlayerId): EntityState | undefined => structures.find((entity) => entity.player === player && definitionOf(entity).nexus === true)
+  const nexusOf = (player: PlayerId): EntityState | undefined => buildings.find((entity) => entity.player === player && definitionOf(entity).nexus === true)
   const sideLineOf = (player: PlayerId): Line | null => {
     const own = nexusOf(player)
-    const enemy = structures.find((entity) => entity.player !== player && definitionOf(entity).nexus === true)
+    const enemy = buildings.find((entity) => entity.player !== player && definitionOf(entity).nexus === true)
     if (own === undefined || enemy === undefined) return null
     return lineBetween(middleOf(own.anchor, definitionOf(own).footprint), middleOf(enemy.anchor, definitionOf(enemy).footprint))
   }
@@ -331,7 +332,7 @@ export function regroup(state: BattlefieldState, registry: ContentRegistry, side
   const isFighting = (walker: EntityState): boolean => {
     const group = ownGroupOf.get(walker.ordinal)
     if (group === undefined) return fighting(walker)
-    if (!groupFighting.has(group)) groupFighting.set(group, group.members.some((member) => member.definition.layer !== "obstacles" && fighting(member.entity)))
+    if (!groupFighting.has(group)) groupFighting.set(group, group.members.some((member) => !isBuilding(member.definition) && fighting(member.entity)))
     return groupFighting.get(group) === true
   }
   const rallyOf = (player: PlayerId): Coord | null => {
@@ -355,7 +356,7 @@ export function regroup(state: BattlefieldState, registry: ContentRegistry, side
         bestDistance = gap
       }
     }
-    const home = (walker.home === undefined ? undefined : structures.find((structure) => structure.ordinal === walker.home)) ?? nexusOf(walker.player)
+    const home = (walker.home === undefined ? undefined : buildings.find((building) => building.ordinal === walker.home)) ?? nexusOf(walker.player)
     if (home !== undefined) {
       const distance = footprintDistance(walker.anchor, definition.footprint, home.anchor, definitionOf(home).footprint)
       if (distance < bestDistance) best = { anchor: home.anchor, footprint: definitionOf(home).footprint }
@@ -400,7 +401,7 @@ export function regroup(state: BattlefieldState, registry: ContentRegistry, side
   const groups: Group[] = []
   for (const group of formed) {
     if (group.nexus) continue
-    const members = group.members.filter((member) => member.definition.layer !== "obstacles" && member.definition.movementRate !== undefined).map((member) => member.entity)
+    const members = group.members.filter((member) => !isBuilding(member.definition) && member.definition.movementRate !== undefined).map((member) => member.entity)
     if (members.length === 0) continue
     const middles = members.map((member) => middleOf(at.get(member.ordinal) as Coord, definitionOf(member).footprint))
     const middle = { x: middles.reduce((sum, each) => sum + each.x, 0) / middles.length, y: middles.reduce((sum, each) => sum + each.y, 0) / middles.length }

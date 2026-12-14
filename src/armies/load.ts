@@ -7,7 +7,7 @@
 // 2. **see**: each army sees itself and what it requires, directly or through another; a circle of `requires` is
 //    refused;
 // 3. **index** every id once: content, building cards, Nexus powers, Commanders;
-// 4. **check** that everything a file names is in its sight: a building's structure and units, a power's effect
+// 4. **check** that everything a file names is in its sight: a card's building and units, a power's effect
 //    (`effects.ts`), a Commander's unit and voice;
 // 5. **resolve** each army's arsenal: what a Commander leading it may build and be dealt.
 //
@@ -30,6 +30,7 @@ import type { ReadArmy } from "./read.ts"
 import { readArmy } from "./read.ts"
 import type { Armies, BuildingActionCard, BuildingCard, Commander, CommanderEntry, PowerCard, Schedule } from "./types.ts"
 import { ArmyError, PORTRAIT_ROWS, PORTRAIT_WIDTH } from "./types.ts"
+import { isBuilding } from "../content/types.ts"
 
 // --- Requires: what each file sees, and the circles ----------------------------------------------------------
 
@@ -324,8 +325,8 @@ export function loadArmies(files: GameFiles, world: LoadWorld): Armies {
           continue
         }
         const target = named.building ?? named.content
-        if (named.building !== undefined ? named.building !== card.id : named.content !== card.structure) {
-          said.push(`has the ${what} changing "${target}": a building's action changes that building alone, "${named.building !== undefined ? card.id : card.structure}"`)
+        if (named.building !== undefined ? named.building !== card.id : named.content !== card.contentId) {
+          said.push(`has the ${what} changing "${target}": a building's action changes that building alone, "${named.building !== undefined ? card.id : card.contentId}"`)
           continue
         }
         for (const problem of kind.problems(params, sightFor(viewer))) said.push(`has the ${what}, which ${problem}`)
@@ -362,7 +363,7 @@ export function loadArmies(files: GameFiles, world: LoadWorld): Armies {
     unit: (id) => {
       const unseen = unseenContent(viewer, id)
       if (unseen !== null) return unseen
-      return registry.get(id).layer === "obstacles" ? `"${id}", which is a building, not a unit` : null
+      return isBuilding(registry.get(id)) ? `"${id}", which is a building, not a unit` : null
     },
     building: (id) => unseenCard(viewer, "building", id),
     spawns: (id) => buildingsBy.get(id)?.card.spawns !== undefined,
@@ -458,19 +459,19 @@ export function loadArmies(files: GameFiles, world: LoadWorld): Armies {
       }
     }
 
-    // Cards: a building is a structure the army sees, and what it spawns a unit the army sees; a Nexus power
+    // Cards: a building is a building the army sees, and what it spawns a unit the army sees; a Nexus power
     // says what it is.
     for (const card of army.buildings) {
-      const unseen = unseenContent(viewer, card.structure)
+      const unseen = unseenContent(viewer, card.contentId)
       if (unseen !== null) say(`the building "${card.id}" names ${unseen}`)
-      else if (registry.get(card.structure).layer !== "obstacles") say(`the building "${card.id}" names "${card.structure}", which is not a building`)
+      else if (!isBuilding(registry.get(card.contentId))) say(`the building "${card.id}" names "${card.contentId}", which is not a building`)
       for (const problem of treeProblems(viewer, card)) say(`the building "${card.id}" ${problem}`)
       for (const problem of actionProblems(viewer, card)) say(`the building "${card.id}" ${problem}`)
       if (card.spawns === undefined) continue
       const unit = card.spawns.unit
       const unseenUnit = unseenContent(viewer, unit)
       if (unseenUnit !== null) say(`the building "${card.id}" spawns ${unseenUnit}`)
-      else if (registry.get(unit).layer === "obstacles") say(`the building "${card.id}" spawns "${unit}", which is a building, not a unit`)
+      else if (isBuilding(registry.get(unit))) say(`the building "${card.id}" spawns "${unit}", which is a building, not a unit`)
     }
     for (const card of army.powers) {
       if (card.name.trim() === "" || card.description.trim() === "") say(`the Nexus power "${card.id}" needs a name and a description`)
@@ -507,13 +508,13 @@ export function loadArmies(files: GameFiles, world: LoadWorld): Armies {
     }
   }
 
-  // A building's actions are its structure's, wherever it is offered: one card says them.
+  // A building's actions are its building's, wherever it is offered: one card says them.
   const actionsOn = new Map<string, string>()
   for (const { card } of buildingsBy.values()) {
     if ((card.actions ?? []).length === 0) continue
-    const first = actionsOn.get(card.structure)
-    if (first === undefined) actionsOn.set(card.structure, card.id)
-    else problems.push(`the buildings "${first}" and "${card.id}" both give "${card.structure}" actions; one card says what a building can do`)
+    const first = actionsOn.get(card.contentId)
+    if (first === undefined) actionsOn.set(card.contentId, card.id)
+    else problems.push(`the buildings "${first}" and "${card.id}" both give "${card.contentId}" actions; one card says what a building can do`)
   }
 
   if (problems.length > 0) throw new ArmyError(problems)

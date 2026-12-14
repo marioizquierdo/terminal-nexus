@@ -52,7 +52,7 @@
       ],
       "legend": {
         "t": {"content":"unit.citizen.trooper"},
-        "b": {"content":"structure.bench.barracks"}
+        "b": {"content":"building.bench.barracks"}
       },
       "rallyArea": {"x":3,"y":5,"width":2,"height":2}
     }

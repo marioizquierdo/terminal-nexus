@@ -27,7 +27,7 @@ export function readBuildings(context: RoundContext, start: BattlefieldState): T
   return {
     step(_state: BattlefieldState, events: readonly DomainEvent[]) {
       for (const event of events) {
-        if (event.kind !== "structure.destroyed") continue
+        if (event.kind !== "building.destroyed") continue
         const key = `${event.contentId} by ${event.killer === null ? "nothing" : (context.content(event.killer) ?? event.killer)}`
         const side = event.player as Side
         lost[side][key] = (lost[side][key] ?? 0) + 1

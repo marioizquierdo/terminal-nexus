@@ -4,12 +4,12 @@
   "notes": "The Citizen faction: what every Citizen Commander builds on. Its Nexus, the Barracks and its troopers and marksmen (the engine's bench Citizen roster, named by id), the Supply Depot and the Garrison's tier (defined here), and the Nexus powers any Citizen Commander may be dealt. Choosing the Citizens' real roster and its balance is still to come (Milestone 12); every number is a first guess.",
   "requires": ["all"],
   "content": [
-    "structure.citizen.nexus",
-    "structure.citizen.barracks",
+    "building.citizen.nexus",
+    "building.citizen.barracks",
     "unit.citizen.trooper",
     "unit.citizen.marksman",
     {
-      "id": "structure.citizen.garrison",
+      "id": "building.citizen.garrison",
       "layer": "obstacles",
       "size": [3, 2],
       "maxHp": 160,
@@ -41,7 +41,7 @@
       "notes": "The Garrison's heavy infantry: about three troopers in health times damage, and two places of supply."
     },
     {
-      "id": "structure.citizen.depot",
+      "id": "building.citizen.depot",
       "layer": "obstacles",
       "size": [3, 1],
       "maxHp": 100,
@@ -57,7 +57,7 @@
       "notes": "Supply as a building (the owner, 2026-10-16: \"Supply should be controlled by another building\"): eight more units the army may field at once."
     },
     {
-      "id": "structure.citizen.battery",
+      "id": "building.citizen.battery",
       "layer": "obstacles",
       "size": [3, 2],
       "maxHp": 140,
@@ -103,7 +103,7 @@
   "buildings": [
     {
       "id": "barracks",
-      "structure": "structure.citizen.barracks",
+      "contentId": "building.citizen.barracks",
       "rarity": "common",
       "role": "troops",
       "cost": 40,
@@ -123,7 +123,7 @@
     },
     {
       "id": "depot",
-      "structure": "structure.citizen.depot",
+      "contentId": "building.citizen.depot",
       "rarity": "common",
       "role": "economy",
       "cost": 30,
@@ -131,7 +131,7 @@
     },
     {
       "id": "garrison",
-      "structure": "structure.citizen.garrison",
+      "contentId": "building.citizen.garrison",
       "rarity": "uncommon",
       "role": "troops",
       "cost": 100,
@@ -143,7 +143,7 @@
     },
     {
       "id": "battery",
-      "structure": "structure.citizen.battery",
+      "contentId": "building.citizen.battery",
       "rarity": "uncommon",
       "role": "offense",
       "cost": 50,
@@ -159,7 +159,7 @@
       "id": "heavy-rounds-standard",
       "name": "Standard Heavy Rounds",
       "description": "Every Turret hits harder.",
-      "effect": {"modifyAttack": {"content": "structure.bench.beamturret", "add": {"damage": 3}}},
+      "effect": {"modifyAttack": {"content": "building.bench.beamturret", "add": {"damage": 3}}},
       "rarity": "common",
       "role": "defense",
       "doctrine": true,

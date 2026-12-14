@@ -60,7 +60,7 @@ const REGISTRY = createRegistry([
 
 type Placed = readonly [x: number, y: number, content: string]
 
-/** One side's placement block: each content at its tile (a structure by its centre tile, as a map writes it). */
+/** One side's placement block: each content at its tile (a building by its centre tile, as a map writes it). */
 function block(placed: readonly Placed[]): PlacementBlock {
   const symbols = "abcdefghijklmnopqrstuvwxyz"
   const rows: string[][] = []
@@ -118,7 +118,7 @@ test("a guarded hit deals the aura's share, rounded down, and never less than 1"
   assert.deepEqual([hit?.amount, hit?.guardedBy], [1, "A:steady#1"])
 })
 
-test("auras never stack — a unit two reach takes the strongest one's share — a structure is never guarded, and the raid is not guarded by the player's bearer", () => {
+test("auras never stack — a unit two reach takes the strongest one's share — a building is never guarded, and the raid is not guarded by the player's bearer", () => {
   const events = run(
     {
       // A row counts two columns: a range of 3 is three columns either side and one row up and down.
@@ -127,7 +127,7 @@ test("auras never stack — a unit two reach takes the strongest one's share —
         [7, 1, "unit.test.stout"], // lets 50% through
         [4, 1, "unit.test.standing"], // three columns from each: both reach it
         [1, 2, "unit.test.standing"], // a row below the steady one, two away; eight from the stout one
-        [9, 2, "structure.citizen.barracks"], // its nearest tile a row down and a column across from the stout one, three
+        [9, 2, "building.citizen.barracks"], // its nearest tile a row down and a column across from the stout one, three
       ],
       B: [
         [4, 2, "unit.test.striker"],
@@ -144,7 +144,7 @@ test("auras never stack — a unit two reach takes the strongest one's share —
   const steady = [...byEntity.values()].find((hit) => hit.entity.startsWith("A:standing") && hit !== both)
   assert.deepEqual([steady?.amount, steady?.guardedBy], [8, "A:steady#1"])
   const barracks = [...byEntity.values()].find((hit) => hit.entity.startsWith("A:barracks"))
-  assert.deepEqual([barracks?.amount, barracks?.guardedBy], [11, undefined], "a structure was guarded")
+  assert.deepEqual([barracks?.amount, barracks?.guardedBy], [11, undefined], "a building was guarded")
   for (const hit of hitsOn(events, "B:")) assert.equal(hit.guardedBy, undefined, "a bearer guarded the other side")
 })
 

@@ -12,7 +12,7 @@ The battle, where armies are played against each other, is [`battles.md`](battle
 
 | File | What it holds |
 | --- | --- |
-| `armies/<id>/army.json` | What a side can field: units and structures, building cards, Nexus powers, and at most one Commander. |
+| `armies/<id>/army.json` | What a side can field: units and buildings, building cards, Nexus powers, and at most one Commander. |
 
 **Armies stack by `requires`**, and each army sees what it requires and nothing else:
 
@@ -42,7 +42,7 @@ Everything that is the Commander is in her army file. Dob Hunter's, shortened:
       "attack": { "kind": "ranged", "range": 4, "damage": 6, "cooldownTicks": 15, "projectileTilesPerTick": 3 },
       "detonation": { "radius": 2, "damage": 12 },
       "abilities": [
-        { "kind": "bounty", "name": "Bounty", "radius": 6, "credits": 3, "structureCredits": 15 },
+        { "kind": "bounty", "name": "Bounty", "radius": 6, "credits": 3, "buildingCredits": 15 },
         { "kind": "loadedDice", "name": "Loaded Dice", "chanceIn": 4, "times": 3 }
       ],
       "card": { "title": "Dob", "subtitle": "Your Commander", "description": "...", "pronouns": { "subject": "he", "possessive": "his" } },
@@ -62,7 +62,7 @@ Everything that is the Commander is in her army file. Dob Hunter's, shortened:
 }
 ```
 
-### Content: a unit or a structure as data
+### Content: a unit or a building as data
 
 An entry of `content` is either a **string**, naming content the engine defines in TypeScript (the bench rosters in
 `src/content/`, which the bench maps and engine tests are written against), or an **object**, defining it here
@@ -76,9 +76,9 @@ does), but:
 | --- | --- |
 | `size` | `[width, height]` in tiles; the footprint. Required. |
 | `short` | The name report lines use (`A:dob#4`). Default: the id's last part. |
-| `speedTier` | Initiative, lower first. Default: 2 for anything that moves, 9 for a structure. |
+| `speedTier` | Initiative, lower first. Default: 2 for anything that moves, 9 for a building. |
 | `collidesWith` | Default: what its layer collides with (a ground unit bumps buildings and units). |
-| `behavior` | Default: `advance` for anything that moves, `static` for a structure. |
+| `behavior` | Default: `advance` for anything that moves, `static` for a building. |
 | `line` | The unit's formation type on the march (movement.md, troop formation): `flanker`, `melee` or `ranged`. Default: from its attack, a melee attack is `melee`, any other attack `ranged`, none no place. |
 | `class` | What it is for, the last word in the formation's priority list: `tank`, `fighter`, `support` or `siege`. Default: a heal is `support`, an attack that hits an area (a splash or a burn) `siege`, anything else `fighter`. |
 | `salvage` | Default: 0. |
@@ -89,7 +89,7 @@ does), but:
 glyph exactly its size, plain ASCII, no spaces; **every range 1 or even** (an attack's range, a radius, a build
 range — a range of R covers R / 2 rows, so an odd reach above 1 buys a column and no row, battlefield.md); a melee range of
 1; `vision` (how far a unit sees, in columns, an even number or 1: 6 when it says nothing, Averno's 12; never less than its attack's
-range) held to the same rule; `roundsOut` only on a Commander; a structure never moves; every ability a kind the game has, with its numbers.
+range) held to the same rule; `roundsOut` only on a Commander; a building never moves; every ability a kind the game has, with its numbers.
 
 ### The Commander
 
@@ -97,7 +97,7 @@ range) held to the same rule; `roundsOut` only on a Commander; a structure never
 
 | Field | What it is |
 | --- | --- |
-| `lean` | One or two of `units`, `nexus`, `structures`, `commander`, `economy`: what the build leans on (commander-armies.md). |
+| `lean` | One or two of `units`, `nexus`, `buildings`, `commander`, `economy`: what the build leans on (commander-armies.md). |
 | `start` | Her starting package: units that walk out with her where a mode scripts none (a battle's first round). |
 | `schedule` | How her army bends the Nexus Pulse, in every mode (Averno's: a card from the Ravel Nexus in rounds 2 and 4). A level's own schedule replaces it. |
 | `barks`, `portrait`, `portraitFalls` | Her voice in battle and her face (`src/armies/barks.ts`, `src/view/commander-moments.ts`), checked to fit the panel at 80 x 24. |
@@ -106,7 +106,7 @@ How long she is out when she falls is her unit's `roundsOut`; her skills are her
 
 ### Building cards and the tech tree
 
-A building card names a structure, its cost, and what it spawns each Battle Round in waves (`spawns`: the unit, how
+A building card has its own `id` (`barracks`), the building it places (`contentId`), its cost, and what it spawns each Battle Round in waves (`spawns`: the unit, how
 many a wave, how many waves, the seconds between). `tier` and `requires` place it in the tech tree: a building above
 tier 1 requires one of the tier below, standing as the Build Phase opens. Every mode offers the same cards by the same
 rule; a mode decides only which.
@@ -122,7 +122,7 @@ changes nothing and costs nothing. An **order** names one of the game's orders (
 are Nexus power effects naming this building, the kinds with a building form: `addWaves`, `addPerWave`,
 `modifyAbility`, `modifyAttack`, `setTargetPreference`. `requires` may name the building's own upgrades and buildings
 standing; `notes` says why its numbers are what they are. Keys: the order's own (`z`), then `c v b f` by position, at
-most four upgrades and modes. One card gives a structure its actions.
+most four upgrades and modes. One card gives a building its actions.
 
 ```json
 "actions": [
@@ -173,7 +173,7 @@ the battle engine's side of it is in [`pulse.md`](pulse.md), tick order):
 | Kind | Numbers | Hook |
 | --- | --- | --- |
 | `aura` | `name`, `radius`, `damageTakenPercent` (a guard, below 100) or `damageDealtPercent` (a boost, above 100) | `damageModifiers` |
-| `bounty` | `name`, `radius`, `credits`, `structureCredits` | `death`: notes the credits; the rules between rounds add them to its side's next Build Phase (`src/between-rounds/earnings.ts`) |
+| `bounty` | `name`, `radius`, `credits`, `buildingCredits` | `death`: notes the credits; the rules between rounds add them to its side's next Build Phase (`src/between-rounds/earnings.ts`) |
 | `loadedDice` | `name`, `chanceIn`, `times` | `hitDealt`, rolling the battle's own seeded stream |
 | `shove` | `name`, `tiles`, `everyTicks` | `tick`: pushes each enemy touching the bearer `tiles` away, by the battle engine's rule for a unit that did not walk (the bench bulwark's; [`pulse.md`](pulse.md), routes) |
 
@@ -225,7 +225,7 @@ what it unlocks, a schedule if it bends the default, and a mission (`docs/game-d
 
 ## 8. What a modder can and cannot do today
 
-**With data alone:** new units and structures, Commanders, factions, building cards, powers of the kinds above,
+**With data alone:** new units and buildings, Commanders, factions, building cards, powers of the kinds above,
 stories and missions. **Needs code:** a new kind of ability or effect, a new map, a new battle player. **Cannot:**
 load files from outside the repository (no mod loader, by rule), change the battle engine's phases, or read presentation from
 the rules.

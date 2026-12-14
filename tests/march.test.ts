@@ -107,7 +107,7 @@ test("what the content does not say is derived from the attack: type, class, and
   assert.equal(classOf(unit({ attack: { ...gun(10), burn: { radius: 2, damage: 1, everyTicks: 12, ticks: 36 } } })), "siege")
   assert.equal(classOf(unit({ attack: gun(6) })), "fighter")
   assert.equal(classOf(unit({ attack: gun(6), class: "tank" })), "tank")
-  // No attack, a flyer and a structure keep no place.
+  // No attack, a flyer and a building keep no place.
   assert.equal(formationRank(unit()), null)
   assert.equal(formationRank(unit({ attack: gun(4), layer: "air" })), null)
   assert.equal(formationRank(unit({ attack: gun(4), layer: "obstacles" })), null)
@@ -128,7 +128,7 @@ test("a unit is marching, in battle or retreating, worked out from what it chose
   const body = (contentId: string, player: "A" | "B", x: number): Actor => ({ ordinal: x, player, anchor: { x, y: 4 }, definition: FIXTURE_REGISTRY.get(contentId) }) as unknown as Actor
   const trooper = body("unit.citizen.trooper", "A", 10)
   const enemy = body("unit.citizen.trooper", "B", 12)
-  const nexus = body("structure.bench.nexus", "B", 40)
+  const nexus = body("building.bench.nexus", "B", 40)
   const worker = body("unit.citizen.worker", "A", 10)
   const area = { x: 30, y: 2, width: 4, height: 4 }
   // Walking for its side's target, or for a Nexus beyond its vision: marching.
@@ -141,7 +141,7 @@ test("a unit is marching, in battle or retreating, worked out from what it chose
   assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: enemy, approach: { kind: "touch", steps: 1 } } }, enemy), "in-combat")
   assert.equal(moveStateOf(trooper, { kind: "stand" }, enemy), "in-combat")
   // The Nexus once it is within its vision is an enemy to fight.
-  const near = body("structure.bench.nexus", "B", 14)
+  const near = body("building.bench.nexus", "B", 14)
   assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: near, approach: { kind: "touch", steps: 1 } } }, near), "in-combat")
   // Running from a threat: retreating.
   assert.equal(moveStateOf(worker, { kind: "flee", threat: enemy }, enemy), "retreating")
@@ -181,7 +181,7 @@ function pair(rows: readonly string[], width = 70): BattleOpening {
     terrainLegend: { ".": "terrain.plain" },
     placements: {
       A: { at: { x: 4, y: 3 }, rows: [...rows], legend: { t: { content: "unit.citizen.trooper" }, m: { content: "unit.citizen.marksman" }, u: { content: "unit.citizen.mortar" }, w: { content: "unit.citizen.worker" } } },
-      B: { at: { x: width - 4, y: 3 }, rows: ["n"], legend: { n: { content: "structure.bench.nexus" } } },
+      B: { at: { x: width - 4, y: 3 }, rows: ["n"], legend: { n: { content: "building.bench.nexus" } } },
     },
   }
 }
@@ -250,7 +250,7 @@ test("march-lines: shooters that start ahead of the troopers arrive behind them,
   assert.ok(events.some((event) => event.kind === "march.made-way"))
   // Sorting is slowing, never stopping: before contact no unit goes more than a slowed step's time without stepping,
   // and the troopers are never slowed (4 ticks a step, a swap or a turn aside, never a wait).
-  for (const unit of start.entities.filter((entity) => entity.player === "A" && entity.contentId !== "structure.bench.nexus")) {
+  for (const unit of start.entities.filter((entity) => entity.player === "A" && entity.contentId !== "building.bench.nexus")) {
     const gaps = gapsOf(stepTicks(states, unit.ordinal, contact - 8))
     const slowest = unit.contentId === "unit.citizen.mortar" ? 17 : 9
     assert.ok(gaps.length > 5 && Math.max(...gaps) <= slowest, `${unit.id}: gaps ${gaps}`)
@@ -379,7 +379,7 @@ test("alert-range: an army group at its rally point answers a raid on its Barrac
   assert.ok(firstAnswer.tick - firstRaid.tick <= 60, `answered ${firstAnswer.tick - firstRaid.tick} ticks after the first hit on the Barracks`)
   const end = states.at(-1) as BattlefieldState
   assert.equal(end.entities.filter((entity) => entity.contentId === "unit.ravel.runner").length, 0, "a runner lived")
-  assert.ok(end.entities.some((entity) => entity.player === "A" && entity.contentId === "structure.bench.barracks"), "the Barracks fell")
+  assert.ok(end.entities.some((entity) => entity.player === "A" && entity.contentId === "building.bench.barracks"), "the Barracks fell")
   // Back on the rally point (columns 8-10, rows 6-8), formed up and still for the last five seconds.
   for (const entity of of(end, "A", "unit.citizen.trooper")) assert.ok(entity.anchor.x >= 7 && entity.anchor.x <= 11, `a trooper ends at ${entity.anchor.x},${entity.anchor.y}`)
   const last = events.filter((event) => event.kind === "entity.moved" && event.entity.startsWith("A:")).reduce((latest, event) => Math.max(latest, event.tick), 0)

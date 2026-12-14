@@ -169,7 +169,7 @@ function drawCommittedPanel(cells: BandCell[], input: BuildCompositionInput): vo
     text(cells, band, column, layout.panelRow + 2, `Nexus: ${picked.name}`, "chrome.value", { limit })
   }
   const count = state.planned.length
-  text(cells, band, column, layout.panelRow + 3, `${count} structure${count === 1 ? "" : "s"} planned`, "chrome.value", {
+  text(cells, band, column, layout.panelRow + 3, `${count} building${count === 1 ? "" : "s"} planned`, "chrome.value", {
     limit,
   })
   text(cells, band, column, layout.panelRow + 5, "[esc] menu", "chrome.muted", { limit })

@@ -36,5 +36,5 @@ export function spawningRegistry(
 ): ContentRegistry {
   const entries = Object.entries(spawns)
   if (entries.length === 0) return registry
-  return withProduction(registry, Object.fromEntries(entries.map(([structure, own]) => [structure, spawnRecipe(own, firstTicks, exit)])))
+  return withProduction(registry, Object.fromEntries(entries.map(([building, own]) => [building, spawnRecipe(own, firstTicks, exit)])))
 }

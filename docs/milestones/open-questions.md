@@ -38,7 +38,7 @@ milestone or backlog entry named, and nothing in the current milestone is blocke
 | [Q91](#q91--should-flyers-be-held-back-where-the-ground-is-tight) | Should flyers be held back where the ground is tight? | OPEN | The first real air roster (milestone 12) |
 | [Q93](#q93--how-is-an-endless-stand-scored) | How is an endless stand scored? | OPEN | The endless stand's milestone |
 | [Q51](#q51--when-should-the-game-get-a-real-accent-colour-palette-with-variations-per-faction) | When does the game get a real accent-colour palette per faction? | OPEN | Milestone 8 (second faction on screen) |
-| [Q53](#q53--does-the-game-want-a-jump-to-my-next-structure-key-and-which-one) | Does the game want a "jump to my next structure" key? | OPEN | Backlog: keyboard play |
+| [Q53](#q53--does-the-game-want-a-jump-to-my-next-building-key-and-which-one) | Does the game want a "jump to my next building" key? | OPEN | Backlog: keyboard play |
 | [Q59](#q59--should-an-m-map-popup-show-the-whole-battlefield-at-once) | Should an `[m] Map` popup show the whole battlefield? | OPEN | Backlog: map popup spike |
 | [Q63](#q63--should-the-mouse-wheel-move-the-jump-distance-rather-than-5) | Should the wheel move the jump distance rather than 5? | OPEN | Mario's trackpad |
 | [Q67](#q67--do-buildings-get-letter-hotkeys-or-stay-on-digits) | Do buildings get letter hotkeys, or stay on digits? | OPEN | Mario, now |
@@ -86,7 +86,7 @@ contradiction. Decide it with the first level that adds a storage cap.
 **Status:** OPEN — option A is what is built; parked under the backlog's routing and economy work.
 
 A threatened worker flees "away from it toward the friendly Nexus", but the mirror skirmish places no
-structures at all, and "one side annihilated" ends a Battle Round only if workers count. Neither half was stated.
+buildings at all, and "one side annihilated" ends a Battle Round only if workers count. Neither half was stated.
 
 | Option | Cost |
 | --- | --- |
@@ -173,7 +173,7 @@ Round.
 
 | Option | Cost |
 | --- | --- |
-| A. **Fold into whichever backlog work adds real routing and production** ([`backlog.md`](backlog.md)): an outpost becomes a structure with a "units spawn or return near me" behaviour | Keeps it with the systems it depends on |
+| A. **Fold into whichever backlog work adds real routing and production** ([`backlog.md`](backlog.md)): an outpost becomes a building with a "units spawn or return near me" behaviour | Keeps it with the systems it depends on |
 | B. **A named placeholder in `commander-armies.md` or `backlog.md`** now | Cheap, but there is little to say beyond one sentence |
 | C. **Do nothing until a mission's design needs it**, and rely on this row | Free, and the same shape Q19 was handled in |
 
@@ -226,12 +226,12 @@ units** (Milestone 12 at the latest). Changing the default later costs nothing e
 
 ### Q28 — Can a spawner-only side become permanently un-annihilatable?
 
-**Status:** OPEN — confirmed only in bench content (`bench-hatchery-spawn.save.json`); blocks nothing before a real roster fields a structure whose starting force is entirely non-mobile (Milestone 12 at the earliest).
+**Status:** OPEN — confirmed only in bench content (`bench-hatchery-spawn.save.json`); blocks nothing before a real roster fields a building whose starting force is entirely non-mobile (Milestone 12 at the earliest).
 
 Annihilation for a side with no Nexus requires every entity on `workers`, `units` and `air` to be dead
 (Q13), and `PulseContext.roster[player].hasMobile` is computed **once**, from the initial entities, so a side
 that starts with only workers is not declared annihilated for having no soldiers yet. The spike's spawner
-(`structure.bench.hatchery`) has no initial mobile entities at all, so `hasMobile` is `false` at tick 0 and
+(`building.bench.hatchery`) has no initial mobile entities at all, so `hasMobile` is `false` at tick 0 and
 never re-evaluated, and `victory()`'s annihilation check can never fire: in `bench-hatchery-spawn.save.json`
 the hatchery and both spawned children are dead by tick 167 and the match still runs to a draw at tick 300.
 
@@ -239,7 +239,7 @@ the hatchery and both spawned children are dead by tick 167 and the match still 
 | --- | --- |
 | A. **Leave it.** No accepted roster is spawner-only, and the fixture is bench content built to surface this | Free. Reaches a real match only if a Commander Army's opening force is entirely non-mobile |
 | B. **Extend `hasMobile`**: a side counts if its initial roster has a mobile entity *or* one with `spawn` | Closes the gap cheaply. But a live spawner between cycles with all children dead would read as annihilated: a **false** annihilation mid-match |
-| C. **Redefine annihilation for a spawn-having side**: the spawning structure itself must also be dead | Avoids B's false positive, but starts to be a second victory condition ("destroy the production"): a product-model decision |
+| C. **Redefine annihilation for a spawn-having side**: the spawning building itself must also be dead | Avoids B's false positive, but starts to be a second victory condition ("destroy the production"): a product-model decision |
 
 **Recommendation: A for now.** Both real fixes trade one edge case for a subtler one, and neither should be
 picked without a real roster to test it against (Q20's own reasoning). Revisit the moment a Commander Army
@@ -380,7 +380,7 @@ effect language; ownership keeps the colour", the rule Q18 settled).
 | B. **Wait until a second faction has content on screen**, then design against both | Nothing to design against until then, but the wait is short: Milestone 8 is Commander Vasse, and four more factions (Ravel, Feudal, Glitch, Alder) will need it |
 
 **Recommendation: B.** A palette's whole job is to make faction A read differently from faction B at a glance;
-revisit when a second faction's structures or units are drawn — Milestone 8 at the latest.
+revisit when a second faction's buildings or units are drawn — Milestone 8 at the latest.
 
 **The shape to design it in (from the 2026-10-15 colour review, once there is something to design against).** With the
 16-colour depth gone, a palette is RGB per theme plus the monochrome form, and ASCII art needs more than the 26 roles
@@ -391,21 +391,21 @@ luminance and the colour carries the hue** (a density ramp, not a colour ramp): 
 the picture, and no art is drawn twice. This is a proposal, not a decision; Milestone 15's art workflow is where it
 would be tried first.
 
-### Q53 — Does the game want a "jump to my next structure" key, and which one?
+### Q53 — Does the game want a "jump to my next building" key, and which one?
 
 **Status:** OPEN — parked under the backlog's keyboard play; a real trade, not a blocker.
 
 Tab already toggles keyboard focus between the side menu and the battlefield, as the owner asked on 2026-09-26
 ([`input.md`](../system-design/input.md), bindings; it is built). That retired the older GUIDANCE that gave Tab
-and Shift+Tab the job of jumping the cursor to the player's next or previous own structure. What remains is
+and Shift+Tab the job of jumping the cursor to the player's next or previous own building. What remains is
 whether that jump should exist at all, on some other key.
 
 | Option | Cost |
 | --- | --- |
-| A. **Drop the structure-jump idea entirely.** Nothing has ever used it | Loses a useful RTS convention ("go to my barracks, build next to it") that the project itself named as the reason for the original binding |
-| B. **Give structure-jump a different key later**, once the keymap (Tab, Esc, Delete, the digits) is settled and shown not to be crowded | Keeps the idea alive without deciding a key before there is a keymap to fit it into |
+| A. **Drop the building-jump idea entirely.** Nothing has ever used it | Loses a useful RTS convention ("go to my barracks, build next to it") that the project itself named as the reason for the original binding |
+| B. **Give building-jump a different key later**, once the keymap (Tab, Esc, Delete, the digits) is settled and shown not to be crowded | Keeps the idea alive without deciding a key before there is a keymap to fit it into |
 
-**Recommendation: B.** Revisit structure-jump as a small addition when a mission has enough structures that
+**Recommendation: B.** Revisit building-jump as a small addition when a mission has enough buildings that
 finding your own is slow, rather than solve for a key nothing currently claims.
 
 ### Q59 — Should an `[m] Map` popup show the whole battlefield at once?

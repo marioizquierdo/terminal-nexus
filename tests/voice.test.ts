@@ -59,11 +59,11 @@ function statesOf(cast: readonly EntityState[], gone: ReadonlyMap<number, number
 }
 
 /** A round on the game's content: her Nexus, Vasse, a trooper beside her and one far off, a Barracks, a raider. */
-const NEXUS = entity(0, "A", "structure.citizen.nexus", { x: 5, y: 10 }, 400)
+const NEXUS = entity(0, "A", "building.citizen.nexus", { x: 5, y: 10 }, 400)
 const HER = entity(1, "A", VASSE, { x: 10, y: 10 }, 80)
 const BESIDE = entity(2, "A", "unit.citizen.trooper", { x: 11, y: 10 })
 const FAR = entity(3, "A", "unit.citizen.trooper", { x: 30, y: 30 })
-const BARRACKS = entity(4, "A", "structure.citizen.barracks", { x: 14, y: 12 }, 100)
+const BARRACKS = entity(4, "A", "building.citizen.barracks", { x: 14, y: 12 }, 100)
 const RAIDER = entity(5, "B", "unit.ravel.raider", { x: 20, y: 10 })
 const CAST = [NEXUS, HER, BESIDE, FAR, BARRACKS, RAIDER]
 
@@ -102,7 +102,7 @@ const hit = (tick: number, who: EntityState, hpBefore: number, hpAfter: number):
   hpAfter,
 })
 const died = (tick: number, who: EntityState): DomainEvent => ({
-  kind: who.contentId.startsWith("structure.") ? "structure.destroyed" : "entity.died",
+  kind: who.contentId.startsWith("building.") ? "building.destroyed" : "entity.died",
   tick,
   entity: who.id,
   ordinal: who.ordinal,

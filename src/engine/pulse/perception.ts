@@ -12,6 +12,7 @@ import { purposeOf, approachOf, TickRoutes } from "./routes.ts"
 import { UNREACHABLE } from "../routing/index.ts"
 import { burnsOn } from "./burning.ts"
 import { marchesOn, marchOf } from "./march.ts"
+import { isBuilding } from "../../content/types.ts"
 
 export function hostilesOf(context: TickContext, actor: Actor): Actor[] {
   return context.actors.filter((other) => other.player !== actor.player && !other.pendingDead)
@@ -357,7 +358,7 @@ function beyondTheLine(actor: Actor, candidates: readonly Actor[]): readonly Act
   const beyond = candidates.filter((other) => {
     const line = lineOf(other.definition)
     if (line === null || line === "melee") return false
-    if (other.definition.layer === "obstacles" && other.definition.attack?.kind === "heal") return false
+    if (isBuilding(other.definition) && other.definition.attack?.kind === "heal") return false
     return within(actor, other, vision)
   })
   return beyond.length > 0 ? beyond : null

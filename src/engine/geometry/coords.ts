@@ -164,7 +164,7 @@ export function tilesOf(anchor: Coord, footprint: Footprint): Coord[] {
 
 /**
  * The distance between two footprints (`tileDistance`), from the nearest occupied tile of one to the nearest of
- * the other (battlefield.md). Range is measured this way, so a large structure is easier to reach because it is large.
+ * the other (battlefield.md). Range is measured this way, so a large building is easier to reach because it is large.
  */
 export function footprintDistance(
   anchorA: Coord,

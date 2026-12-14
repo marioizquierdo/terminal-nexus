@@ -62,8 +62,8 @@
         "              n"
       ],
       "legend": {
-        "b": {"content":"structure.bench.barracks"},
-        "n": {"content":"structure.bench.nexus"}
+        "b": {"content":"building.bench.barracks"},
+        "n": {"content":"building.bench.nexus"}
       }
     }
   }

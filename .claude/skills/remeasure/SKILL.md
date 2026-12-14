@@ -34,7 +34,7 @@ own fix, and **no test is loosened, skipped or deleted to make it pass**.
 | Kind | How it looks | Fix |
 | --- | --- | --- |
 | **A pin moved** | A hash, a tick count or a winner held "so a change is a change on purpose" (measurement.md lists them) | Check it passed on the commit before, then re-pin and append to the pin's comment a clause saying why it moved: "…and when the Nexus came to fight back". |
-| **A premise broke** | The test is about something else, and the change got in its way: route saves sent a lone trooper at a Nexus that now shoots it | Isolate the rule under test with a fixture that lacks the new behaviour (the passive `structure.bench.nexus` in `src/content/proving-grounds.ts`), swap it in, and say why in a note. Never bend the rule to suit the test. |
+| **A premise broke** | The test is about something else, and the change got in its way: route saves sent a lone trooper at a Nexus that now shoots it | Isolate the rule under test with a fixture that lacks the new behaviour (the passive `building.bench.nexus` in `src/content/proving-grounds.ts`), swap it in, and say why in a note. Never bend the rule to suit the test. |
 | **The inputs no longer range the meaning** | The claim still holds, but its setup no longer shows it: "a force wiped out with its Nexus standing plays on" needs a raid the Nexus cannot stop | Find new inputs with a short probe script in `.playtest/` (four raiders, not one), and say in the comment why the number is what it is. |
 | **A false pass, revealed** | The test was passing for the wrong reason: an impact drawn in the same letter as the unit | Make it assert what it means (compare the style too). |
 

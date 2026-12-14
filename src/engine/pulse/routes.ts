@@ -25,6 +25,7 @@ import { followsRally, insideArea, rallyAreaFor } from "./rally-area.ts"
 import { burnsOn, onPatch } from "./burning.ts"
 import { goalTile, makingWay } from "./make-way.ts"
 import { armyGroupsFor } from "./army-groups.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /** Where a mover heads: a unit's footprint — an enemy's, or a wounded ally's for a healer — to stand where its attack
  *  reaches it; its side's rally area; or, for a unit leaving a roof the nearest way (`roofExit`), the nearest ground wholly
@@ -337,7 +338,7 @@ export class TickRoutes {
       const buildings = new Map<number, Actor>()
       for (const other of this.context.actors) {
         if (other.pendingDead || other === actor || this.walking.has(other.ordinal)) continue
-        if (other.player !== actor.player && other.definition.layer === "obstacles") {
+        if (other.player !== actor.player && isBuilding(other.definition)) {
           for (const tile of tilesOf(other.anchor, other.definition.footprint)) buildings.set(tile.y * walls.width + tile.x, other)
           continue
         }

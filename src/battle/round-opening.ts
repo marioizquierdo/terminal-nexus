@@ -7,7 +7,7 @@
 
 import type { ContentRegistry } from "../content/index.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { Absence, Force, Restoration, StructurePlacement } from "../between-rounds/index.ts"
+import type { Absence, Force, Restoration, BuildingPlacement } from "../between-rounds/index.ts"
 import { openingState, restoreCommanders } from "../between-rounds/index.ts"
 import type { BattlefieldState } from "../engine/state/types.ts"
 import { battleTerrain } from "./maps.ts"
@@ -29,7 +29,7 @@ export type RoundOpeningInput = Readonly<{
   /** Each side's call-ups this round (empty for none). */
   callups: Readonly<Record<Side, readonly Callup[]>>
   /** This round's buildings, both sides', in the order they go down. Absent: none (a preview). */
-  built?: readonly StructurePlacement[]
+  built?: readonly BuildingPlacement[]
   /** Buildings told to hold production this round. Absent or empty: none. */
   held?: readonly Coord[]
   /** Standing buildings refitted this round, as the content id each starts with. Absent or empty: none. */
@@ -47,9 +47,9 @@ export function restoredOf(state: BattleState, sides: Readonly<Record<Side, Cont
 export function roundOpening(state: BattleState, input: RoundOpeningInput): Readonly<{ state: BattlefieldState; restored: Restored | null }> {
   const { sides } = input
   const restored = restoredOf(state, sides)
-  const structures: StructurePlacement[] = []
-  if (state.carried === null) for (const side of SIDES) structures.push(...standingOf(state, side))
-  structures.push(...(input.built ?? []))
+  const buildings: BuildingPlacement[] = []
+  if (state.carried === null) for (const side of SIDES) buildings.push(...standingOf(state, side))
+  buildings.push(...(input.built ?? []))
   const forces: Force[] = []
   for (const side of SIDES) {
     const muster = musterOf(state, side, sides[side])
@@ -66,7 +66,7 @@ export function roundOpening(state: BattleState, input: RoundOpeningInput): Read
     terrain: battleTerrain(mapOf(state)),
     registry: sides.A,
     sides,
-    structures,
+    buildings,
     setup: { seed: state.setup.seed, pulseTicks: state.setup.pulseTicks, forces },
     ...(restored === null ? {} : { carried: restored.state }),
     ...(input.held === undefined || input.held.length === 0 ? {} : { held: input.held }),

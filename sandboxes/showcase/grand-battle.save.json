@@ -62,9 +62,9 @@
       "legend": {
         "t": {"content":"unit.citizen.trooper"},
         "m": {"content":"unit.citizen.marksman"},
-        "b": {"content":"structure.citizen.barracks"},
+        "b": {"content":"building.citizen.barracks"},
         "w": {"content":"unit.citizen.worker"},
-        "n": {"content":"structure.citizen.nexus"},
+        "n": {"content":"building.citizen.nexus"},
         "h": {"content":"unit.citizen.hauler"}
       }
     },
@@ -91,11 +91,11 @@
       "legend": {
         "x": {"content":"unit.ravel.runner"},
         "z": {"content":"unit.ravel.slinger"},
-        "d": {"content":"structure.ravel.den"},
+        "d": {"content":"building.ravel.den"},
         ">": {"content":"unit.ravel.raider"},
         "s": {"content":"unit.ravel.scav"},
         "v": {"content":"unit.ravel.fuelwagon"},
-        "r": {"content":"structure.ravel.nexus"}
+        "r": {"content":"building.ravel.nexus"}
       }
     }
   }

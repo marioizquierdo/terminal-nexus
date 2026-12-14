@@ -8,8 +8,8 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { playSandbox } from "./helpers.ts"
 
 test("the Citizen and the Ravel Nexus each shoot alike: enough to drop a trooper or a runner in one hit, at units only", () => {
-  const citizen = FIXTURE_REGISTRY.get("structure.citizen.nexus")
-  const ravel = FIXTURE_REGISTRY.get("structure.ravel.nexus")
+  const citizen = FIXTURE_REGISTRY.get("building.citizen.nexus")
+  const ravel = FIXTURE_REGISTRY.get("building.ravel.nexus")
   assert.deepEqual(ravel.attack, citizen.attack)
   assert.deepEqual(ravel.targetLayers, citizen.targetLayers)
   assert.ok(citizen.attack !== undefined)
@@ -19,7 +19,7 @@ test("the Citizen and the Ravel Nexus each shoot alike: enough to drop a trooper
   assert.equal(citizen.attack.range, FIXTURE_REGISTRY.get("unit.citizen.marksman").attack?.range)
   assert.ok(!(citizen.targetLayers ?? []).includes("obstacles"), "it may shoot a building")
   // The bench's own Nexus, the sandboxes' target, stays as the Nexus was: it never shoots and never mends.
-  const bench = FIXTURE_REGISTRY.get("structure.bench.nexus")
+  const bench = FIXTURE_REGISTRY.get("building.bench.nexus")
   assert.equal(bench.nexus, true)
   assert.equal(bench.attack, undefined)
   assert.equal(bench.mends, undefined)

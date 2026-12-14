@@ -6,7 +6,7 @@
 // this gives a Battle Round sandbox the same recipe, with the same first wave (the tuned `firstWave`) and roof exit
 // (the default, along the route). Nothing is checked about resources: production costs no credits in a battle, so a
 // sandbox has always had "enough". The Build Phase trains nothing, and a building that already has a recipe (a caller's
-// own, as `measure layouts` gives its Barracks) keeps it, so it never doubles up. A building's structure belongs to
+// own, as `measure layouts` gives its Barracks) keeps it, so it never doubles up. A building belongs to
 // one army's card, so two cards giving it different spawns does not arise; if it ever did, the first army in
 // `ARMIES` order wins, as in a battle.
 
@@ -18,10 +18,10 @@ import { spawningRegistry } from "../../between-rounds/index.ts"
 import { TICKS_PER_SECOND } from "../../engine/state/types.ts"
 import type { BattleOpening } from "./types.ts"
 
-/** Each structure's spawns by the first card of the armies that gives it any. */
+/** Each building's spawns by the first card of the armies that gives it any. */
 const CARD_SPAWNS: Readonly<Record<string, BuildingSpawns>> = (() => {
   const spawns: Record<string, BuildingSpawns> = {}
-  for (const army of ARMIES.armies) for (const card of army.buildings ?? []) if (card.spawns !== undefined) spawns[card.structure] ??= card.spawns
+  for (const army of ARMIES.armies) for (const card of army.buildings ?? []) if (card.spawns !== undefined) spawns[card.contentId] ??= card.spawns
   return spawns
 })()
 

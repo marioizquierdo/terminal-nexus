@@ -347,7 +347,7 @@ export function takenOnMap(context: BuildContext, state: BuildState): Set<string
   const hold = (contentId: string, anchor: Coord): void => {
     for (const tile of tilesOf(anchor, context.registry.get(contentId).footprint)) taken.add(`${tile.x},${tile.y}`)
   }
-  for (const structure of context.standing) hold(structure.contentId, structure.anchor)
+  for (const building of context.standing) hold(building.contentId, building.anchor)
   for (const placement of state.planned) hold(placement.contentId, placement.anchor)
   for (const entity of context.field ?? []) hold(entity.contentId, entity.anchor)
   for (const entity of context.incoming ?? []) hold(entity.contentId, entity.anchor)

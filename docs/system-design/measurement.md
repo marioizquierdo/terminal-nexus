@@ -23,7 +23,7 @@ was wiped out, time ran out). For each side:
 
 | What | Read from |
 | --- | --- |
-| Units fielded, units lost, buildings lost | the units that stood at any moment; `entity.died` and `structure.destroyed` |
+| Units fielded, units lost, buildings lost | the units that stood at any moment; `entity.died` and `building.destroyed` |
 | When its Commander fell | her `entity.died` |
 | Its first contact | the first tick one of its units struck or shot (a heal is not contact) |
 | How tight it stood then | the average distance of its fighting units from their middle at that tick, in columns, a row counting two: small is a tight army, large a loose one |

@@ -41,7 +41,7 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, structureAtTile, tileActions, tileGoRows } from "./state.ts"
+import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, buildingAtTile, tileActions, tileGoRows } from "./state.ts"
 import { currentCard } from "./card.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
@@ -609,8 +609,8 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     case "rally-point":
       return null
     case "building-actions": {
-      const structure = structureAtTile(context, state.planned, state.cursor)
-      const name = structure === null ? "Building" : displayName(context, structure.contentId)
+      const building = buildingAtTile(context, state.planned, state.cursor)
+      const name = building === null ? "Building" : displayName(context, building.contentId)
       // Its own actions first; Delete, the one that undoes, below the line with Start Battle and Close.
       const actions = tileActions(context, state)
       const own = actions.filter((row) => row.command.kind !== "remove")

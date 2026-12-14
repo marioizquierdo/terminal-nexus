@@ -27,7 +27,7 @@ import { ENTER, ESC, MINIMUM, WIDE, buildSide, compose, keys } from "./build-hel
 import type { Side } from "./build-helpers.ts"
 import { isColourCode, sgrCodes } from "./helpers.ts"
 
-const TURRET = "structure.bench.beamturret"
+const TURRET = "building.bench.beamturret"
 const ONE: readonly Coord[] = [{ x: 0, y: 0 }]
 
 /** The cell a tile is drawn on, in `frame`. */
@@ -93,7 +93,7 @@ test("a range's outline is the last tiles it reaches, measured as range is, with
   assert.equal(stroke(8, 12), "fall")
   // A wider footprint: measured to its nearest tile, so the outline runs straight along each side — a range of 2
   // is a row above and below it, and two columns either side.
-  const footprint = FIXTURE_REGISTRY.get("structure.citizen.barracks").footprint
+  const footprint = FIXTURE_REGISTRY.get("building.citizen.barracks").footprint
   const wide = rangeOutline(centre, footprint, 2)
   for (const { tile } of wide) assert.ok(onEdge(centre, footprint, 2, tile), `${tile.x},${tile.y} is not an edge of the Barracks's range`)
   assert.deepEqual(wide.filter((entry) => entry.tile.y === 9).map((entry) => [entry.tile.x, entry.stroke]), [[10, "level"], [11, "level"], [12, "level"]])
@@ -101,7 +101,7 @@ test("a range's outline is the last tiles it reaches, measured as range is, with
   assert.deepEqual(wide.filter((entry) => entry.tile.x === 8).map((entry) => [entry.tile.y, entry.stroke]), [[10, "upright"], [11, "upright"]])
   // What has a reach today: a building with an attack.
   assert.equal(rangeOf(FIXTURE_REGISTRY.get(TURRET)), 6)
-  assert.equal(rangeOf(FIXTURE_REGISTRY.get("structure.citizen.barracks")), null)
+  assert.equal(rangeOf(FIXTURE_REGISTRY.get("building.citizen.barracks")), null)
 })
 
 test("the armed Turret's ghost shows where it will reach: a dim outline on open ground, in the ghost's own look", () => {

@@ -24,15 +24,15 @@ import type { ContentDef } from "./types.ts"
 import { rectFootprint } from "./types.ts"
 
 const GROUND_UNIT_COLLISIONS: readonly EntityLayer[] = ["obstacles", "units"]
-const STRUCTURE_COLLISIONS: readonly EntityLayer[] = ["obstacles", "workers", "units"]
+const BUILDING_COLLISIONS: readonly EntityLayer[] = ["obstacles", "workers", "units"]
 const AIR_UNIT_COLLISIONS: readonly EntityLayer[] = ["air"]
 
 /** Ground melee/ranged that should never be able to touch a flyer — the ground-air asymmetry rule
  * shape's other half: `targetLayers` is opt-in, so a unit that should stay grounded-blind says so. */
 const GROUND_ONLY_TARGETS: readonly EntityLayer[] = ["obstacles", "workers", "units"]
-/** Structures only — the hog-rider/wall-breaker rule shape: ignores every unit, ally or enemy, in
+/** Buildings only — the hog-rider/wall-breaker rule shape: ignores every unit, ally or enemy, in
  * favour of beelining whatever it can actually knock down. */
-const STRUCTURE_ONLY_TARGETS: readonly EntityLayer[] = ["obstacles"]
+const BUILDING_ONLY_TARGETS: readonly EntityLayer[] = ["obstacles"]
 
 export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
   // --- Pure content: absorbed with nothing new at all ------------------------------------------
@@ -160,10 +160,10 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     collidesWith: GROUND_UNIT_COLLISIONS,
     behavior: "advance",
     salvage: 18,
-    targetLayers: STRUCTURE_ONLY_TARGETS,
+    targetLayers: BUILDING_ONLY_TARGETS,
   },
   {
-    // Wall-Breaker: `targetLayers` (structures only) plus `detonation.triggerRange` (contact
+    // Wall-Breaker: `targetLayers` (buildings only) plus `detonation.triggerRange` (contact
     // self-destruct) together, composed with no glue code between them - perception already resolves
     // a contact-detonator's target through the same `targetLayers` filter an armed unit uses, since
     // both read from the one candidate list. Two capabilities built for two different designs meeting
@@ -178,12 +178,12 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     collidesWith: GROUND_UNIT_COLLISIONS,
     behavior: "advance",
     salvage: 10,
-    targetLayers: STRUCTURE_ONLY_TARGETS,
+    targetLayers: BUILDING_ONLY_TARGETS,
     detonation: { radius: 2, damage: 30, triggerRange: 1 },
   },
   {
     // Balloon: a third composition of already-proven pieces - the `air` layer, `targetLayers`
-    // restricted to structures, a normal `attack` for its bombing run, and a plain death-only
+    // restricted to buildings, a normal `attack` for its bombing run, and a plain death-only
     // `detonation` (no `triggerRange`) so a bomber shot down before it arrives still goes out loud.
     // Every one of those four fields already existed before this unit was designed.
     id: "unit.bench.bomber",
@@ -197,13 +197,13 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     collidesWith: AIR_UNIT_COLLISIONS,
     behavior: "advance",
     salvage: 14,
-    targetLayers: STRUCTURE_ONLY_TARGETS,
+    targetLayers: BUILDING_ONLY_TARGETS,
     detonation: { radius: 2, damage: 14 },
   },
   {
     // The control case commander-armies.md already predicted: "nothing about this needs a
     // new engine capability, only content shaped to use two rules that already exist" - a straight
-    // 4x1 footprint (multi-tile is a RULE, battlefield.md) and `behavior: "static"` (an armed structure
+    // 4x1 footprint (multi-tile is a RULE, battlefield.md) and `behavior: "static"` (an armed building
     // never chased anything before this spike either, and did not need to start). Placed already
     // standing, it blocks a whole corridor and fights back at anything that reaches it, but never
     // advances - `bench-siege-composition.save.json` places it as the line the rushers above have to
@@ -267,7 +267,7 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     collidesWith: GROUND_UNIT_COLLISIONS,
     behavior: "advance",
     salvage: 50,
-    targetPreference: STRUCTURE_ONLY_TARGETS,
+    targetPreference: BUILDING_ONLY_TARGETS,
   },
 
   // --- Healer: ally-seeking support (`medic-support.save.json`) -----------------------------------
@@ -323,13 +323,13 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     // ability (a Clash Royale Graveyard, a StarCraft Broodmother) rather than the production system
     // the worker-economy milestone will own. Whether that boundary holds is an open question for Mario
     // (Q26 in docs/milestones/open-questions.md).
-    id: "structure.bench.hatchery",
+    id: "building.bench.hatchery",
     short: "hatch",
     layer: "obstacles",
     footprint: rectFootprint(2, 2),
     maxHp: 100,
     speedTier: 4,
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 40,
     spawn: { contentId: "unit.bench.spawnling", intervalTicks: 50, maxAlive: 3 },
@@ -377,10 +377,10 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     // The Inferno-Tower rule shape needed one thing nothing on the bench had before: per-actor combat
     // *memory* beyond a cooldown - `EntityState.focusStreak`, reset the instant perception reassigns a
     // target (including losing one), incremented on every landed hit. `AttackDef.focusRamp` reads it
-    // to scale `attack.damage`. Also the bench's first static structure with a real `attack` at all -
+    // to scale `attack.damage`. Also the bench's first static building with a real `attack` at all -
     // the schema already allowed it (`isMobile`/`intents()` only ever gated *movement* on behavior,
     // never firing), nobody had authored one yet.
-    id: "structure.bench.beamturret",
+    id: "building.bench.beamturret",
     short: "beam",
     layer: "obstacles",
     footprint: rectFootprint(1, 1),
@@ -394,7 +394,7 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
       projectileTilesPerTick: 5,
       focusRamp: { perHitPercent: 50, maxPercent: 300 },
     },
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 24,
     constructionRadius: 6,
@@ -404,13 +404,13 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     // what its army's card says, so a Barracks trains its wave there; the sandboxes that use one as ground (a wall a
     // hauler cannot pass, a building a ram or a trooper must break, a thing a station does not mend) are about movement
     // and targeting, so they stand this one, which has no card.
-    id: "structure.bench.barracks",
+    id: "building.bench.barracks",
     short: "barracks",
     layer: "obstacles",
     footprint: rectFootprint(3, 2),
     maxHp: 120,
     speedTier: 9,
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 30,
     constructionRadius: 6,
@@ -419,14 +419,14 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     // The Nexus as it was before it fought back: a target and nothing more. The battle engine's own sandboxes that send
     // a lone trooper round a wall, or ask what ends a Pulse, are about routes and rules, not about a Nexus that shoots
     // the trooper dead on arrival, so they stand this one where the Citizen Nexus stood.
-    id: "structure.bench.nexus",
+    id: "building.bench.nexus",
     short: "nexus",
     nexus: true,
     layer: "obstacles",
     footprint: rectFootprint(3, 2),
     maxHp: 400,
     speedTier: 9,
-    collidesWith: STRUCTURE_COLLISIONS,
+    collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 100,
     constructionRadius: 6,

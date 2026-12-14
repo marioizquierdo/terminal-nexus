@@ -30,7 +30,7 @@ export function summarize(input: ReportInput): RunSummary {
 
   for (const event of input.events) {
     if (event.kind === "entity.spawned") started[event.player] += 1
-    if (event.kind === "entity.died" || event.kind === "structure.destroyed") {
+    if (event.kind === "entity.died" || event.kind === "building.destroyed") {
       lost[event.player] += 1
     }
     if (event.kind === "pulse.ended") ended = { winner: event.winner, reason: event.reason }

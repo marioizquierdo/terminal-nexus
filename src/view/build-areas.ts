@@ -37,7 +37,7 @@ import { outlineWithin } from "./range-outline.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
-import { OUTSIDE_BASE, buildRange, isPlacing, structureAtTile } from "../build/state.ts"
+import { OUTSIDE_BASE, buildRange, isPlacing, buildingAtTile } from "../build/state.ts"
 import type { Territory } from "../build/territory.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
@@ -207,7 +207,7 @@ function rangeShown(context: BuildContext, input: BuildCompositionInput, preview
   }
   if (isPlacing(state)) return null
   const cursor = input.cursor ?? state.cursor
-  const under = structureAtTile(context, state.planned, cursor)
+  const under = buildingAtTile(context, state.planned, cursor)
   if (under !== null) {
     const definition = context.registry.get(under.contentId)
     const radius = rangeOf(definition)

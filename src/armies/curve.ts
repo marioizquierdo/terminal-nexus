@@ -43,7 +43,7 @@ export const EARLIEST_ROUND: Readonly<Record<Rarity, number>> = { common: 1, unc
 export const MAX_TIER = 3
 
 /** What an army may name as what its build leans on: one or two of these (`lean` on a Commander). */
-export const LEANS = ["units", "nexus", "structures", "commander", "economy"] as const
+export const LEANS = ["units", "nexus", "buildings", "commander", "economy"] as const
 export type Lean = (typeof LEANS)[number]
 
 /** The most leans an army names: a lean on everything is no lean. */

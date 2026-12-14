@@ -101,10 +101,10 @@ test("a slot with nothing left of its rarity falls back to a rarer card only onc
   assert.deepEqual(dealHand({ pool: [card("u2", "uncommon", "support")], kept: [], seed: 1, round: 4, schedule: [{ round: 1, deal: ["common"] }, { round: 4, deal: ["rare"] }] }).map((each) => each.id), ["u2"])
 })
 
-test("every Commander names what her army leans on, one or two of five, and Vasse leans on structures and on her", () => {
+test("every Commander names what her army leans on, one or two of five, and Vasse leans on buildings and on her", () => {
   const vasseCommander = ARMIES.commanders.find((commander) => commander.id === "vasse")
-  assert.deepEqual(vasseCommander?.lean, ["structures", "commander"])
-  assert.deepEqual(LEANS, ["units", "nexus", "structures", "commander", "economy"])
+  assert.deepEqual(vasseCommander?.lean, ["buildings", "commander"])
+  assert.deepEqual(LEANS, ["units", "nexus", "buildings", "commander", "economy"])
 
   const commanders = (lean: unknown): unknown => ({
     id: "leans",
@@ -124,14 +124,14 @@ test("every Commander names what her army leans on, one or two of five, and Vass
   assert.deepEqual(problemsOf(["units"]), [])
   assert.deepEqual(problemsOf(["nexus", "economy"]), [])
   assert.deepEqual(problemsOf(undefined), ['army "leans": commander needs "lean"'])
-  assert.deepEqual(problemsOf([]), ['army "leans": the Commander "leaner" leans on nothing: name one or two of "units", "nexus", "structures", "commander", "economy"'])
+  assert.deepEqual(problemsOf([]), ['army "leans": the Commander "leaner" leans on nothing: name one or two of "units", "nexus", "buildings", "commander", "economy"'])
   assert.deepEqual(problemsOf(["units", "nexus", "economy"]), ['army "leans": the Commander "leaner" leans on 3 things: 2 at most, or it leans on nothing'])
   assert.deepEqual(problemsOf(["units", "units"]), ['army "leans": the Commander "leaner" names a lean twice'])
-  assert.deepEqual(problemsOf(["luck"]), ['army "leans": commander.lean[0] should be one of "units", "nexus", "structures", "commander", "economy", not "luck"'])
+  assert.deepEqual(problemsOf(["luck"]), ['army "leans": commander.lean[0] should be one of "units", "nexus", "buildings", "commander", "economy", not "luck"'])
 })
 
 test("the tech tree is checked by name: tiers in range, lower tiers required, the tier below named", () => {
-  const card = (id: string, extra: object = {}): object => ({ id, structure: "structure.bench.beamturret", cost: 10, ...extra })
+  const card = (id: string, extra: object = {}): object => ({ id, contentId: "building.bench.beamturret", cost: 10, ...extra })
   const tree = {
     id: "tree",
     title: "Tree",

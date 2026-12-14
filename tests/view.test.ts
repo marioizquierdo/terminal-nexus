@@ -89,7 +89,7 @@ test("at a tick boundary every entity stands on the tile the battle engine put i
       for (const event of timeline.events) {
         if (event.tick !== tick) continue
         if (event.kind === "entity.moved") positions.set(event.ordinal, event.to)
-        if (event.kind === "entity.died" || event.kind === "structure.destroyed") {
+        if (event.kind === "entity.died" || event.kind === "building.destroyed") {
           alive.delete(event.ordinal)
         }
       }
@@ -182,7 +182,7 @@ test("the resize gate is drawn below the 80 x 24 floor", () => {
 })
 
 test("the compositor only ever emits roles from the committed vocabulary", async () => {
-  const timeline = await timelineFor("structure-destruction.save.json")
+  const timeline = await timelineFor("building-destruction.save.json")
   const frame = battleRoundScreen(timeline).frameAt(timeline.states.length * (1000 / timeline.ticksPerSecond) * 0.9, "color256")
   const roles = new Set<string>()
   for (const cell of frame.cells) {
@@ -247,7 +247,7 @@ test("a ranged kill's target stays on screen until its own tracer lands", async 
   )
   const deaths = new Map(
     resolved.run.events
-      .filter((event) => event.kind === "entity.died" || event.kind === "structure.destroyed")
+      .filter((event) => event.kind === "entity.died" || event.kind === "building.destroyed")
       .map((event) => [event.ordinal, event]),
   )
 
@@ -255,7 +255,7 @@ test("a ranged kill's target stays on screen until its own tracer lands", async 
   for (const launch of launches) {
     if (launch.kind !== "attack.launched") continue
     const death = deaths.get(launch.targetOrdinal)
-    if (death === undefined || (death.kind !== "entity.died" && death.kind !== "structure.destroyed")) {
+    if (death === undefined || (death.kind !== "entity.died" && death.kind !== "building.destroyed")) {
       continue
     }
     if (death.tick !== launch.tick || launch.flightWindowTicks <= 0) continue

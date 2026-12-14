@@ -715,8 +715,8 @@ round's default, and the cursor glides there. No panel opens.
   `tests/build-motion.test.ts`)
 - **What else is on the map**: after a round, every survivor stands where the regroup leaves it — the
   player's own and the enemy's — walking there over the Build Phase's first 10 seconds (reduced motion shows
-  them there at once), and the enemy's own structures stand where its build actions put them, each in its side's
-  colour. Placement reads where the troops will stand. A structure of the enemy's refuses a placement like the
+  them there at once), and the enemy's own buildings stand where its build actions put them, each in its side's
+  colour. Placement reads where the troops will stand. A building of the enemy's refuses a placement like the
   player's own; a unit does not, whoever's it is: **a building placed on units pushes them out**, and they walk
   from under it to the nearest free ground as it is placed, pushing those in their way on, so a unit is never
   drawn over a planned building. (RULE — `tests/kept-front.test.ts`) The card reads any of them under the cursor: its words, whose it is, its health now.

@@ -165,7 +165,7 @@ test("the next round carries where the regroup left everyone: the player's build
   const cost = context.buildMenu.find((item) => item.contentId === turret[0]?.contentId)?.cost ?? 0
   assert.equal(next.allotment, roundIncome(1) - cost + roundIncome(2) + played.report.sides.A.earned)
   assert.ok(
-    next.standing.some((structure) => structure.anchor.x === turret[0]?.anchor.x && structure.anchor.y === turret[0]?.anchor.y),
+    next.standing.some((building) => building.anchor.x === turret[0]?.anchor.x && building.anchor.y === turret[0]?.anchor.y),
     "the Turret built last round is not standing",
   )
   const carried = played.battle.carried
@@ -205,7 +205,7 @@ test("a building held this round trains nothing (Hold production)", { timeout: 6
   const battle = beginBattle({ map: "crossing", seed: 3, rounds: 6, pulseTicks: 600, commanders: { A: "vasse", B: "dob" } })
   const quiet = { build: [], rally: "HOME_NEXUS" } as const
   const one = playRound(battle, { A: { build: [{ building: "barracks", at: "back" }], rally: "HOME_NEXUS" }, B: quiet }).state
-  const barracks = one.carried?.entities.find((entity) => entity.player === "A" && entity.contentId === "structure.citizen.barracks")
+  const barracks = one.carried?.entities.find((entity) => entity.player === "A" && entity.contentId === "building.citizen.barracks")
   assert.ok(barracks !== undefined, "the Barracks did not stand")
   const free = playRound(one, { A: quiet, B: quiet }).report.reading.sides.A.army.trained.counts
   const held = playRound(one, { A: { ...quiet, hold: [barracks.anchor] }, B: quiet }).report.reading.sides.A.army.trained.counts
@@ -230,7 +230,7 @@ test("a Skirmish plays on the Build Phase screen: place a building, start the Ba
   assert.match(result, /ENEMY/u)
   assert.match(frameToText(run.frames[run.frames.length - 1]!.frame), /build phase - round 2 of 8/u)
   assert.ok(
-    run.context.standing.some((structure) => structure.contentId === building.contentId && structure.anchor.x === building.anchor.x && structure.anchor.y === building.anchor.y),
+    run.context.standing.some((building) => building.contentId === building.contentId && building.anchor.x === building.anchor.x && building.anchor.y === building.anchor.y),
     "the building placed on the screen is not standing in round 2",
   )
 })

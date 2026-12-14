@@ -27,7 +27,7 @@ const WIDTH = 48
 const HEIGHT = 24
 const TICKS = 120
 const TROOPER = "unit.citizen.trooper"
-const NEXUS: Readonly<Record<PlayerId, string>> = { A: "structure.citizen.nexus", B: "structure.ravel.nexus" }
+const NEXUS: Readonly<Record<PlayerId, string>> = { A: "building.citizen.nexus", B: "building.ravel.nexus" }
 
 type Side = Readonly<{ at: { x: number; y: number }; content: string }>
 
@@ -87,7 +87,7 @@ test("the registry holds every unit and building the army files name", () => {
   const named = new Set<string>()
   const walk = (value: unknown): void => {
     if (typeof value === "string") {
-      if (/^(unit|structure)\.[a-z]+\.[a-z]+$/.test(value)) named.add(value)
+      if (/^(unit|building)\.[a-z]+\.[a-z]+$/.test(value)) named.add(value)
     } else if (Array.isArray(value)) value.forEach(walk)
     else if (value !== null && typeof value === "object") Object.values(value).forEach(walk)
   }

@@ -5,7 +5,7 @@
 // resolved here with the right animation. Then the battle can officially start!").
 //
 // Before the fight's first tick, the round's presentation plays the reveal: every entity of the other side in the
-// round's opening state that the Build Phase's map did not show (`newEnemies`: neither its standing structures nor its
+// round's opening state that the Build Phase's map did not show (`newEnemies`: neither its standing buildings nor its
 // field, by ordinal or by what stands where) appears one at a time with the Build Phase's placement animation
 // (`placement.ts`: its going-up frames, its light, its sparks), nearest its own Nexus first, `REVEAL_STEP_MS` apart —
 // closer together when there are many, so the reveals never take longer than `REVEAL_SPAN_MS` to start. The fight's
@@ -45,7 +45,7 @@ export const REVEAL_SPAN_MS = 2000
 /** A building both sides placed on the same ground, so neither stands (`RoundReport.clashes`). */
 export type Clash = Readonly<{ side: PlayerId; contentId: string; anchor: Coord }>
 
-/** What the Build Phase showed on the map: its standing structures (the player's), its field, and what the round was
+/** What the Build Phase showed on the map: its standing buildings (the player's), its field, and what the round was
  *  foreseen to bring (`BuildContext.incoming`, drawn see-through: the raid is seen coming, so it is no news). */
 export type KnownMap = Readonly<{
   incoming?: readonly Readonly<{ contentId: string; player: PlayerId }>[]
@@ -73,7 +73,7 @@ export function newEnemies(opening: Opening, registry: ContentRegistry, known: K
     if (entity.ordinal !== undefined) ordinals.add(entity.ordinal)
     places.add(at(entity.contentId, entity.anchor))
   }
-  for (const structure of known.standing) places.add(at(structure.contentId, structure.anchor))
+  for (const building of known.standing) places.add(at(building.contentId, building.anchor))
   const theirs = opening.entities.filter((entity) => entity.player === side)
   const nexus = theirs.find((entity) => registry.get(entity.contentId).nexus === true)?.anchor ?? null
   // What was foreseen lands where the round decides: each foreseen one accounts for one of its kind.

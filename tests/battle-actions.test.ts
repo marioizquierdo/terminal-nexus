@@ -13,7 +13,7 @@ import { newSkirmishLevel, playedOf, buildActionsOf } from "../src/cli/skirmish-
 import type { BattleSetup, BattleState, Player, BuildActions } from "../src/battle/index.ts"
 import { SCRIPTED, briefOf, beginBattle, placementsOf, playToEnd, playRound, readBuildActions } from "../src/battle/index.ts"
 
-const BARRACKS = "structure.citizen.barracks"
+const BARRACKS = "building.citizen.barracks"
 const BASE_TROOPER = "unit.citizen.trooper"
 const setup = (extra: Partial<BattleSetup> = {}): BattleSetup => ({ map: "crossing", seed: 3, rounds: 3, pulseTicks: 240, commanders: { A: "vasse", B: "dob" }, ...extra })
 const hold: BuildActions = { build: [], rally: "HOME_NEXUS" }
@@ -119,5 +119,5 @@ test("a Skirmish hands the screen's actions to its battle: a production line bou
   assert.equal(barracks?.contentId, `${BARRACKS}+production-line`)
   // The next round's Build Phase stands it as it is, its card's upgrade offered no more.
   const next = play.nextRound(context, state, resolved)
-  assert.ok(next?.standing.some((structure) => structure.contentId === `${BARRACKS}+production-line`))
+  assert.ok(next?.standing.some((building) => building.contentId === `${BARRACKS}+production-line`))
 })

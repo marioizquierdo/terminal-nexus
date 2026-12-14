@@ -81,7 +81,7 @@ import type { PopupBorder, PopupFlash } from "./build-popup.ts"
 import { POPUP_FLASH, POPUP_OPENINGS, openingLengthMs } from "./build-popup.ts"
 import type { ColorDepth } from "./roles.ts"
 import type { Footprint } from "../engine/geometry/types.ts"
-import type { PlacedStructure, PlacementClock, PlacementTuning, RemovalClock } from "./placement.ts"
+import type { PlacedBuilding, PlacementClock, PlacementTuning, RemovalClock } from "./placement.ts"
 import { placementRequest, removalSchedule } from "./placement.ts"
 import { scheduleTrack, trackBusyAt } from "./animation.ts"
 import type { Point, Tween } from "./tween.ts"
@@ -169,7 +169,7 @@ export function cardRevealAt(
 
 /** How to time a frame beyond what the state says: whether motion is reduced — the live screen passes
  *  the player's setting (`state.settings.reducedMotion`), a test whatever it tests — and each
- *  structure's footprint. */
+ *  building's footprint. */
 export type LiveOptions = Readonly<{
   reducedMotion?: boolean
   /** The colour depth the frame is drawn at — the player's setting on the live screen. In monochrome a
@@ -177,9 +177,9 @@ export type LiveOptions = Readonly<{
    *  frame timer nor is handed to the view. Absent (a test), a depth that
    *  shows everything. */
   colors?: ColorDepth
-  /** A structure's footprint, for the placement tracks. Only their shape depends on it — when each
+  /** A building's footprint, for the placement tracks. Only their shape depends on it — when each
    *  one settles, all this loop reads, depends on the timings alone — so without it (a test) every
-   *  structure is scheduled as one tile. */
+   *  building is scheduled as one tile. */
   footprintOf?: (contentId: string) => Footprint
   /** Whether some of the raid's intent trail is in view this frame (`hasTrail`, of the forecast the composer is
    *  handed and the part of the map on screen): only then does it move and ask for frames. Absent (a test of
@@ -336,14 +336,14 @@ export class BuildAnimation {
    * Each planned ordinal's animation track (`animation.ts`), by the one thing about it that varies:
    * when its `play` was requested — the first frame that drew it — or `null` for what was already
    * planned when the screen first drew, which never animates. The request itself is rebuilt every
-   * frame from the timings (`placementRequest`). A different structure or anchor
+   * frame from the timings (`placementRequest`). A different building or anchor
    * under the same ordinal (a restart numbers the build actions from 1 again) is a new target, with
    * a new track.
    */
-  private tracks = new Map<number, Readonly<{ key: string; placement: PlacedStructure; playedAt: number | null }>>()
+  private tracks = new Map<number, Readonly<{ key: string; placement: PlacedBuilding; playedAt: number | null }>>()
   /** Buildings that left the build actions while the screen was showing them, and when: kept
    *  until their sparks settle. Presentation's own memory — the build actions never hears of it. */
-  private removals: Readonly<{ placement: PlacedStructure; removedAt: number }>[] = []
+  private removals: Readonly<{ placement: PlacedBuilding; removedAt: number }>[] = []
   /** False until the first frame: whatever is already planned then was not placed just now. */
   private primed = false
   /** The raid's trail's clock: from the first frame that drew it moving. */

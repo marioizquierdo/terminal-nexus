@@ -370,8 +370,8 @@ test("worker-flight: the worker runs, and workers count for annihilation", async
   assert.equal(resolved.run.finalState.outcome?.winner, "A")
 })
 
-test("structure-destruction: destroying a Nexus ends the Pulse", async () => {
-  const resolved = await playSandbox("structure-destruction.save.json")
+test("building-destruction: destroying a Nexus ends the Pulse", async () => {
+  const resolved = await playSandbox("building-destruction.save.json")
   assert.equal(resolved.run.finalState.outcome?.reason, "nexus-destroyed")
   assert.equal(resolved.run.finalState.outcome?.winner, "A")
 })

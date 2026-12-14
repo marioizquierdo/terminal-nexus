@@ -36,7 +36,7 @@ import { battleRoundScreen } from "./battle-round-frame.ts"
 import { frameToText } from "../src/view/frame.ts"
 import { buildSide, timed } from "./build-helpers.ts"
 
-const HITS = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "structure.destroyed"])
+const HITS = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "building.destroyed"])
 
 /** Round 1 of a Skirmish on the Crossing, Vasse against Vasse, each side's build actions as given: the resolved round as the
  *  screen is handed it. */

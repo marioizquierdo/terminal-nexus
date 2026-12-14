@@ -9,9 +9,9 @@
 import type { Coord } from "../engine/geometry/types.ts"
 import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 
-/** A structure standing on the battlefield when the Pulse starts: each side's standing buildings and the ones its
+/** A building standing on the battlefield when the Pulse starts: each side's standing buildings and the ones its
  *  build actions add, which "reveal together and become operational" at Pulse start (pulse.md). */
-export type StructurePlacement = Readonly<{
+export type BuildingPlacement = Readonly<{
   contentId: string
   /** Whose it is; the player's own, side A, when absent. */
   player?: PlayerId

@@ -46,8 +46,8 @@
         "    t"
       ],
       "legend": {
-        "a": {"content":"structure.citizen.aidstation"},
-        "b": {"content":"structure.bench.barracks","hp":60},
+        "a": {"content":"building.citizen.aidstation"},
+        "b": {"content":"building.bench.barracks","hp":60},
         "t": {"content":"unit.citizen.trooper"}
       },
       "rallyArea": {"x":8,"y":3,"width":3,"height":1}
@@ -66,7 +66,7 @@
       ],
       "legend": {
         "t": {"content":"unit.citizen.trooper"},
-        "n": {"content":"structure.ravel.nexus"}
+        "n": {"content":"building.ravel.nexus"}
       },
       "rallyArea": {"x":4,"y":3,"width":5,"height":6}
     }

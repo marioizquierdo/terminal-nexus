@@ -1,6 +1,7 @@
 import type { AbilityTable } from "../abilities/index.ts"
 import type { ContentRegistry } from "../../content/index.ts"
 import type { BattlefieldState, PlayerId } from "../state/types.ts"
+import { isBuilding } from "../../content/types.ts"
 
 export type Roster = Readonly<{
   /** Whether the player started the Pulse with a Nexus that can be destroyed. */
@@ -50,7 +51,7 @@ export function createContext(
     const definition = contentOf({ registry, ...options }, entity.player).get(entity.contentId)
     const side = roster[entity.player]
     if (definition.nexus === true) side.hasNexus = true
-    if (definition.layer !== "obstacles") side.hasMobile = true
+    if (!isBuilding(definition)) side.hasMobile = true
   }
   return { registry, pulseTicks, roster, ...(options.sides === undefined ? {} : { sides: options.sides }), ...(options.abilities === undefined ? {} : { abilities: options.abilities }) }
 }

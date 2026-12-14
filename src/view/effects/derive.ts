@@ -26,7 +26,7 @@ const BURST_MS = 180
 const MEND_MS = 360
 const FLASH_MS = 66
 const DEATH_MS = 320
-const STRUCTURE_MS = 600
+const BUILDING_MS = 600
 const BLAST_MS = 380
 /**
  * A cascade resolves in one tick, and drawn that way it is one frame of noise. Each detonation in
@@ -303,13 +303,13 @@ export function deriveEffects(source: EffectSource): EffectInstance[] {
         break
       }
 
-      case "structure.destroyed": {
+      case "building.destroyed": {
         const definition = source.registry.get(event.contentId)
         instances.push({
-          recipe: "fx.structure.collapse",
+          recipe: "fx.building.collapse",
           band: "effects",
           startMs: at(event.tick) + heldMsFor(event.tick, event.ordinal),
-          durationMs: STRUCTURE_MS,
+          durationMs: BUILDING_MS,
           origin: event.at,
           family: familyFor(event.contentId),
           params: {
@@ -350,7 +350,7 @@ export function deriveEffects(source: EffectSource): EffectInstance[] {
     const endTick =
       source.events.find(
         (event) =>
-          (event.kind === "structure.destroyed" || event.kind === "entity.died") &&
+          (event.kind === "building.destroyed" || event.kind === "entity.died") &&
           event.ordinal === ordinal,
       )?.tick ?? lastTick
     const anchor = anchorAt(since, ordinal)

@@ -69,11 +69,12 @@ import type {
   Popup,
   PlannedPlacement,
   PopupMessage,
-  StandingStructure,
+  StandingBuilding,
   DialogLine,
 } from "./types.ts"
 import { CONTEXT_POPUPS } from "./types.ts"
 import { rallyCandidate, capitalised, currentRallyPoint, defaultRallyPoint, enemyNexusTile } from "./rally-point.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** Everything about the screen that never changes while it is open. Split from the state proper so
  *  the reducer's signature says plainly which half a command can move. */
@@ -81,7 +82,7 @@ export type BuildContext = Readonly<{
   terrain: MapTerrain
   registry: ContentRegistry
   buildMenu: readonly BuildMenuItem[]
-  standing: readonly StandingStructure[]
+  standing: readonly StandingBuilding[]
   /** The Build Phase's starting allotment. Build Phase only *spends* it; the worker economy
    *  (a later milestone) is what eventually earns it. */
   allotment: number
@@ -153,7 +154,7 @@ export type BuildContext = Readonly<{
    * to the shell untouched (the reducer never reads it). `null` or absent for a first round.
    */
   carried?: BattlefieldState | null
-  /** What else is on the map: survivors of both sides, and a scripted side's structures. */
+  /** What else is on the map: survivors of both sides, and a scripted side's buildings. */
   field?: readonly FieldEntity[]
   /** The Commanders sitting this round out, and when each is back — handed on to the next round by the
    *  shell, and read by the Battle Round screen to say so. Absent: nobody is missing. */
@@ -377,12 +378,12 @@ export type BuildState = Readonly<{
 
 /**
  * The tile the cursor opens on when nothing has been pointed at yet: the player's Nexus — its
- * centre tile, the way the cursor points at every structure (the owner: "or on
+ * centre tile, the way the cursor points at every building (the owner: "or on
  * top of the nexus by default"). Found by the Nexus flag on its content definition, never by an id;
  * `null` for a map with no Nexus standing on it.
  */
 export function nexusTile(context: Pick<BuildContext, "registry" | "standing">): Coord | null {
-  const nexus = context.standing.find((structure) => context.registry.get(structure.contentId).nexus === true)
+  const nexus = context.standing.find((building) => context.registry.get(building.contentId).nexus === true)
   if (nexus === undefined) return null
   const centre = footprintCentre(context.registry.get(nexus.contentId).footprint)
   return { x: nexus.anchor.x + centre.x, y: nexus.anchor.y + centre.y }
@@ -575,7 +576,7 @@ export function pendingPicks(context: BuildContext, state: BuildState): number {
 }
 
 /**
- * The cursor points at a structure's **centre tile**, not its anchor — the same convention the
+ * The cursor points at a building's **centre tile**, not its anchor — the same convention the
  * sandbox's start already uses for a placement symbol (`footprintCentre`, `src/engine/geometry/coords.ts`).
  * A 3x2 barracks under the cursor therefore straddles the cursor the way it looks like it does,
  * rather than hanging south-east of it.
@@ -613,7 +614,7 @@ export function refusalText(refusal: Refusal): string {
 }
 
 /** Every tile build actions already claims, planned and standing alike, keyed `x,y`. Rebuilt per check
- *  rather than cached: a Build Phase's build actions are a handful of structures, and a stale cache is a bug that
+ *  rather than cached: a Build Phase's build actions are a handful of buildings, and a stale cache is a bug that
  *  costs more than the scan ever could. */
 function claimedTiles(
   context: BuildContext,
@@ -630,30 +631,30 @@ function claimedTiles(
 }
 
 /** The short, plain name a message uses for a content id — "barracks", not
- *  "structure.citizen.barracks". */
+ *  "building.citizen.barracks". */
 export function shortName(context: BuildContext, contentId: string): string {
   return context.registry.get(contentId).short
 }
 
 /** The menu's row for a content id, or `undefined` for content the menu does not sell (the standing
- *  structures). The one build menu lookup by content. */
+ *  buildings). The one build menu lookup by content. */
 export function buildMenuItem(context: Pick<BuildContext, "buildMenu">, contentId: string): BuildMenuItem | undefined {
   return context.buildMenu.find((row) => row.contentId === baseContentId(contentId))
 }
 
-/** A structure's name as the menu writes it ("Barracks"), for a sentence that starts with it; for anything
+/** A building's name as the menu writes it ("Barracks"), for a sentence that starts with it; for anything
  *  the menu does not sell, its card's title ("Citizen Nexus"), or its short name when it has no card. */
 export function displayName(context: BuildContext, contentId: string): string {
   return buildMenuItem(context, contentId)?.label ?? cardTextFor(contentId)?.title ?? shortName(context, contentId)
 }
 
 /**
- * **The tech tree's lock**: the structures a menu row still needs standing for the player before it can be built,
+ * **The tech tree's lock**: the buildings a menu row still needs standing for the player before it can be built,
  * none when it can. What stands is what stood as the Build Phase opened — a building planned this round unlocks
  * what it leads to next round, once it stands — so a row is locked or open for the whole phase.
  */
 export function missingFor(context: Pick<BuildContext, "standing">, item: BuildMenuItem): string[] {
-  const standing = new Set(context.standing.map((structure) => baseContentId(structure.contentId)))
+  const standing = new Set(context.standing.map((building) => baseContentId(building.contentId)))
   return (item.needs ?? []).filter((contentId) => !standing.has(contentId))
 }
 
@@ -704,16 +705,16 @@ export function actionsOf(context: Pick<BuildContext, "buildMenu">, contentId: s
 }
 
 /** The building of the player's, standing or planned, whose anchor is `key` (`anchorKey`). */
-function structureAt(context: BuildContext, planned: readonly PlannedPlacement[], key: string): Readonly<{ contentId: string; anchor: Coord }> | undefined {
-  return [...planned, ...context.standing].find((structure) => anchorKey(structure.anchor) === key)
+function buildingAnchoredAt(context: BuildContext, planned: readonly PlannedPlacement[], key: string): Readonly<{ contentId: string; anchor: Coord }> | undefined {
+  return [...planned, ...context.standing].find((building) => anchorKey(building.anchor) === key)
 }
 
 /** What a building carries as this Build Phase leaves it: what it carried as the phase opened (its content id), with
  *  every upgrade and mode taken on it since, in its card's order (`fittingsWith`). */
-function fittingsNow(context: BuildContext, state: Pick<BuildState, "fitted">, structure: Readonly<{ contentId: string; anchor: Coord }>): string[] {
-  const actions = actionsOf(context, structure.contentId)
-  const key = anchorKey(structure.anchor)
-  let fittings = fittingsOf(structure.contentId)
+function fittingsNow(context: BuildContext, state: Pick<BuildState, "fitted">, building: Readonly<{ contentId: string; anchor: Coord }>): string[] {
+  const actions = actionsOf(context, building.contentId)
+  const key = anchorKey(building.anchor)
+  let fittings = fittingsOf(building.contentId)
   for (const taken of state.fitted) {
     const action = taken.anchor === key ? actions.find((each) => each.id === taken.action) : undefined
     if (action !== undefined) fittings = fittingsWith(actions, fittings, action)
@@ -726,26 +727,26 @@ function fittingsNow(context: BuildContext, state: Pick<BuildState, "fitted">, s
  * and the mode it is in once this Build Phase's are taken (`fittedId`, `src/content/fitted.ts`) — its own id for one
  * that carries nothing, so build actions that takes no action starts every building exactly as before.
  */
-export function fittedContentOf(context: BuildContext, state: Pick<BuildState, "fitted">, structure: Readonly<{ contentId: string; anchor: Coord }>): string {
-  return fittedId(baseContentId(structure.contentId), fittingsNow(context, state, structure))
+export function fittedContentOf(context: BuildContext, state: Pick<BuildState, "fitted">, building: Readonly<{ contentId: string; anchor: Coord }>): string {
+  return fittedId(baseContentId(building.contentId), fittingsNow(context, state, building))
 }
 
 /** Every building of the player's whose content this Build Phase changes — an upgrade bought on it, its mode switched
  *  — and the content id it starts the Battle Round with: what the opening gives it (`refits`, `src/between-rounds/opening.ts`). */
 export function refitsOf(context: BuildContext, state: Pick<BuildState, "fitted" | "planned">): Readonly<{ anchor: Coord; contentId: string }>[] {
   const keys = new Set(state.fitted.map((taken) => taken.anchor))
-  return [...context.standing, ...state.planned].flatMap((structure) => {
-    if (!keys.has(anchorKey(structure.anchor))) return []
-    const contentId = fittedContentOf(context, state, structure)
-    return contentId === structure.contentId ? [] : [{ anchor: structure.anchor, contentId }]
+  return [...context.standing, ...state.planned].flatMap((building) => {
+    if (!keys.has(anchorKey(building.anchor))) return []
+    const contentId = fittedContentOf(context, state, building)
+    return contentId === building.contentId ? [] : [{ anchor: building.anchor, contentId }]
   })
 }
 
 /** What the upgrades bought and the modes switched this Build Phase cost, together. */
 function fittedCost(context: BuildContext, state: Pick<BuildState, "fitted" | "planned">): number {
   return state.fitted.reduce((total, taken) => {
-    const structure = structureAt(context, state.planned, taken.anchor)
-    const action = structure === undefined ? undefined : actionsOf(context, structure.contentId).find((each) => each.id === taken.action)
+    const building = buildingAnchoredAt(context, state.planned, taken.anchor)
+    const action = building === undefined ? undefined : actionsOf(context, building.contentId).find((each) => each.id === taken.action)
     return total + (action?.cost ?? 0)
   }, 0)
 }
@@ -756,8 +757,8 @@ function actionRefusal(context: BuildContext, state: BuildState, actions: readon
   const needed = (action.requires?.actions ?? []).filter((id) => !fittings.includes(id))
   if (needed.length > 0) return `${action.label} needs ${needed.map((id) => actions.find((each) => each.id === id)?.label ?? id).join(" and ")} first.`
   const cards = context.buildingCards ?? []
-  const missing = (action.requires?.buildings ?? []).flatMap((id) => cards.find((card) => card.id === id)?.structure ?? []).filter(
-    (structure) => !context.standing.some((standing) => baseContentId(standing.contentId) === structure),
+  const missing = (action.requires?.buildings ?? []).flatMap((id) => cards.find((card) => card.id === id)?.contentId ?? []).filter(
+    (building) => !context.standing.some((standing) => baseContentId(standing.contentId) === building),
   )
   if (missing.length > 0) return `${action.label} needs ${needsText(context, missing)}.`
   const left = remaining(context, state)
@@ -771,11 +772,11 @@ function actionRefusal(context: BuildContext, state: BuildState, actions: readon
  * it says `undo` — and each of its modes, the one in force saying `on`. An upgrade bought in an earlier round is not
  * offered again: its card says it carries it. None for a building whose card lists none.
  */
-export function buildingActions(context: BuildContext, state: BuildState, structure: Readonly<{ contentId: string; anchor: Coord }>): BuildingAction[] {
-  const actions = actionsOf(context, structure.contentId)
-  const key = anchorKey(structure.anchor)
-  const carried = fittingsOf(structure.contentId)
-  const now = fittingsNow(context, state, structure)
+export function buildingActions(context: BuildContext, state: BuildState, building: Readonly<{ contentId: string; anchor: Coord }>): BuildingAction[] {
+  const actions = actionsOf(context, building.contentId)
+  const key = anchorKey(building.anchor)
+  const carried = fittingsOf(building.contentId)
+  const now = fittingsNow(context, state, building)
   const rows: BuildingAction[] = []
   for (const action of actions) {
     const hotkey = actionKey(actions, action)
@@ -814,14 +815,14 @@ export function buildingActions(context: BuildContext, state: BuildState, struct
  * own row, `[c] Production line  undo`, and the mode in force by its row's `on`, so a card says each once and the
  * tallest still fits the panel at 80 x 24.
  */
-export function carriedStats(context: BuildContext, structure: Readonly<{ contentId: string }>): Readonly<{ label: string; value: string }>[] {
-  const carried = fittingsOf(structure.contentId)
-  return actionsOf(context, structure.contentId)
+export function carriedStats(context: BuildContext, building: Readonly<{ contentId: string }>): Readonly<{ label: string; value: string }>[] {
+  const carried = fittingsOf(building.contentId)
+  return actionsOf(context, building.contentId)
     .filter((action) => action.kind === "upgrade" && carried.includes(action.id))
     .map((action) => ({ label: "UPGRADE", value: action.label }))
 }
 
-/** What a build menu row costs, or 0 for content the build menu does not sell (the standing structures). */
+/** What a build menu row costs, or 0 for content the build menu does not sell (the standing buildings). */
 export function costOf(context: BuildContext, contentId: string): number {
   return buildMenuItem(context, contentId)?.cost ?? 0
 }
@@ -843,14 +844,14 @@ export type Footing = Readonly<{ contentId: string; anchor: Coord }>
 export function buildingsOn(context: BuildContext, planned: readonly PlannedPlacement[]): Footing[] {
   const buildings: Footing[] = [...context.standing, ...planned]
   for (const entity of context.field ?? []) {
-    if (context.registry.get(entity.contentId).layer === "obstacles") buildings.push(entity)
+    if (isBuilding(context.registry.get(entity.contentId))) buildings.push(entity)
   }
   return buildings
 }
 
 /**
  * Why a placement is refused, in a sentence a player can act on — and **never a silent correction**.
- * Nothing here moves a structure to a legal tile: build actions the player did not draw are worse than a
+ * Nothing here moves a building to a legal tile: build actions the player did not draw are worse than a
  * refusal they can understand.
  *
  * Order matters, and it is cheapest-answer-first only by coincidence; what it really is, is
@@ -908,9 +909,9 @@ export function legalityAt(
  * can go there, so a player who found a good spot and pressed the building's key places it there.
  * Otherwise the nearest spot within `TUNING.armSearchTiles` of the cursor along each axis where it can:
  *
- * 1. first among spots that leave **one free tile** between it and every other structure — "leaving
+ * 1. first among spots that leave **one free tile** between it and every other building — "leaving
  *    1 space with the previous building if possible" (rock and the map's edge may touch it; only
- *    structures need the gap);
+ *    buildings need the gap);
  * 2. then, when no such spot is in range, among spots that merely fit, touching or not.
  *
  * "Nearest" is the cheapest cursor move, where a tile sideways costs 1 and a tile up or down costs
@@ -980,7 +981,7 @@ export function armingSpot(
     }
     return inRange
   }
-  // One free tile between structures: nothing claimed on the ring around the footprint's box.
+  // One free tile between buildings: nothing claimed on the ring around the footprint's box.
   const spaced = (anchor: Coord): boolean => {
     for (let y = anchor.y - 1; y <= anchor.y + size.height; y += 1) {
       for (let x = anchor.x - 1; x <= anchor.x + size.width; x += 1) {
@@ -1025,7 +1026,7 @@ export function armingSpot(
 }
 
 /**
- * What Enter would do right now with the armed structure, derived in one place: `place()` acts on
+ * What Enter would do right now with the armed building, derived in one place: `place()` acts on
  * it, and the view draws it — the ghost under the cursor, the notice's live refusal. "What you
  * see is what Enter does" is then one function rather than several copies that have to agree (they
  * once disagreed about the budget).
@@ -1100,7 +1101,7 @@ function withCursor(
 /**
  * A click on a tile, as a cursor move: the view comes to the click — a click inside
  * an edge zone (`TUNING.clickZone` deep) scrolls, further the nearer the edge it lands, and the middle
- * of the view does not scroll. **With a structure armed it scrolls the same way** (the owner: "keep
+ * of the view does not scroll. **With a building armed it scrolls the same way** (the owner: "keep
  * clicking on the grid with the ghost building placement cursor to keep scrolling, and double click
  * will place"), rather than not scrolling at all: a view that slid under the pointer would make a
  * slow second click land on a different tile, so a quick **double click** places where the first click
@@ -1287,12 +1288,12 @@ function openNexus(state: BuildState): BuildState {
   return openPopup(state, "nexus-powers")
 }
 
-/** Whether the structure under a tile is the player's own Nexus. */
+/** Whether the building under a tile is the player's own Nexus. */
 export function nexusUnder(context: BuildContext, planned: readonly PlannedPlacement[], tile: Coord): boolean {
   const nexus = nexusTile(context)
-  const structure = structureAtTile(context, planned, tile)
-  if (nexus === null || structure === null) return false
-  return tilesOf(structure.anchor, context.registry.get(structure.contentId).footprint).some((t) => t.x === nexus.x && t.y === nexus.y)
+  const building = buildingAtTile(context, planned, tile)
+  if (nexus === null || building === null) return false
+  return tilesOf(building.anchor, context.registry.get(building.contentId).footprint).some((t) => t.x === nexus.x && t.y === nexus.y)
 }
 
 /** Whether a tile is open ground: on the map, passable, with no building or unit on it, so the panel shows its
@@ -1301,7 +1302,7 @@ function openGround(context: BuildContext, planned: readonly PlannedPlacement[],
   if (!armingSpot(context, planned, ONE_TILE, tile).found) return false
   const spot = armingSpot(context, planned, ONE_TILE, tile).tile
   if (spot.x !== tile.x || spot.y !== tile.y) return false
-  if (structureAtTile(context, planned, tile) !== null) return false
+  if (buildingAtTile(context, planned, tile) !== null) return false
   const on = (entity: Readonly<{ contentId: string; anchor: Coord }>): boolean =>
     tilesOf(entity.anchor, context.registry.get(entity.contentId).footprint).some((t) => t.x === tile.x && t.y === tile.y)
   return !(context.field ?? []).some(on) && !(context.incoming ?? []).some(on)
@@ -1330,16 +1331,16 @@ export function openGroundNear(context: BuildContext, planned: readonly PlannedP
 
 /** The rows a building of the player's under the cursor offers: its actions, and Remove while it is only planned. */
 export function tileActions(context: BuildContext, state: BuildState): readonly Readonly<{ hotkey: string; label: string; value?: string; refusal?: string; command: BuildCommand }>[] {
-  const structure = structureAtTile(context, state.planned, state.cursor)
-  if (structure === null || nexusUnder(context, state.planned, state.cursor)) return []
-  const rows = buildingActions(context, state, structure).map((row) => ({
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  if (building === null || nexusUnder(context, state.planned, state.cursor)) return []
+  const rows = buildingActions(context, state, building).map((row) => ({
     hotkey: row.hotkey,
     label: row.label,
     ...(row.value === undefined ? {} : { value: row.value }),
     ...(row.refusal === undefined ? {} : { refusal: row.refusal }),
     command: { kind: "building-action", key: row.hotkey } as BuildCommand,
   }))
-  return structure.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
+  return building.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
 }
 
 /** The build popup's rows, in the order Up/Down walk them: every building, then Start Battle and Close. */
@@ -1407,8 +1408,8 @@ function openBuild(context: BuildContext, state: BuildState): BuildState {
  */
 function selectTile(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null || state.committed) return state
-  const structure = structureAtTile(context, state.planned, state.cursor)
-  if (structure !== null) {
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  if (building !== null) {
     if (nexusUnder(context, state.planned, state.cursor)) return context.spectating === true ? refuseSpectating(state) : openNexus(state)
     // A building of the player's: its actions in a popup beside it, the first one highlighted — with none this round,
     // the popup still opens, with Start Battle and Close.
@@ -1520,7 +1521,7 @@ function place(context: BuildContext, state: BuildState): BuildState {
     return { ...state, status: status("Nothing selected - pick a building from the menu first.", "warning") }
   }
   if (preview.refusal !== null) {
-    // Refused, and nothing moved. Silently sliding a structure to the nearest legal tile is the one
+    // Refused, and nothing moved. Silently sliding a building to the nearest legal tile is the one
     // failure this check exists to prevent. The message names this tile, and its "danger" tone is how
     // the notice tells an attempt apart from merely looking.
     return {
@@ -2076,8 +2077,8 @@ function underActions(context: BuildContext, state: BuildState, command: BuildCo
 
 /** What was taken on a planned building that is going — its order given, its upgrades bought and its modes switched
  *  this Build Phase — gone with it: the state without them, and what they cost, refunded. */
-function takenOn(context: BuildContext, state: BuildState, structure: Readonly<{ anchor: Coord }>): Readonly<{ state: Pick<BuildState, "held" | "fitted">; refund: number }> {
-  const key = anchorKey(structure.anchor)
+function takenOn(context: BuildContext, state: BuildState, building: Readonly<{ anchor: Coord }>): Readonly<{ state: Pick<BuildState, "held" | "fitted">; refund: number }> {
+  const key = anchorKey(building.anchor)
   const fitted = state.fitted.filter((taken) => taken.anchor !== key)
   return { state: { held: state.held.filter((each) => each !== key), fitted }, refund: fittedCost(context, state) - fittedCost(context, { ...state, fitted }) }
 }
@@ -2093,7 +2094,7 @@ function takenOn(context: BuildContext, state: BuildState, structure: Readonly<{
 function buildingAction(context: BuildContext, state: BuildState, hotkey: string): BuildState {
   const lock = editLock(state)
   if (lock !== null) return { ...state, status: lock }
-  const target = state.armed === null ? structureAtTile(context, state.planned, state.cursor) : null
+  const target = state.armed === null ? buildingAtTile(context, state.planned, state.cursor) : null
   const row = target === null ? undefined : buildingActions(context, state, target).find((each) => each.hotkey === hotkey)
   // Map-first: `b` is Build wherever no building of the player's answers it.
   if (hotkey === "b" && row === undefined) return openBuild(context, state)
@@ -2141,18 +2142,18 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
   return { ...state, fitted, status: status(`${name} set to ${action.label}${opened || cost === 0 ? "" : `, ${cost} spent`}. It stays so until switched again.`) }
 }
 
-/** The structure covering a tile, standing or planned, or `null` — what the card under the cursor shows. */
-export function structureAtTile(
+/** The building covering a tile, standing or planned, or `null` — what the card under the cursor shows. */
+export function buildingAtTile(
   context: BuildContext,
   planned: readonly PlannedPlacement[],
   tile: Coord,
 ): Readonly<{ contentId: string; anchor: Coord; planned: boolean }> | null {
   const plannedHere = plannedAt(context, planned, tile)
   if (plannedHere !== null) return { contentId: plannedHere.contentId, anchor: plannedHere.anchor, planned: true }
-  for (const structure of context.standing) {
-    const footprint = context.registry.get(structure.contentId).footprint
-    if (tilesOf(structure.anchor, footprint).some((t) => sameTile(t, tile))) {
-      return { contentId: structure.contentId, anchor: structure.anchor, planned: false }
+  for (const building of context.standing) {
+    const footprint = context.registry.get(building.contentId).footprint
+    if (tilesOf(building.anchor, footprint).some((t) => sameTile(t, tile))) {
+      return { contentId: building.contentId, anchor: building.anchor, planned: false }
     }
   }
   return null

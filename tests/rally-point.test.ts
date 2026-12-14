@@ -9,7 +9,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import type { BuildContext } from "../src/build/state.ts"
-import { marchLine, rallyCandidate, currentRallyPoint, defaultRallyPoint, structureTilesAt } from "../src/build/rally-point.ts"
+import { marchLine, rallyCandidate, currentRallyPoint, defaultRallyPoint, buildingTilesAt } from "../src/build/rally-point.ts"
 import type { BuildCommand } from "../src/build/types.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import { starterContext } from "../src/cli/starter.ts"
@@ -175,7 +175,7 @@ test("the march line goes round rock only: buildings planned across its way chan
   assert.ok(barracks !== undefined)
   const planned = before.slice(2, -2).filter((_, index) => index % 3 === 0).map((anchor, ordinal) => ({ ordinal, contentId: barracks.contentId, anchor }))
   const walled = { ...state, planned }
-  for (const each of planned) assert.ok(structureTilesAt(round, walled, each.anchor) !== null, `no building on ${each.anchor.x},${each.anchor.y}`)
+  for (const each of planned) assert.ok(buildingTilesAt(round, walled, each.anchor) !== null, `no building on ${each.anchor.x},${each.anchor.y}`)
   assert.deepEqual(marchLine(round, walled, tile), before, "the line went round a building")
   assert.equal(rallyCandidate(round, walled, tile).refusal, null)
   // Rock still turns it: no line onto rock, and none through it.
@@ -185,10 +185,10 @@ test("the march line goes round rock only: buildings planned across its way chan
 test("a rally point on a building is seen: the building lit, its glyphs kept, and the notice naming no place", () => {
   const side = rallySide()
   keys(side, "s")
-  const nexus = side.build.round.standing.find((structure) => side.build.round.registry.get(structure.contentId).nexus === true)
+  const nexus = side.build.round.standing.find((building) => side.build.round.registry.get(building.contentId).nexus === true)
   assert.ok(nexus !== undefined)
   side.build.dispatch({ kind: "click-tile", ...nexus.anchor })
-  const tiles = structureTilesAt(side.build.round, side.build.state, nexus.anchor)
+  const tiles = buildingTilesAt(side.build.round, side.build.state, nexus.anchor)
   assert.ok(tiles !== null && tiles.length > 1)
   const name = rallyCandidate(side.build.round, side.build.state, nexus.anchor).name
   assert.equal(name, "your Nexus")

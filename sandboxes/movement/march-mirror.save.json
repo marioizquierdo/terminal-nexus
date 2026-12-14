@@ -37,7 +37,7 @@
         "t": {"content":"unit.citizen.trooper"},
         "m": {"content":"unit.citizen.marksman"},
         "u": {"content":"unit.citizen.mortar"},
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       }
     },
     "p2": {
@@ -49,7 +49,7 @@
         "t": {"content":"unit.citizen.trooper"},
         "m": {"content":"unit.citizen.marksman"},
         "u": {"content":"unit.citizen.mortar"},
-        "n": {"content":"structure.bench.nexus"}
+        "n": {"content":"building.bench.nexus"}
       }
     }
   }

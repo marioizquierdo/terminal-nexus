@@ -34,6 +34,7 @@ import { formationPlaces, forwardOf as forwardOfLine, forwardOfHalf, lineAcross,
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, within } from "./shared.ts"
 import { visionOf } from "./rally-area.ts"
+import { isBuilding } from "../../content/types.ts"
 
 /** How near two members of a side must stand to be of one army group, in tiles (a row counting two): an engagement's
  *  distance, the one rule the round's report and the troops' aiming share. */
@@ -63,7 +64,7 @@ export type ArmyGroup<T extends Body = Body> = Readonly<{
  *  for a unit that fights (an attack, or a place in the formation) or a building that shoots, else `null`. */
 export function armyGroupRole(definition: ContentDef): "nexus" | "member" | null {
   if (definition.nexus === true) return "nexus"
-  if (definition.layer === "obstacles") return definition.attack !== undefined ? "member" : null
+  if (isBuilding(definition)) return definition.attack !== undefined ? "member" : null
   if (definition.movementRate === undefined || definition.behavior === "flee") return null
   return definition.attack !== undefined || formationRank(definition) !== null ? "member" : null
 }
@@ -288,7 +289,7 @@ export class TickArmyGroups {
     if (!group.nexus) {
       for (const attacker of this.fights.get(group.player) ?? []) {
         for (const member of group.members) {
-          if (member.definition.layer === "obstacles") continue
+          if (isBuilding(member.definition)) continue
           if (Math.abs(member.anchor.x - attacker.anchor.x) > ALERT_RANGE + 8) continue
           const distance = footprintDistance(member.anchor, member.definition.footprint, attacker.anchor, attacker.definition.footprint)
           if (distance > ALERT_RANGE || !this.canWalkTo(member, attacker)) continue
@@ -324,7 +325,7 @@ export class TickArmyGroups {
    *  the march walks for (so the group keeps its formation's order on the way), or `null`. */
   alertArea(actor: Actor): RallyArea | null {
     const group = this.groupOf(actor)
-    if (group === undefined || actor.definition.layer === "obstacles") return null
+    if (group === undefined || isBuilding(actor.definition)) return null
     const attacker = this.alertOf(group)
     return attacker === null ? null : { x: attacker.anchor.x, y: attacker.anchor.y, width: 1, height: 1 }
   }
@@ -363,7 +364,7 @@ export class TickArmyGroups {
    *  enemy's attack reaches it (a mortar's shells come from beyond sight). Read from where everyone stands. */
   engaged(group: ArmyGroup<Actor>): boolean {
     for (const member of group.members) {
-      if (member.definition.layer === "obstacles") continue
+      if (isBuilding(member.definition)) continue
       const vision = visionOf(member.definition)
       for (const other of this.context.actors) {
         if (other.player === member.player || other.pendingDead) continue
@@ -423,7 +424,7 @@ export class TickArmyGroups {
     if (line === null) return slots
     const front = rallyFront(line, area, (tile) => this.context.index.occupantAt("obstacles", tile) !== null)
     const across = lineAcross(line, forwardOfHalf(line, rally))
-    const units = group.members.filter((member) => member.definition.layer !== "obstacles" && member.definition.movementRate !== undefined)
+    const units = group.members.filter((member) => !isBuilding(member.definition) && member.definition.movementRate !== undefined)
     const ranked: Ranked<Actor>[] = units.map((member) => ({ member, ordinal: member.ordinal, definition: member.definition, here: centreTileOf(member.anchor, member.definition.footprint) }))
     const { width, height, tiles } = this.context.index.terrain
     const taken = new Set<number>()

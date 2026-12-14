@@ -87,7 +87,7 @@ export function readEngagements(context: RoundContext, start: Pick<BattlefieldSt
           engagement.engaged[victim].set(event.entity, context.content(event.entity) ?? "")
           engagement.engaged[attacker].set(event.source, context.content(event.source) ?? "")
         }
-        if (event.kind === "entity.died" || event.kind === "structure.destroyed") {
+        if (event.kind === "entity.died" || event.kind === "building.destroyed") {
           const engagement = open.find((candidate) => near(candidate, event.at))
           if (engagement !== undefined) engagement.lost[event.player as Side].push(event.contentId)
         }

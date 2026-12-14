@@ -10,6 +10,7 @@ import type { VisibleRange } from "../build/camera.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
+import { buildingAtTile } from "../build/state.ts"
 import { TUNING } from "../build/tuning.ts"
 import type { PlannedPlacement, RaidForecast } from "../build/types.ts"
 import { CONTEXT_POPUPS } from "../build/types.ts"
@@ -34,6 +35,7 @@ import { regroupAt } from "../between-rounds/types.ts"
 import { makeRoom } from "../between-rounds/make-room.ts"
 import type { FieldEntity } from "../build/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
+import { isBuilding } from "../content/types.ts"
 
 /** Every tile of a preview that would be refused: a block of `x`, so shape carries the refusal. */
 const ILLEGAL_PREVIEW_GLYPH = "x"
@@ -47,7 +49,7 @@ export function inView(range: VisibleRange, tile: Coord): boolean {
 type Animating = Readonly<{ placement: PlannedPlacement; schedule: TrackSchedule; elapsedMs: number }>
 
 /** Every clock the live loop handed in whose ordinal is still planned, scheduled once per frame and
- *  read by both the structures and the effects. A clock for an ordinal no longer planned (undone,
+ *  read by both the buildings and the effects. A clock for an ordinal no longer planned (undone,
  *  removed) draws nothing: the build actions decide what stands, the clock only how. */
 export function animatingPlacements(input: BuildCompositionInput): Map<number, Animating> {
   const { context, state } = input
@@ -70,7 +72,7 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
 
   drawTerrain(cells, { terrain: context.terrain, camera: state.camera, viewport: state.viewport, layout }, pack)
 
-  const drawStructure = (contentId: string, anchor: Coord, animation: Animating | undefined): void => {
+  const drawBuilding = (contentId: string, anchor: Coord, animation: Animating | undefined): void => {
     const definition = context.registry.get(contentId)
     for (const offset of definition.footprint) {
       const tile = { x: anchor.x + offset.x, y: anchor.y + offset.y }
@@ -86,7 +88,7 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
           : placementLook(animation.schedule, contentId, offset, animation.elapsedMs)
       if (look.glyph !== null) {
         cells.push({
-          band: BANDS.structures,
+          band: BANDS.buildings,
           x: cell.x,
           y: cell.y,
           cell: {
@@ -101,11 +103,11 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
     }
   }
 
-  for (const structure of context.standing) drawStructure(structure.contentId, structure.anchor, undefined)
-  for (const placement of state.planned) drawStructure(placement.contentId, placement.anchor, animating.get(placement.ordinal))
+  for (const building of context.standing) drawBuilding(building.contentId, building.anchor, undefined)
+  for (const placement of state.planned) drawBuilding(placement.contentId, placement.anchor, animating.get(placement.ordinal))
 
   // What else is on the map after a round: survivors of both sides where the regroup left them, and a
-  // scripted side's structures, each in its side's colour. Then what the next round brings, always (the
+  // scripted side's buildings, each in its side's colour. Then what the next round brings, always (the
   // owner: "the enemy units should be visible"), in the incoming look — see-through, "not here yet".
   // A unit steps aside for a building when the Pulse starts — a survivor or an arrival alike — so neither
   // is drawn over one: a tile a building holds, planned or the other side's, shows the building. A survivor
@@ -115,21 +117,21 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
   const hold = (contentId: string, anchor: Coord, owner: PlayerId | "planned"): void => {
     for (const tile of tilesOf(anchor, context.registry.get(contentId).footprint)) built.set(`${tile.x},${tile.y}`, owner)
   }
-  for (const structure of context.standing) hold(structure.contentId, structure.anchor, "A")
+  for (const building of context.standing) hold(building.contentId, building.anchor, "A")
   for (const placement of state.planned) hold(placement.contentId, placement.anchor, "planned")
   for (const entity of context.field ?? []) {
-    if (context.registry.get(entity.contentId).layer === "obstacles") hold(entity.contentId, entity.anchor, entity.player)
+    if (isBuilding(context.registry.get(entity.contentId))) hold(entity.contentId, entity.anchor, entity.player)
   }
   const drawEntity = (entity: Readonly<{ contentId: string; anchor: Coord; player: PlayerId }>, incoming: boolean): void => {
     const definition = context.registry.get(entity.contentId)
     // The Commander still to appear as her round opens is not on the map yet (`commander-moments.ts`).
     if (input.commanderHidden === true && definition.commander === true && entity.player === "A") return
-    const band = definition.layer === "obstacles" ? BANDS.structures : definition.layer === "air" ? BANDS.air : BANDS.units
+    const band = isBuilding(definition) ? BANDS.buildings : definition.layer === "air" ? BANDS.air : BANDS.units
     for (const offset of definition.footprint) {
       const tile = { x: entity.anchor.x + offset.x, y: entity.anchor.y + offset.y }
       if (!inBounds(context.terrain, tile) || !inView(range, tile)) continue
       const under = built.get(`${tile.x},${tile.y}`)
-      if (definition.layer !== "obstacles" && under !== undefined && (incoming || under !== entity.player)) continue
+      if (!isBuilding(definition) && under !== undefined && (incoming || under !== entity.player)) continue
       const cell = cellForTile(layout, state.camera, tile)
       // A Commander is never faint: bold at full strength in her side's colour, arriving or standing (the
       // owner: "make sure vasse is visible, prominent").
@@ -138,7 +140,7 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
         ? { fgRole: playerRole(entity.player), bold: true }
         : incoming
           ? incomingLook(entity.player)
-          : { fgRole: playerRole(entity.player), ...(definition.layer === "obstacles" ? { bold: true } : {}) }
+          : { fgRole: playerRole(entity.player), ...(isBuilding(definition) ? { bold: true } : {}) }
       cells.push({ band, x: cell.x, y: cell.y, cell: { glyph: entityGlyph(entity.contentId, entity.player, offset), style } })
     }
   }
@@ -425,7 +427,7 @@ export function takenTiles(context: BuildContext, planned: readonly PlannedPlace
   const take = (contentId: string, anchor: Coord): void => {
     for (const tile of tilesOf(anchor, context.registry.get(contentId).footprint)) taken.add(`${tile.x},${tile.y}`)
   }
-  for (const structure of context.standing) take(structure.contentId, structure.anchor)
+  for (const building of context.standing) take(building.contentId, building.anchor)
   for (const placement of planned) take(placement.contentId, placement.anchor)
   for (const entity of context.field ?? []) take(entity.contentId, entity.anchor)
   for (const entity of context.incoming ?? []) take(entity.contentId, entity.anchor)
@@ -475,14 +477,14 @@ export function drawEffects(
     cells,
     sources,
     (tile) => cellForTile(layout, state.camera, tile),
-    (tile) => structureAt(context, state.planned, tile),
+    (tile) => buildingAtTile(context, state.planned, tile) !== null,
   )
 }
 
 /**
- * The armed structure's footprint under the cursor — its ghost — and whether it would be refused there.
+ * The armed building's footprint under the cursor — its ghost — and whether it would be refused there.
  * Drawn in the highlights band, so it is presentation and can never change occupancy (`docs/system-design/presentation.md`).
- * Shape carries the answer, not colour: a legal preview is the structure's own glyphs, an illegal one
+ * Shape carries the answer, not colour: a legal preview is the building's own glyphs, an illegal one
  * is a block of `x`. Both read identically in monochrome, which is the point.
  *
  * The illegal block is grey, not red (Mario: "the red color seems a bit too intense, we
@@ -525,16 +527,6 @@ export function glideShift(input: BuildCompositionInput): Coord {
   return { x: drawn.x - input.state.cursor.x, y: drawn.y - input.state.cursor.y }
 }
 
-/** Whether a structure — standing or still only planned — covers this tile. */
-export function structureAt(context: BuildContext, planned: readonly PlannedPlacement[], tile: Coord): boolean {
-  const covers = (contentId: string, anchor: Coord): boolean =>
-    tilesOf(anchor, context.registry.get(contentId).footprint).some((t) => t.x === tile.x && t.y === tile.y)
-  return (
-    context.standing.some((s) => covers(s.contentId, s.anchor)) ||
-    planned.some((p) => covers(p.contentId, p.anchor))
-  )
-}
-
 /** The map cursor's role: the highlight bar's, since both say "you are here". */
 export const CURSOR_ROLE: StyleRole = HIGHLIGHT_BAR.role
 
@@ -546,7 +538,7 @@ export const CURSOR_ROLE: StyleRole = HIGHLIGHT_BAR.role
  * still a dim one, so `bold` and an explicit `dim: false` are added — `composeBands` merges a
  * style-only write onto whatever is beneath rather than replacing it, so without clearing it the
  * ground's own `dim: true` would survive underneath and fight the cursor's `bold` for intensity. A
- * structure does not need it: planned or standing, it is drawn bold at full strength, so inverse video
+ * building does not need it: planned or standing, it is drawn bold at full strength, so inverse video
  * alone marks it, in the building's own colour.
  *
  * At rest it blinks like a terminal's cursor (the idle blink, `cursorShown`); every still frame draws it on.
@@ -565,14 +557,14 @@ export function drawCursor(cells: BandCell[], input: BuildCompositionInput): voi
   const cursor = input.cursor ?? state.cursor
   if (!inView(range, cursor)) return
   const cell = cellForTile(layout, state.camera, cursor)
-  const onStructure = structureAt(context, state.planned, cursor)
+  const onBuilding = buildingAtTile(context, state.planned, cursor) !== null
   // Its own role rather than the ground's: bold survives monochrome but changes nothing about which
   // colour a terminal picks for it, so a coloured screen still needs an explicit, reliably bright role
   // to get the same lift monochrome gets from the attribute alone. The highlight bar's role, so the
   // menu's and the map's "you are here" read as one.
   // A see-through wash beneath it — the incoming raid's, a raid target's — is set aside (an alpha of 0
   // shows nothing), so the one "you are here" looks the same on every tile.
-  const look: CellStyle = onStructure ? { inverse: true } : { inverse: true, bold: true, dim: false, fgRole: CURSOR_ROLE }
+  const look: CellStyle = onBuilding ? { inverse: true } : { inverse: true, bold: true, dim: false, fgRole: CURSOR_ROLE }
   const style: CellStyle = { ...look, seeThrough: { role: CURSOR_ROLE, alpha: 0 } }
   cells.push({ band: BANDS.highlights, x: cell.x, y: cell.y, style })
 }

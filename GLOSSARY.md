@@ -30,7 +30,7 @@ The words to know first. Every section below builds on them.
   upgrades, Nexus powers and Specials. Its data is an **army file** (`armies/<id>/army.json`), stacked on top of
   `armies/all` and the faction's army. Mario calls it a *deck*; the word names the package and never means deck rules.
 - **unit**, **building** — what fights and moves, and what a player places on the battlefield; a Commander is a unit
-  too. Some buildings make units (producers), some shoot.
+  too. Some buildings make units (producers), some shoot. _Avoid_: structure.
 - **the four layers** — the code, each layer knowing nothing of those above it: the **battle engine** (`src/engine/`,
   one Battle Round, tick by tick), the **rules between rounds** (`src/between-rounds/`, each Battle Round's opening), **the
   game** (`src/battle/`, `src/skirmish/`: hands, credits, build actions, rounds, saves) and the **doors** (what runs
@@ -274,7 +274,7 @@ Say which job every time.
 ## Code names to rename
 
 The code still uses older names for these; renames land one pull request at a time. Until each lands, read them as
-the glossary's word: `structure` (building), side A and B (`p1` and `p2`).
+the glossary's word: side A and B (`p1` and `p2`).
 
 ## Changing this page
 

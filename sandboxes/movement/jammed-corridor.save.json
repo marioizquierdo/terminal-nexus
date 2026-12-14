@@ -1,7 +1,7 @@
 {
   "format": "terminal-nexus.save/1",
   "name": "Jammed corridor - arbitration under contention",
-  "notes": "Three approach lines - west, north, south - converge on one tile at a T-junction, each line's front the same distance from it: two columns to the west, a row to the north and to the south (a row counts two columns, and takes as long to walk), so all three claim the junction on the same tick. Three deep on each line, so the contest recurs rather than resolving once. Movement is four-way, so a mover cannot cut past a wall's corner and every line files through the one gap. The bait is a lone worker rather than a multi-row structure, so every approach line's nearest-tile target is the same single point and the tie is unambiguous.",
+  "notes": "Three approach lines - west, north, south - converge on one tile at a T-junction, each line's front the same distance from it: two columns to the west, a row to the north and to the south (a row counts two columns, and takes as long to walk), so all three claim the junction on the same tick. Three deep on each line, so the contest recurs rather than resolving once. Movement is four-way, so a mover cannot cut past a wall's corner and every line files through the one gap. The bait is a lone worker rather than a multi-row building, so every approach line's nearest-tile target is the same single point and the tie is unambiguous.",
   "setup": {
     "map": {
       "id": "jammed-corridor",
