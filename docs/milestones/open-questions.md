@@ -343,7 +343,7 @@ question for a unit's cost, not a rule.
 | --- | --- |
 | A. **Leave it; price air by what it ignores** (cost, health, what it may strike) when the roster is built | No rule; the terrain stays one more thing that makes ground armies and air armies different, and balance is data |
 | B. **A cap on flyers a tile holds, and on how many may strike one ground unit** | Flyers then queue a little in a tight place too; a stack cap is a rule to teach, and nothing in the research found a game that does it |
-| C. **A stance that keeps flyers behind their own ground front** (they strike only what the front has engaged) | Clear to read; costs the air army its reach, which is the point of flying |
+| C. **A stance that keeps flyers behind their own ground front** (they strike only what the front has engaged) | Clear to read; costs the air army its range, which is the point of flying |
 
 **Recommendation: A**, measured again with the first real air units: it is a question of what air costs, and the engage
 sandboxes are the bench to read it on.
@@ -498,7 +498,7 @@ backlog, after placement; a raid group's own plan would reuse the target rule fo
 **Status:** OBSERVABLE — registered 2026-10-04; the "By the Book" Experiment shows each answer.
 
 The owner asked for Commanders as heroes with skills that work on their own: "Vasse should provide boost to nearby
-units." Her aura is built: she and the units of her side within a reach of 4 of her (4 across, 2 up and down) take less damage from every hit.
+units." Her aura is built: she and the units of her side within a range of 4 of her (4 across, 2 up and down) take less damage from every hit.
 How strong: enough to feel that she is there, never so strong that standing beside her is the whole plan.
 Measured on PERIMETER's last round, beside the level's target for the player's troops, before units could find their way round rock (the pathfinding milestone measures it again):
 

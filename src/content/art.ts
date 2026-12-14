@@ -88,7 +88,7 @@ const BUILT_IN_ART: Readonly<Record<string, UnitArt>> = {
   // art borrows neither the Citizen bracket nor the Ravel arrowhead: plain, mnemonic single glyphs
   // that lean on what each design *does* rather than on any lore, per Mario's own ask
   // ("the visual should match the units mechanic").
-  /** Thin as a barrel: the whole design is reach, not presence. */
+  /** Thin as a barrel: the whole design is range, not presence. */
   "unit.bench.sniper": ["i"],
   /** A plain foot soldier - deliberately unremarkable, since its whole point is what it *cannot*
    * target rather than how it looks. */

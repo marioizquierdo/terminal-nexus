@@ -1,5 +1,5 @@
 // The Nexus fights back (the owner, 2026-10-21: "the Nexus have a single attack that deals enough damage to kill a
-// trooper"): one shot every three seconds at a unit within a marksman's reach, never at a building, and a trooper or a
+// trooper"): one shot every three seconds at a unit within a marksman's range, never at a building, and a trooper or a
 // runner falls to it where it stands. Its mending between rounds is the regroup's, tested in tests/match.test.ts.
 
 import { test } from "node:test"
@@ -25,7 +25,7 @@ test("the Citizen and the Ravel Nexus each shoot alike: enough to drop a trooper
   assert.equal(bench.mends, undefined)
 })
 
-test("nexus-fights-back: a trooper walking at the Nexus falls to its one shot, and the Den in its reach is never shot", async () => {
+test("nexus-fights-back: a trooper walking at the Nexus falls to its one shot, and the Den in its range is never shot", async () => {
   const { run: battle } = await playSandbox("nexus-fights-back.save.json")
   const shots = battle.events.filter((event) => event.kind === "damage.applied" && event.source === "A:nexus#1")
   assert.equal(shots.length, 1, "it took more than one shot")

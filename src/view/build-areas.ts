@@ -15,9 +15,9 @@
 //   that keeps room and round the armed one's ghost, moving with it. A tick, not a gap: an apron with no dots
 //   would read as ground outside the range, where a building may still hang. Inside the range it keeps the
 //   range's light, so it reads as drawn on that floor.
-// - ***A building's reach*** is an **outline**: the last tiles a building with a range reaches, as the battle engine
+// - ***A building's range*** is an **outline**: the last tiles a building with a range reaches, as the battle engine
 //   measures range (`footprintWithin`: to the nearest tile of its footprint, a row counting two columns, so a
-//   reach of 6 is 13 tiles wide and 7 tall, as wide as it is tall on screen), drawn as a ring of strokes round it —
+//   range of 6 is 13 tiles wide and 7 tall, as wide as it is tall on screen), drawn as a ring of strokes round it —
 //   `-` and `|` where the ring runs straight along the footprint, `/` and `\` where it runs diagonally. It follows
 //   the ghost while the building is armed, in the ghost's own look (its colour when Enter would place it, grey
 //   when not), and is drawn for a building already placed while the cursor rests on it — and, with the map at rest,
@@ -33,7 +33,7 @@
 
 import { footprintBox, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"
-import { outlineWithin } from "./reach-outline.ts"
+import { outlineWithin } from "./range-outline.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
@@ -73,7 +73,7 @@ export function shownBuildRange(input: BuildCompositionInput): Territory | null 
  * planned or arriving on it, and off the raid's trail — shows the ground's dot, dim in the ground's own role, so
  * the range is the densely dotted ground; and where colours blend, every tile inside it is lit by a faint grey
  * wash, glyphless, so whatever stands there keeps its look. `taken` is every tile the dots give way to: what stands
- * or is planned, and the raid's trail's whole way, as a reach and a room give way to it.
+ * or is planned, and the raid's trail's whole way, as a range and a room give way to it.
  */
 export function drawBuildRange(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, taken: ReadonlySet<string>): void {
   const { context, state, layout } = input
@@ -97,7 +97,7 @@ export function drawBuildRange(cells: BandCell[], input: BuildCompositionInput, 
  * How far a building reaches, for the outline drawn round it: its attack's range today — the one range a
  * building has. The one place a later range (a heal, an aura, what a building projects) joins it.
  */
-export function reachOf(definition: ContentDef): number | null {
+export function rangeOf(definition: ContentDef): number | null {
   return definition.attack?.range ?? null
 }
 
@@ -106,27 +106,27 @@ export function reachOf(definition: ContentDef): number | null {
  * is not the player's building: its attack's range when it reaches past the tiles touching it, and none for one
  * that fights hand to hand, so the outline itself says "ranged".
  */
-export function unitReachOf(definition: ContentDef): number | null {
-  const range = reachOf(definition)
+export function unitRangeOf(definition: ContentDef): number | null {
+  const range = rangeOf(definition)
   return range !== null && range >= 2 ? range : null
 }
 
-// --- A building's reach, and a unit's -------------------------------------------------------------------------
+// --- A building's range, and a unit's -------------------------------------------------------------------------
 
-/** Which stroke a tile of a reach's outline is drawn with: along the footprint's side, or across a corner. */
+/** Which stroke a tile of a range's outline is drawn with: along the footprint's side, or across a corner. */
 export type RingStroke = "level" | "upright" | "rise" | "fall"
 
 export type RingTile = Readonly<{ tile: Coord; stroke: RingStroke }>
 
 /**
- * The outline of a reach (`outlineWithin`: the last tiles it reaches, as the battle engine measures range), each with its
+ * The outline of a range (`outlineWithin`: the last tiles it reaches, as the battle engine measures range), each with its
  * stroke: `level` straight above or below the footprint, `upright` straight beside it, and across the corners
  * `rise` (`/`, north-west and south-east) or `fall` (`\`, north-east and south-west). In reading order. A row
  * counts two columns, so a slant of the outline runs two tiles across for each row, two strokes a row with no gap
- * between rows: from one tile a reach of 6 is drawn 13 tiles wide and 7 tall, as wide as it is tall on screen.
+ * between rows: from one tile a range of 6 is drawn 13 tiles wide and 7 tall, as wide as it is tall on screen.
  * Pure, and in tiles: the view lays it on cells.
  */
-export function reachOutline(anchor: Coord, footprint: Footprint, radius: number): RingTile[] {
+export function rangeOutline(anchor: Coord, footprint: Footprint, radius: number): RingTile[] {
   const { left, right, top, bottom } = footprintBox(anchor, footprint)
   return outlineWithin(anchor, footprint, radius).map((tile) => {
     const { x, y } = tile
@@ -137,7 +137,7 @@ export function reachOutline(anchor: Coord, footprint: Footprint, radius: number
   })
 }
 
-/** A reach's strokes in each glyph pack. */
+/** A range's strokes in each glyph pack. */
 const RING_GLYPHS: Readonly<Record<GlyphPack, Readonly<Record<RingStroke, string>>>> = {
   ascii: { level: "-", upright: "|", rise: "/", fall: "\\" },
   unicode: { level: "─", upright: "│", rise: "╱", fall: "╲" },
@@ -145,19 +145,19 @@ const RING_GLYPHS: Readonly<Record<GlyphPack, Readonly<Record<RingStroke, string
 
 /** What the outline is drawn round, how far, and in which look: the ghost, or a building or a unit under the
  *  cursor. */
-type Reaching = Readonly<{ anchor: Coord; footprint: Footprint; radius: number; role: StyleRole }>
+type RangeShown = Readonly<{ anchor: Coord; footprint: Footprint; radius: number; role: StyleRole }>
 
 /**
- * ***A building's reach***: the outline round the armed building's ghost — moving with it, glide included
+ * ***A building's range***: the outline round the armed building's ghost — moving with it, glide included
  * (`shift`), in the ghost's look: the hotkey's colour when Enter would place it, grey when not — or, with nothing
  * armed (the map at rest), round what is under the cursor, in the hotkey's
- * colour (`EXPLORED_REACH`): a building, standing or planned, or a unit of either side that shoots past the
- * tiles touching it (`unitReachOf`). Measured as the battle engine measures range (`reachOutline`). Dim, in the
+ * colour (`EXPLORED_RANGE`): a building, standing or planned, or a unit of either side that shoots past the
+ * tiles touching it (`unitRangeOf`). Measured as the battle engine measures range (`rangeOutline`). Dim, in the
  * `highlights` band, on open ground only: a tile with anything on it, rock and
  * deposits included, or one of the raid's trail marks (`avoid`), keeps its own look. A stroke on the build
  * range's ground keeps its light, so the outline reads as drawn on that floor.
  */
-export function drawReach(
+export function drawRange(
   cells: BandCell[],
   input: BuildCompositionInput,
   pack: GlyphPack,
@@ -168,13 +168,13 @@ export function drawReach(
   const { context, state, layout } = input
   // The cursor's own conditions: a committed build actions' map shows no cursor, so nothing rests on a building there.
   if (state.popup !== null || state.committed || input.pulse !== undefined) return
-  const reaching = reachingNow(context, input, preview, shift)
-  if (reaching === null) return
+  const shown = rangeShown(context, input, preview, shift)
+  if (shown === null) return
   const range = visibleRange(state.camera, state.viewport)
   const floor = shownBuildRange(input)
-  const style: CellStyle = { fgRole: reaching.role, dim: true }
+  const style: CellStyle = { fgRole: shown.role, dim: true }
   const lit: CellStyle = { ...style, ...BUILD_RANGE_LIGHT }
-  for (const { tile, stroke } of reachOutline(reaching.anchor, reaching.footprint, reaching.radius)) {
+  for (const { tile, stroke } of rangeOutline(shown.anchor, shown.footprint, shown.radius)) {
     if (tile.x < range.firstX || tile.x > range.lastX || tile.y < range.firstY || tile.y > range.lastY) continue
     if (context.terrain.tiles[tile.y * context.terrain.width + tile.x] !== "terrain.plain" || avoid.has(`${tile.x},${tile.y}`)) continue
     const cell = cellForTile(layout, state.camera, tile)
@@ -183,20 +183,20 @@ export function drawReach(
 }
 
 /**
- * The look of what the cursor rests on's reach, a building's or a unit's, either side's: the hotkey's colour, the
+ * The look of what the cursor rests on's range, a building's or a unit's, either side's: the hotkey's colour, the
  * colour of what the player is pointing at. Never the raid's own colour for the raid's units: the raid's trail
  * draws its diagonal steps with the same strokes, dim in that colour, so a slinger's outline beside the trail
  * would read as more trail. The unit itself, and its card, say whose it is.
  */
-const EXPLORED_REACH: StyleRole = "chrome.hotkey"
+const EXPLORED_RANGE: StyleRole = "chrome.hotkey"
 
-/** Whatever's reach is drawn now, if any: the armed building's ghost; else a building under the cursor; else a
+/** Whatever's range is drawn now, if any: the armed building's ghost; else a building under the cursor; else a
  *  unit under it — one that came through the last round, or one arriving — that shoots past the tiles touching
  *  it. A unit is never drawn over a building, so a building under the cursor is what the cursor is on. */
-function reachingNow(context: BuildContext, input: BuildCompositionInput, preview: ArmedPreview | null, shift: Coord): Reaching | null {
+function rangeShown(context: BuildContext, input: BuildCompositionInput, preview: ArmedPreview | null, shift: Coord): RangeShown | null {
   const { state } = input
   if (preview !== null) {
-    const radius = reachOf(context.registry.get(preview.item.contentId))
+    const radius = rangeOf(context.registry.get(preview.item.contentId))
     if (radius === null) return null
     return {
       anchor: { x: preview.anchor.x + shift.x, y: preview.anchor.y + shift.y },
@@ -210,14 +210,14 @@ function reachingNow(context: BuildContext, input: BuildCompositionInput, previe
   const under = structureAtTile(context, state.planned, cursor)
   if (under !== null) {
     const definition = context.registry.get(under.contentId)
-    const radius = reachOf(definition)
-    return radius === null ? null : { anchor: under.anchor, footprint: definition.footprint, radius, role: EXPLORED_REACH }
+    const radius = rangeOf(definition)
+    return radius === null ? null : { anchor: under.anchor, footprint: definition.footprint, radius, role: EXPLORED_RANGE }
   }
   const covers = (entity: Readonly<{ contentId: string; anchor: Coord }>): boolean =>
     tilesOf(entity.anchor, context.registry.get(entity.contentId).footprint).some((tile) => tile.x === cursor.x && tile.y === cursor.y)
   const unit = (context.field ?? []).find(covers) ?? (context.incoming ?? []).find(covers)
   if (unit === undefined) return null
   const definition = context.registry.get(unit.contentId)
-  const radius = unitReachOf(definition)
-  return radius === null ? null : { anchor: unit.anchor, footprint: definition.footprint, radius, role: EXPLORED_REACH }
+  const radius = unitRangeOf(definition)
+  return radius === null ? null : { anchor: unit.anchor, footprint: definition.footprint, radius, role: EXPLORED_RANGE }
 }

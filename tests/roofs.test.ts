@@ -190,7 +190,7 @@ test("a wide unit comes out over its building too: on the roof until all of it s
 })
 
 test("a unit on a roof fights from it, and is hit there like any unit", () => {
-  // Marksmen on a Barracks's roof, slingers of the raid's within reach of it: they shoot from the roof, and are shot
+  // Marksmen on a Barracks's roof, slingers of the raid's within range of it: they shoot from the roof, and are shot
   // there. The wave comes on the first tick, before anyone chooses: a unit on a roof is as near as the roof under it,
   // and among equally near ones the weaker is chosen, as anywhere.
   const fight = battle({ A: [[20, 7, BARRACKS]], B: [[25, 7, SLINGER], [25, 8, SLINGER], [44, 7, RAVEL_NEXUS]] }, { [BARRACKS]: { ...recipe(MARKSMAN, 2), firstTicks: 1 } }, 30)

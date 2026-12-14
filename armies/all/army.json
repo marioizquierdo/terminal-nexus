@@ -37,7 +37,7 @@
           "set": "aim",
           "label": "Units first",
           "effects": [{"setTargetPreference": {"content": "structure.bench.beamturret", "prefer": ["units", "air", "workers"]}}],
-          "notes": "Fires at the units in reach before a building, nearest first among them: a Turret that would spend a round on the enemy's wall shoots the wave walking past it instead. Free to switch, between rounds. A mode on bench content until a real building needs one."
+          "notes": "Fires at the units in range before a building, nearest first among them: a Turret that would spend a round on the enemy's wall shoots the wave walking past it instead. Free to switch, between rounds. A mode on bench content until a real building needs one."
         }
       ]
     }

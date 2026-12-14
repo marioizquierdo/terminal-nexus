@@ -98,8 +98,8 @@ export type AbilityKind<P extends AbilityUse = AbilityUse> = Readonly<{
   params: Shape<P>
   /** What a card says of it, one sentence: "By the Book: she and her units within range 4 take 25% less damage." */
   describe: (params: P, pronouns: Pronouns) => string
-  /** How far it reaches, for the view to draw round its bearer; `null` when it reaches nowhere in particular. */
-  reach?: (params: P) => number | null
+  /** The range it covers, for the view to draw round its bearer; `null` when it covers none in particular. */
+  range?: (params: P) => number | null
   damageModifiers?: (bearer: Body, params: P, view: AbilityView, offer: DamageOffer) => void
   hitDealt?: (bearer: Body, target: Body, amount: number, params: P, world: AbilityWorld) => number
   /** A healing pulse, a slow burn, a building that mends what stands near it. */

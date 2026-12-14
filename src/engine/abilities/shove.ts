@@ -16,7 +16,7 @@ export const SHOVE: AbilityKind<Shove> = {
   kind: "shove",
   params,
   describe: (shove) => `${shove.name}: every ${shove.everyTicks / 12} seconds, enemies touching it are pushed ${shove.tiles} tiles away.`,
-  reach: () => 1,
+  range: () => 1,
   tick: (bearer, shove, world) => {
     if (world.tick % shove.everyTicks !== 0) return
     for (const body of world.bodies()) {

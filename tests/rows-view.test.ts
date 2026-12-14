@@ -1,7 +1,7 @@
 // What the screen draws by the one rule of distance (tests/rows.test.ts): a tile is one column wide and a row about
-// two columns tall, so a reach the rules count as wide as it is tall is as wide as it is tall on screen. The build
-// range and a building's reach are the rules' own answers drawn; her voice's "near" is
-// her aura's reach; and the raid's trail reads a slope the way the screen shows it.
+// two columns tall, so a range the rules count as wide as it is tall is as wide as it is tall on screen. The build
+// range and a building's range are the rules' own answers drawn; her voice's "near" is
+// her aura's range; and the raid's trail reads a slope the way the screen shows it.
 
 import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
@@ -21,8 +21,8 @@ import type { Coord, TerrainId } from "../src/engine/geometry/types.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
 import { DEFAULT_SETTINGS } from "../src/settings/types.ts"
 import type { EntityState, MatchState, PlayerId } from "../src/engine/state/types.ts"
-import { reachOutline } from "../src/view/build-areas.ts"
-import { outlineWithin } from "../src/view/reach-outline.ts"
+import { rangeOutline } from "../src/view/build-areas.ts"
+import { outlineWithin } from "../src/view/range-outline.ts"
 import { LOOK_AHEAD, trailGlyph, trailMarks } from "../src/view/build-map.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import type { Cell, ReadonlyCellFrame } from "../src/view/frame.ts"
@@ -144,10 +144,10 @@ test("the live screen at 128 columns draws a tile one column wide too", async ()
   assert.deepEqual(exits, [0])
 })
 
-// --- A reach and the build range -------------------------------------------------
+// --- A range and the build range -------------------------------------------------
 
-test("a reach's outline is its last tiles: from one tile a reach of 6 is a ring two tiles thick on its slants, a reach of 1 what touches", () => {
-  // The picture `src/view/reach-outline.ts` draws, `@` the tile reached from: every tile within the reach with a
+test("a range's outline is its last tiles: from one tile a range of 6 is a ring two tiles thick on its slants, a range of 1 what touches", () => {
+  // The picture `src/view/range-outline.ts` draws, `@` the tile reached from: every tile within the reach with a
   // four-way neighbour outside it, the rule's own (`tilesWithin`).
   const picture = [
     "      .      ",
@@ -166,19 +166,19 @@ test("a reach's outline is its last tiles: from one tile a reach of 6 is a ring 
   )
   assert.deepEqual(drawn, picture.map((line) => line.replace("@", " ")))
   assert.equal(outline.size, picture.join("").split(".").length - 1, "the outline reaches past the picture")
-  // A reach of 1 is touching along a side, the tile straight above as much as the one beside; a reach of 0 has none.
+  // A range of 1 is touching along a side, the tile straight above as much as the one beside; a range of 0 has none.
   assert.deepEqual(outlineWithin(origin, ONE, 1), [{ x: 20, y: 9 }, { x: 19, y: 10 }, { x: 21, y: 10 }, { x: 20, y: 11 }])
   assert.deepEqual(outlineWithin(origin, ONE, 0), [])
-  // Round a body, never on it: a Barracks's reach of 1 is the ten tiles touching its sides.
+  // Round a body, never on it: a Barracks's range of 1 is the ten tiles touching its sides.
   const barracks = FIXTURE_REGISTRY.get(BARRACKS).footprint
   assert.equal(outlineWithin(origin, barracks, 1).length, 10)
   assert.ok(outlineWithin(origin, barracks, 4).every((tile) => !barracks.some((offset) => origin.x + offset.x === tile.x && origin.y + offset.y === tile.y)))
 })
 
-test("a Turret's reach round its ghost is 13 tiles wide and 7 tall: its range of 6 is six columns either side and three rows up and down", () => {
+test("a Turret's range round its ghost is 13 tiles wide and 7 tall: its range of 6 is six columns either side and three rows up and down", () => {
   assert.equal(FIXTURE_REGISTRY.get(TURRET).attack?.range, 6)
   const centre = { x: 25, y: 10 }
-  assert.deepEqual(extent(reachOutline(centre, ONE, 6).map(({ tile }) => tile)), { width: 13, height: 7 })
+  assert.deepEqual(extent(rangeOutline(centre, ONE, 6).map(({ tile }) => tile)), { width: 13, height: 7 })
   // And as the screen draws it round the armed Turret's ghost, on open ground, one stroke a tile.
   const side = buildSide({ context: field(), cursor: centre })
   keys(side, "3")
@@ -195,7 +195,7 @@ test("a Turret's reach round its ghost is 13 tiles wide and 7 tall: its range of
     }
   }
   assert.deepEqual(extent(drawn), { width: 13, height: 7 })
-  assert.equal(drawn.length, reachOutline(centre, ONE, 6).length)
+  assert.equal(drawn.length, rangeOutline(centre, ONE, 6).length)
 })
 
 test("the build range reaches six columns and three rows from a standing building; the dotted ground is that range; what it allows is placed, what it does not is refused", () => {
@@ -326,11 +326,11 @@ test("arming a Turret at the Nexus finds room three columns east before two rows
 const entity = (ordinal: number, player: PlayerId, contentId: string, anchor: Coord, hp = 10): EntityState =>
   ({ ordinal, id: `${player}:${contentId.split(".").at(-1)}#${ordinal + 1}`, player, contentId, hp, anchor }) as EntityState
 
-test("near her, for her voice, is her aura's reach by the rule: a trooper falling that many steps off on a slant is not near, straight below her is", () => {
+test("near her, for her voice, is her aura's range by the rule: a trooper falling that many steps off on a slant is not near, straight below her is", () => {
   const her = entity(1, "A", VASSE, { x: 10, y: 10 }, 80)
   const near = auraOf(FIXTURE_REGISTRY.get(VASSE))?.radius
   assert.ok(near !== undefined && near >= 2)
-  // One row down and `near - 1` columns across: as many four-way steps as her reach, and one more than it by the rule.
+  // One row down and `near - 1` columns across: as many four-way steps as her range, and one more than it by the rule.
   const aside = entity(2, "A", TROOPER, { x: 10 + near - 1, y: 11 })
   assert.equal(tileSteps(her.anchor, aside.anchor), near)
   assert.equal(tileDistance(her.anchor, aside.anchor), near + 1)

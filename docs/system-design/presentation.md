@@ -181,9 +181,9 @@ the tile): a tone resolves onto existing style roles in exactly one place (`src/
 colour, so monochrome gets the same message by weight alone. Its rules are *The notice* in
 [`ui-patterns.md`](ui-patterns.md).
 
-**A card, a menu row's states, a popup and a reach are drawn by the rules in [`ui-patterns.md`](ui-patterns.md)**
-(*Cards*, *Menu rows*, *Popups*, *The build range and a reach*, *Her aura's reach*). Two things of the frame's own: a
-popup, the notice and the card's reveal are chrome, drawn last in the `chrome` band (below); and a reach is the
+**A card, a menu row's states, a popup and a range are drawn by the rules in [`ui-patterns.md`](ui-patterns.md)**
+(*Cards*, *Menu rows*, *Popups*, *The build range and a reach*, *Her aura's range*). Two things of the frame's own: a
+popup, the notice and the card's reveal are chrome, drawn last in the `chrome` band (below); and a range is the
 rules' own tiles (*A tile is one column*).
 
 **Burning ground is drawn on its own ground, under what stands on it** (RULE — `tests/burning-ground.test.ts`). A
@@ -222,16 +222,16 @@ presentation has failed and no panel will rescue it.
 
 **One tile is one terminal cell, one column wide, at every terminal size**: the Build Phase, the Battle Round,
 the `skirmish` command's ASCII screenshots and the browser page alike. A cell is about twice as tall as it is wide, and the rules
-count a row as two columns in every distance ([`battlefield.md`](battlefield.md), distance, reach and movement), so a reach is
+count a row as two columns in every distance ([`battlefield.md`](battlefield.md), distance, range and movement), so a range is
 twice as wide as it is tall in tiles and, drawn a column a tile, as wide as it is tall on screen; a unit walking
 down the screen crosses it at the pace of one walking across. A larger terminal never widens a tile: past the
 largest view it buys centring, never another shape. At 80 × 24 the map shows 49 × 18 tiles, and **80 × 24 is the
 acceptance target**; a larger terminal shows more of the same battlefield, up to 72 × 24 tiles, and the same information.
 
-**A picture of an area the rules decide draws the rules' own tiles**: a building's or a unit's reach, the build
+**A picture of an area the rules decide draws the rules' own tiles**: a building's or a unit's range, the build
 range, Vasse's aura, a blast and burning ground are each drawn from the battlefield's own sets of tiles (`tilesWithin`,
-`src/engine/geometry/reach.ts`; a reach's outline, the last tiles it covers, is `outlineWithin`, `src/view/reach-outline.ts`), so what the screen shows
-as a reach is what the rules count. A picture that claims no area — death debris and its shockwave, the tracer's
+`src/engine/geometry/range.ts`; a range's outline, the last tiles it covers, is `outlineWithin`, `src/view/range-outline.ts`), so what the screen shows
+as a range is what the rules count. A picture that claims no area — death debris and its shockwave, the tracer's
 line, the intro highlight's ring — may take a shape of its own.
 
 **What reads a slope off the map weighs a row as two columns** (`inColumns`, `src/engine/geometry/coords.ts`): the raid
@@ -253,14 +253,14 @@ point:
 | Band | Fed by |
 | --- | --- |
 | 1 `terrain` | `terrain` layer |
-| 2 `territory` | construction coverage: the build range while a building is armed; the raid's trail in the Build Phase; a Commander's aura's reach and burning ground during a Battle Round |
+| 2 `territory` | construction coverage: the build range while a building is armed; the raid's trail in the Build Phase; a Commander's aura's range and burning ground during a Battle Round |
 | 3 `ground-items` | salvage, rubble, deposits |
 | 4 `structures` | `obstacles` layer |
 | 5 `units` | `workers` and `units` layers |
 | 6 `air` | `air` layer |
 | 7 `projectiles` | presentation only |
 | 8 `effects` | presentation only |
-| 9 `highlights` | selection, cursor, preview, range: a building's reach |
+| 9 `highlights` | selection, cursor, preview, range: a building's range |
 | 10 `chrome` | frame, sidebar, status strip, popups |
 
 Each band returns sparse cells; the topmost defined cell replaces the lower complete cell style. battlefield

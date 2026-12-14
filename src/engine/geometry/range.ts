@@ -1,7 +1,7 @@
 // The shape of a distance on the battlefield (battlefield.md): which tiles it covers, row by row. A row counts `ROW_DISTANCE`
-// columns (`coords.ts`), so a reach covers its whole length in columns on its own row, two columns less on each row
+// columns (`coords.ts`), so a range covers its whole length in columns on its own row, two columns less on each row
 // further up or down, and as many rows as it pays for whole: a diamond twice as wide as it is tall in tiles, as wide
-// as it is tall on screen. A reach of 6 from one tile (`@`):
+// as it is tall on screen. A range of 6 from one tile (`@`):
 //
 //         .              3 rows up:   0 columns either side
 //       .....            2 rows up:   2
@@ -12,17 +12,17 @@
 //         .
 //
 // Every set of tiles a distance picks out is worked out here: the rings a group is set down on, nearest first
-// (`ringOffsets`, row by row from `rowsWithin` and `columnsWithin`), and the ground within a reach of a footprint
-// (`tilesWithin`, tile by tile by `footprintWithin`) — the build range, the room a building keeps, a reach drawn
+// (`ringOffsets`, row by row from `rowsWithin` and `columnsWithin`), and the ground within a range of a footprint
+// (`tilesWithin`, tile by tile by `footprintWithin`) — the build range, the room a building keeps, a range drawn
 // round a building or a unit, an aura.
-// A reach worked out from content numbers, rather than given by them, is rounded up to whole rows here too
+// A range worked out from content numbers, rather than given by them, is rounded up to whole rows here too
 // (`wholeRows`).
 
 import type { Coord, Footprint } from "./types.ts"
 import { ROW_DISTANCE, footprintBox, footprintWithin } from "./coords.ts"
 
 /** How many rows up or down lie within `distance` of a tile: the whole rows it pays for, `ROW_DISTANCE` each. A
- *  reach of 6 covers 3 rows up and 3 down; a reach of 1 none, though it touches the tile straight above. */
+ *  range of 6 covers 3 rows up and 3 down; a range of 1 none, though it touches the tile straight above. */
 export function rowsWithin(distance: number): number {
   return Math.floor(distance / ROW_DISTANCE)
 }
@@ -34,13 +34,13 @@ export function columnsWithin(distance: number, rows: number): number {
 }
 
 /**
- * A reach rounded up to whole rows: the least multiple of `ROW_DISTANCE` at or above it, so its last point is a whole
- * row, as every reach the content gives is, but touching's 1 (battlefield.md, whole rows). It is for a reach the rules work out from content
+ * A range rounded up to whole rows: the least multiple of `ROW_DISTANCE` at or above it, so its last point is a whole
+ * row, as every range the content gives is, but touching's 1 (battlefield.md, whole rows). It is for a range the rules work out from content
  * numbers: a worker's nerve, a threat's range and two more, comes to 3 against a trooper's melee, which reaches three
  * columns across but only one row up or down, and rounds up to 4, two rows up or down as well as four columns across.
  */
-export function wholeRows(reach: number): number {
-  return ROW_DISTANCE * Math.ceil(reach / ROW_DISTANCE)
+export function wholeRows(range: number): number {
+  return ROW_DISTANCE * Math.ceil(range / ROW_DISTANCE)
 }
 
 /**
@@ -68,9 +68,9 @@ export function ringOffsets(distance: number): Coord[] {
 const ONE_TILE: Footprint = [{ x: 0, y: 0 }]
 
 /**
- * Every tile within a reach of `radius` of a footprint anchored at `anchor` (`footprintWithin`), the footprint's own
+ * Every tile within a range of `radius` of a footprint anchored at `anchor` (`footprintWithin`), the footprint's own
  * tiles included, in reading order and in the map's own coordinates. It looks over the footprint's box widened by
- * `radius` columns either side and by the rows the reach covers, and one more: a reach of 1 also covers the tiles
+ * `radius` columns either side and by the rows the range covers, and one more: a range of 1 also covers the tiles
  * touching above and below.
  */
 export function tilesWithin(anchor: Coord, footprint: Footprint, radius: number): Coord[] {

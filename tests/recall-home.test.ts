@@ -140,7 +140,7 @@ test("the next round opens with a unit where it stood, on its own building's roo
 // --- The queue: a wave owed onto a crowded roof ----------------------------------------------------
 
 test("a wave owed onto a roof full of standing allies comes out within a few ticks, as they make way; none is lost", () => {
-  // Six allies standing on the roof, nothing to fight (the enemy's Nexus far off, out of reach and with no target to
+  // Six allies standing on the roof, nothing to fight (the enemy's Nexus far off, out of range and with no target to
   // head for, they stand): the wave of four comes due with no room on the roof. The six are set on it by hand: what a
   // wave that never walked off would leave.
   const before = open(
@@ -204,11 +204,11 @@ test("who makes way: one standing on its side's roofs while a wave is owed, unle
   const stand = { kind: "stand" } as const
   assert.deepEqual(makingWay(context, idle, null, stand), { kind: "walk", goal: { kind: "ground", toward: idle.anchor } })
   // Already walking: off the roofs first, facing where it was going.
-  assert.deepEqual(makingWay(context, idle, enemy, { kind: "walk", goal: { kind: "unit", target: enemy, reach: { kind: "touch", steps: 1 } } }), {
+  assert.deepEqual(makingWay(context, idle, enemy, { kind: "walk", goal: { kind: "unit", target: enemy, approach: { kind: "touch", steps: 1 } } }), {
     kind: "walk",
     goal: { kind: "ground", toward: enemy.anchor },
   })
-  // In reach and not yet aiming: it makes way. Part way through its windup: it holds until the shot.
+  // In range and not yet aiming: it makes way. Part way through its windup: it holds until the shot.
   const full = CRAWLER_WINDUP
   crawler.windup = full
   assert.equal(makingWay(context, crawler, enemy, stand).kind, "walk")

@@ -32,7 +32,7 @@
 // Pure: the reducer's legality and the view's drawing all read one answer (`territoryOf`).
 
 import { footprintDistance, footprintWithin, inBounds } from "../engine/geometry/coords.ts"
-import { tilesWithin } from "../engine/geometry/reach.ts"
+import { tilesWithin } from "../engine/geometry/range.ts"
 import type { Coord, Footprint, MapTerrain } from "../engine/geometry/types.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { ContentRegistry } from "../content/index.ts"
@@ -125,7 +125,7 @@ function workOut(source: TerritorySource, radius?: number): Territory {
     }
   }
 
-  // The ground it projects onto: every tile within a linked member's reach (`tilesWithin`), on the battlefield.
+  // The ground it projects onto: every tile within a linked member's range (`tilesWithin`), on the battlefield.
   const inside = new Uint8Array(terrain.width * terrain.height)
   for (const member of members) {
     if (!member.linked || member.radius === null) continue

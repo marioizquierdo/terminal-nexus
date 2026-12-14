@@ -1,5 +1,5 @@
 // Where a side heads when its level names nowhere (docs/system-design/pulse.md, a side's target): its fighting units
-// head for the enemy's Nexus and fight what comes within their reach on the way (`headsForNexus`,
+// head for the enemy's Nexus and fight what comes within their range on the way (`headsForNexus`,
 // `src/engine/pulse/perception.ts`). The owner, 2026-10-20: "It's just going to be going to the enemy nexus." Before, they
 // went for the nearest enemy wherever it was; with no enemy Nexus to strike they still do.
 
@@ -61,13 +61,13 @@ function choiceOf(state: MatchState, player: PlayerId, contentId: string): Entit
   return state.entities.find((entity) => entity.ordinal === unit.targetOrdinal)
 }
 
-test("with an enemy Nexus on the map, a unit passes over an enemy out of its reach and heads for the Nexus", () => {
-  // The raider is ten columns off, past the trooper's reach of six; the Nexus is much further.
+test("with an enemy Nexus on the map, a unit passes over an enemy out of its range and heads for the Nexus", () => {
+  // The raider is ten columns off, past the trooper's range of six; the Nexus is much further.
   const state = firstTick({ A: [[2, 10, TROOPER]], B: [[12, 10, RAIDER], [20, 2, RAVEL_NEXUS]] })
   assert.equal(choiceOf(state, "A", TROOPER)?.contentId, RAVEL_NEXUS)
 })
 
-test("an enemy within its reach is fought on the way, ahead of the Nexus", () => {
+test("an enemy within its range is fought on the way, ahead of the Nexus", () => {
   const state = firstTick({ A: [[2, 10, TROOPER]], B: [[7, 10, RAIDER], [20, 2, RAVEL_NEXUS]] })
   assert.equal(choiceOf(state, "A", TROOPER)?.contentId, RAIDER)
 })

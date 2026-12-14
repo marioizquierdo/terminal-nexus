@@ -13,10 +13,10 @@ import type { Coord, Footprint } from "../geometry/types.ts"
 import type { Ground } from "./ground.ts"
 
 /** What a body must do to its goal: touch it within `steps` steps along the battlefield's sides (melee), or stand within a
- *  reach of `radius` of it, measured as range is (a shot, a heal). */
-export type Reach = Readonly<{ kind: "touch"; steps: number }> | Readonly<{ kind: "within"; radius: number }>
+ * range of `radius` of it, measured as range is (a shot, a heal). */
+export type Approach = Readonly<{ kind: "touch"; steps: number }> | Readonly<{ kind: "within"; radius: number }>
 
-/** The anchors to search round a target for a body: the target's box, widened by the reach and the body's own size. */
+/** The anchors to search round a target for a body: the target's box, widened by the approach and the body's own size. */
 function searchBox(target: Coord, targetBody: Footprint, body: Footprint, margin: number): Readonly<{ left: number; right: number; top: number; bottom: number }> {
   const box = footprintBox(target, targetBody)
   const own = footprintBox({ x: 0, y: 0 }, body)
@@ -35,11 +35,11 @@ function standsAt(ground: Ground, x: number, y: number): boolean {
 }
 
 /**
- * Every anchor from which `body` reaches a target standing at `target` with `targetBody`, by `reach`, that the body
+ * Every anchor from which `body` reaches a target standing at `target` with `targetBody`, by `approach`, that the body
  * may stand on. The body never overlaps the target: a tile it shares with it is not a place to stand.
  */
-export function goalsNear(ground: Ground, body: Footprint, target: Coord, targetBody: Footprint, reach: Reach): Coord[] {
-  const margin = reach.kind === "touch" ? reach.steps : reach.radius
+export function goalsNear(ground: Ground, body: Footprint, target: Coord, targetBody: Footprint, approach: Approach): Coord[] {
+  const margin = approach.kind === "touch" ? approach.steps : approach.radius
   const box = searchBox(target, targetBody, body, margin + 1)
   const goals: Coord[] = []
   for (let y = box.top; y <= box.bottom; y += 1) {
@@ -48,8 +48,8 @@ export function goalsNear(ground: Ground, body: Footprint, target: Coord, target
       const anchor = { x, y }
       const steps = footprintSteps(anchor, body, target, targetBody)
       if (steps === 0) continue
-      const reaches = reach.kind === "touch" ? steps <= reach.steps : footprintWithin(anchor, body, target, targetBody, reach.radius)
-      if (reaches) goals.push(anchor)
+      const near = approach.kind === "touch" ? steps <= approach.steps : footprintWithin(anchor, body, target, targetBody, approach.radius)
+      if (near) goals.push(anchor)
     }
   }
   return goals

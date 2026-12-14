@@ -83,7 +83,7 @@ test("the formation's priority list: flanker, melee, ranged; then a shorter rang
   // Types.
   assert.ok(rank(unit({ attack: gun(4), line: "flanker" })) < rank(unit({ attack: melee })))
   assert.ok(rank(unit({ attack: melee })) < rank(unit({ attack: gun(2) })))
-  // Range, within a type: a slinger before a marksman before a mortar of longer reach.
+  // Range, within a type: a slinger before a marksman before a mortar of longer range.
   assert.ok(rank(unit({ attack: gun(4) })) < rank(unit({ attack: gun(6) })))
   assert.ok(rank(unit({ attack: gun(6) })) < rank(unit({ attack: gun(10) })))
   // Class, within a type and a range.
@@ -133,16 +133,16 @@ test("a unit is marching, in battle or retreating, worked out from what it chose
   const area = { x: 30, y: 2, width: 4, height: 4 }
   // Walking for its side's target, or for a Nexus beyond its vision: marching.
   assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "area", area } }, null), "marching")
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: nexus, reach: { kind: "touch", steps: 1 } } }, nexus), "marching")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: nexus, approach: { kind: "touch", steps: 1 } } }, nexus), "marching")
   // Stepping off its roof first, holding at its target or with nothing to do: marching, too.
   assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "ground", toward: { x: 30, y: 4 } } }, null), "marching")
   assert.equal(moveStateOf(trooper, { kind: "stand" }, null), "marching")
   // Walking to an enemy, or standing to strike one: in battle.
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: enemy, reach: { kind: "touch", steps: 1 } } }, enemy), "in-combat")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: enemy, approach: { kind: "touch", steps: 1 } } }, enemy), "in-combat")
   assert.equal(moveStateOf(trooper, { kind: "stand" }, enemy), "in-combat")
   // The Nexus once it is within its vision is an enemy to fight.
   const near = body("structure.bench.nexus", "B", 14)
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: near, reach: { kind: "touch", steps: 1 } } }, near), "in-combat")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: near, approach: { kind: "touch", steps: 1 } } }, near), "in-combat")
   // Running from a threat: retreating.
   assert.equal(moveStateOf(worker, { kind: "flee", threat: enemy }, enemy), "retreating")
 })

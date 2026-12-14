@@ -21,7 +21,7 @@ A new ask replaces an old one or waits its turn. Asks retired on 2026-11-12, and
   `./bin/terminal-nexus.ts --map crossing --p1-commander vasse --p2-commander vasse --p2 script:steady`, Esc skips the
   opening lines. Build, press `s`: the cursor flies to the rally point in front of your base; move it or not, Enter.
   Watch both sides' arrows and the enemy's new buildings come in, then the fight. Since army groups, an army that
-  reaches its rally point with no fight in reach forms up there in ranks facing the nearest enemy (melee in front,
+  reaches its rally point with no fight in range forms up there in ranks facing the nearest enemy (melee in front,
   ranged behind); a fight within 12 tiles of an army group calls it away and it comes back after; between rounds a
   fighting army steps back for 2 seconds and forms up where it stands, and stragglers head for their army or their
   building. Try a home rally point against `--p2 script:agro`: does the army answer raids on the base, and does the

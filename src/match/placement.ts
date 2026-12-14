@@ -3,15 +3,15 @@
 // different moments of a round: where is the nearest room for this footprint?
 //
 // Nearest by the battlefield's own distance (`tileDistance`: a row counts two columns), searched outward one ring of it at
-// a time (`ringOffsets`, src/engine/geometry/reach.ts). A group set down round a point fills a diamond twice as wide as it is
-// tall in tiles, so it comes out round on screen, as every reach does.
+// a time (`ringOffsets`, src/engine/geometry/range.ts). A group set down round a point fills a diamond twice as wide as it is
+// tall in tiles, so it comes out round on screen, as every range does.
 //
 // Deterministic by construction: a fixed search order, no randomness, no clock. Nothing here decides an
 // outcome — it decides *where* something that has already been decided goes. The opening, the forecast of it and
 // the regroup all search these same rings, so they agree.
 
 import { footprintCentre, tileDistance } from "../engine/geometry/coords.ts"
-import { ringOffsets } from "../engine/geometry/reach.ts"
+import { ringOffsets } from "../engine/geometry/range.ts"
 import type { CollisionMask } from "../engine/geometry/occupancy.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"

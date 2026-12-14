@@ -46,7 +46,7 @@ An integer accumulator, no floating point:
 - each tick, `credit += rate.numerator`
 - a step costs a beat's worth of credit, `rate.numerator × beat`, for each column of distance it covers
   (`stepCost`, `stepLength`): a step across costs one beat's worth, and a step up or down twice that, since a
-  row counts two columns ([`battlefield.md`](battlefield.md), distance, reach and movement)
+  row counts two columns ([`battlefield.md`](battlefield.md), distance, range and movement)
 - when `credit >= cost` of the step it wants, the actor attempts that step and `credit -= cost`
 
 So a step across takes exactly one beat and a step up or down exactly two, at every rate, and a walk takes as many
@@ -119,7 +119,7 @@ step 8, the winning claimant may occupy the tile on the following tick.
 within its range in steps along the battlefield's sides, so a trooper swings at an enemy straight above it as at one
 beside it. Everything else that reaches — a shot, a heal, an aura, a blast or splash, a vision, a worker's
 flight and a contact detonator's trigger — is measured as range is, to the nearest tile of each footprint, a row
-counting two columns, and a reach of one or more always includes what touches.
+counting two columns, and a range of one or more always includes what touches.
 
 **A mover's origin tile does not free within the same tick.** Every phase reads the state settled at
 the end of the previous phase, so a follower steps one tick behind the actor in front of it rather
@@ -204,7 +204,7 @@ and foe), and the fire it leaves, 8 a second within 4 for 48 ticks, hurts everyo
 `behavior: "support"` with a heal `attack` — chooses the nearest wounded ally rather than the nearest enemy, ties
 broken as a target's are (below), and one that names `targetLayers` chooses only among what stands on them, as an attacker's
 layers narrow its enemies. A building never moves, so a building that heals reaches that ally only once it stands
-within its reach, measured as range is: one heal each time its cooldown allows, never past full health
+within its range, measured as range is: one heal each time its cooldown allows, never past full health
 (`heal.applied`, never a negative `damage.applied`). A heal lands in its tier of the attacks step, after the blows
 of earlier tiers, so at tier 9 a unit a blow kills that tick is not saved. The Aid Station, what Aid Station Permit
 adds, names the units' layers: it heals units, never a building, itself included, and never the enemy. The
@@ -484,7 +484,7 @@ terrain make practical outer layers; there is no hidden exposure meter.
 **The Nexus fights back** (RULE — the owner, 2026-10-21: "the Nexus have a single attack that deals enough
 damage to kill a trooper"; `src/content/citizen.ts`, `src/content/ravel.ts`, `sandboxes/rules/nexus-fights-back.save.json`,
 `tests/nexus-fights-back.test.ts`). It is an ordinary ranged attack on its definition, so no rule knows a Nexus
-shoots: 40 damage every three seconds, at a marksman's reach of 6, at units, workers and flyers, never at a
+shoots: 40 damage every three seconds, at a marksman's range of 6, at units, workers and flyers, never at a
 building. A trooper or a runner falls to one shot; a raider takes two. It matters most early, when a raid is a few
 units and the Nexus alone can turn it, and less as armies grow. The Citizen and the Ravel Nexus are alike for now;
 the factions' Nexuses may differ, and a Nexus power may raise either, later. The engine's own test maps that ask
@@ -511,7 +511,7 @@ a Commander may be given, proven on a test-only Commander who sits one round out
 
 What is built is that cadence, for the Commanders in `armies/`. A unit is a Commander by a content flag (`commander`) that only the rules between rounds read: the battle engine sees a unit like any other, so she fights and dies by the ordinary rules and nothing in a Pulse brings her back. When she falls, the round loop carries an absence beside the state (whose, which, the round she fell in, the round she is due); as that round begins, after the regroup and before its Build Phase, the Nexus sets her down on the free tile nearest her side's Nexus: a new body at full health. "May replicate" is taken as "does", as the story's third mission reads it ("the next restores her"); a side with no Nexus standing has nowhere to restore her, so her absence goes on until it has one. At a Pulse's end she regroups with her army, in the middle of her rank.
 
-A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within reach and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
+A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within range and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
 
 ### 2.2 Structures
 
@@ -612,7 +612,7 @@ its chance this round, and an upgrade only once the power it upgrades is kept. T
 seeded by the mission's seed and the round on a PCG32 stream of its own (`STREAM_DRAFT`), never the battle engine's: the same
 round deals the same hand every time, and dealing never moves a battle's draws. A power kept lasts the rest of the mission and is
 not dealt again unless it may be kept again. What it does reaches the battle through the round's own inputs, never a
-rule the battle engine reads: the content the Pulse runs on (a Commander's aura reach, a building's waves), the build
+rule the battle engine reads: the content the Pulse runs on (a Commander's aura range, a building's waves), the build
 menu (a building added), and the units set down at its opening — a power's **called-up units** muster on the
 player's Nexus at tick 0, after the mission's own arrivals, and are survivors like any other once the round
 ends. How the Nexus Pulse deals (rarities, roles, the schedule, chance, requirements, upgrades) is in
@@ -673,7 +673,7 @@ destroys it.
 build only inside their *build range* (the owner, 2026-10-04: "they also can only be built within the
 build-range of the other buildings"). The Nexus roots it, and every structure that projects one (a
 content definition with a `constructionRadius`; today every building the player places) lets its player build
-within that reach of it, measured as range is, to the nearest tile of its footprint, a row counting two
+within that range of it, measured as range is, to the nearest tile of its footprint, a row counting two
 columns: a build range of 6 reaches 6 columns across and 3 rows up and down (`tests/rows-view.test.ts`). Two of
 the player's structures are linked when their ranges meet, sharing a tile, so their footprints are at most the
 two radii apart. Everything linked to the Nexus, step by step, is the network, and only a structure in the

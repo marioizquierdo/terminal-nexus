@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The pictures in the battlefield design's account of distance, reach and movement (docs/system-design/battlefield.md), drawn by
-// the game's own code: distances, reaches and the rings a group is set down on by `src/engine/geometry`, and walks by the
+// The pictures in the battlefield design's account of distance, range and movement (docs/system-design/battlefield.md), drawn by
+// the game's own code: distances, ranges and the rings a group is set down on by `src/engine/geometry`, and walks by the
 // engine itself, tick by tick, on open ground. In the document each picture sits in the code block under a
 // `<!-- battlefield-picture: name -->` line, and tests/battlefield-pictures.test.ts fails when one is not what this draws.
 //
@@ -42,8 +42,8 @@ function distances(): string {
 
 type Block = Readonly<{ rows: readonly string[]; caption: readonly string[] }>
 
-/** A reach drawn round `T` in the box its tiles fill: a dot on every tile within it. */
-function reachBlock(radius: number, caption: (tiles: number) => readonly string[]): Block {
+/** A range drawn round `T` in the box its tiles fill: a dot on every tile within it. */
+function rangeBlock(radius: number, caption: (tiles: number) => readonly string[]): Block {
   const tiles = tilesWithin(ORIGIN, ONE, radius)
   const within = new Set(tiles.map((tile) => `${tile.x},${tile.y}`))
   const up = Math.max(...tiles.map((tile) => Math.abs(tile.y)))
@@ -78,15 +78,15 @@ function sideBySide(blocks: readonly Block[], gap = 5): string {
   return picture(lines)
 }
 
-/** A reach of 1, 2, 4 and 6 round `T`, each with how many tiles it covers. */
-function reaches(): string {
-  return sideBySide([1, 2, 4, 6].map((radius) => reachBlock(radius, (tiles) => [`reach ${radius}`, `${tiles} tiles`])))
+/** A range of 1, 2, 4 and 6 round `T`, each with how many tiles it covers. */
+function ranges(): string {
+  return sideBySide([1, 2, 4, 6].map((radius) => rangeBlock(radius, (tiles) => [`range ${radius}`, `${tiles} tiles`])))
 }
 
-/** A reach of 4 and one of 5: the same rows, the odd one a column longer on each. */
+/** A range of 4 and one of 5: the same rows, the odd one a column longer on each. */
 function wholeRows(): string {
   const rows = (radius: number): string => `${rowsWithin(radius)} rows up and down`
-  return sideBySide([4, 5].map((radius) => reachBlock(radius, () => [`reach ${radius}`, rows(radius)])), 8)
+  return sideBySide([4, 5].map((radius) => rangeBlock(radius, () => [`range ${radius}`, rows(radius)])), 8)
 }
 
 /** Plain ground, `width` by `height`. */
@@ -216,7 +216,7 @@ function stairs(): string {
 export function battlefieldPictures(): Readonly<Record<string, string>> {
   return {
     distance: distances(),
-    reaches: reaches(),
+    ranges: ranges(),
     "whole-rows": wholeRows(),
     walking: walking(),
     stairs: stairs(),

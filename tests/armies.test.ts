@@ -295,7 +295,7 @@ test("a unit an army defines as data is checked by path: its numbers, its glyph 
           unit({ id: "unit.test.leader", commander: true }),
           unit({ id: "unit.test.sitter", roundsOut: 1 }),
           unit({ id: "unit.test.odd", abilities: [{ kind: "telepathy" }, { kind: "aura", name: "Both", radius: 4, damageTakenPercent: 80, damageDealtPercent: 120 }] }),
-          unit({ id: "unit.test.reach", attack: { kind: "melee", range: 3, damage: 1, cooldownTicks: 10 }, abilities: [{ kind: "bounty", name: "Odd", radius: 5, credits: 1 }] }),
+          unit({ id: "unit.test.range", attack: { kind: "melee", range: 3, damage: 1, cooldownTicks: 10 }, abilities: [{ kind: "bounty", name: "Odd", radius: 5, credits: 1 }] }),
           unit({ id: "structure.test.cart", layer: "obstacles", movementRate: { numerator: 1, denominator: 1 } }),
           unit(),
         ],
@@ -310,9 +310,9 @@ test("a unit an army defines as data is checked by path: its numbers, its glyph 
     'army "data": the content "unit.test.sitter" sits rounds out, and only a Commander does',
     'army "data": the content "unit.test.odd"\'s ability 1 is of the kind "telepathy", which is not an ability the game has ("aura", "bounty", "loadedDice", "shove")',
     'army "data": the content "unit.test.odd"\'s ability 2 should give one of "damageTakenPercent" (a guard) and "damageDealtPercent" (a boost)',
-    'army "data": the content "unit.test.reach"\'s attack range is 3: a reach is 1, which is touching, or even, a whole number of rows',
-    'army "data": the content "unit.test.reach"\'s ability 1\'s radius is 5: a reach is 1, which is touching, or even, a whole number of rows',
-    'army "data": the content "unit.test.reach"\'s melee range is 3: melee reaches what touches it, 1',
+    'army "data": the content "unit.test.range"\'s attack range is 3: a range is 1, which is touching, or even, a whole number of rows',
+    'army "data": the content "unit.test.range"\'s ability 1\'s radius is 5: a range is 1, which is touching, or even, a whole number of rows',
+    'army "data": the content "unit.test.range"\'s melee range is 3: melee reaches what touches it, 1',
     'army "data": the content "structure.test.cart" is a structure, and a structure does not move',
   ])
   // One that has its shape is content the game fights with, as an engine-defined one is.
@@ -339,11 +339,11 @@ test("an army's cards and Commander are checked against what it sees", () => {
     powers: [
       { id: "blank", name: " ", description: "", effect: { credits: 1 }, rarity: "common", role: "economy" },
       // What a power does names what its army sees: a unit that is a unit, a building card, a building that
-      // spawns when it adds waves, a reach that changes.
+      // spawns when it adds waves, a range that changes.
       { id: "ghost-call", name: "Ghost Call", description: "Nobody comes.", effect: { spawnUnits: { unit: "unit.test.nobody", count: 2 } }, rarity: "common", role: "economy" },
       { id: "nest-call", name: "Nest Call", description: "A nest walks in.", effect: { spawnUnits: { unit: "structure.test.nest", count: 1 } }, rarity: "common", role: "economy" },
-      { id: "same-reach", name: "Same Reach", description: "As far as ever.", effect: { modifyAbility: { content: "unit.test.hero", kind: "aura", add: { radius: 0 } } }, rarity: "common", role: "economy" },
-      { id: "odd-reach", name: "Odd Reach", description: "A column further.", effect: { modifyAbility: { content: "unit.test.hero", kind: "aura", add: { radius: 1 } } }, rarity: "common", role: "economy" },
+      { id: "same-range", name: "Same Range", description: "As far as ever.", effect: { modifyAbility: { content: "unit.test.hero", kind: "aura", add: { radius: 0 } } }, rarity: "common", role: "economy" },
+      { id: "odd-range", name: "Odd Range", description: "A column further.", effect: { modifyAbility: { content: "unit.test.hero", kind: "aura", add: { radius: 1 } } }, rarity: "common", role: "economy" },
       { id: "no-dice", name: "No Dice", description: "Nothing to change.", effect: { modifyAbility: { content: "unit.test.hero", kind: "loadedDice", add: { chanceIn: 1 } } }, rarity: "common", role: "economy" },
       { id: "nest-drill", name: "Nest Drill", description: "More of nothing.", effect: { addWaves: { building: "nest", waves: 1 } }, rarity: "common", role: "economy" },
       { id: "lost-permit", name: "Lost Permit", description: "Adds nothing.", effect: { addBuilding: { building: "missing" } }, rarity: "common", role: "economy" },
@@ -358,8 +358,8 @@ test("an army's cards and Commander are checked against what it sees", () => {
     'army "solo": the Nexus power "blank" needs a name and a description',
     'army "solo": the Nexus power "ghost-call" calls up "unit.test.nobody", which is not content the game has',
     'army "solo": the Nexus power "nest-call" calls up "structure.test.nest", which is a building, not a unit',
-    'army "solo": the Nexus power "same-reach" adds 0 to "radius": a whole number, never 0',
-    'army "solo": the Nexus power "odd-reach" makes the ability "aura" of "unit.test.hero" reach 5: a reach is 1 or even',
+    'army "solo": the Nexus power "same-range" adds 0 to "radius": a whole number, never 0',
+    'army "solo": the Nexus power "odd-range" makes the ability "aura" of "unit.test.hero" a radius of 5: a range is 1 or even',
     'army "solo": the Nexus power "no-dice" changes the ability "loadedDice" of "unit.test.hero", which has none',
     'army "solo": the Nexus power "nest-drill" adds waves to the building "nest", which spawns nothing',
     'army "solo": the Nexus power "lost-permit" names the building "missing", which no army has',

@@ -41,11 +41,11 @@ export function abilityLines(definition: ContentDef, pronouns: Pronouns, table: 
 }
 
 /** The furthest any of a unit's abilities reaches round it, for the view to draw; `null` when none reaches anywhere. */
-export function abilityReach(definition: ContentDef, table: AbilityTable = ABILITIES): number | null {
+export function abilityRange(definition: ContentDef, table: AbilityTable = ABILITIES): number | null {
   let furthest: number | null = null
   for (const use of definition.abilities ?? []) {
-    const reach = table[use.kind]?.reach?.(use) ?? null
-    if (reach !== null && (furthest === null || reach > furthest)) furthest = reach
+    const range = table[use.kind]?.range?.(use) ?? null
+    if (range !== null && (furthest === null || range > furthest)) furthest = range
   }
   return furthest
 }

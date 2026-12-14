@@ -183,7 +183,7 @@ function plainTerrain(width: number, height: number): MapTerrain {
 
 /**
  * A Turret of side A at 4,5, as `turret` (a content id, what it carries included), with the enemy's `structure` two
- * tiles east of it and an enemy trooper five east: both in its reach. Ticks until the Turret has fired `shots` times;
+ * tiles east of it and an enemy trooper five east: both in its range. Ticks until the Turret has fired `shots` times;
  * every one of its attacks, in order.
  */
 function turretFires(turret: string, registry: ContentRegistry, shots: number, structure = "structure.citizen.depot"): Extract<DomainEvent, { kind: "attack.launched" }>[] {

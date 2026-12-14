@@ -64,8 +64,8 @@ export type PlacementTiming = Readonly<{
  *  rising icon, may hand in others. */
 export type PlacementTuning = Pick<Tuning, "placeFramesMs" | "placeGlowMs" | "placeSparks">
 
-/** How far the sparks fly from the footprint, in tiles — the reach the "few" sparks were drawn with. */
-const SPARK_REACH = 2
+/** How far the sparks fly from the footprint, in tiles — the range the "few" sparks were drawn with. */
+const SPARK_DISTANCE = 2
 
 export function placementTiming(reducedMotion: boolean, tuning: PlacementTuning = TUNING): PlacementTiming {
   const framesMs = reducedMotion ? 0 : Math.max(0, tuning.placeFramesMs)
@@ -159,7 +159,7 @@ function sparksFollowUp(placement: PlacedStructure, footprint: Footprint, glowMs
         width,
         height,
         count: tuning.placeSparks,
-        reach: SPARK_REACH,
+        travel: SPARK_DISTANCE,
         palette: "sparks",
         key,
         id: placement.ordinal,

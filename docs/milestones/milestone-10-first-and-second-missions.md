@@ -100,7 +100,7 @@ rounds played on it left unfinished. Each is to recheck when PERIMETER is polish
 settled by the pathfinding milestone.
 
 **From rows x2** ([his words](../history/feedback/2026-10-06-rows-x2.md); the rule is in
-[`battlefield.md`](../system-design/battlefield.md), distance, reach and movement):
+[`battlefield.md`](../system-design/battlefield.md), distance, range and movement):
 
 - Ranges and raids are not tuned for balance: every reach became a whole number of rows and nothing more, since
   ranges get adjusted as units are made (his words). As played, at the default settings, PERIMETER is won in all
@@ -156,7 +156,7 @@ settled by the pathfinding milestone.
   reach, and the round runs to time (still survived): units step greedily and have no pathfinding.
 - Round 2 with nothing built is still won, so "the second round needs something built" holds neither before
   this round nor after it; the level was not tuned for it.
-- By the Book's reach is drawn only where colours blend: in monochrome her card says what it
+- By the Book's range is drawn only where colours blend: in monochrome her card says what it
   does.
 - The forecast carries the player's troops as one more forecast group (`TroopsGroup`); a `post` field on the
   raid's group would be one shape fewer.

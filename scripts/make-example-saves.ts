@@ -45,7 +45,7 @@ const EXAMPLES: readonly Example[] = [
   {
     file: "pocket-short",
     name: "A short battle on the Pocket",
-    notes: "Four rounds on the small map, the bases close enough to build into each other's reach: a playtest that fits in ten minutes.",
+    notes: "Four rounds on the small map, the bases close enough to build into each other's range: a playtest that fits in ten minutes.",
     setup: newSetup({ map: "pocket", seed: 5, rounds: 4, slots: { p1: { commander: "averno" }, p2: { controller: "script:rush" } } }),
   },
 ]

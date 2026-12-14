@@ -164,7 +164,7 @@ test("arming proposes only a spot Enter would take, and says so when none is nea
   keys(near, "3")
   const context = testBase()
   assert.ok(legal(context, [], TURRET, near.build.state.cursor).ok, "arming proposed a spot Enter refuses")
-  // Far out on the open ground east of the base there is room, but none of it in the range within reach.
+  // Far out on the open ground east of the base there is room, but none of it in the range within range.
   const far = buildSide({ cursor: { x: 60, y: 24 } })
   keys(far, "3")
   assert.equal(far.build.state.noSpotFound, true)

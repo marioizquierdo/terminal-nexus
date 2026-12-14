@@ -13,7 +13,7 @@
 //
 // Two more things the presenter works out for the scene, the same way: what the player's Commander says and
 // when (`pulse-voice.ts`, planned once from the resolved Pulse, shown beside her, or in the panel while she is out
-// of view), and the reach of her aura while the fight is on — both read off the Pulse, neither able to touch it.
+// of view), and the range of her aura while the fight is on — both read off the Pulse, neither able to touch it.
 
 import type { FallFrame } from "./commander-moments.ts"
 import { commanderArt, vignetteLengthMs } from "./commander-moments.ts"
@@ -115,7 +115,7 @@ export type PulseFrameOptions = Readonly<{
 }>
 
 /** The player's Commander in a resolved Pulse, as her aura and her voice read her: her ordinal, her unit, and
- *  her aura's reach in tiles (`null` without one). */
+ *  her aura's range in tiles (`null` without one). */
 type Bearer = Readonly<{ ordinal: number; contentId: string; player: PlayerId; aura: number | null }>
 
 /** Her voice in one Pulse, planned once: who speaks, what she says when, where she fell (her last words are
@@ -430,7 +430,7 @@ export class PulsePresenter {
 
   /** What the scene draws at the Pulse's current time, the red flashes on the border when the player's
    *  Nexus is hurt included (the owner kept them, 2026-09-30), and — while she is on the battlefield — her aura's
-   *  reach and what she is saying. */
+   *  range and what she is saying. */
   frame(options: PulseFrameOptions): PulseFrame {
     const { colors, reducedMotion } = options
     const timeMs = this.timeMs
@@ -488,7 +488,7 @@ export class PulsePresenter {
   }
 
   /**
-   * Her aura's reach, while the fight is on and she stands in it: the tile she is drawn on, and the radius the
+   * Her aura's range, while the fight is on and she stands in it: the tile she is drawn on, and the radius the
    * content gives her aura. Gone at cease fire — it protects in a fight, and the walk home is not one — and
    * gone when she falls.
    */
@@ -584,7 +584,7 @@ function inRange(tile: Coord, range: VisibleRange): boolean {
   return tile.x >= range.firstX && tile.x <= range.lastX && tile.y >= range.firstY && tile.y <= range.lastY
 }
 
-/** The player's Commander in a resolved Pulse, with her aura's reach, or `null` when she is not on the battlefield in it. */
+/** The player's Commander in a resolved Pulse, with her aura's range, or `null` when she is not on the battlefield in it. */
 function bearerOf(timeline: PulseTimeline): Bearer | null {
   const commander = commanderOf(timeline)
   if (commander === null) return null

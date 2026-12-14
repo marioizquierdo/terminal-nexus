@@ -1,6 +1,6 @@
 // A side's target (docs/system-design/pulse.md, perception and intents): the region a story level names for
 // the player's troops — the owner: "the story levels should have a target well defined so it is predictable
-// where your troops are moving". Its fighting units head for it, engage what comes within their reach on the
+// where your troops are moving". Its fighting units head for it, engage what comes within their range on the
 // way, and stand there. The story is the sandbox `sandboxes/rules/target-head-engage-stand.save.json`
 // (tests/sandboxes.test.ts); here are the rule's edges, and the state that carries a target.
 
@@ -70,7 +70,7 @@ function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, targ
 const TROOPER = "unit.citizen.trooper"
 const inside = (area: TargetArea, x: number, y: number): boolean => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
 
-test("a unit turns from its side's target on what comes within its reach, and never less than its own attack's", () => {
+test("a unit turns from its side's target on what comes within its range, and never less than its own attack's", () => {
   const trooper = FIXTURE_REGISTRY.get(TROOPER)
   assert.equal(visionOf(trooper), VISION)
   assert.equal(VISION, 6)

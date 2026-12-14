@@ -303,13 +303,13 @@ interface Placement {
   because arcs may want it later. It is the one deliberate exception to "state carries nothing only presentation
   reads" ([`architecture.md`](architecture.md)).
 
-## 7. Distance, reach and movement
+## 7. Distance, range and movement
 
 The battlefield's geometry fits in one sentence: **a unit stands two squares tall.** A terminal cell is about twice as tall
 as it is wide, and a tile is one cell. Cut every tile across its middle and the ground is a grid of squares, each a
-column wide and half a row tall, so every tile is two squares, one above the other. How far is far, what a reach
+column wide and half a row tall, so every tile is two squares, one above the other. How far is far, what a range
 covers, how long a walk takes, what touching means and why an army group fights wider than it fights deep all follow
-from that. Six pictures below — the distances, the reaches, whole rows, the two walks and the rings — are drawn by
+from that. Six pictures below — the distances, the ranges, whole rows, the two walks and the rings — are drawn by
 the game's own code (`scripts/battlefield-pictures.ts`), and `tests/battlefield-pictures.test.ts` fails if one stops being what
 the game does; the rest are drawn by hand.
 
@@ -338,9 +338,9 @@ along the rows and columns a unit walks. Straight across or straight up and down
 screen: the 4 that stands four columns to the right and the 4 that stands two rows up are the same length from `T`,
 because a row is as tall as two columns are wide, so equal numbers ring `T` as wide as they are tall. Off the axes a
 walk is longer than a straight line: the 8 in a corner is about 5.7 columns from `T` as the crow flies, and 8 by
-any walk there. Every range, reach and radius in the game is this distance — melee aside, whose range of 1 is
+any walk there. Every range and radius in the game is this distance — melee aside, whose range of 1 is
 touching — measured between the nearest tiles of two footprints (section 6), and every distance is worked out by
-the functions in `src/engine/geometry/coords.ts` and `src/engine/geometry/reach.ts`, never by hand.
+the functions in `src/engine/geometry/coords.ts` and `src/engine/geometry/range.ts`, never by hand.
 
 **Touching is a side shared** (RULE — `tileSteps`, `footprintSteps`): beside, or straight above or below. It asks
 whether two bodies meet, not how far apart their middles are, so it is the one count in which a row is one step,
@@ -362,13 +362,13 @@ Side by side, two tall bodies meet along their long sides, their middles one squ
 they meet end to end, their middles two squares apart. Both touch: **melee reaches what touches it**, a unit
 gathered beside another touches it, and two units meeting at a corner do not touch.
 
-### 7.2 A reach is a diamond that looks round
+### 7.2 A range is a diamond that looks round
 
-**Within a reach of R** is every tile at distance R or less; **a reach of 1 is touching**, the tiles beside and the
-tiles straight above and below, and every longer reach covers what touches too (RULE — `footprintWithin`,
-`tilesWithin` in `src/engine/geometry/reach.ts`):
+**Within a range of R** is every tile at distance R or less; **a range of 1 is touching**, the tiles beside and the
+tiles straight above and below, and every longer range covers what touches too (RULE — `footprintWithin`,
+`tilesWithin` in `src/engine/geometry/range.ts`):
 
-<!-- battlefield-picture: reaches -->
+<!-- battlefield-picture: ranges -->
 ```text
                                             .
                             .             .....
@@ -378,27 +378,27 @@ tiles straight above and below, and every longer reach covers what touches too (
                             .             .....
                                             .
 
-reach 1     reach 2      reach 4         reach 6
+range 1     range 2      range 4         range 6
 5 tiles     7 tiles     21 tiles        43 tiles
 ```
 
-In tiles, a reach is a diamond twice as wide as it is tall. Every row is two squares tall, so on screen the same
-diamond is as tall as it is wide: a square standing on one corner, and for an even reach exactly R squares from its
-middle to each of its four points. Every reach the game draws is made of it (a Turret's drawn round it as it is
+In tiles, a range is a diamond twice as wide as it is tall. Every row is two squares tall, so on screen the same
+diamond is as tall as it is wide: a square standing on one corner, and for an even range exactly R squares from its
+middle to each of its four points. Every range the game draws is made of it (a Turret's drawn round it as it is
 placed, a marksman's when the cursor explores it, Vasse's aura, the build range's dotted ground), and a card says it
-as strategy games say a range, one number, the reach across: `RANGE 6`, or `melee` for a melee attack's reach of 1
-(the cards in [`ui-patterns.md`](ui-patterns.md)); the map draws the rest of the diamond. A reach of 1 is
-the one reach that is not every tile within its distance: it takes the tiles straight above and below, two away,
+as strategy games say a range, one number, the range across: `RANGE 6`, or `melee` for a melee attack's range of 1
+(the cards in [`ui-patterns.md`](ui-patterns.md)); the map draws the rest of the diamond. A range of 1 is
+the one range that is not every tile within its distance: it takes the tiles straight above and below, two away,
 and not the tiles two columns across, also two away.
 
 **The arithmetic is tidy** (RULE — `tests/battlefield-pictures.test.ts`). The tiles exactly r away form a ring of exactly
 2r tiles, for every r from 1 up: an odd ring crosses r rows with a tile at each end of every one, and an even ring
-crosses r + 1 rows, with a single tile at its top and its bottom. So a reach of R, from 2 up, holds
-1 + 2 + 4 + 6 + … + 2R = **R² + R + 1** tiles: 7 for a reach of 2, 21 for 4, 43 for 6. A reach of 1 holds five: its
+crosses r + 1 rows, with a single tile at its top and its bottom. So a range of R, from 2 up, holds
+1 + 2 + 4 + 6 + … + 2R = **R² + R + 1** tiles: 7 for a range of 2, 21 for 4, 43 for 6. A range of 1 holds five: its
 own tile and the four that touch it, two beside and two straight above and below.
 
-**Reaches are whole rows** (RULE for the content — `tests/rows.test.ts`). A reach of R covers R ÷ 2 rows up and
-down, rounded down (`rowsWithin`): a reach of 4 and a reach of 5 cover the same two rows, and the fifth point buys
+**Ranges are whole rows** (RULE for the content — `tests/rows.test.ts`). A range of R covers R ÷ 2 rows up and
+down, rounded down (`rowsWithin`): a range of 4 and a range of 5 cover the same two rows, and the fifth point buys
 only a column at each end of each row.
 
 <!-- battlefield-picture: whole-rows -->
@@ -409,23 +409,23 @@ only a column at each end of each row.
       .....                    .......
         .                        ...
 
-     reach 4                   reach 5
+     range 4                   range 5
 2 rows up and down        2 rows up and down
 ```
 
-An even reach's last point reaches a new row, a single tile at its top and its bottom; an odd reach's last point
-only lengthens the rows it already has. Every reach the content and the Experiments offer is even, except 1, which
+An even range's last point adds a new row, a single tile at its top and its bottom; an odd range's last point
+only lengthens the rows it already has. Every range the content and the Experiments offer is even, except 1, which
 means touching, and a range the rules work out from them — the vision range a unit turns to fight within, a worker's flight
 from its attacker (the attacker's range and two more) — is rounded up to whole rows (`wholeRows`): a worker runs from
 a melee attacker within 4.
 
-Whole rows also make reaches add up: two reaches of whole rows share a tile exactly when their middles are no
-further apart than the two reaches together, which is how two buildings' build ranges link
-(`src/build/territory.ts`). Two reaches of 3, three rows apart, share none, though 3 + 3 is their distance.
+Whole rows also make ranges add up: two ranges of whole rows share a tile exactly when their middles are no
+further apart than the two ranges together, which is how two buildings' build ranges link
+(`src/build/territory.ts`). Two ranges of 3, three rows apart, share none, though 3 + 3 is their distance.
 
 **A diamond, not a circle.** Units walk the four ways and a step takes as long as the distance it covers (7.3), so
 the tiles a unit can reach in a given time form exactly this diamond: every tile on its edge is the same walk away,
-straight along a row or round a corner. A circle would promise reach along the diagonals that no walk delivers in
+straight along a row or round a corner. A circle would promise range along the diagonals that no walk delivers in
 the same time. With a diamond, "in range" and "can get there in that time" are one question.
 
 ### 7.3 Walking: a row takes two beats
@@ -468,7 +468,7 @@ t>
        vX
 ```
 
-The staircase takes exactly as long as the L along its two sides, which is why every tile on a reach's edge is the
+The staircase takes exactly as long as the L along its two sides, which is why every tile on a range's edge is the
 same walk away.
 
 **A shot flies as fast up the screen as across it**: its flight lasts the distance over the shot's speed, rounded

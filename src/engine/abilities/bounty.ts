@@ -20,7 +20,7 @@ export const BOUNTY: AbilityKind<Bounty> = {
   kind: "bounty",
   params,
   describe: (bounty) => `${bounty.name}: every enemy that falls within range ${bounty.radius} pays ${bounty.credits} credits next round.`,
-  reach: (bounty) => bounty.radius,
+  range: (bounty) => bounty.radius,
   death: (bearer, dying, _killer, bounty, world) => {
     if (dying.player === bearer.player || dying.ordinal === bearer.ordinal || !world.within(bearer, dying, bounty.radius)) return
     const credits = dying.layer === "obstacles" ? (bounty.structureCredits ?? bounty.credits) : bounty.credits

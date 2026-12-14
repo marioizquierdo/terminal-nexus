@@ -174,7 +174,7 @@ test("one march line, from the Nexus: none from the Commander, none onward", () 
 
 // The second playtest (2026-11-25): the line went round the player's own buildings; the owner: "Like the line just needs
 // to go skip buildings ... just obstacles". It walks round rock only, and whether a spot is reachable reads the same.
-test("the march line goes round rock only: buildings planned across its way change neither the line nor the reach", () => {
+test("the march line goes round rock only: buildings planned across its way change neither the line nor the range", () => {
   const side = bannerSide()
   keys(side, "s", RIGHT, RIGHT, RIGHT, RIGHT, RIGHT, RIGHT, UP, UP)
   const { round, state } = side.build

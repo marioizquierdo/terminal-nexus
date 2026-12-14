@@ -77,7 +77,7 @@ export type TickContext = {
    */
   targetObservers: Map<number, Set<Actor>>
   /**
-   * Where each side's fighting units head when no enemy is within reach — the state's own `targets`, read
+   * Where each side's fighting units head when no enemy is within range — the state's own `targets`, read
    * and never changed by the battle engine (`intents.ts`, `perception.ts`). Empty for a battle with no target.
    */
   targets: Readonly<Partial<Record<PlayerId, TargetArea>>>
@@ -183,15 +183,15 @@ export function distanceBetween(a: Actor, b: Actor): number {
 
 /**
  * Four-way steps between two actors' nearest tiles (`footprintSteps`): 1 when they touch along a side. What
- * touching and "beside" mean — melee's reach, a follower gathered beside another — never a distance.
+ * touching and "beside" mean — melee's range, a follower gathered beside another — never a distance.
  */
 export function stepsBetween(a: Actor, b: Actor): number {
   return footprintSteps(a.anchor, a.definition.footprint, b.anchor, b.definition.footprint)
 }
 
 /**
- * Whether `b` is within a reach of `radius` of `a`, measured as range is (`footprintWithin`): its nearest tile no
- * further than `radius`, or touching along a side for any reach of 1 or more. A ranged shot and a heal, the reach a
+ * Whether `b` is within a range of `radius` of `a`, measured as range is (`footprintWithin`): its nearest tile no
+ * further than `radius`, or touching along a side for any range of 1 or more. A ranged shot and a heal, the range a
  * unit heading for its target turns to fight within, a worker's nerve and a contact trigger are all asked this way.
  */
 export function within(a: Actor, b: Actor, radius: number): boolean {

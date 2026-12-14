@@ -165,7 +165,7 @@ export type ContentDef = Readonly<{
   /**
    * How near an enemy must come before this unit turns from its side's target to fight it (`vision`,
    * `src/engine/pulse/target.ts`), when it is not the shared one: Averno's charge, a Commander who leaves the line for
-   * what comes at it. Measured as range is; undefined for every other unit, which keeps the shared reach.
+   * what comes at it. Measured as range is; undefined for every other unit, which keeps the shared range.
    */
   vision?: number
   /**

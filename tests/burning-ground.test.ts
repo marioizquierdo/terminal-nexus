@@ -137,7 +137,7 @@ test("a unit standing in the fire keeps its glyph and its colour; only the groun
         const cell = cellAt(frame, drawn.x, drawn.y)
         assert.equal(cell.glyph, at.x === 13 ? "T" : "t", `the trooper at ${keyOf(at)} keeps its glyph at ${timeMs} ms`)
         assert.equal(cell.style.fgRole, at.x === 13 ? "player.b" : "player.a", "and its own colour")
-        // 13,5 is three columns from the centre, within a reach of 4: it burns too.
+        // 13,5 is three columns from the centre, within a range of 4: it burns too.
         assert.equal(cell.style.bgRole, "fx.fire.ground", "on the scorched ground")
       }
       assert.equal(offendingGlyph(frame), null)

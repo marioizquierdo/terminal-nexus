@@ -27,7 +27,7 @@ function draw(hash: number, index: number): number {
  * tile out from the footprint and moves away from it.
  *
  * Params: `width`, `height` — the footprint's extent from `origin` (default 1 × 1); `count` — how many
- * sparks (default 6); `reach` — the furthest a spark flies past the ring, in tiles (default 2);
+ * sparks (default 6); `travel` — the furthest a spark flies past the ring, in tiles (default 2);
  * `palette` — `"rainbow"` for the theme's hues, anything else for sparks and dust; `key` and `id` —
  * **the identity its randomness hashes**. With a `key`, the scatter is a hash of `key`, `id` and the
  * origin alone, never of when it started: an effect of something the *player* did (a placement) throws
@@ -41,7 +41,7 @@ const sparksBurst: EffectRecipe = (instance, context) => {
   const width = Math.max(1, paramNumber(instance, "width", 1))
   const height = Math.max(1, paramNumber(instance, "height", 1))
   const count = Math.max(0, paramNumber(instance, "count", 6))
-  const reach = Math.max(1, paramNumber(instance, "reach", 2))
+  const travel = Math.max(1, paramNumber(instance, "travel", 2))
   const rainbow = paramString(instance, "palette") === "rainbow"
   const key = paramString(instance, "key")
   const identity = `${instance.recipe}:${key}`
@@ -83,8 +83,8 @@ const sparksBurst: EffectRecipe = (instance, context) => {
     const from = cosmeticPick(draw(hash, 3), ring)
     const dx = from.x < 0 ? -1 : from.x >= width ? 1 : 0
     const dy = from.y < 0 ? -1 : from.y >= height ? 1 : 0
-    const travel = 1 + (draw(hash, 4) % reach)
-    const distance = Math.min(travel, Math.floor(EASINGS.easeOutQuad(q) * (travel + 1)))
+    const flight = 1 + (draw(hash, 4) % travel)
+    const distance = Math.min(flight, Math.floor(EASINGS.easeOutQuad(q) * (flight + 1)))
     // `| 0` makes a spark that has not moved yet (`-1 * 0`, which is `-0`) a plain 0: a `-0` in a coordinate slows
     // every frame (docs/history/lessons-learned.md, "A negative zero in a coordinate").
     const tile = { x: origin.x + from.x + ((dx * distance) | 0), y: origin.y + from.y + ((dy * distance) | 0) }

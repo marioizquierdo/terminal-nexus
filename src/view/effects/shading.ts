@@ -87,7 +87,7 @@ export const FOCUS_BREATH_MS = 2000
  * style of the theme's strongest ink laid over the ground (`CellStyle.seeThrough`), so whatever stands on
  * the ring stays readable. The ring is a row deep above and below and as many columns deep at the sides as a
  * row counts (`ROW_DISTANCE`, src/engine/geometry/coords.ts): a tile is half as wide as it is tall, so the ring is as deep
- * on screen every way round and reads as a ring rather than a slot. It is a picture of attention, not a reach:
+ * on screen every way round and reads as a ring rather than a slot. It is a picture of attention, not a range:
  * it claims no ground. It breathes, one breath every `periodMs`: lit to `FOCUS_LIGHT.peak` the moment the
  * line appears, easing down to `rest` at half a breath and back up — a cosine, so it never jolts.
  *

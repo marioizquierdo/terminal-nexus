@@ -131,9 +131,9 @@ export type MatchState = Readonly<{
   rng: RngState
   nextOrdinal: number
   /**
-   * Where each side's fighting units head when no enemy is within their reach: the target a story
+   * Where each side's fighting units head when no enemy is within their range: the target a story
    * level names for a side (pulse.md). A side with none heads for the enemy's Nexus, engaging what comes
-   * within its reach on the way (`headsForNexus`, `src/engine/pulse/perception.ts`). Only the trigger runner sets it (`src/match/mission.ts`),
+   * within its range on the way (`headsForNexus`, `src/engine/pulse/perception.ts`). Only the trigger runner sets it (`src/match/mission.ts`),
    * at a Pulse's start or between two ticks; the battle engine reads it and never changes it.
    *
    * Absent, never empty, when no side has one — so a state without a target serializes and hashes byte for

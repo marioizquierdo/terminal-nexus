@@ -6,7 +6,7 @@
 //
 // **A tile is one terminal column, at every terminal size.** A cell is about twice as tall as it is wide, and a row
 // counts two columns in every distance (`ROW_DISTANCE`, src/engine/geometry/coords.ts), so a tile one column wide draws every
-// reach as wide as it is tall on screen. A viewport's width in tiles is its width in columns, and a terminal wider
+// range as wide as it is tall on screen. A viewport's width in tiles is its width in columns, and a terminal wider
 // than the largest viewport buys centring, never a wider tile.
 
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"

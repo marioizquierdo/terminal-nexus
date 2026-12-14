@@ -8,8 +8,8 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import type { PlayerId } from "../src/engine/state/types.ts"
 import type { Body } from "../src/engine/pulse/army-groups.ts"
-import { ARMY_GROUP_REACH, armyGroupRole, armyGroupsOf, gapBetween, nearestEnemyGroup } from "../src/engine/pulse/army-groups.ts"
-import { ENGAGEMENT_REACH } from "../src/battle/reading/engagements.ts"
+import { ARMY_GROUP_DISTANCE, armyGroupRole, armyGroupsOf, gapBetween, nearestEnemyGroup } from "../src/engine/pulse/army-groups.ts"
+import { ENGAGEMENT_DISTANCE } from "../src/battle/reading/engagements.ts"
 import { footprintDistance } from "../src/engine/geometry/coords.ts"
 
 const TROOPER = "unit.citizen.trooper"
@@ -23,9 +23,9 @@ function body(player: PlayerId, contentId: string, x: number, y: number): Body {
 
 const ordinalsOf = (bodies: readonly Body[]): number[] => bodies.map((each) => each.ordinal)
 
-test("an army group's reach is the engagement's: the round's report and the troops' aiming share one rule", () => {
-  assert.equal(ARMY_GROUP_REACH, ENGAGEMENT_REACH)
-  assert.equal(ARMY_GROUP_REACH, 5)
+test("an army group's range is the engagement's: the round's report and the troops' aiming share one rule", () => {
+  assert.equal(ARMY_GROUP_DISTANCE, ENGAGEMENT_DISTANCE)
+  assert.equal(ARMY_GROUP_DISTANCE, 5)
 })
 
 test("units chain within 5 tiles, a row counting two columns: 5 columns apart is one group, 6 is two, and so is 3 rows", () => {
