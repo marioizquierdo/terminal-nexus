@@ -1,12 +1,12 @@
 // Abilities (src/engine/abilities/, the battle engine's half in src/engine/pulse/abilities.ts): what a unit does on its own besides fighting,
 // written once as a kind with hooks and named by data. Here: the hooks run where they say, a bounty pays for what falls
-// in its reach and nothing else, loaded dice throw from the battle's own stream, a Nexus power changes an ability's
+// in its range and nothing else, loaded dice throw from the battle's own stream, a Nexus power changes an ability's
 // numbers, and the battle engine takes a table of kinds as an argument — a kind the game does not ship runs the same way.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import type { AbilityKind, AbilityTable } from "../src/engine/abilities/index.ts"
-import { ABILITIES, abilityLines, abilityProblems, abilityReach } from "../src/engine/abilities/index.ts"
+import { ABILITIES, abilityLines, abilityProblems, abilityRange } from "../src/engine/abilities/index.ts"
 import { applyEffect } from "../src/armies/index.ts"
 import type { ContentDef } from "../src/content/index.ts"
 import { createRegistry, FIXTURE_REGISTRY, rectFootprint } from "../src/content/index.ts"
@@ -92,7 +92,7 @@ type Triggered = Extract<DomainEvent, { kind: "ability.triggered" }>
 const triggered = (events: readonly DomainEvent[]): Triggered[] => events.filter((event): event is Triggered => event.kind === "ability.triggered")
 
 test("a bounty pays for each enemy that falls within its reach while its bearer stands, a building its own price, and nothing else", () => {
-  // Side A: the hunter, and a killer beside each of three enemies: one in reach, one out of it, a shed in reach.
+  // Side A: the hunter, and a killer beside each of three enemies: one in range, one out of it, a shed in range.
   // A prey far off nobody reaches keeps side B on the battlefield, so the battle runs until the shed falls too.
   const events = run(
     {
@@ -108,7 +108,7 @@ test("a bounty pays for each enemy that falls within its reach while its bearer 
   )
   assert.equal(creditsEarned(events, "A"), 13)
   assert.equal(creditsEarned(events, "B"), 0)
-  // The one that fell out of reach fell all the same.
+  // The one that fell out of range fell all the same.
   assert.equal(events.filter((event) => event.kind === "entity.died" && event.entity.startsWith("B:prey")).length, 2)
 })
 
@@ -134,7 +134,7 @@ test("a kind the game does not ship runs the same way: the battle engine takes i
     kind: "wake",
     params: record<Wake>({ kind: literal("wake"), radius: positiveWholeNumber, amount: positiveWholeNumber }, {}),
     describe: (params) => `Wake: units within range ${params.radius} mend ${params.amount} when anyone falls.`,
-    reach: (params) => params.radius,
+    range: (params) => params.radius,
     death: (bearer, _dying, _killer, params, world) => {
       for (const body of world.bodies()) if (body.player === bearer.player && world.within(bearer, body, params.radius)) world.heal(body, bearer, params.amount)
       world.note(bearer, params)
@@ -156,8 +156,8 @@ test("what a card says of a unit's abilities, and how far the furthest reaches, 
     "Bounty: every enemy that falls within range 6 pays 3 credits next round.",
     "Loaded Dice: one in 4 of his hits deals 3 times as much.",
   ])
-  assert.equal(abilityReach(dob), 6)
-  assert.equal(abilityReach(FIXTURE_REGISTRY.get("unit.citizen.trooper")), null)
+  assert.equal(abilityRange(dob), 6)
+  assert.equal(abilityRange(FIXTURE_REGISTRY.get("unit.citizen.trooper")), null)
 })
 
 test("a Nexus power changes an ability's numbers for the rest of the mission: Lucky Scrap doubles Dob's price", () => {

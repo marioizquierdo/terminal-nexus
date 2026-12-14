@@ -34,7 +34,7 @@ advice as where to start, not a law.
   battles. Credits kept for later are worth less than a wave that fights now. [The full measurement after the
   pathfinding milestone's wrap-up, 2026-10-21, 162 battles; 51 of 54 before it.]
 - **Do not count on a round-1 rush to end it.** Your enemy's Nexus shoots: one shot every three seconds for 40, at a
-  marksman's reach, enough to drop a trooper or a runner in one hit; and it mends 40 between rounds. A march on an
+  marksman's range, enough to drop a trooper or a runner in one hit; and it mends 40 between rounds. A march on an
   unguarded Nexus in round 1 ended one battle of 162. Rush to get ahead, not to win at once. [The same measurement, and
   the one before it.]
 - **Holding is a real choice for a defender.** Dob Hunter's army wins mostly when it holds in front of its Nexus and

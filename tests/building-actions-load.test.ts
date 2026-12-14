@@ -120,7 +120,7 @@ test("a set of modes: the first is the building as written, every other changes 
   assert.ok(problemsWith(hatcheryWith(five)).includes(`army "test": the building "test-hatchery" has 5 upgrades and modes: a building has keys for 4`))
 })
 
-test("what an action changes is held to its effect's own rules: a reach is 1 or even, an attack still deals something", () => {
+test("what an action changes is held to its effect's own rules: a range is 1 or even, an attack still deals something", () => {
   const problems = problemsWith({
     id: "test",
     title: "A test army",
@@ -139,7 +139,7 @@ test("what an action changes is held to its effect's own rules: a reach is 1 or 
     ],
   })
   for (const problem of [
-    `army "test": the building "test-turret" has the action "odd", which makes the attack of "structure.bench.beamturret" reach 7: a reach is 1 or even`,
+    `army "test": the building "test-turret" has the action "odd", which makes the attack of "structure.bench.beamturret" a range of 7: a range is 1 or even`,
     `army "test": the building "test-turret" has the action "blunt", which leaves the attack of "structure.bench.beamturret" dealing 0`,
     `army "test": the building "test-turret" has the action "speed", which adds to "speed", which is not one of an attack's "damage", "range", "cooldownTicks"`,
   ]) {

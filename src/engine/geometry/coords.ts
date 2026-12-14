@@ -4,15 +4,15 @@
 // rules count the ground the way the screen shows it: a row up or down counts `ROW_DISTANCE` columns in every
 // distance, and a step up or down, a whole row, takes twice the time of a step across (`stepLength`). So:
 //
-// - **a reach is as wide as it is tall on screen**: a reach of 6 covers 6 columns either side and 3 rows up and
-//   down (`src/engine/geometry/reach.ts` draws it);
+// - **a range is as wide as it is tall on screen**: a range of 6 covers 6 columns either side and 3 rows up and
+//   down (`src/engine/geometry/range.ts` draws it);
 // - **every step covers its distance at one pace**: "in range" and "reachable in that time" agree, so eleven rows
 //   down are as far, and as long a walk, as twenty-two columns across;
 // - **touching is not a distance**: two tiles touch when they share a side (`tileSteps` is 1), one row up as much
-//   as one column across. Melee reaches what touches it, a unit stands beside what it touches, and every reach of
-//   1 or more covers what touches (`footprintWithin`), so a reach of 1 means touching.
+//   as one column across. Melee reaches what touches it, a unit stands beside what it touches, and every range of
+//   1 or more covers what touches (`footprintWithin`), so a range of 1 means touching.
 //
-// Every distance in the game is worked out here and in `reach.ts`, never by hand: the battle engine, the rules between
+// Every distance in the game is worked out here and in `range.ts`, never by hand: the battle engine, the rules between
 // rounds, the Build Phase and the screen all ask these functions.
 
 import type { Coord, Direction, Footprint, MapTerrain } from "./types.ts"
@@ -59,7 +59,7 @@ export function inColumns(dx: number, dy: number): Readonly<{ across: number; do
 
 /**
  * The distance between two tiles: the columns across, plus `ROW_DISTANCE` for each row up or down (`inColumns`).
- * Every range, reach and radius in the game is counted in it, to the nearest tile of a footprint
+ * Every range and radius in the game is counted in it, to the nearest tile of a footprint
  * (`footprintDistance`). A tracer or a trail may still draw a diagonal; that is a picture of a way, not a distance.
  */
 export function tileDistance(a: Coord, b: Coord): number {
@@ -69,7 +69,7 @@ export function tileDistance(a: Coord, b: Coord): number {
 
 /**
  * Four-way steps between two tiles, a row counting one like a column: 1 is touching along a side. What touching
- * means — melee's reach, a unit standing beside another, a way that ends next to its target — and never a
+ * means — melee's range, a unit standing beside another, a way that ends next to its target — and never a
  * distance.
  */
 export function tileSteps(a: Coord, b: Coord): number {
@@ -201,10 +201,10 @@ function nearestPair(
 }
 
 /**
- * Whether footprint B is within a reach of `radius` of footprint A: its nearest tile no further than `radius`
- * (`footprintDistance`) — or, for any reach of 1 or more, touching A along a side (`footprintSteps`), as the tile
- * straight above does, two away. So a reach of 1 is touching, and from 2 on the tiles touching are within it
- * anyway. Every reach the game measures is asked this way: a shot and a heal, an aura, a blast, the reach a unit
+ * Whether footprint B is within a range of `radius` of footprint A: its nearest tile no further than `radius`
+ * (`footprintDistance`) — or, for any range of 1 or more, touching A along a side (`footprintSteps`), as the tile
+ * straight above does, two away. So a range of 1 is touching, and from 2 on the tiles touching are within it
+ * anyway. Every range the game measures is asked this way: a shot and a heal, an aura, a blast, the range a unit
  * turns to fight within, a worker's nerve, a contact trigger, the build range and the room a building keeps.
  * Melee asks only whether it touches (`inAttackRange`, `src/engine/pulse/shared.ts`).
  */
@@ -215,7 +215,7 @@ export function footprintWithin(
   footprintB: Footprint,
   radius: number,
 ): boolean {
-  // One pass over the pairs of tiles, both measures at once, done at the first pair within reach: the same answer as
+  // One pass over the pairs of tiles, both measures at once, done at the first pair within range: the same answer as
   // `footprintDistance(...) <= radius || (radius >= 1 && footprintSteps(...) <= 1)`, asked many times a tick.
   for (const offsetA of footprintA) {
     const ax = anchorA.x + offsetA.x

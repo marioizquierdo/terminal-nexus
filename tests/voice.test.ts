@@ -1,4 +1,4 @@
-// Vasse's voice in battle and her aura's reach on screen (the owner, on her voice in battle in the Commander's
+// Vasse's voice in battle and her aura's range on screen (the owner, on her voice in battle in the Commander's
 // fourth round: "yes that is fantastic! let's experiment with this to see if it gets into the battle or
 // enhances the experience even more. A little strategic usage of our effect library should go a long way here
 // too"; and "Vasse should provide boost to nearby units").
@@ -151,7 +151,7 @@ test("the moments she answers are read off the round's events, the first of each
   const { timeline, speaker } = knownRound()
   assert.equal(speaker.ordinal, HER.ordinal)
   assert.equal(speaker.name, "Vasse")
-  // Near her is her aura's reach, read from the content.
+  // Near her is her aura's range, read from the content.
   assert.equal(speaker.near, auraOf(FIXTURE_REGISTRY.get(VASSE))?.radius)
   const moments = voiceMoments(timeline, speaker, { resultMs: 90 * TICK_MS, won: true })
   assert.deepEqual(
@@ -524,9 +524,9 @@ test("at 80 x 24, her line in the panel stops above the controls, and beside her
   }
 })
 
-// --- Her aura's reach ----------------------------------------------------------------------------------------
+// --- Her aura's range ----------------------------------------------------------------------------------------
 
-test("her aura's reach: a diamond of the content's radius around her, washed on the ground under everything, while the fight is on", () => {
+test("her aura's range: a diamond of the content's radius around her, washed on the ground under everything, while the fight is on", () => {
   // Silent, so no line of hers is drawn over the ground her aura reaches.
   const side = fighting({}, true)
   // Past the rally arrows, which run as the round begins and are drawn on the ground too.
@@ -562,7 +562,7 @@ test("her aura's reach: a diamond of the content's radius around her, washed on 
   for (let dy = -radius - 1; dy <= radius + 1; dy += 1) {
     for (let dx = -radius - 1; dx <= radius + 1; dx += 1) {
       const tile: Coord = { x: centre.x + dx, y: centre.y + dy }
-      // In reach as range is measured: a row counts two columns, so the diamond is twice as wide as it is tall.
+      // In range as range is measured: a row counts two columns, so the diamond is twice as wide as it is tall.
       const inside = footprintWithin(centre, [{ x: 0, y: 0 }], tile, [{ x: 0, y: 0 }], radius)
       if (covered.has(key(tile))) {
         // A unit in her reach keeps every colour of its own: it stands in the glow, untinted.
@@ -571,11 +571,11 @@ test("her aura's reach: a diamond of the content's radius around her, washed on 
         }
         continue
       }
-      assert.equal(washed(cellOf(tile)), inside, `${key(tile)} is ${inside ? "in reach and not" : "out of reach and"} washed`)
+      assert.equal(washed(cellOf(tile)), inside, `${key(tile)} is ${inside ? "in range and not" : "out of range and"} washed`)
       if (inside) lit += 1
     }
   }
-  assert.ok(lit > 5, "the reach is barely drawn")
+  assert.ok(lit > 5, "the range is barely drawn")
   // A glyphless write: every tier shows the same glyphs with the aura as without it.
   const { aura: _aura, ...withoutAura } = pulse
   for (const colors of COLOR_DEPTHS) {

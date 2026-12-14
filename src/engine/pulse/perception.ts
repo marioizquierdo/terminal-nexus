@@ -4,11 +4,11 @@ import { TickArmyGroups } from "./army-groups.ts"
 import type { ContentDef } from "../../content/types.ts"
 import { lineOf } from "../../content/types.ts"
 import { directionOf, ROW_DISTANCE } from "../geometry/coords.ts"
-import { wholeRows } from "../geometry/reach.ts"
+import { wholeRows } from "../geometry/range.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { distanceBetween, drawAmong, inAttackRange, isMobile, setTarget, within } from "./shared.ts"
 import { visionOf, followsTarget, targetFor } from "./target.ts"
-import { purposeOf, reachOf, TickRoutes } from "./routes.ts"
+import { purposeOf, approachOf, TickRoutes } from "./routes.ts"
 import { UNREACHABLE } from "../routing/index.ts"
 import { burnsOn } from "./burning.ts"
 import { marchesOn, marchOf } from "./march.ts"
@@ -90,7 +90,7 @@ function nearestOf(context: TickContext, actor: Actor, candidates: readonly Acto
 }
 
 /**
- * The reach of `definition`'s area — what a unit that aims at a crowd counts a crowd within: its attack's `burn`
+ * The range of `definition`'s area — what a unit that aims at a crowd counts a crowd within: its attack's `burn`
  * radius, else its `splash` radius, else its `detonation`'s; 0 when it has none (a crowd of one, itself).
  */
 export function areaOf(definition: ContentDef): number {
@@ -203,23 +203,23 @@ function freshChoice(context: TickContext, actor: Actor, released: number | null
   let candidates: readonly Actor[]
   if (actor.definition.behavior === "support") {
     // A healer's wounded allies, narrowed by its layers as an attacker's hostiles are (`eligibleTargets`). A
-    // building that heals never moves (`intents.ts`), so it mends the nearest of them once one is within reach.
+    // building that heals never moves (`intents.ts`), so it mends the nearest of them once one is within range.
     candidates = eligibleTargets(actor, woundedAlliesOf(context, actor))
   } else if (actor.definition.behavior === "flee") {
     candidates = hostilesOf(context, actor).filter((other) => other.definition.attack !== undefined)
   } else if (targetFor(context, actor) !== null) {
-    // A unit whose side has a target fights only what has come within its reach, measured as range is;
+    // A unit whose side has a target fights only what has come within its vision range, measured as range is;
     // with nothing there it heads for the target instead (`target.ts`, `intents.ts`).
-    const reach = visionOf(actor.definition)
-    candidates = eligibleTargets(actor, hostilesOf(context, actor).filter((other) => within(actor, other, reach)))
+    const vision = visionOf(actor.definition)
+    candidates = eligibleTargets(actor, hostilesOf(context, actor).filter((other) => within(actor, other, vision)))
   } else {
     // With no target of its side's, a fighting unit heads for the enemy's Nexus (`headsForNexus`), fighting
-    // what comes within its reach on the way; one that cannot strike a Nexus, or on a map with none, still engages
+    // what comes within its range on the way; one that cannot strike a Nexus, or on a map with none, still engages
     // the nearest enemy wherever it is.
     const hostiles = hostilesOf(context, actor)
     if (headsForNexus(actor, hostiles)) {
-      const reach = visionOf(actor.definition)
-      candidates = eligibleTargets(actor, hostiles.filter((other) => other.definition.nexus === true || within(actor, other, reach)))
+      const vision = visionOf(actor.definition)
+      candidates = eligibleTargets(actor, hostiles.filter((other) => other.definition.nexus === true || within(actor, other, vision)))
     } else {
       candidates = eligibleTargets(actor, hostiles)
     }
@@ -346,19 +346,19 @@ export function perception(context: TickContext): void {
 
 /**
  * **A flanker goes beyond the enemy's line** (the owner, 2026-10-21: "backliner (tries to go beyond the enemy
- * line)"): among the enemies `actor` could choose from, the ones within its engage reach that are not in the melee line
+ * line)"): among the enemies `actor` could choose from, the ones within its vision range that are not in the melee line
  * — a ranged unit or a flanker, or a building that shoots — for it to choose among first, the
  * nearest as every unit chooses; `null` when it is no flanker, aims at a crowd (the bomber keeps its aim), or no such
  * enemy is near, and it chooses as every unit does. A worker and a building that does not shoot are in no line.
  */
 function beyondTheLine(actor: Actor, candidates: readonly Actor[]): readonly Actor[] | null {
   if (lineOf(actor.definition) !== "flanker" || actor.definition.aim === "crowd" || actor.definition.behavior !== "advance") return null
-  const reach = visionOf(actor.definition)
+  const vision = visionOf(actor.definition)
   const beyond = candidates.filter((other) => {
     const line = lineOf(other.definition)
     if (line === null || line === "melee") return false
     if (other.definition.layer === "obstacles" && other.definition.attack?.kind === "heal") return false
-    return within(actor, other, reach)
+    return within(actor, other, vision)
   })
   return beyond.length > 0 ? beyond : null
 }
@@ -367,7 +367,7 @@ function beyondTheLine(actor: Actor, candidates: readonly Actor[]): readonly Act
  *  cannot, or when the walk is longer than `limit` — a walk that could not beat the best found so far need not be
  *  worked out to the end. */
 function walkTo(routes: TickRoutes, actor: Actor, target: Actor, limit = UNREACHABLE): number {
-  return routes.fieldOf(actor, { kind: "unit", target, reach: reachOf(actor) }).distanceWithin(actor.anchor, limit)
+  return routes.fieldOf(actor, { kind: "unit", target, approach: approachOf(actor) }).distanceWithin(actor.anchor, limit)
 }
 
 /** Whether `actor` walks to `target` this tick (a mover that fights, not a healer) from a place its attack does not
@@ -383,13 +383,13 @@ function walksToIt(context: TickContext, routes: TickRoutes, actor: Actor, targe
 /** Whether `actor` can walk to where its attack reaches `target` at all, round what stands this tick: known from the
  *  patch it stands on, without working out how far (`DistanceField.reaches`). */
 function canWalkTo(routes: TickRoutes, actor: Actor, target: Actor): boolean {
-  return routes.fieldOf(actor, { kind: "unit", target, reach: reachOf(actor) }).reaches(actor.anchor)
+  return routes.fieldOf(actor, { kind: "unit", target, approach: approachOf(actor) }).reaches(actor.anchor)
 }
 
 /**
  * A walking unit's choice, made again knowing the routes. **A melee unit fights the enemy nearest to walk to**, not
  * the nearest across a wall: by the walk to a tile beside it, then the one it holds, the weakest, a draw; and a unit
- * heading for its side's target turns only to what it could walk to within its engage reach. **Any other unit keeps
+ * heading for its side's target turns only to what it could walk to within its vision range. **Any other unit keeps
  * the nearest by range**, shots and heals reaching over rock, but one it cannot get within range of — walled off, or
  * deep in a crowd that stands — is passed over for the nearest it can. With nothing it can reach, a unit turns on the
  * enemy building in its way when breaking one opens the way (`breach`), and otherwise keeps its choice and walks as
@@ -455,9 +455,9 @@ function chooseByRoute(context: TickContext, routes: TickRoutes, choice: Choice)
  */
 function searchWider(context: TickContext, routes: TickRoutes, actor: Actor, selection: Choice["selection"]): Choice["selection"] {
   if (selection === null) return null
-  const reach = SEARCH_SIGHTS * visionOf(actor.definition)
+  const vision = SEARCH_SIGHTS * visionOf(actor.definition)
   const far = eligibleTargets(actor, hostilesOf(context, actor))
-    .filter((other) => other !== selection.target && within(actor, other, reach))
+    .filter((other) => other !== selection.target && within(actor, other, vision))
     .map((other) => ({ other, range: distanceBetween(actor, other) }))
     .sort((a, b) => a.range - b.range || a.other.ordinal - b.other.ordinal)
   let best = UNREACHABLE
@@ -505,7 +505,7 @@ function nearestToWalk(context: TickContext, routes: TickRoutes, actor: Actor, c
  * `actor` can strike a building (`TickRoutes.breachOf`); else `null`, and it walks as near as it can get.
  */
 function breach(routes: TickRoutes, actor: Actor, target: Actor): Choice["selection"] {
-  const building = routes.breachOf(actor, { kind: "unit", target, reach: reachOf(actor) })
+  const building = routes.breachOf(actor, { kind: "unit", target, approach: approachOf(actor) })
   if (building === null || eligibleTargets(actor, [building]).length === 0) return null
   return { target: building, distance: distanceBetween(actor, building) }
 }

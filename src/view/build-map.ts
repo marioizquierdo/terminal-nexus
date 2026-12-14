@@ -29,7 +29,7 @@ import { trackEffectsAt } from "./animation.ts"
 import { placementEffectContext, placementLook, placementSchedule, removalSchedule } from "./placement.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import { HIGHLIGHT_BAR } from "./build-rows.ts"
-import { drawBuildRange, drawReach } from "./build-areas.ts"
+import { drawBuildRange, drawRange } from "./build-areas.ts"
 import { drawTroopsPost } from "./troops-post.ts"
 import { regroupAt } from "../match/types.ts"
 import { makeRoom } from "../match/make-room.ts"
@@ -146,7 +146,7 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
   const placeOf = fieldPlaces(input)
   for (const entity of context.field ?? []) drawEntity({ ...entity, anchor: placeOf(entity) }, false)
   for (const entity of context.incoming ?? []) drawEntity(entity, true)
-  // While a building is armed, where it may go. Its dots give way along the raid's trail's whole way, as a reach
+  // While a building is armed, where it may go. Its dots give way along the raid's trail's whole way, as a range
   // and a room do, so they never flicker as the arrows pass and never call a tile of a room open ground.
   const open = takenTiles(context, state.planned)
   for (const tile of trailTiles(input)) open.add(tile)
@@ -396,9 +396,9 @@ export function trailGlyph(pack: GlyphPack, dx: number, dy: number): string {
 }
 
 /**
- * Every tile of the raid's trails, while the trails are drawn — what a building's reach yields to, as
+ * Every tile of the raid's trails, while the trails are drawn — what a building's range yields to, as
  * `x,y` keys. The whole way each trail runs along, not only the tiles its arrows stand on this instant: the
- * arrows move, and a reach that gave way only where they stood would flicker as they passed. The same set at
+ * arrows move, and a range that gave way only where they stood would flicker as they passed. The same set at
  * every instant, moving or still; empty on a committed plan and while a Pulse plays.
  */
 export function trailTiles(input: BuildCompositionInput): Set<string> {
@@ -421,7 +421,7 @@ export function hasTrail(raid: RaidForecast | undefined, range?: VisibleRange): 
 }
 
 /** Every tile something stands on, is planned on or arrives on — what a trail mark, the build range's dots
- *  and a building's reach never cover. */
+ *  and a building's range never cover. */
 export function takenTiles(context: BuildContext, planned: readonly PlannedPlacement[]): Set<string> {
   const taken = new Set<string>()
   const take = (contentId: string, anchor: Coord): void => {
@@ -491,7 +491,7 @@ export function drawEffects(
  * should try grey instead"). Red is kept for the moment a placement is actually *attempted* and
  * refused — the notice's job, not the ghost's — so looking and trying read differently.
  *
- * One exception: when arming found no spot within reach (`BuildState.noSpotFound`), the
+ * One exception: when arming found no spot within range (`BuildState.noSpotFound`), the
  * building is drawn as itself — in the same grey, since it would still be refused — rather than as a
  * block of `x`, until the player moves or tries to place.
  */
@@ -502,7 +502,7 @@ export function drawPreview(cells: BandCell[], input: BuildCompositionInput, pre
   const avoid = takenTiles(input.context, state.planned)
   for (const tile of trailTiles(input)) avoid.add(tile)
   const shift = glideShift(input)
-  drawReach(cells, input, input.glyphPack ?? "ascii", preview, shift, avoid)
+  drawRange(cells, input, input.glyphPack ?? "ascii", preview, shift, avoid)
   if (preview === null) return
   const legal = preview.refusal === null
   const shape = legal || state.noSpotFound

@@ -7,9 +7,9 @@
 // A side's **fighting units** (on the move, `advance` behaviour: not a worker that flees, not a healer, not
 // a structure) follow its target:
 //
-// - **they engage what comes within reach on the way**: the nearest enemy within `vision` of them, by
+// - **they engage what comes within range on the way**: the nearest enemy within `vision` of them, by
 //   the ordinary scoring (`perception.ts`);
-// - **with nothing within reach they head for the target**: for its nearest tile they could stand on, by the
+// - **with nothing within range they head for the target**: for its nearest tile they could stand on, by the
 //   ordinary step rule, so the ones who come later fill it rather than queue at its edge (`intents.ts`);
 // - **and they stand there**: inside it — or, once nothing brings them closer, beside the ones already
 //   standing there (`gatheredAt`), so a target with no room left gathers its troops round it rather than
@@ -22,7 +22,7 @@
 
 import type { ContentDef } from "../../content/types.ts"
 import { footprintDistance, footprintSteps, tilesOf } from "../geometry/coords.ts"
-import { wholeRows } from "../geometry/reach.ts"
+import { wholeRows } from "../geometry/range.ts"
 import type { CollisionMask } from "../geometry/occupancy.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 

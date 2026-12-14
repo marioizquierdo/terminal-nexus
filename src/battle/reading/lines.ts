@@ -62,7 +62,7 @@ function engagementLines(reading: RoundReading, side?: Side): string[] {
       return `${name(which)} ${own.engaged.count} engaged (worth ${own.engaged.value}), dealt ${own.dealt}, lost ${said(own.lost)}`
     }
     const first: Side = side ?? "A"
-    return `Engagement ${index + 1}: ticks ${engagement.start}-${engagement.end} at ${engagement.at.x},${engagement.at.y} (${engagement.reach} wide): ${part(first)}; ${part(other(first))}.`
+    return `Engagement ${index + 1}: ticks ${engagement.start}-${engagement.end} at ${engagement.at.x},${engagement.at.y} (${engagement.radius} wide): ${part(first)}; ${part(other(first))}.`
   })
 }
 

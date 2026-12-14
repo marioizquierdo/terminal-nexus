@@ -39,7 +39,7 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
   {
     // The glass cannon: nothing here needed a new capability, only an `AttackDef` shaped like every
     // other ranged unit's, tuned toward one extreme. Kept slow and
-    // fragile on purpose - a long reach is the whole design, and it should cost something.
+    // fragile on purpose - a long range is the whole design, and it should cost something.
     id: "unit.bench.sniper",
     short: "sniper",
     layer: "units",

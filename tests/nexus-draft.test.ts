@@ -347,13 +347,13 @@ test("Drill Schedule sends every Barracks a second wave: its card says so, and t
   assert.equal(trained(doubled), trained(without) * 2)
 })
 
-test("Standing Order doubles By the Book's reach: her card says range 8, and the battle runs on it", () => {
+test("Standing Order doubles By the Book's range: her card says range 8, and the battle runs on it", () => {
   const { level, digit } = dealt("standing-order")
   const order = side(level)
-  const reach = auraOf(order.build.round.registry.get(VASSE))?.radius
+  const aura = auraOf(order.build.round.registry.get(VASSE))?.radius
   keys(order, "n", digit)
-  assert.equal(auraOf(order.build.round.registry.get(VASSE))?.radius, (reach ?? 0) * 2)
-  assert.equal(reach, 4)
+  assert.equal(auraOf(order.build.round.registry.get(VASSE))?.radius, (aura ?? 0) * 2)
+  assert.equal(aura, 4)
   // Her card, explored where she arrives.
   const vasse = (order.build.round.incoming ?? []).find((entity) => entity.contentId === VASSE)
   assert.ok(vasse !== undefined)

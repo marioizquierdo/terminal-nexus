@@ -18,7 +18,7 @@
 // - **Why** (the owner, 2026-12-03): a rest between fights, a front set up for the next clash, and broken army groups
 //   made whole again (movement.md).
 // - **Two seconds moving** (`STEP_BACK_TICKS`). Army groups as the round ended (`armyGroupsOf`); each unit goes one way
-//   by what its group was doing. **Fighting** (a unit of it within `FIGHT_REACH` of anything of the enemy's): toward
+//   by what its group was doing. **Fighting** (a unit of it within `FIGHT_DISTANCE` of anything of the enemy's): toward
 //   its own Nexus, so an army in the enemy's base steps out of it. **The main army group** (`mainGroupOf`), not
 //   fighting: holds. **Anyone else**: toward the nearer of a larger army group of its side or the building that trained
 //   it (`EntityState.home`), else its Nexus; it stands where the two seconds leave it.
@@ -36,7 +36,7 @@
 import type { ContentDef, ContentRegistry } from "../content/index.ts"
 import { freshEntityFields } from "../content/index.ts"
 import { DIRECTIONS, footprintDistance, step, tilesOf } from "../engine/geometry/coords.ts"
-import { tilesWithin } from "../engine/geometry/reach.ts"
+import { tilesWithin } from "../engine/geometry/range.ts"
 import type { Coord, Direction, Footprint } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
 import { accrueCredit, stepCost } from "../engine/pulse/movement.ts"
@@ -53,7 +53,7 @@ import { REGROUP_TICKS, STEP_BACK_TICKS } from "./types.ts"
 
 /** A survivor with an enemy unit or building this near (the battlefield's distance, a row counting two columns) is in a fight
  *  and steps back: the march's own "near" (movement.md, closing). */
-export const FIGHT_REACH = 12
+export const FIGHT_DISTANCE = 12
 /** The fewest columns left clear between two fronts that face each other across the march line. */
 export const FRONT_GAP = 6
 /** No slot is claimed this near (the battlefield's distance) a slot the enemy claimed. */
@@ -316,7 +316,7 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
 
   // 1. Two seconds moving (`STEP_BACK_TICKS`; the owner, 2026-12-03, F344). Each unit goes one way, by what its army
   // group was doing as the round ended:
-  // - **fighting** (a unit of it within `FIGHT_REACH` of anything of the enemy's): away from the fight, toward its own
+  // - **fighting** (a unit of it within `FIGHT_DISTANCE` of anything of the enemy's): away from the fight, toward its own
   //   Nexus;
   // - **the main army group, not fighting**: it holds;
   // - **any other army group, and a unit in none**: toward whichever is nearer, a larger army group of its side or the
@@ -324,7 +324,7 @@ export function regroup(state: MatchState, registry: ContentRegistry, sides?: Re
   //   behind it to its building. One that does not get there stands where the two seconds end.
   const enemies = (player: PlayerId): EntityState[] => state.entities.filter((entity) => entity.player !== player)
   const fighting = (entity: EntityState): boolean =>
-    enemies(entity.player).some((enemy) => footprintDistance(entity.anchor, definitionOf(entity).footprint, enemy.anchor, definitionOf(enemy).footprint) <= FIGHT_REACH)
+    enemies(entity.player).some((enemy) => footprintDistance(entity.anchor, definitionOf(entity).footprint, enemy.anchor, definitionOf(enemy).footprint) <= FIGHT_DISTANCE)
   const ownGroupOf = new Map<number, Groups[number]>()
   for (const group of endGroups) if (!group.nexus) for (const member of group.members) ownGroupOf.set(member.ordinal, group)
   const groupFighting = new Map<Groups[number], boolean>()

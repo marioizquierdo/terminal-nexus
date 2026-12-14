@@ -8,7 +8,7 @@ import { ACTIVITY_EVENTS, ACTIVITY_FILTERS, createActivityLog } from "../src/log
 import { matchesFilter } from "../src/log/logger.ts"
 import { contextFor, spawnEvents, stepTick } from "../src/engine/pulse/index.ts"
 import { VISION, visionOf } from "../src/engine/pulse/target.ts"
-import { DEFAULT_VISION, moveStateChanges, moveStateEntry, visionReach } from "../src/report/index.ts"
+import { DEFAULT_VISION, moveStateChanges, moveStateEntry, visionRange } from "../src/report/index.ts"
 import type { MoveStateChange } from "../src/report/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
@@ -35,7 +35,7 @@ test("the vision the record reads by is the battle engine's, for every unit in t
   assert.equal(DEFAULT_VISION, VISION)
   for (const id of FIXTURE_REGISTRY.ids()) {
     const definition = FIXTURE_REGISTRY.get(id)
-    assert.equal(visionReach(definition), visionOf(definition), id)
+    assert.equal(visionRange(definition), visionOf(definition), id)
   }
 })
 

@@ -8,10 +8,10 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { rectFootprint } from "../src/content/types.ts"
 import { buildTimeline } from "../src/cli/timeline.ts"
 import { footprintCentre, tilesOf } from "../src/engine/geometry/coords.ts"
-import { tilesWithin } from "../src/engine/geometry/reach.ts"
+import { tilesWithin } from "../src/engine/geometry/range.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
-import { outlineWithin } from "../src/view/reach-outline.ts"
+import { outlineWithin } from "../src/view/range-outline.ts"
 import {
   COLOR_DEPTHS,
   DEFAULT_PRESENTATION,
@@ -20,7 +20,7 @@ import {
   EFFECT_RECIPES,
   EffectTimeline,
   STYLE_ROLES,
-  blastReach,
+  blastRange,
   createView,
   deathExtraTicks,
   deathRingOutset,
@@ -118,14 +118,14 @@ function sampleInstances(): EffectInstance[] {
       recipe: "fx.sparks.burst",
       band: "effects",
       durationMs: 400,
-      params: { width: 3, height: 2, count: 6, reach: 2, key: "structure.citizen.barracks", id: 1 },
+      params: { width: 3, height: 2, count: 6, travel: 2, key: "structure.citizen.barracks", id: 1 },
       ...common,
     },
     {
       recipe: "fx.sparks.burst",
       band: "effects",
       durationMs: 400,
-      params: { width: 2, height: 2, count: 14, reach: 3, palette: "rainbow" },
+      params: { width: 2, height: 2, count: 14, travel: 3, palette: "rainbow" },
       ...common,
     },
     {
@@ -1068,9 +1068,9 @@ const tileKey = (tile: Coord): string => `${tile.x},${tile.y}`
 
 test("a blast spreads along the ease-out curve, fast and then slowing, from what touches it to its whole radius", () => {
   const radius = 10 // large enough that integer rounding does not wash out the curve's shape
-  const early = blastReach(0.05, radius)
-  const mid = blastReach(0.25, radius)
-  const late = blastReach(0.45, radius)
+  const early = blastRange(0.05, radius)
+  const mid = blastRange(0.25, radius)
+  const late = blastRange(0.45, radius)
   // Ahead of a linear spread (round(progress * radius * 1.35)) at the same progress - the owner's ask: "expanding
   // faster at first, and then slowing down towards the end".
   const linearAtMid = Math.round(0.25 * radius * 1.35)
@@ -1078,22 +1078,22 @@ test("a blast spreads along the ease-out curve, fast and then slowing, from what
   // Decelerating: the same 0.2 span of progress buys less reach later than it does earlier.
   assert.ok(late - mid < mid - early, `growth did not slow down (+${mid - early} early vs. +${late - mid} late)`)
   // It starts at the tiles touching the body and ends at the whole radius, which it holds.
-  assert.equal(blastReach(0, radius), 1)
-  assert.equal(blastReach(0.8, radius), radius)
-  assert.equal(blastReach(1, radius), radius)
-  assert.equal(blastReach(0.3, 1), 1)
+  assert.equal(blastRange(0, radius), 1)
+  assert.equal(blastRange(0.8, radius), radius)
+  assert.equal(blastRange(1, radius), radius)
+  assert.equal(blastRange(0.3, 1), 1)
 
   // Before any sub-burst can go off (they start from 0.3 of the way), every mark but the centre's is on the outline
-  // of the ground reached so far - the ring, never a disk, and never past the reach.
+  // of the ground reached so far - the ring, never a disk, and never past the range.
   const blast = EFFECT_RECIPES["fx.blast.detonation"]
   assert.ok(blast !== undefined)
   const origin = { x: 30, y: 15 }
   const instance = blastInstance(origin, radius)
   for (const progress of [0, 0.05, 0.1, 0.15, 0.25, 0.29]) {
-    const ring = new Set(outlineWithin(origin, ONE_TILE_FOOTPRINT, blastReach(progress, radius)).map(tileKey))
+    const ring = new Set(outlineWithin(origin, ONE_TILE_FOOTPRINT, blastRange(progress, radius)).map(tileKey))
     const drawn = blast(instance, context({ timeMs: progress * 1000 })).filter((cell) => tileKey(cell.tile) !== tileKey(origin))
     assert.ok(drawn.length > 0, `nothing of the ring at ${progress}`)
-    for (const cell of drawn) assert.ok(ring.has(tileKey(cell.tile)), `${tileKey(cell.tile)} at ${progress} is off the ring of reach ${blastReach(progress, radius)}`)
+    for (const cell of drawn) assert.ok(ring.has(tileKey(cell.tile)), `${tileKey(cell.tile)} at ${progress} is off the ring of reach ${blastRange(progress, radius)}`)
   }
 })
 
@@ -1130,7 +1130,7 @@ test("what flashes is what was hit: a blast draws only the ground its rule reach
   assert.ok(held.has(tileKey({ x: origin.x - 2, y: origin.y })) && held.has(tileKey({ x: origin.x + 2, y: origin.y })))
 })
 
-test("under reduced motion a blast holds its whole reach's outline and its centre, and nothing else: no spread, no sub-bursts", () => {
+test("under reduced motion a blast holds its whole range's outline and its centre, and nothing else: no spread, no sub-bursts", () => {
   // Sub-bursts are travel and decorative movement - exactly what reduced motion drops (the three-forms rule) - and the
   // held outline already carries this beat's causality: how far it reached.
   const blast = EFFECT_RECIPES["fx.blast.detonation"]

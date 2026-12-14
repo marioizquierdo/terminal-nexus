@@ -1,6 +1,6 @@
 // The two areas the Build Phase draws while a building is placed (the owner, round 4: "a cool and unobstrussive
 // way to show where the turrets will reach ... They also can only be built within the build-range of the other
-// buildings, so we should also reflect that"): a building's reach, an outline round the ghost, and the build
+// buildings, so we should also reflect that"): a building's range, an outline round the ghost, and the build
 // range, a dotted, faintly lit floor. Two different marks for two different things, carried by glyphs so
 // monochrome shows both, and neither drawn over the raid's trail. The rule they show is
 // tests/build-territory.test.ts's.
@@ -17,7 +17,7 @@ import { foresee, nextRound, startPulse } from "../src/cli/starter.ts"
 import { starterContext } from "../src/cli/starter.ts"
 import { footprintDistance, footprintSteps, footprintWithin } from "../src/engine/geometry/coords.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
-import { reachOf, reachOutline, unitReachOf } from "../src/view/build-areas.ts"
+import { rangeOf, rangeOutline, unitRangeOf } from "../src/view/build-areas.ts"
 import { trailMarks, trailTiles } from "../src/view/build-map.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { cellAt, frameToAnsi, frameToText, offendingGlyph } from "../src/view/frame.ts"
@@ -52,19 +52,19 @@ function open(side: Side, tile: Coord): boolean {
   )
 }
 
-// --- A building's reach ------------------------------------------------------------------------------
+// --- A building's range ------------------------------------------------------------------------------
 
-/** Whether `tile` is within a reach of `radius` of a footprint at `anchor` (the battle engine's own test) and has a four-way
- *  neighbour that is not: one of the last tiles the reach covers. */
+/** Whether `tile` is within a range of `radius` of a footprint at `anchor` (the battle engine's own test) and has a four-way
+ *  neighbour that is not: one of the last tiles the range covers. */
 function onEdge(anchor: Coord, footprint: readonly Coord[], radius: number, tile: Coord): boolean {
   const within = (x: number, y: number): boolean => footprintWithin(anchor, footprint, { x, y }, ONE, radius)
   return within(tile.x, tile.y) && !(within(tile.x - 1, tile.y) && within(tile.x + 1, tile.y) && within(tile.x, tile.y - 1) && within(tile.x, tile.y + 1))
 }
 
-test("a reach's outline is the last tiles it reaches, measured as range is, with a stroke for its side", () => {
+test("a range's outline is the last tiles it reaches, measured as range is, with a stroke for its side", () => {
   const centre = { x: 10, y: 10 }
-  const ring = reachOutline(centre, ONE, 6)
-  for (const { tile } of ring) assert.ok(onEdge(centre, ONE, 6, tile), `${tile.x},${tile.y} is not an edge of the reach`)
+  const ring = rangeOutline(centre, ONE, 6)
+  for (const { tile } of ring) assert.ok(onEdge(centre, ONE, 6, tile), `${tile.x},${tile.y} is not an edge of the range`)
   // A row counts two columns: 6 columns either side, 3 rows up and down, two tiles a row along each slant.
   const rows = new Map<number, number[]>()
   for (const { tile } of ring) rows.set(tile.y - centre.y, [...(rows.get(tile.y - centre.y) ?? []), tile.x - centre.x])
@@ -91,17 +91,17 @@ test("a reach's outline is the last tiles it reaches, measured as range is, with
   assert.equal(stroke(12, 12), "rise")
   assert.equal(stroke(12, 8), "fall")
   assert.equal(stroke(8, 12), "fall")
-  // A wider footprint: measured to its nearest tile, so the outline runs straight along each side — a reach of 2
+  // A wider footprint: measured to its nearest tile, so the outline runs straight along each side — a range of 2
   // is a row above and below it, and two columns either side.
   const footprint = FIXTURE_REGISTRY.get("structure.citizen.barracks").footprint
-  const wide = reachOutline(centre, footprint, 2)
-  for (const { tile } of wide) assert.ok(onEdge(centre, footprint, 2, tile), `${tile.x},${tile.y} is not an edge of the Barracks's reach`)
+  const wide = rangeOutline(centre, footprint, 2)
+  for (const { tile } of wide) assert.ok(onEdge(centre, footprint, 2, tile), `${tile.x},${tile.y} is not an edge of the Barracks's range`)
   assert.deepEqual(wide.filter((entry) => entry.tile.y === 9).map((entry) => [entry.tile.x, entry.stroke]), [[10, "level"], [11, "level"], [12, "level"]])
   assert.equal(wide.filter((entry) => entry.tile.y === 8).length, 0)
   assert.deepEqual(wide.filter((entry) => entry.tile.x === 8).map((entry) => [entry.tile.y, entry.stroke]), [[10, "upright"], [11, "upright"]])
   // What has a reach today: a building with an attack.
-  assert.equal(reachOf(FIXTURE_REGISTRY.get(TURRET)), 6)
-  assert.equal(reachOf(FIXTURE_REGISTRY.get("structure.citizen.barracks")), null)
+  assert.equal(rangeOf(FIXTURE_REGISTRY.get(TURRET)), 6)
+  assert.equal(rangeOf(FIXTURE_REGISTRY.get("structure.citizen.barracks")), null)
 })
 
 test("the armed Turret's ghost shows where it will reach: a dim outline on open ground, in the ghost's own look", () => {
@@ -111,7 +111,7 @@ test("the armed Turret's ghost shows where it will reach: a dim outline on open 
   assert.equal(side.build.state.armed, 2)
   const frame = compose(side)
   let drawn = 0
-  for (const { tile, stroke } of reachOutline(ghost, ONE, 6)) {
+  for (const { tile, stroke } of rangeOutline(ghost, ONE, 6)) {
     const cell = at(side, frame, tile)
     if (!open(side, tile)) {
       // Rock, a building, a unit arriving: each keeps its own glyph.
@@ -147,7 +147,7 @@ test("a building with no reach draws none, and a placed Turret shows its reach w
   const turret = side.build.state.planned[0]
   assert.ok(turret !== undefined)
   moveTo(side, turret.anchor)
-  assert.ok(strokes(compose(side)) >= 16, "the placed Turret's reach is not drawn under the cursor")
+  assert.ok(strokes(compose(side)) >= 16, "the placed Turret's range is not drawn under the cursor")
   moveTo(side, openNear(side, turret.anchor))
   assert.equal(strokes(compose(side)), 0)
 })
@@ -202,35 +202,35 @@ test("while a building is armed, the build range is the dotted ground, lit where
   assert.equal(at(side, compose(side), inside).glyph, " ")
 })
 
-test("in monochrome both still show, by their glyphs alone: the range's dots and the reach's strokes", () => {
+test("in monochrome both still show, by their glyphs alone: the range's dots and the range's strokes", () => {
   const side = buildSide({ cursor: STARTER_START_CURSOR })
   keys(side, "3")
   const frame = compose(side, {}, "monochrome")
   const ansi = frameToAnsi(frame, "monochrome")
   assert.equal(sgrCodes(ansi).filter(isColourCode).length, 0, "a colour code in monochrome")
   const ghost = side.build.state.cursor
-  // The reach's west end, and a dot of the range beside the Nexus.
+  // The range's west end, and a dot of the range beside the Nexus.
   assert.equal(at(side, frame, { x: ghost.x - 6, y: ghost.y }).glyph, "|")
   assert.equal(at(side, frame, { x: 15, y: 11 }).glyph, ".")
-  // Two different marks: the range is dots, the reach is strokes, and neither is the other's glyph.
+  // Two different marks: the range is dots, the range is strokes, and neither is the other's glyph.
   const text = frameToText(frame)
   assert.match(text, /[|/\\-]/)
   assert.match(text, /\.\.\./, "the range's ground is dotted densely")
 })
 
-// --- A unit's reach, explored ---------------------------------------------------------------------------------
+// --- A unit's range, explored ---------------------------------------------------------------------------------
 
 const STROKES = ["-", "|", "/", "\\"]
 
-/** The cells of a frame that are a reach's strokes in `role`, dim. */
+/** The cells of a frame that are a range's strokes in `role`, dim. */
 const strokesIn = (frame: ReadonlyCellFrame, role: string): number =>
   frame.cells.filter((cell) => STROKES.includes(cell.glyph) && cell.style.fgRole === role && cell.style.dim === true).length
 
-test("the cursor on a unit that shoots past the tiles touching it shows its reach; one that fights hand to hand shows none", () => {
-  assert.equal(unitReachOf(FIXTURE_REGISTRY.get("unit.citizen.marksman")), 6)
-  assert.equal(unitReachOf(FIXTURE_REGISTRY.get("unit.ravel.slinger")), 4)
-  assert.equal(unitReachOf(FIXTURE_REGISTRY.get("unit.citizen.trooper")), null)
-  assert.equal(unitReachOf(FIXTURE_REGISTRY.get("unit.ravel.runner")), null)
+test("the cursor on a unit that shoots past the tiles touching it shows its range; one that fights hand to hand shows none", () => {
+  assert.equal(unitRangeOf(FIXTURE_REGISTRY.get("unit.citizen.marksman")), 6)
+  assert.equal(unitRangeOf(FIXTURE_REGISTRY.get("unit.ravel.slinger")), 4)
+  assert.equal(unitRangeOf(FIXTURE_REGISTRY.get("unit.citizen.trooper")), null)
+  assert.equal(unitRangeOf(FIXTURE_REGISTRY.get("unit.ravel.runner")), null)
 
   // Round 1: the player's squad arrives beside the Nexus — marksmen, troopers and Vasse.
   const side = buildSide({ cursor: STARTER_START_CURSOR })
@@ -241,33 +241,33 @@ test("the cursor on a unit that shoots past the tiles touching it shows its reac
   moveTo(side, marksman.anchor)
   const ranged = compose(side)
   let drawn = 0
-  for (const { tile, stroke } of reachOutline(marksman.anchor, ONE, 6)) {
+  for (const { tile, stroke } of rangeOutline(marksman.anchor, ONE, 6)) {
     if (!open(side, tile)) continue
     const cell = at(side, ranged, tile)
     assert.equal(cell.glyph, { level: "-", upright: "|", rise: "/", fall: "\\" }[stroke], `${tile.x},${tile.y}`)
-    assert.equal(cell.style.fgRole, "chrome.hotkey", "the player's own unit's reach is drawn as a building's is")
+    assert.equal(cell.style.fgRole, "chrome.hotkey", "the player's own unit's range is drawn as a building's is")
     assert.equal(cell.style.dim, true)
     drawn += 1
   }
   assert.ok(drawn >= 12, `only ${drawn} strokes round the marksman`)
   assert.equal(strokesIn(ranged, "chrome.hotkey"), drawn, "a stroke was drawn off the outline")
   moveTo(side, trooper.anchor)
-  assert.equal(strokesIn(compose(side), "chrome.hotkey"), 0, "a trooper, who fights hand to hand, showed a reach")
+  assert.equal(strokesIn(compose(side), "chrome.hotkey"), 0, "a trooper, who fights hand to hand, showed a range")
 
   // The enemy's: Dob Hunter's army arriving by his Nexus brings slingers. Their reach is drawn in the same colour.
   const third = buildSide({ cursor: STARTER_START_CURSOR, context: testBase() })
   const coming = third.context.incoming ?? []
-  // The open ground round a slinger's reach, where its strokes go: the slinger with the most.
-  const ringOf = (anchor: Coord) => reachOutline(anchor, ONE, 4).filter(({ tile }) => open(third, tile))
+  // The open ground round a slinger's range, where its strokes go: the slinger with the most.
+  const ringOf = (anchor: Coord) => rangeOutline(anchor, ONE, 4).filter(({ tile }) => open(third, tile))
   const slinger = coming.filter((entity) => entity.contentId === "unit.ravel.slinger").sort((a, b) => ringOf(b.anchor).length - ringOf(a.anchor).length)[0]
   const raider = coming.find((entity) => entity.contentId === "unit.ravel.runner")
   assert.ok(slinger !== undefined && raider !== undefined, "the enemy brings no slinger and no runner")
   moveTo(third, slinger.anchor)
   const theirs = compose(third)
   const ring = ringOf(slinger.anchor)
-  assert.ok(ring.length >= 3, `only ${ring.length} tiles of the slinger's reach are open ground`)
+  assert.ok(ring.length >= 3, `only ${ring.length} tiles of the slinger's range are open ground`)
   for (const { tile } of ring) assert.equal(at(third, theirs, tile).style.fgRole, "chrome.hotkey", `${tile.x},${tile.y}`)
   assert.equal(strokesIn(theirs, "chrome.hotkey"), ring.length, "a stroke was drawn off the outline")
   moveTo(third, raider.anchor)
-  assert.equal(strokesIn(compose(third), "chrome.hotkey"), 0, "a runner, who fights hand to hand, showed a reach")
+  assert.equal(strokesIn(compose(third), "chrome.hotkey"), 0, "a runner, who fights hand to hand, showed a range")
 })

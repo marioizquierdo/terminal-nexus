@@ -417,14 +417,14 @@ test("tick-limit-draw: neither side can reach the other, and the Pulse ends on i
   assert.equal(resolved.run.events.filter((event) => event.kind === "attack.launched").length, 0)
 })
 
-test("target-head-engage-stand: a side with a target heads for it, fights what comes within reach on the way, and stands there", async () => {
+test("target-head-engage-stand: a side with a target heads for it, fights what comes within range on the way, and stands there", async () => {
   const resolved = await playSandbox("target-head-engage-stand.save.json")
   const { run } = resolved
   const area = run.initialState.targets?.A
   assert.deepEqual(area, { x: 15, y: 2, width: 3, height: 3 })
   // The runner's side heads for where the squad starts, as every side that fights has somewhere to go.
   assert.deepEqual(run.initialState.targets?.B, { x: 1, y: 5, width: 2, height: 3 })
-  // On the way: the runner comes within reach and the squad turns on it — never from further than that.
+  // On the way: the runner comes within range and the squad turns on it — never from further than that.
   const turned = run.events.filter((event) => event.kind === "target.selected" && event.entity.startsWith("A:"))
   assert.ok(turned.length >= 3, "the squad never turned on the runner")
   for (const event of turned) {
@@ -434,7 +434,7 @@ test("target-head-engage-stand: a side with a target heads for it, fights what c
   }
   const runnerDied = run.events.find((event) => event.kind === "entity.died" && event.entity === "B:runner#1")
   assert.ok(runnerDied !== undefined, "the runner lived")
-  // The Nexus in the far corner is never within reach of the target or the way there: nobody goes for it.
+  // The Nexus in the far corner is never within range of the target or the way there: nobody goes for it.
   assert.ok(!run.events.some((event) => event.kind === "attack.launched" && event.target === "B:nexus#6"), "the squad went for the raid's Nexus")
   // And there: their army group arrives and forms up on the target (F338), facing its nearest enemy army group, the
   // raid's Nexus to the south (more down than across, a row counting two): the three troopers the front rank on the
@@ -473,10 +473,10 @@ test("aura-by-the-book: the units near Vasse take three quarters of every hit, s
   for (const hit of near) assert.equal(hit.guardedBy, vasse.id, `a hit on the trooper beside her at tick ${hit.tick} was not guarded`)
   assert.ok(near.some((hit) => hit.amount === 8 && hit.hpBefore >= 8), "no raider's hit came to eight")
   assert.ok(near.some((hit) => hit.amount === 7 && hit.source === "B:raider#3" && hit.tick === run.events.find((event) => event.kind === "entity.detonated" && event.entity === "B:raider#3")?.tick), "the blast was not guarded")
-  // Four rows below her, beyond her reach: never guarded, the whole eleven.
+  // Four rows below her, beyond her range: never guarded, the whole eleven.
   const far = hits("A:trooper#4")
   assert.ok(far.length > 0)
-  for (const hit of far) assert.equal(hit.guardedBy, undefined, `the trooper beyond her reach was guarded at tick ${hit.tick}`)
+  for (const hit of far) assert.equal(hit.guardedBy, undefined, `the trooper beyond her range was guarded at tick ${hit.tick}`)
   assert.ok(far.some((hit) => hit.amount === 11))
   // Her own: guarded by her too.
   const own = hits(vasse.id)
@@ -501,7 +501,7 @@ test("dob-bounty: what falls near Dob pays his side, and one throw in four lands
   for (const event of paid) assert.deepEqual([event.entity, event.player, event.name, event.credits], [dob.id, "A", "Bounty", 3])
   assert.equal(creditsEarned(run.events, "A"), 3 * paid.length)
   assert.equal(creditsEarned(run.events, "B"), 0)
-  // Each paid once, for an enemy of his that fell (tests/abilities.test.ts has one that falls out of his reach).
+  // Each paid once, for an enemy of his that fell (tests/abilities.test.ts has one that falls out of his range).
   const fell = new Set(run.events.flatMap((event) => (event.kind === "entity.died" && event.player === "B" ? [event.entity] : [])))
   assert.ok(paid.every((event) => event.target !== undefined && fell.has(event.target)))
   assert.equal(new Set(paid.map((event) => event.target)).size, paid.length)

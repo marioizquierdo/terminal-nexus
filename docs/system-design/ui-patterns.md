@@ -422,9 +422,9 @@ back, still armed (`refuseWhileArmed` in `src/build/state.ts`). (RULE — `tests
 
 Arming a building — its digit, its row in the build popup, a driver's `arm` — moves the cursor, and the ghost with it,
 to where it can go (`armingSpot` in `src/build/state.ts`): where it is, if Enter would take it there — a tile of it
-inside the build range; else the nearest such spot within reach leaving a free tile around it, else the nearest such
+inside the build range; else the nearest such spot within range leaving a free tile around it, else the nearest such
 spot touching — nearest by the cursor's move, a step up or down costing more than a step sideways, so a run grows to
-the right (the reach and the cost are tuned values, `armSearchTiles` and `armVerticalCost`). With none in reach,
+the right (the range and the cost are tuned values, `armSearchTiles` and `armVerticalCost`). With none in range,
 arming steps one right and one down and draws the building as itself rather than as a refusal, until the player moves
 or tries, and the notice says whether nothing fits nearby or nothing in the build range does. The cursor glides there;
 nothing flies from the panel. (RULE — `tests/build-placement.test.ts`, `tests/build-phase.test.ts`)
@@ -751,23 +751,23 @@ round's default, and the cursor glides there. No panel opens.
   different things get two different marks.
   **The build range is an area.** While a building is armed, every open tile inside it shows the ground's own
   dot, dim, so the densely dotted ground is where a building may have a tile, lit by a faint grey wash where colours
-  blend; a building may hang over its edge. **A reach is an outline.** The last tiles a building reaches, as the
+  blend; a building may hang over its edge. **A range is an outline.** The last tiles a building reaches, as the
   engine measures range, are drawn round its ghost in strokes: `-` and `|` along the footprint's sides, `/` and `\`
   across the corners (`─ │ ╱ ╲` in Unicode). The outline is dim, in the ghost's own look (the hotkey's colour where
   Enter would place it, grey where it would refuse), moves with the ghost, and with nothing armed is
   drawn round what the cursor rests on, in the hotkey's colour: a placed building, or a unit of either side that shoots
   past the tiles touching it (the owner: "exploring a unit should also show thier range"). A unit that fights hand to
   hand shows none, and that absence is what says "ranged". Never in the raid's own colour: the raid's trail draws its
-  diagonal steps with the same strokes, dim in that colour. A reach is an attack's range today; another kind joins it in
-  one place (`reachOf`, `unitReachOf`, `src/view/build-areas.ts`). All are carried by glyphs, so monochrome and 256
+  diagonal steps with the same strokes, dim in that colour. A range is an attack's range today; another kind joins it in
+  one place (`rangeOf`, `unitRangeOf`, `src/view/build-areas.ts`). All are carried by glyphs, so monochrome and 256
   colours show them; all are drawn on open ground only, never over anything standing, planned or arriving, and give
   way along the raid trail's whole way, so nothing flickers as its arrows pass (where a reach crosses a room, the
   reach's strokes are drawn). None shows under a popup, on a committed plan, or during a Battle Round. (RULE —
   `tests/build-areas.test.ts`, `tests/build-territory.test.ts`)
   **Measured as the battle will be.** Both are the rules' own, drawn from the functions the battle counts with
-  (`tilesWithin`, [`battlefield.md`](battlefield.md), distance, reach and movement). Build range 6 reaches 6 columns across and 3
-  rows up and down, and what the dots allow is what Enter takes; a Turret's reach of 6 is drawn 13 wide by 7 tall, as
-  tall as it is wide on screen. An outline is the last tiles reached — every tile in reach with a four-way neighbour out
+  (`tilesWithin`, [`battlefield.md`](battlefield.md), distance, range and movement). Build range 6 reaches 6 columns across and 3
+  rows up and down, and what the dots allow is what Enter takes; a Turret's range of 6 is drawn 13 wide by 7 tall, as
+  tall as it is wide on screen. An outline is the last tiles reached — every tile in range with a four-way neighbour out
   of it, never the footprint's own (`outlineWithin`) — so it is two tiles thick on its slants and has no gaps; a blast's
   ring during a Battle Round is the same outline. (RULE — `tests/rows-view.test.ts`, `tests/build-areas.test.ts`)
 
@@ -872,7 +872,7 @@ compositor). What the interface decides:
   the placement's light (`fx.light.flash`), none for her last words. Monochrome keeps the words, bold, between quotes.
   Every line is in the Activity Logs, with where it showed. Nothing she says can change what resolves. (RULE —
   `tests/voice.test.ts`)
-- ***Her aura's reach*** (a named pattern; the owner: "Vasse should provide boost to nearby units"): while the
+- ***Her aura's range*** (a named pattern; the owner: "Vasse should provide boost to nearby units"): while the
   fight is on, the ground within By the Book's radius — measured as range is, a diamond twice as wide as tall in
   tiles and round on screen — is
   washed in her side's colour, moving with her, the radius read from her content. A see-through style on the

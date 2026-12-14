@@ -87,7 +87,7 @@ test("the regroup lasts 10 seconds: a 2-second step back, 6 seconds forming up, 
 })
 
 test("a side forms up across its march line: melee in front, ranged behind, the Commander in the middle of her rank", () => {
-  // Out of a fight (no enemy within reach), so nobody steps back: the front is where the furthest forward stands.
+  // Out of a fight (no enemy within range), so nobody steps back: the front is where the furthest forward stands.
   const forces: Force[] = [{ player: "A", muster: { x: 30, y: 10 }, units: [MARKSMAN, TROOPER, MARKSMAN, VASSE, TROOPER, TROOPER, MARKSMAN, TROOPER] }]
   const before = stateOf(forces)
   const result = regroup(before, FIXTURE_REGISTRY)

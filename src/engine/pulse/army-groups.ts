@@ -3,16 +3,16 @@
 // as the round's report.
 //
 // **Members**: a side's units that fight (an attack, or a place in the formation), ground or air, Commander included, and
-// its buildings that shoot; never a worker or a building that only trains. Members within `ARMY_GROUP_REACH` of each
-// other (body to body, a row counting two columns) chain into one group: the engagement's reach. Each Nexus is a group of
+// its buildings that shoot; never a worker or a building that only trains. Members within `ARMY_GROUP_DISTANCE` of each
+// other (body to body, a row counting two columns) chain into one group: the engagement's range. Each Nexus is a group of
 // its own. A group's **centre** is its Commander when she is in it, else the member nearest its middle; its **front**
 // faces its **nearest enemy army group** (the smallest gap, body to body; a lone building that shoots is one).
 //
 // Worked out every tick from where everyone stands as the tick begins (the owner's choice: nothing added to the state,
 // so a save resumed at any tick plays the same). Whole numbers, ordinal order within a side.
 //
-// **Arriving** (2026-11-26): a group has arrived when its centre is within `ARMY_GROUP_REACH` of its rally point and it
-// is neither **engaged** (an enemy in a member's vision, or a member in an enemy's attack reach) nor answering a fight.
+// **Arriving** (2026-11-26): a group has arrived when its centre is within `ARMY_GROUP_DISTANCE` of its rally point and it
+// is neither **engaged** (an enemy in a member's vision, or a member in an enemy's attack range) nor answering a fight.
 // Each unit then walks to its slot (`formation.ts`): front rank on the rally point's middle, facing the enemy group
 // nearest the rally point (measured from the rally point, which stands still, so the troops' own steps never swing the
 // ranks), rounded to a quarter so the ranks hold still until a member joins or leaves or that enemy changes quarter.
@@ -24,7 +24,7 @@
 import type { ContentDef } from "../../content/types.ts"
 import { formationRank } from "../../content/types.ts"
 import { footprintBox, footprintCentre, footprintDistance, tilesOf } from "../geometry/coords.ts"
-import { ringOffsets } from "../geometry/reach.ts"
+import { ringOffsets } from "../geometry/range.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import { TERRAIN } from "../geometry/types.ts"
 import { rockPatchesOf } from "../routing/index.ts"
@@ -36,8 +36,8 @@ import { inAttackRange, within } from "./shared.ts"
 import { visionOf } from "./target.ts"
 
 /** How near two members of a side must stand to be of one army group, in tiles (a row counting two): an engagement's
- *  reach, the one rule the round's report and the troops' aiming share. */
-export const ARMY_GROUP_REACH = 5
+ *  distance, the one rule the round's report and the troops' aiming share. */
+export const ARMY_GROUP_DISTANCE = 5
 
 /** **The alert range**, in tiles (a row counting two): how near a fight must be to a unit of an army group to call the
  *  whole group (the owner, 2026-12-03: "a second vision radius"). Its vision still decides what it fights. */
@@ -72,14 +72,14 @@ export function armyGroupRole(definition: ContentDef): "nexus" | "member" | null
 const halfDistance = (a: Coord, b: Coord): number => Math.abs(a.x - b.x) + 2 * Math.abs(a.y - b.y)
 
 /**
- * **Every army group on the battlefield**: the members of each side chained within `ARMY_GROUP_REACH`, each Nexus a
+ * **Every army group on the battlefield**: the members of each side chained within `ARMY_GROUP_DISTANCE`, each Nexus a
  * group of its own. Sides in the order given, each side's groups by their lowest ordinal.
  */
 export function armyGroupsOf<T extends Body>(bodies: readonly T[]): ArmyGroup<T>[] {
   const groups: ArmyGroup<T>[] = []
   const members = bodies.filter((body) => armyGroupRole(body.definition) === "member").sort((a, b) => a.ordinal - b.ordinal)
   for (const body of bodies) if (armyGroupRole(body.definition) === "nexus") groups.push({ player: body.player, members: [body], centre: body, nexus: true })
-  // Chained by a union of near pairs: bodies sorted by their left edge, so a pair further apart across than the reach
+  // Chained by a union of near pairs: bodies sorted by their left edge, so a pair further apart across than the range
   // ends the look.
   const parent = members.map((_, index) => index)
   const root = (index: number): number => {
@@ -100,10 +100,10 @@ export function armyGroupsOf<T extends Body>(bodies: readonly T[]): ArmyGroup<T>
     const a = members[first] as T
     for (let j = i + 1; j < byLeft.length; j += 1) {
       const second = byLeft[j] as number
-      if ((boxes[second]?.left ?? 0) - (boxes[first]?.right ?? 0) > ARMY_GROUP_REACH) break
+      if ((boxes[second]?.left ?? 0) - (boxes[first]?.right ?? 0) > ARMY_GROUP_DISTANCE) break
       const b = members[second] as T
       if (a.player !== b.player) continue
-      if (footprintDistance(a.anchor, a.definition.footprint, b.anchor, b.definition.footprint) > ARMY_GROUP_REACH) continue
+      if (footprintDistance(a.anchor, a.definition.footprint, b.anchor, b.definition.footprint) > ARMY_GROUP_DISTANCE) continue
       const ra = root(first)
       const rb = root(second)
       if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb)
@@ -368,9 +368,9 @@ export class TickArmyGroups {
       for (const other of this.context.actors) {
         if (other.player === member.player || other.pendingDead) continue
         const attack = other.definition.attack
-        const reach = Math.max(vision, attack?.range ?? 0)
-        // Cheap first: two bodies further apart across than either reach are neither.
-        if (Math.abs(other.anchor.x - member.anchor.x) > reach + 8) continue
+        const span = Math.max(vision, attack?.range ?? 0)
+        // Cheap first: two bodies further apart across than either span are neither.
+        if (Math.abs(other.anchor.x - member.anchor.x) > span + 8) continue
         if (within(member, other, vision)) return true
         if (attack !== undefined && inAttackRange(other, member, attack)) return true
       }
@@ -392,7 +392,7 @@ export class TickArmyGroups {
     if (group.nexus || this.alertOf(group) !== null) return false
     const area = this.context.targets[group.player]
     if (area === undefined) return false
-    if (distanceToArea(group.centre.anchor, group.centre.definition.footprint, area) > ARMY_GROUP_REACH) return false
+    if (distanceToArea(group.centre.anchor, group.centre.definition.footprint, area) > ARMY_GROUP_DISTANCE) return false
     return !this.engaged(group)
   }
 

@@ -12,7 +12,7 @@
 // roofs next door, every one of them waiting for the one beside it.
 //
 // What "nothing to walk for" means is what its purpose already says: it would stand — idle, gathered at its side's
-// target, or already in reach of its target and fighting. A unit **in the middle of its windup** keeps its place
+// target, or already in range of its target and fighting. A unit **in the middle of its windup** keeps its place
 // until its first shot fires: a shot the rules have already begun to aim is not thrown away for a door, and the wave
 // waits a few ticks longer. A unit that cannot move never makes way, and nothing here reads anything but the state.
 
@@ -64,7 +64,7 @@ export function onOwingRoof(context: Pick<TickContext, "index" | "byOrdinal" | "
   })
 }
 
-/** Whether `actor` is part way through its windup on `target`: in reach, its windup begun and not yet spent. */
+/** Whether `actor` is part way through its windup on `target`: in range, its windup begun and not yet spent. */
 function midWindup(actor: Actor, target: Actor | null): boolean {
   const attack = actor.definition.attack
   const full = attack?.windupTicks ?? 0

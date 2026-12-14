@@ -2,7 +2,7 @@
 // as it is wide, so the rules count the ground the way the screen shows it: every distance, range and radius counts
 // a row up or down as two columns (`ROW_DISTANCE`), a step up or down takes twice as long as a step across, and
 // touching is a side shared. First the few functions every distance is worked out with (`src/engine/geometry/coords.ts`,
-// `src/engine/geometry/reach.ts`), then what a battle and the rules round it do with them. What the screen draws by the same
+// `src/engine/geometry/range.ts`), then what a battle and the rules round it do with them. What the screen draws by the same
 // rule is tests/rows-view.test.ts's.
 
 import { test } from "node:test"
@@ -79,14 +79,14 @@ test("a row counts two columns in every distance; touching is a side shared, a r
   assert.equal(tileDistance(ORIGIN, { x: 10, y: 12 }), 4)
   assert.equal(tileDistance(ORIGIN, { x: 13, y: 11 }), 5)
   assert.equal(tileDistance(ORIGIN, { x: 7, y: 7 }), 9)
-  // The tile above is two away, and touches it: within a reach of 1, as the tile beside it is.
+  // The tile above is two away, and touches it: within a range of 1, as the tile beside it is.
   assert.equal(tileDistance(ORIGIN, { x: 10, y: 9 }), 2)
   assert.equal(tileSteps(ORIGIN, { x: 10, y: 9 }), 1)
   assert.ok(footprintWithin(ORIGIN, ONE, { x: 10, y: 9 }, ONE, 1))
   assert.ok(footprintWithin(ORIGIN, ONE, { x: 11, y: 10 }, ONE, 1))
   assert.ok(!footprintWithin(ORIGIN, ONE, { x: 11, y: 9 }, ONE, 1), "a diagonal neighbour does not touch")
-  assert.ok(!footprintWithin(ORIGIN, ONE, { x: 10, y: 9 }, ONE, 0), "nothing is within a reach of none")
-  // From a reach of 2 on, what touches is within it anyway: within is the distance alone.
+  assert.ok(!footprintWithin(ORIGIN, ONE, { x: 10, y: 9 }, ONE, 0), "nothing is within a range of none")
+  // From a range of 2 on, what touches is within it anyway: within is the distance alone.
   for (const tile of around(ORIGIN, 6)) {
     for (const radius of [2, 3, 4, 6, 8]) assert.equal(footprintWithin(ORIGIN, ONE, tile, ONE, radius), tileDistance(ORIGIN, tile) <= radius, `${tile.x},${tile.y} at ${radius}`)
   }
@@ -119,17 +119,17 @@ test("a step goes as far as it counts: one across a column, two up or down a row
   assert.deepEqual(["ne", "se", "sw", "nw"].map((direction) => stepLength(direction as Direction)), [3, 3, 3, 3])
 })
 
-test("a reach the rules work out from content numbers is rounded up to whole rows: the least even reach at or above it", () => {
+test("a range the rules work out from content numbers is rounded up to whole rows: the least even range at or above it", () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8].map(wholeRows), [0, 2, 2, 4, 4, 6, 6, 8, 8])
-  // A reach of 3 stops at one row up and down, a column short of a whole second row at each end; rounded to 4, it
+  // A range of 3 stops at one row up and down, a column short of a whole second row at each end; rounded to 4, it
   // covers both rows whole.
   assert.deepEqual([rowsWithin(3), rowsWithin(wholeRows(3))], [1, 2])
 })
 
-test("a reach covers its length in columns on its own row and two columns less each row out: a diamond twice as wide as it is tall", () => {
+test("a range covers its length in columns on its own row and two columns less each row out: a diamond twice as wide as it is tall", () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8].map(rowsWithin), [0, 0, 1, 1, 2, 2, 3, 3, 4])
   assert.deepEqual([-3, -2, -1, 0, 1, 2, 3].map((rows) => columnsWithin(4, rows)), [-2, 0, 2, 4, 2, 0, -2])
-  // A reach of 4 from one tile: four columns either side, two rows up and down — nine tiles wide, five tall.
+  // A range of 4 from one tile: four columns either side, two rows up and down — nine tiles wide, five tall.
   assert.deepEqual(extent(tilesWithin(ORIGIN, ONE, 4)), { width: 9, height: 5 })
   // Row by row, as many columns either side as `columnsWithin` leaves, on as many rows as `rowsWithin` pays for.
   for (const radius of [2, 4, 6, 8]) {
@@ -137,10 +137,10 @@ test("a reach covers its length in columns on its own row and two columns less e
     for (let rows = -rowsWithin(radius); rows <= rowsWithin(radius); rows += 1) {
       const xs = reached.filter((tile) => tile.y === ORIGIN.y + rows).map((tile) => tile.x - ORIGIN.x)
       const columns = columnsWithin(radius, rows)
-      assert.deepEqual(xs, Array.from({ length: 2 * columns + 1 }, (_, index) => index - columns), `reach ${radius}, ${rows} rows out`)
+      assert.deepEqual(xs, Array.from({ length: 2 * columns + 1 }, (_, index) => index - columns), `range ${radius}, ${rows} rows out`)
     }
   }
-  // A reach of 1 covers what touches: the tiles beside, and the tiles above and below, though a row counts two.
+  // A range of 1 covers what touches: the tiles beside, and the tiles above and below, though a row counts two.
   assert.deepEqual(tilesWithin(ORIGIN, ONE, 1), [
     { x: 10, y: 9 },
     { x: 9, y: 10 },
@@ -148,11 +148,11 @@ test("a reach covers its length in columns on its own row and two columns less e
     { x: 11, y: 10 },
     { x: 10, y: 11 },
   ])
-  // For any footprint and any reach, exactly the tiles the battle engine's own test puts within it, in reading order.
+  // For any footprint and any range, exactly the tiles the battle engine's own test puts within it, in reading order.
   for (const footprint of [ONE, FIXTURE_REGISTRY.get(BARRACKS).footprint]) {
     for (const radius of [0, 1, 2, 3, 4, 6, 8]) {
       const everyTile = around(ORIGIN, radius + 4).filter((tile) => footprintWithin(ORIGIN, footprint, tile, ONE, radius))
-      assert.deepEqual(tilesWithin(ORIGIN, footprint, radius), everyTile, `${footprint.length} tiles, reach ${radius}`)
+      assert.deepEqual(tilesWithin(ORIGIN, footprint, radius), everyTile, `${footprint.length} tiles, range ${radius}`)
     }
   }
 })
@@ -538,7 +538,7 @@ test("the battle with the most rules in it resolves the same way on every run, a
 
 // The Citizens against the Ravels, blasts among its rules: its state and its events (pinned again when every tie came
 // to go by what a unit faces, then a draw, when units came to walk by routes, and when a side with no target came to
-// head for the enemy's Nexus, turning only to what comes within its reach, when the Nexus came to fight back,
+// head for the enemy's Nexus, turning only to what comes within its range, when the Nexus came to fight back,
 // and when an army came to march in its lines: the same losses, 7 of 10 and 9 of 11; and again when an army came to
 // sort itself on the march by half speed, the Commander a regular troop: the same losses still, 7 and 9).
 // Pinned again when a unit came to keep the target it holds until it falls, or goes 30 ticks unable to strike it
@@ -547,26 +547,26 @@ test("the battle with the most rules in it resolves the same way on every run, a
 // Pinned again when army groups came: the half-speed rule within an army group, ahead meaning nearer its nearest enemy army group, and an army group that arrives at its rally point forming up there.
 const PINNED_BATTLE = ["c5134eb3e2aee77a9ca517a9d6a7fce10305a88bb62dd1efe11a8dc95f39663d", "fb380f47d61af5398c954cd7ef3c2f46a764a080146f337b6062b5460950538b"] as const
 
-test("every reach the content and the Experiments offer is a whole number of rows, 1, which is touching, or even, and so is every reach the rules work out from them", () => {
-  // A reach of R covers R / 2 rows up and down, rounded down, so an odd reach above 1 buys a column at each end of
-  // its rows and no row: the battlefield design's "whole rows". Content keeps to even reaches; 1 means touching.
-  const whole = (reach: number): boolean => reach === 1 || reach % 2 === 0
+test("every range the content and the Experiments offer is a whole number of rows, 1, which is touching, or even, and so is every range the rules work out from them", () => {
+  // A range of R covers R / 2 rows up and down, rounded down, so an odd range above 1 buys a column at each end of
+  // its rows and no row: the battlefield design's "whole rows". Content keeps to even ranges; 1 means touching.
+  const whole = (range: number): boolean => range === 1 || range % 2 === 0
   const odd: string[] = []
   for (const id of FIXTURE_REGISTRY.ids()) {
     const definition = FIXTURE_REGISTRY.get(id)
-    const reaches: Record<string, number | undefined> = {
+    const ranges: Record<string, number | undefined> = {
       "attack range": definition.attack?.range,
       "splash radius": definition.attack?.splash?.radius,
       "detonation radius": definition.detonation?.radius,
       "detonation trigger": definition.detonation?.triggerRange,
       "aura radius": auraOf(definition)?.radius,
       "construction radius": definition.constructionRadius,
-      // Worked out from those: the reach a unit heading for its side's target turns to fight within, and how near
+      // Worked out from those: the range a unit heading for its side's target turns to fight within, and how near
       // an attacker may come before a worker runs from it.
-      "engage reach": followsTarget(definition) ? visionOf(definition) : undefined,
+      "engage range": followsTarget(definition) ? visionOf(definition) : undefined,
       "flight trigger": definition.attack === undefined ? undefined : fleeTrigger(definition),
     }
-    for (const [what, reach] of Object.entries(reaches)) if (reach !== undefined && !whole(reach)) odd.push(`${id} ${what} ${reach}`)
+    for (const [what, range] of Object.entries(ranges)) if (range !== undefined && !whole(range)) odd.push(`${id} ${what} ${range}`)
     // Melee is touching, counted in steps, not in the battlefield's distance: a melee range is 1, or it would reach a row
     // and a corner its card's words do not say.
     if (definition.attack?.kind === "melee" && definition.attack.range !== 1) odd.push(`${id} melee range ${definition.attack.range}`)

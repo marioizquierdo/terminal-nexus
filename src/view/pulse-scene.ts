@@ -19,7 +19,7 @@ import { CARD_TEXT, commanderName } from "../content/cards.ts"
 import { hasRoom, supplyOf } from "../content/supply.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { inBounds, tileIndex } from "../engine/geometry/coords.ts"
-import { tilesWithin } from "../engine/geometry/reach.ts"
+import { tilesWithin } from "../engine/geometry/range.ts"
 import type { Coord, Footprint, MapTerrain } from "../engine/geometry/types.ts"
 import type { PlayerId } from "../engine/state/types.ts"
 import { PLAYERS } from "../engine/state/types.ts"
@@ -73,7 +73,7 @@ export type PulseFrame = Readonly<{
   watched?: Readonly<Record<PlayerId, string>>
   /** How many mobile units the player has left, standing where the fight left them to regroup. */
   home: number
-  /** Her aura's reach while the fight is on (`pulse-live.ts`). Absent: no aura on the battlefield. */
+  /** Her aura's range while the fight is on (`pulse-live.ts`). Absent: no aura on the battlefield. */
   aura?: AuraFrame
   /** What she is saying at this instant, and where: beside her, or in the panel while she is out of view.
    *  Absent: nothing. */
@@ -174,7 +174,7 @@ export function drawPulseFire(cells: BandCell[], view: SceneView, pulse: PulseFr
 }
 
 /**
- * What every effect is painting, through the camera — over her aura's reach, and under what she is saying beside
+ * What every effect is painting, through the camera — over her aura's range, and under what she is saying beside
  * her. The corruption law, enforced here as the Pulse view enforces it and the Build Phase's placement effects
  * do: a glyphless cell only restyles what is beneath it, and one that would replace a unit's or a structure's
  * glyph is dropped on that tile — the screen may look wrong, but the player can always see what is attacking
@@ -247,11 +247,11 @@ export const AURA_WASH = 0.16
 const ONE_TILE: Footprint = [{ x: 0, y: 0 }]
 
 /**
- * ***Her aura's reach*** (By the Book: her side's units near her take less damage): every tile within its radius
+ * ***Her aura's range*** (By the Book: her side's units near her take less damage): every tile within its radius
  * of her, by the battle engine's own test (`tilesWithin`, `footprintWithin`: a row counts two columns, so a diamond twice
  * as wide as it is tall in tiles, as wide as it is tall on screen) — washed in her side's colour on the ground,
  * moving with her while the fight is on. A glyphless write on the ground's own band, under everything that stands:
- * a unit or a building in her reach keeps its glyph and every colour of its own, standing in the glow rather than
+ * a unit or a building in her range keeps its glyph and every colour of its own, standing in the glow rather than
  * tinted by it (at 256 colours a washed glyph would change hue), and an effect draws over it. Read from the
  * content's aura (an `aura` ability, `src/engine/abilities/aura.ts`), so a Commander with a wider one is drawn wider.
  */

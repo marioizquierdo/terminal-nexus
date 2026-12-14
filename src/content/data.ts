@@ -169,9 +169,9 @@ export function entryProblems(entry: ContentEntry): string[] {
   if (entry.roundsOut !== undefined && entry.commander !== true) problems.push(`${whose} sits rounds out, and only a Commander does`)
   if (entry.layer === "obstacles" && entry.movementRate !== undefined) problems.push(`${whose} is a structure, and a structure does not move`)
   ;(entry.abilities ?? []).forEach((ability, index) => problems.push(...abilityProblems(ability, `${whose}'s ability ${index + 1}`)))
-  // Whole rows (battlefield.md): a reach of R covers R / 2 rows up and down, so an odd reach above 1 buys a column at each
-  // end of its rows and no row. Every reach is 1, which is touching, or even; a melee range is 1.
-  const reaches: Readonly<Record<string, number | undefined>> = {
+  // Whole rows (battlefield.md): a range of R covers R / 2 rows up and down, so an odd range above 1 buys a column at each
+  // end of its rows and no row. Every range is 1, which is touching, or even; a melee range is 1.
+  const ranges: Readonly<Record<string, number | undefined>> = {
     "attack range": entry.attack?.range,
     "splash radius": entry.attack?.splash?.radius,
     "burn radius": entry.attack?.burn?.radius,
@@ -181,8 +181,8 @@ export function entryProblems(entry: ContentEntry): string[] {
     vision: entry.vision,
     ...Object.fromEntries((entry.abilities ?? []).map((ability, index) => [`ability ${index + 1}'s radius`, typeof ability["radius"] === "number" ? ability["radius"] : undefined])),
   }
-  for (const [what, reach] of Object.entries(reaches)) {
-    if (reach !== undefined && reach !== 1 && reach % 2 !== 0) problems.push(`${whose}'s ${what} is ${reach}: a reach is 1, which is touching, or even, a whole number of rows`)
+  for (const [what, range] of Object.entries(ranges)) {
+    if (range !== undefined && range !== 1 && range % 2 !== 0) problems.push(`${whose}'s ${what} is ${range}: a range is 1, which is touching, or even, a whole number of rows`)
   }
   // A crowd is counted within the unit's area (`areaOf`, src/engine/pulse/perception.ts): a unit with none has no crowd to aim at.
   if (entry.aim === "crowd" && entry.attack?.burn === undefined && entry.attack?.splash === undefined && entry.detonation === undefined) {

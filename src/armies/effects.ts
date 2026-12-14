@@ -158,13 +158,13 @@ const modifyAttack: EffectKind<Readonly<{ content: string; add: Readonly<Record<
       else if (!Number.isInteger(more) || more === 0) said.push(`adds ${more} to "${key}": a whole number, never 0`)
     }
     if (said.length > 0) return said
-    // What it makes must still be an attack: something dealt, a cooldown, and a reach of a whole number of rows — 1,
+    // What it makes must still be an attack: something dealt, a cooldown, and a range of a whole number of rows — 1,
     // touching (a melee attack's always), or even (battlefield.md).
     const made = attackAdded(attack, add)
     if (made.damage <= 0) said.push(`leaves the attack of "${content}" dealing ${made.damage}`)
     if (made.cooldownTicks <= 0) said.push(`leaves the attack of "${content}" a cooldown of ${made.cooldownTicks}`)
-    if (attack.kind === "melee" && made.range !== 1) said.push(`makes the melee attack of "${content}" reach ${made.range}: melee reaches 1`)
-    else if (made.range !== 1 && (made.range <= 0 || made.range % 2 !== 0)) said.push(`makes the attack of "${content}" reach ${made.range}: a reach is 1 or even`)
+    if (attack.kind === "melee" && made.range !== 1) said.push(`makes the melee attack of "${content}" a range of ${made.range}: melee is 1, which is touching`)
+    else if (made.range !== 1 && (made.range <= 0 || made.range % 2 !== 0)) said.push(`makes the attack of "${content}" a range of ${made.range}: a range is 1 or even`)
     return said
   },
   apply: (loadout, { content, add }) => ({
@@ -244,13 +244,13 @@ const modifyAbility: EffectKind<Readonly<{ content: string; kind: string; add: A
       else if (typeof uses[0]?.[key] !== "number") said.push(`adds to "${key}", which the ability "${kind}" of "${unit}" has no number for`)
     }
     if (said.length > 0) return said
-    // What it makes must still be an ability of its kind (a lucky hit one time in zero is not one), and a reach still a
+    // What it makes must still be an ability of its kind (a lucky hit one time in zero is not one), and a range still a
     // whole number of rows (battlefield.md): 1, which is touching, or even.
     return uses.flatMap((use) => {
       const made = added(use, add)
       const radius = made["radius"]
-      const reach = typeof radius === "number" && radius !== 1 && radius % 2 !== 0 ? [`makes the ability "${kind}" of "${unit}" reach ${radius}: a reach is 1 or even`] : []
-      return [...abilityProblems(made, `the ability "${kind}" of "${unit}" once changed`), ...reach]
+      const oddRadius = typeof radius === "number" && radius !== 1 && radius % 2 !== 0 ? [`makes the ability "${kind}" of "${unit}" a radius of ${radius}: a range is 1 or even`] : []
+      return [...abilityProblems(made, `the ability "${kind}" of "${unit}" once changed`), ...oddRadius]
     })
   },
   apply: (loadout, { content: unit, kind, add }) => ({

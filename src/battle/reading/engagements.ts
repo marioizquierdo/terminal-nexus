@@ -1,12 +1,12 @@
 // Where and when the two sides fought in a Battle Round: each engagement starts at a hit of one side on the other, takes
-// in every later hit within `ENGAGEMENT_REACH` tiles of one already in it, and ends once `ENGAGEMENT_QUIET` ticks pass
+// in every later hit within `ENGAGEMENT_DISTANCE` tiles of one already in it, and ends once `ENGAGEMENT_QUIET` ticks pass
 // with no hit in it — so two or three fights on one map are told apart. Each says when, where (the first hit's tile)
 // and how wide, and for each side the damage it dealt there, the units and buildings that took part (a composition with
 // its value) and what it lost there. Public.
 
 import type { DomainEvent } from "../../engine/events/types.ts"
 import { tileDistance } from "../../engine/geometry/coords.ts"
-import { ARMY_GROUP_REACH } from "../../engine/pulse/army-groups.ts"
+import { ARMY_GROUP_DISTANCE } from "../../engine/pulse/army-groups.ts"
 import type { Coord } from "../../engine/geometry/types.ts"
 import type { MatchState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
@@ -14,8 +14,8 @@ import type { Composition, RoundContext } from "./context.ts"
 import type { Tracker } from "./index.ts"
 
 /** How near a hit must be to one already in an engagement to belong to it, in tiles (a row counting two): an army
- *  group's reach (`ARMY_GROUP_REACH`), so the round's report and the troops' aiming share one rule. */
-export const ENGAGEMENT_REACH = ARMY_GROUP_REACH
+ *  group's range (`ARMY_GROUP_DISTANCE`), so the round's report and the troops' aiming share one rule. */
+export const ENGAGEMENT_DISTANCE = ARMY_GROUP_DISTANCE
 /** How long an engagement lasts with no hit in it before it is over: 5 seconds, at 12 ticks a second. */
 export const ENGAGEMENT_QUIET = 60
 
@@ -27,7 +27,7 @@ export type Engagement = Readonly<{
   /** The first hit's tile. */
   at: Coord
   /** How far from it the furthest hit landed, in tiles. */
-  reach: number
+  radius: number
   sides: Readonly<Record<Side, EngagementSide>>
 }>
 
@@ -47,7 +47,7 @@ export function readEngagements(context: RoundContext, start: Pick<MatchState, "
   // still lands where it stood.
   const seen = new Map(start.entities.map((entity) => [entity.id, entity.anchor] as const))
   const closed: Open[] = []
-  const near = (engagement: Open, at: Coord): boolean => engagement.tiles.some((tile) => tileDistance(tile, at) <= ENGAGEMENT_REACH)
+  const near = (engagement: Open, at: Coord): boolean => engagement.tiles.some((tile) => tileDistance(tile, at) <= ENGAGEMENT_DISTANCE)
   const finish = (engagement: Open): Engagement => {
     const side = (which: Side): EngagementSide => ({
       dealt: engagement.dealt[which],
@@ -58,7 +58,7 @@ export function readEngagements(context: RoundContext, start: Pick<MatchState, "
       start: engagement.start,
       end: engagement.last,
       at: engagement.at,
-      reach: Math.max(0, ...engagement.tiles.map((tile) => tileDistance(tile, engagement.at))),
+      radius: Math.max(0, ...engagement.tiles.map((tile) => tileDistance(tile, engagement.at))),
       sides: { A: side("A"), B: side("B") },
     }
   }

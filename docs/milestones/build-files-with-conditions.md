@@ -182,7 +182,7 @@ fact, so a test can pin what happens when a Battery opens:
 ### What the format cannot express, honestly
 
 Conditions choose **which plan**. They do not choose **what goes in the plan**. Everything the scripts compute
-inside a plan is out of reach:
+inside a plan is out of range:
 
 | The script does | A build file today |
 | --- | --- |

@@ -15,7 +15,7 @@
 
 import { ROW_DISTANCE, tilesOf } from "../geometry/coords.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
-import type { Area, Ground, Reach, Seed } from "../routing/index.ts"
+import type { Area, Ground, Approach, Seed } from "../routing/index.ts"
 import { addWall, bodyKey, canStand, DistanceField, patchesOf, goalsInside, goalsNear, groundFor, rankSteps, UNREACHABLE, wallsOf, weightsFor } from "../routing/index.ts"
 import type { BurningGround, TargetArea } from "../state/types.ts"
 import type { Actor, TickContext } from "./shared.ts"
@@ -30,14 +30,14 @@ import { armyGroupsFor } from "./army-groups.ts"
  *  reaches it; its side's target; or, for a unit leaving a roof the nearest way (`roofExit`), the nearest ground wholly
  *  off its side's roofs, `toward` being where it is going after. */
 export type RouteGoal =
-  | Readonly<{ kind: "unit"; target: Actor; reach: Reach }>
+  | Readonly<{ kind: "unit"; target: Actor; approach: Approach }>
   | Readonly<{ kind: "area"; area: TargetArea }>
   | Readonly<{ kind: "ground"; toward: Coord }>
   /** A slot in its army group's formation, once the group has arrived at its rally point (`army-groups.ts`). */
   | Readonly<{ kind: "slot"; anchor: Coord }>
 
-/** The reach a unit's goal is measured by: what its attack reaches, or touching, for a unit with no attack. */
-export function reachOf(actor: Actor): Reach {
+/** The approach a unit's goal is measured by: what its attack reaches, or touching, for a unit with no attack. */
+export function approachOf(actor: Actor): Approach {
   const attack = actor.definition.attack
   if (attack === undefined) return { kind: "touch", steps: 1 }
   return attack.kind === "melee" ? { kind: "touch", steps: attack.range } : { kind: "within", radius: attack.range }
@@ -45,7 +45,7 @@ export function reachOf(actor: Actor): Reach {
 
 const goalKey = (goal: RouteGoal): string =>
   goal.kind === "unit"
-    ? `unit:${goal.target.ordinal}@${goal.target.anchor.x},${goal.target.anchor.y}:${goal.reach.kind === "touch" ? `t${goal.reach.steps}` : `w${goal.reach.radius}`}`
+    ? `unit:${goal.target.ordinal}@${goal.target.anchor.x},${goal.target.anchor.y}:${goal.approach.kind === "touch" ? `t${goal.approach.steps}` : `w${goal.approach.radius}`}`
     : goal.kind === "area"
       ? `area:${goal.area.x},${goal.area.y},${goal.area.width},${goal.area.height}`
       : goal.kind === "slot"
@@ -180,7 +180,7 @@ export class TickRoutes {
       const { width, height } = this.context.index.terrain
       const tiles = new Uint8Array(width * height)
       for (const patch of this.burning) {
-        // A reach of R covers R columns across and R / 2 rows up and down, touching always: a box of R each way holds it.
+        // A range of R covers R columns across and R / 2 rows up and down, touching always: a box of R each way holds it.
         for (let y = Math.max(0, patch.centre.y - patch.radius); y <= Math.min(height - 1, patch.centre.y + patch.radius); y += 1) {
           for (let x = Math.max(0, patch.centre.x - patch.radius); x <= Math.min(width - 1, patch.centre.x + patch.radius); x += 1) {
             if (onPatch(patch, { x, y })) tiles[y * width + x] = 1
@@ -231,7 +231,7 @@ export class TickRoutes {
    * at a cost that falls as its danger rises — 1.2 times its walk from the nearest threat, taken from the furthest any
    * anchor stands — and the field is worked out from all of them at once. Walking it downhill takes a unit away from
    * every threat and toward open ground, and the 1.2 makes running past a threat toward the open better than backing
-   * into a corner, where straight away from the nearest would go. Ground no threat can reach is the safest of all.
+   * into a corner, where straight away from the nearest would go. Ground no threat can get to is the safest of all.
    */
   safetyOf(actor: Actor): DistanceField {
     const key = `${this.groundKeyOf(actor)}|safety of ${actor.player}`
@@ -239,18 +239,18 @@ export class TickRoutes {
     if (field === undefined) {
       const ground = this.groundOf(actor)
       const danger = this.dangerOf(actor)
-      const reach: number[] = []
+      const dangerWalk: number[] = []
       let furthest = 0
       for (let index = 0; index < ground.open.length; index += 1) {
         if (ground.open[index] !== 1) continue
         const walk = danger.distanceAt({ x: index % ground.width, y: Math.floor(index / ground.width) })
-        reach[index] = walk
+        dangerWalk[index] = walk
         if (walk !== UNREACHABLE && walk > furthest) furthest = walk
       }
       const seeds: Seed[] = []
       for (let index = 0; index < ground.open.length; index += 1) {
         if (ground.open[index] !== 1) continue
-        const walk = Math.min(reach[index] ?? UNREACHABLE, furthest + 1)
+        const walk = Math.min(dangerWalk[index] ?? UNREACHABLE, furthest + 1)
         seeds.push({ anchor: { x: index % ground.width, y: Math.floor(index / ground.width) }, cost: Math.round((6 * (furthest + 1 - walk)) / 5) })
       }
       field = new DistanceField(ground, seeds, this.weightsOf(actor) ?? undefined)
@@ -394,7 +394,7 @@ export class TickRoutes {
 function fieldOver(context: TickContext, ground: Ground, weights: Uint8Array | null, actor: Actor, goal: RouteGoal, patches?: Int32Array): DistanceField {
   const goals =
     goal.kind === "unit"
-      ? goalsNear(ground, actor.definition.footprint, goal.target.anchor, goal.target.definition.footprint, goal.reach)
+      ? goalsNear(ground, actor.definition.footprint, goal.target.anchor, goal.target.definition.footprint, goal.approach)
       : goal.kind === "area"
         ? goalsInside(ground, actor.definition.footprint, goal.area as Area)
         : goal.kind === "slot"
@@ -453,7 +453,7 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
   const rate = actor.definition.movementRate
   if (rate === undefined || actor.definition.behavior === "static" || actor.pendingDead) return { kind: "stand" }
   if (target === null) {
-    // No enemy within reach: a fighting unit of a side with a target heads for it, and stands once it is inside
+    // No enemy within range: a fighting unit of a side with a target heads for it, and stands once it is inside
     // (`target.ts`). Anything else with nothing to go for holds, as it always has.
     // A fight within its army group's alert range calls the whole group to it, away from its rally point (F346).
     const alert = followsTarget(actor.definition) ? armyGroupsFor(context).alertArea(actor) : null
@@ -473,13 +473,13 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
     return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "area", area } })
   }
   if (actor.definition.behavior === "flee") {
-    // Measured as range is, so the threat's reach and the worker's nerve are counted alike.
+    // Measured as range is, so the threat's range and the worker's nerve are counted alike.
     return within(actor, target, fleeTrigger(target.definition)) ? { kind: "flee", threat: target } : { kind: "stand" }
   }
   // An actor already in range holds and shoots or swings: the attacks step's own test, so the two never disagree.
   const attack = actor.definition.attack
   if (attack !== undefined && inAttackRange(actor, target, attack)) return { kind: "stand" }
-  return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "unit", target, reach: reachOf(actor) } })
+  return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "unit", target, approach: approachOf(actor) } })
 }
 
 /** A walk, unless `actor` is on a roof its building says to leave the nearest way (`roofExit`): then to the nearest

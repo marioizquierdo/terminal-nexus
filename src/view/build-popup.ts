@@ -220,7 +220,7 @@ export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack:
       }
       case "option": {
         if (secondLine) {
-          // The line a player actually chooses by — quieter than the name, never dimmed out of reach.
+          // The line a player actually chooses by — quieter than the name, never dimmed out of range.
           text(cells, band, textColumn + 4, row, entry.description ?? "", "chrome.muted", { limit: textLimit - 4 })
           break
         }

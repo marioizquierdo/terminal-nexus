@@ -23,7 +23,7 @@ import type { ContentRegistry } from "../content/index.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { footprintWithin } from "../engine/geometry/coords.ts"
-import { wholeRows } from "../engine/geometry/reach.ts"
+import { wholeRows } from "../engine/geometry/range.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
 
@@ -46,7 +46,7 @@ export type MoveStateChange = Readonly<{
 export const DEFAULT_VISION = 6
 
 /** The battle engine's `visionOf`, restated here because a report may not reach the battle engine (tests/architecture.test.ts). */
-export function visionReach(definition: ContentDef): number {
+export function visionRange(definition: ContentDef): number {
   return wholeRows(Math.max(definition.vision ?? DEFAULT_VISION, definition.attack?.range ?? 0))
 }
 
@@ -73,7 +73,7 @@ function stateOf(
   const targetDef = registry.get(target.contentId)
   if (targetDef.nexus === true && target.player !== entity.player) {
     const from = start.get(entity.ordinal) ?? entity
-    const seen = footprintWithin(from.anchor, definition.footprint, target.anchor, targetDef.footprint, visionReach(definition))
+    const seen = footprintWithin(from.anchor, definition.footprint, target.anchor, targetDef.footprint, visionRange(definition))
     if (!seen) return "march"
   }
   return "battle"

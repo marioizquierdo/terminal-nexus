@@ -45,7 +45,7 @@ export type Support = "crawlers" | "mortars" | "bombers"
 export const SUPPORTS: readonly Support[] = ["crawlers", "mortars", "bombers"]
 
 /** What each support is, and where it stands (west-side tiles; the east side's mirror them): the crawlers and the
- *  bombers in front of the Barracks, the mortars behind them, within their long reach of the field. */
+ *  bombers in front of the Barracks, the mortars behind them, within their long range of the field. */
 const SUPPORT: Readonly<Record<Support, Readonly<{ content: string; at: readonly Coord[]; words: string }>>> = {
   crawlers: { content: CRAWLER, at: [{ x: 22, y: 11 }, { x: 22, y: 16 }], words: "two siege crawlers, whose shots hit everything within two" },
   mortars: { content: "unit.citizen.mortar", at: [{ x: 8, y: 10 }, { x: 8, y: 17 }], words: "two mortars, whose shells leave the ground burning" },

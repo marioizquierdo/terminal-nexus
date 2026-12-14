@@ -71,7 +71,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
   return { rows: rows.map((row) => row.join("")), legend }
 }
 
-/** The raid's Nexus, alone in the far corner: it keeps a battle going to its last tick and is in nobody's reach. */
+/** The raid's Nexus, alone in the far corner: it keeps a battle going to its last tick and is in nobody's range. */
 const FAR_NEXUS: Placed = [16, 8, "structure.ravel.nexus"]
 
 /** A small battlefield with each side placed as given, resolved tick by tick for `ticks`: every event, and every state. */
@@ -121,8 +121,8 @@ test("the Aid Station is a one-tile building that heals the units of its side, a
 
 // --- The rule's edges ----------------------------------------------------------------------------------
 
-test("it mends the wounded units of its side within its reach — beside it and two columns either side — nearest first, 4 a patch every second and a half, never past full", () => {
-  // A row counts two columns: a reach of 2 is the four tiles touching it and two columns either side; its corners are
+test("it mends the wounded units of its side within its range — beside it and two columns either side — nearest first, 4 a patch every second and a half, never past full", () => {
+  // A row counts two columns: a range of 2 is the four tiles touching it and two columns either side; its corners are
   // three away.
   const { events, states } = run(
     {
@@ -142,10 +142,10 @@ test("it mends the wounded units of its side within its reach — beside it and 
   const heals = healsOf(events)
   const final = states.at(-1)
   for (const [x, y] of [[6, 3], [5, 4], [3, 3]] as const) {
-    assert.equal(at(final, x, y)?.hp, 40, `the unit at ${x},${y}, within its reach, was not mended to full`)
+    assert.equal(at(final, x, y)?.hp, 40, `the unit at ${x},${y}, within its range, was not mended to full`)
   }
   for (const [x, y] of [[6, 4], [8, 3], [5, 5]] as const) {
-    assert.equal(at(final, x, y)?.hp, 30, `the unit at ${x},${y}, beyond its reach, was mended`)
+    assert.equal(at(final, x, y)?.hp, 30, `the unit at ${x},${y}, beyond its range, was mended`)
   }
   // Nearest first: the one touching it is patched to full before any other, the last patch only what was missing.
   const east = at(states[0], 6, 3)?.id
@@ -209,7 +209,7 @@ test("a patch lands after the tick's blows: a unit a blow kills is never saved b
 
 // --- The sandbox ------------------------------------------------------------------------------------
 
-test("aid-station-repair: the trooper beside the station wins its battle and is mended to full; the same battle beyond its reach is a mutual kill", async () => {
+test("aid-station-repair: the trooper beside the station wins its battle and is mended to full; the same battle beyond its range is a mutual kill", async () => {
   const { run: battle } = await playSandbox("aid-station-repair.save.json")
   const opening = battle.initialState.entities
   const station = opening.find((entity) => entity.contentId === AID)
@@ -223,14 +223,14 @@ test("aid-station-repair: the trooper beside the station wins its battle and is 
     assert.ok(heal.amount <= 4 && heal.hpAfter <= 40)
   }
   assert.deepEqual([heals.at(-1)?.amount, heals.at(-1)?.hpAfter], [2, 40], "the last patch was not only what was missing")
-  // The battle beside it is won; the same battle five rows below, beyond its reach, ends with both down at once.
+  // The battle beside it is won; the same battle five rows below, beyond its range, ends with both down at once.
   const fell = (entity: string): number | undefined => battle.events.find((event) => event.kind === "entity.died" && event.entity === entity)?.tick
   assert.equal(fell("A:trooper#3"), undefined, "the trooper beside the station fell")
   assert.equal(fell("B:trooper#4"), fell("A:trooper#5"))
   assert.equal(fell("A:trooper#5"), fell("B:trooper#6"))
   const final = battle.finalState.entities
   assert.equal(final.find((entity) => entity.id === "A:trooper#3")?.hp, 40, "the trooper beside it was not mended to full")
-  // Never the raid's wounded trooper inside its reach, never the wounded Barracks beside it, and it never moves.
+  // Never the raid's wounded trooper inside its range, never the wounded Barracks beside it, and it never moves.
   assert.ok(battle.events.some((event) => event.kind === "damage.applied" && event.entity === "B:trooper#4"))
   assert.equal(final.find((entity) => entity.id === barracks.id)?.hp, 60)
   assert.deepEqual(final.find((entity) => entity.id === station.id)?.anchor, station.anchor)

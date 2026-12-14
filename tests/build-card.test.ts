@@ -187,7 +187,7 @@ test("a building's build range is one number: now for one standing, for next rou
   moveTo(side, { x: 26, y: 10 })
   assert.deepEqual(range(side), { label: "BUILD RANGE", value: String(radius) }, "the card of the standing Barracks")
   assert.match(panelLines(side, compose(side)).join("\n"), new RegExp(`^BUILD RANGE +${radius}$`, "m"), "the standing Barracks's build range is not on its row")
-  // A Barracks standing beyond the reach of every building linked to the Nexus is cut off, and gives none, at
+  // A Barracks standing beyond the range of every building linked to the Nexus is cut off, and gives none, at
   // every build range offered.
   const far = { x: 34, y: 18 }
   const apart = buildSide({

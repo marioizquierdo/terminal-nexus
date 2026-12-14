@@ -149,7 +149,7 @@ test("the loader holds a unit that aims at a crowd to having an area, and a burn
   assert.deepEqual(contentProblems([{ ...unit, aim: "crowd", detonation: { radius: 2, damage: 5 } }], 'army "data"'), [])
   const shell = { kind: "ranged", range: 4, damage: 1, cooldownTicks: 10, burn: { radius: 3, damage: 1, everyTicks: 12, ticks: 24 } }
   assert.deepEqual(contentProblems([{ ...unit, attack: shell }], 'army "data"'), [
-    `the content "unit.test.aimer"'s burn radius is 3: a reach is 1, which is touching, or even, a whole number of rows`,
+    `the content "unit.test.aimer"'s burn radius is 3: a range is 1, which is touching, or even, a whole number of rows`,
   ])
 })
 
@@ -213,7 +213,7 @@ test("a unit that does not aim at a crowd still takes the nearest", () => {
 // --- Burning ground ---------------------------------------------------------------------------------------------------
 
 test("a mortar's landing shell lights the ground at its target's tile, the tick it lands, for its burn's ticks", () => {
-  // A post 10 columns from the mortar: in reach, so it stands and fires after its windup.
+  // A post 10 columns from the mortar: in range, so it stands and fires after its windup.
   const state = field({ A: [[5, 10, MORTAR]], B: [[15, 10, "unit.test.post"]] }, { registry: STILL_REGISTRY })
   const { events } = play(state, 80, STILL_REGISTRY)
   const shot = events.find((event) => event.kind === "attack.launched")

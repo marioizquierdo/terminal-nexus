@@ -19,7 +19,7 @@
 import type { Coord, MapTerrain, TerrainId } from "../engine/geometry/types.ts"
 import type { Footprint } from "../engine/geometry/types.ts"
 import { inBounds } from "../engine/geometry/coords.ts"
-import { tilesWithin } from "../engine/geometry/reach.ts"
+import { tilesWithin } from "../engine/geometry/range.ts"
 import type { BurningGround } from "../engine/state/types.ts"
 import { cosmeticHash, cosmeticUnit } from "./effects/random.ts"
 import type { BandCell, CellStyle } from "./frame.ts"

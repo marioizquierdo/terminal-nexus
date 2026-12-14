@@ -32,7 +32,7 @@ import type { BarkMoment, Barks } from "../armies/barks.ts"
 import { barkMapWidth, quoted } from "../armies/barks.ts"
 import { ARMIES } from "../armies/index.ts"
 import type { ContentRegistry } from "../content/index.ts"
-import { abilityReach } from "../engine/abilities/index.ts"
+import { abilityRange } from "../engine/abilities/index.ts"
 import { commanderName } from "../content/cards.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { footprintWithin, tilesOf } from "../engine/geometry/coords.ts"
@@ -112,7 +112,7 @@ export type Speaker = Readonly<{
   /** Her name as the screen gives it: "Vasse". */
   name: string
   maxHp: number
-  /** Near her, in tiles: her aura's reach, or `VOICE.nearTiles` without one. */
+  /** Near her, in tiles: her aura's range, or `VOICE.nearTiles` without one. */
   near: number
   barks: Barks
 }>
@@ -148,7 +148,7 @@ export function speakerOf(timeline: VoiceTimeline, barksOf: (contentId: string) 
     player,
     name: commanderName(commander.contentId),
     maxHp: definition.maxHp,
-    near: abilityReach(definition) ?? VOICE.nearTiles,
+    near: abilityRange(definition) ?? VOICE.nearTiles,
     barks,
   }
 }

@@ -121,7 +121,7 @@ test("a guarded hit deals the aura's share, rounded down, and never less than 1"
 test("auras never stack — a unit two reach takes the strongest one's share — a structure is never guarded, and the raid is not guarded by the player's bearer", () => {
   const events = run(
     {
-      // A row counts two columns: a reach of 3 is three columns either side and one row up and down.
+      // A row counts two columns: a range of 3 is three columns either side and one row up and down.
       A: [
         [1, 1, "unit.test.steady"], // lets 75% through
         [7, 1, "unit.test.stout"], // lets 50% through
@@ -179,7 +179,7 @@ test("a boost: a unit within a boosting aura deals more with every hit, rounded 
   // The striker stands beside the pressing bearer, so its 11 becomes 13 on the raid's trooper.
   const boosted = run({ A: [[2, 2, "unit.test.pressing"], [3, 2, "unit.test.striker"]], B: [[4, 2, "unit.test.standing"]] }, 13)
   assert.equal(hitsOn(boosted, "B:standing")[0]?.amount, 13)
-  // Out of reach, the same striker hits for 11.
+  // Out of range, the same striker hits for 11.
   const plain = run({ A: [[0, 0, "unit.test.pressing"], [9, 6, "unit.test.striker"]], B: [[10, 6, "unit.test.standing"]] }, 13)
   assert.equal(hitsOn(plain, "B:standing")[0]?.amount, 11)
   // A boosted hit on a guarded target: 13 through a three-quarter guard is 9.

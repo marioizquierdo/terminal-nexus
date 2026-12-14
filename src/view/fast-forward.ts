@@ -115,15 +115,15 @@ export function fastForwardStep(timeMs: number, elapsedMs: number, speed: number
   let left = elapsedMs
   // Before the window: at the plain pace up to its start.
   if (time < window.fromMs) {
-    const reach = Math.min(left, (window.fromMs - time) / speed)
-    time += reach * speed
-    left -= reach
+    const step = Math.min(left, (window.fromMs - time) / speed)
+    time += step * speed
+    left -= step
   }
   // Inside it: fast up to its end.
   if (left > 0 && time >= window.fromMs && time < window.untilMs) {
-    const reach = Math.min(left, (window.untilMs - time) / (speed * factor))
-    time += reach * speed * factor
-    left -= reach
+    const step = Math.min(left, (window.untilMs - time) / (speed * factor))
+    time += step * speed * factor
+    left -= step
   }
   // After it: the plain pace again.
   time += Math.max(0, left) * speed

@@ -1,7 +1,7 @@
 {
   "format": "terminal-nexus.save/1",
   "name": "A short battle on the Pocket",
-  "notes": "Four rounds on the small map, the bases close enough to build into each other's reach: a playtest that fits in ten minutes.",
+  "notes": "Four rounds on the small map, the bases close enough to build into each other's range: a playtest that fits in ten minutes.",
   "setup": {
     "map": "pocket",
     "seed": 5,

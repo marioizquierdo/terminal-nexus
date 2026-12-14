@@ -249,7 +249,7 @@ export type BuildState = Readonly<{
    *  `null` for nothing armed. */
   armed: number | null
   /**
-   * Arming found no spot for the building within reach of the cursor (`TUNING.armSearchTiles`), so the
+   * Arming found no spot for the building within range of the cursor (`TUNING.armSearchTiles`), so the
    * cursor stepped one tile right and one down and the preview is drawn as the building itself rather
    * than the refusal's block of `x` — until the player moves the
    * cursor or tries to place, after which the refusal is drawn as usual. Pure: set by arming, cleared
@@ -920,7 +920,7 @@ export function legalityAt(
  * 1. first among spots that leave **one free tile** between it and every other structure — "leaving
  *    1 space with the previous building if possible" (rock and the map's edge may touch it; only
  *    structures need the gap);
- * 2. then, when no such spot is in reach, among spots that merely fit, touching or not.
+ * 2. then, when no such spot is in range, among spots that merely fit, touching or not.
  *
  * "Nearest" is the cheapest cursor move, where a tile sideways costs 1 and a tile up or down costs
  * `TUNING.armVerticalCost` — a cost of the cursor's, tuned by feel so a run of the same building grows into a row,
@@ -936,7 +936,7 @@ export function legalityAt(
  * build range (`territory`), and the room a building that makes units keeps left free, its own and its
  * neighbours' (`room`). One tile of open ground (`ONE_TILE`) passes neither, since looking is not building.
  *
- * `found: false` when nothing within reach fits: the cursor then steps one tile right and one down,
+ * `found: false` when nothing within range fits: the cursor then steps one tile right and one down,
  * so the player sees something happened, and the preview is drawn as the building rather than the
  * refusal (`BuildState.noSpotFound`).
  *
@@ -1019,9 +1019,9 @@ export function armingSpot(
   }
   for (const needSpace of [true, false]) {
     let best: Coord | null = null
-    const reach = TUNING.armSearchTiles
-    for (let dy = -reach; dy <= reach; dy += 1) {
-      for (let dx = -reach; dx <= reach; dx += 1) {
+    const around = TUNING.armSearchTiles
+    for (let dy = -around; dy <= around; dy += 1) {
+      for (let dx = -around; dx <= around; dx += 1) {
         const anchor = anchorOf({ x: cursor.x + dx, y: cursor.y + dy })
         if (!fits(anchor) || (needSpace && !spaced(anchor))) continue
         const move = { x: dx, y: dy }
@@ -1136,7 +1136,7 @@ function disarm(state: BuildState): BuildState {
  * here, with the reason, rather than armed to be refused later.
  *
  * Armed, the notice says nothing: the panel is the building's card, which says
- * what it is and what it costs. Only when no spot was in reach does it warn.
+ * what it is and what it costs. Only when no spot was in range does it warn.
  *
  * **With a building already armed, it holds the keyboard**: its own key
  * cancels it, exactly as Esc does, and any other building's is refused (`refuseWhileArmed`).

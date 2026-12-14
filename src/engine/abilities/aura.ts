@@ -44,7 +44,7 @@ export const AURA: AbilityKind<Aura> = {
       ? `${aura.name}: ${who} take ${100 - aura.damageTakenPercent}% less damage.`
       : `${aura.name}: ${who} deal ${(aura.damageDealtPercent ?? 100) - 100}% more damage.`
   },
-  reach: (aura) => aura.radius,
+  range: (aura) => aura.radius,
   damageModifiers: (bearer, aura, world, offer) => {
     for (const unit of world.bodies()) {
       if (unit.player !== bearer.player || unit.layer === "obstacles" || !world.within(bearer, unit, aura.radius)) continue

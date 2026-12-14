@@ -12,11 +12,11 @@
 
 import type { Coord, Footprint } from "../../engine/geometry/types.ts"
 import { footprintCentre, footprintRing, inColumns, tilesOf } from "../../engine/geometry/coords.ts"
-import { tilesWithin } from "../../engine/geometry/reach.ts"
+import { tilesWithin } from "../../engine/geometry/range.ts"
 import { deathFramesFor } from "../../content/art.ts"
 import type { UnitArt } from "../../content/art.ts"
 import { rectFootprint } from "../../content/types.ts"
-import { outlineWithin } from "../reach-outline.ts"
+import { outlineWithin } from "../range-outline.ts"
 import type {
   EffectContext,
   EffectFamily,
@@ -476,9 +476,9 @@ function bigDeathScatter(
   // alone every frame, same as everything else here. Travel, so reduced motion drops it; the impact
   // it is racing away from is already carried by the interior fill above.
   if (!context.reducedMotion && progress <= SHOCKWAVE_END) {
-    const reach = Math.max(1, Math.round(easeOut(progress / SHOCKWAVE_END) * outset))
+    const spread = Math.max(1, Math.round(easeOut(progress / SHOCKWAVE_END) * outset))
     const glyph = family.impact[0] ?? "*"
-    for (const offset of footprintRing(width, height, reach)) {
+    for (const offset of footprintRing(width, height, spread)) {
       cells.push({
         tile: { x: instance.origin.x + offset.x, y: instance.origin.y + offset.y },
         glyph,
@@ -495,17 +495,17 @@ function bigDeathScatter(
     const flight = DEBRIS_FLIGHT_MIN + cosmeticUnit(draw(hash, salt + 1)) * DEBRIS_FLIGHT_SPAN
     const angle = cosmeticUnit(draw(hash, salt + 2)) * Math.PI * 2
     // Beyond outset, not up to it: a piece landing exactly on the old fixed ring would just redraw
-    // it. Owner playtest: "some debris may even spam on tiles next to the original unit." `reach` is
+    // it. Owner playtest: "some debris may even spam on tiles next to the original unit." `spread` is
     // a Chebyshev distance - footprintRing's own units, not a Euclidean one - so a direction vector
     // is normalised by its own Chebyshev length before being scaled: a diagonal throw and an
-    // axis-aligned one both land exactly `reach` tiles out, the same way footprintRing's ring is
+    // axis-aligned one both land exactly `spread` tiles out, the same way footprintRing's ring is
     // measured, rather than a diagonal throw quietly landing closer for the same draw.
-    const reach = outset + cosmeticUnit(draw(hash, salt + 3)) * 2
+    const spread = outset + cosmeticUnit(draw(hash, salt + 3)) * 2
     const dirX = Math.cos(angle)
     const dirY = Math.sin(angle)
     const chebyshevLength = Math.max(Math.abs(dirX), Math.abs(dirY)) || 1
-    const offsetX = (dirX / chebyshevLength) * reach
-    const offsetY = (dirY / chebyshevLength) * reach
+    const offsetX = (dirX / chebyshevLength) * spread
+    const offsetY = (dirY / chebyshevLength) * spread
     const glyph = cosmeticPick(draw(hash, salt + 4), family.debris)
     const landing = {
       x: instance.origin.x + Math.round(centreX + offsetX),
@@ -661,10 +661,10 @@ const BLAST_OVERSHOOT = 1.35
 
 /**
  * How far a blast's ring has spread `progress` of the way through its window, in the rules' own distance: fast at
- * first and slowing toward the end (`easeOut`), overshooting by a third so the whole reach holds for the last part
+ * first and slowing toward the end (`easeOut`), overshooting by a third so the whole range holds for the last part
  * of the window, and never less than 1 — the tiles touching what blew up, which every blast reaches.
  */
-export function blastReach(progress: number, radius: number): number {
+export function blastRange(progress: number, radius: number): number {
   return Math.min(radius, Math.max(1, Math.round(easeOut(progress) * radius * BLAST_OVERSHOOT)))
 }
 
@@ -694,7 +694,7 @@ const ONE_TILE: Footprint = [{ x: 0, y: 0 }]
 const keyOf = (tile: Coord): string => `${tile.x},${tile.y}`
 
 /**
- * The ground a blast reaches: every tile within its radius of the body that blew up, by the rules' own test — the
+ * The ground a blast covers: every tile within its radius of the body that blew up, by the rules' own test — the
  * tiles whose occupants the blast catches (`tilesWithin`, `footprintWithin`; `detonate`, src/engine/pulse/death.ts) —
  * as a set, and listed in reading order without the body's own tiles. Every cell the blast draws is on it.
  */
@@ -722,7 +722,7 @@ function angleFrom(from: Readonly<{ x: number; y: number }>, tile: Coord): numbe
  * `effects.md`'s own departure bar: a secondary burst drawn inside this
  * recipe's own closed-form, hash-seeded function - the same shape `bigDeathScatter`'s landing "pop"
  * already uses, not a new effect id, not a runtime-registered child instance. Each sub-burst is a
- * smaller, delayed copy of the main ring's own eased spread (`blastReach`) — a blast of
+ * smaller, delayed copy of the main ring's own eased spread (`blastRange`) — a blast of
  * `SUB_BURST_RADIUS`, the tiles touching its own tile — going off on a hash-chosen tile of the main blast's
  * ground, and drawn only on that ground: it reads as *part of* this explosion, and flashes nothing the blast
  * did not reach.
@@ -759,7 +759,7 @@ function subBurstsAt(
         bold: true,
       })
     }
-    for (const tile of outlineWithin(centre, ONE_TILE, blastReach(local, SUB_BURST_RADIUS))) {
+    for (const tile of outlineWithin(centre, ONE_TILE, blastRange(local, SUB_BURST_RADIUS))) {
       if (!ground.reached.has(keyOf(tile)) || ground.own.has(keyOf(tile))) continue
       const spin = draw(hash, salt + 5 + tile.x * 17 + tile.y * 23)
       if (cosmeticUnit(spin) > 0.6) continue
@@ -784,7 +784,7 @@ function subBurstsAt(
  * `damage` (carried for whoever reads the instance; the picture does not use it).
  *
  * The three forms: **full** spreads, thins and sets off its sub-bursts; **reduced motion** draws the whole
- * reach's outline at once and holds it, no spread and no sub-bursts; **monochrome** is the same glyphs.
+ * range's outline at once and holds it, no spread and no sub-bursts; **monochrome** is the same glyphs.
  */
 const blastDetonation: EffectRecipe = (instance, context) => {
   const radius = Math.max(1, paramNumber(instance, "radius", 1))
@@ -805,7 +805,7 @@ const blastDetonation: EffectRecipe = (instance, context) => {
   })
 
   if (context.reducedMotion) {
-    // No spread: the whole reach's outline, drawn once and held, so the reach is still legible. Sub-bursts
+    // No spread: the whole range's outline, drawn once and held, so the range is still legible. Sub-bursts
     // are travel and decorative movement - exactly what reduced motion drops (`effects.md`) -
     // and the held outline already carries the causality this beat owes.
     for (const tile of outlineWithin(instance.origin, footprint, radius)) {
@@ -814,7 +814,7 @@ const blastDetonation: EffectRecipe = (instance, context) => {
     return cells
   }
 
-  for (const tile of outlineWithin(instance.origin, footprint, blastReach(progress, radius))) {
+  for (const tile of outlineWithin(instance.origin, footprint, blastRange(progress, radius))) {
     const spin = draw(hash, tile.x * 31 + tile.y)
     // Negative space is material (craft rule 5). A ring that paints every tile it reaches is what
     // makes ASCII explosions look like static, so a third of it is missing from the first frame and

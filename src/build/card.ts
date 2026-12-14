@@ -29,7 +29,7 @@ export type CardIcon =
 
 /**
  * One of a card's numbers, as a label/value row: "HEALTH  60", "RANGE  6". A range is one number, the range across,
- * as strategy games say it: a row counts two columns in every distance (`src/engine/geometry/reach.ts`), so a range of 6 also
+ * as strategy games say it: a row counts two columns in every distance (`src/engine/geometry/range.ts`), so a range of 6 also
  * reaches 3 rows up and down, and the map draws that shape wherever it shows a range.
  */
 export type CardStat = Readonly<{ label: string; value: string }>

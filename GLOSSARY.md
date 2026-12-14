@@ -275,7 +275,7 @@ Say which job every time.
 The code still uses older names for these; a rename pull request is queued. Until it lands, read them as the glossary's
 word: `banner` (rally point), `target` (rally area), `plan` (build actions), `formation` in a build file (building
 layout), `structure` (building), `match` (battle), `pulseNumber` (round), side A and B (`p1` and `p2`), `MoveState`'s
-`march`, `battle`, `retreat` (marching, in combat, retreating), *reach* (range), `ConstructItem` (a build menu
+`march`, `battle`, `retreat` (marching, in combat, retreating), `ConstructItem` (a build menu
 item).
 
 ## Changing this page

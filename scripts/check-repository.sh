@@ -213,6 +213,8 @@ retired_terms=(
   'grid watch'
   'the engine tool'
   'compose\.ts'
+  'geometry/reach\.ts'
+  '\b(unit|ability|blast|vision)Reach\b'
   # The map-first screen's retired words (docs/history/retired-words.md).
   '\bside panel'
   'Explore Map'
