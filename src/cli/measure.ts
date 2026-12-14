@@ -2,18 +2,18 @@
 // shell around `src/measure/`: it reads the maps, keeps time, asks git for the build and writes the result down.
 // Commands:
 //
-//   measure run [--spec quick|full] [--seeds 1-6] [--parts saves,duels] [--players balanced,rush]
-//               [--formations block,apart] [--routing "<words>"] [--question "<words>"] [--jobs N] [--out <file>]
+//   measure run [--spec quick|full] [--seeds 1-6] [--parts saves,pairings] [--players balanced,rush]
+//               [--layouts block,apart] [--routing "<words>"] [--question "<words>"] [--jobs N] [--out <file>]
 //       plays the spec and prints what it says; with --out, writes every battle's record as JSON too; with --jobs,
-//       as up to N processes side by side, merged into one result; with --formations, each player's duels set the
-//       formations against each other (rush-block against rush-apart)
+//       as up to N processes side by side, merged into one result; with --layouts, each player's pairings set the
+//       layouts against each other (rush-block against rush-apart)
 //   measure merge <file>... [--out <file>]
 //       makes parts of one spec, played apart, one measurement
 //   measure show <file>
 //       prints what a measurement written down says
 //   measure compare <before> <after>
 //       prints two measurements one after the other, the older first
-//   measure formations [--seeds 1-6] [--exit route|ground]
+//   measure layouts [--seeds 1-6] [--exit route|ground]
 //       plays four Barracks built three ways against each other and against a blast, and says what it shows
 
 import { execSync, spawn } from "node:child_process"
@@ -22,10 +22,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { Measurement, MeasureJob, MeasureSpec } from "../measure/index.ts"
 import {
-  formationLines,
+  layoutLines,
   FULL_SPEC,
   jobsOf,
-  measureFormations,
+  measureLayouts,
   mergeMeasurements,
   readMeasurement,
   runSpec,
@@ -36,15 +36,15 @@ import { loadSandbox, sandboxBuildMenu } from "../skirmish/sandboxes.ts"
 
 const HELP = `measure: battles measured the same way before and after a rule changes (docs/system-design/measurement.md).
 
-  measure run [--spec quick|full] [--seeds 1-6] [--parts saves,duels] [--players balanced,rush]
-              [--formations block,apart] [--routing "<words>"] [--question "<words>"] [--jobs N] [--out <file>]
+  measure run [--spec quick|full] [--seeds 1-6] [--parts saves,pairings] [--players balanced,rush]
+              [--layouts block,apart] [--routing "<words>"] [--question "<words>"] [--jobs N] [--out <file>]
       plays the spec and prints what it says; with --out, writes every battle's record as JSON too. --jobs plays
-      it as up to N processes side by side (the maps, and the duels a few at a time) and merges what
+      it as up to N processes side by side (the maps, and the pairings a few at a time) and merges what
       they wrote into one result, in the order one process would have played it. --question records the one
       question the run is meant to answer. --parts, --players and --west (the Commanders on side A) play part of
-      a spec. --formations block,apart has each player build as a block on one side and apart on the other, every
-      ordered pair of the formations named, so each meets each from both ends (one formation: both sides play
-      it); the summary then says who won by formation. A player named with one (--players rush-block) plays it on
+      a spec. --layouts block,apart has each player build as a block on one side and apart on the other, every
+      ordered pair of the layouts named, so each meets each from both ends (one layout: both sides play
+      it); the summary then says who won by layout. A player named with one (--players rush-block) plays it on
       both sides
   measure merge <file>... [--out <file>]
       makes parts of one spec, played apart, one measurement, and prints what it says; refuses parts of different
@@ -53,12 +53,12 @@ const HELP = `measure: battles measured the same way before and after a rule cha
       prints what a measurement written down says
   measure compare <before> <after>
       prints two measurements one after the other, the older first
-  measure formations [--seeds 1-6] [--exit route|ground]
+  measure layouts [--seeds 1-6] [--exit route|ground]
       plays four Barracks built three ways (a block, set apart, a line) against each other and against a blast, and
       says how tight each army meets the enemy and who wins; --exit is the "Way off the roof" Experiment's value
 
-The quick spec plays the route saves and one scripted player's duels on two seeds; the full spec every map, three
-players' duels on six seeds. --routing names the rules it measured (the routes,
+The quick spec plays the route saves and one scripted player's pairings on two seeds; the full spec every map, three
+players' pairings on six seeds. --routing names the rules it measured (the routes,
 the Nexus, a tier), in a few words, for the record. A build ending "+uncommitted" was measured with changes to the
 code, armies or maps not yet committed.`
 
@@ -172,34 +172,34 @@ export async function main(args: readonly string[]): Promise<number> {
     const parts = rest.map(read)
     return finish(mergeMeasurements(parts, SPECS[parts[0]?.spec ?? ""] ?? FULL_SPEC), options["out"])
   }
-  if (command === "formations") {
+  if (command === "layouts") {
     const exit = options["exit"] ?? "route"
     if (exit !== "route" && exit !== "ground") throw new Error(`--exit takes route or ground, not "${exit}"`)
-    const battles = measureFormations(seedsOf(options["seeds"] ?? "1-6"), exit)
-    process.stdout.write(`${formationLines(battles).join("\n")}\n`)
+    const battles = measureLayouts(seedsOf(options["seeds"] ?? "1-6"), exit)
+    process.stdout.write(`${layoutLines(battles).join("\n")}\n`)
     return 0
   }
-  if (command !== "run") throw new Error(`no command "${command}" (run, merge, show, compare, formations, help)`)
+  if (command !== "run") throw new Error(`no command "${command}" (run, merge, show, compare, layouts, help)`)
 
   const base = SPECS[options["spec"] ?? "quick"]
   if (base === undefined) throw new Error(`no spec "${options["spec"]}" (${Object.keys(SPECS).join(", ")})`)
   const seeded: MeasureSpec = options["seeds"] === undefined ? base : { ...base, seeds: seedsOf(options["seeds"]) }
   const spec: MeasureSpec = {
     ...seeded,
-    duels: {
-      ...seeded.duels,
+    pairings: {
+      ...seeded.pairings,
       ...(options["players"] === undefined ? {} : { players: options["players"].split(",") }),
       ...(options["west"] === undefined ? {} : { west: options["west"].split(",") }),
-      ...(options["formations"] === undefined ? {} : { formations: options["formations"].split(",") }),
+      ...(options["layouts"] === undefined ? {} : { layouts: options["layouts"].split(",") }),
     },
   }
-  const parts = new Set((options["parts"] ?? "saves,duels").split(","))
+  const parts = new Set((options["parts"] ?? "saves,pairings").split(","))
   const jobs = Number(options["jobs"] ?? "1")
   if (!Number.isInteger(jobs) || jobs < 1) throw new Error(`--jobs takes a whole number from 1, not "${options["jobs"]}"`)
   if (jobs > 1) {
     const shared = ["--spec", base.name, "--routing", options["routing"] ?? "not named"]
     if (options["question"] !== undefined) shared.push("--question", options["question"])
-    if (options["formations"] !== undefined) shared.push("--formations", options["formations"])
+    if (options["layouts"] !== undefined) shared.push("--layouts", options["layouts"])
     const played = await runJobs(jobsOf(spec, parts), jobs, (job, out) => [
       ...shared,
       ...["--seeds", job.seeds.join(","), "--parts", job.parts.join(","), "--players", job.players.join(",")],
@@ -221,7 +221,7 @@ export async function main(args: readonly string[]): Promise<number> {
     ...(options["question"] === undefined ? {} : { question: options["question"] }),
     msPerTick: result.ticks === 0 ? null : Math.round((elapsed / result.ticks) * 1000) / 1000,
     saves: result.saves,
-    duels: result.duels,
+    pairings: result.pairings,
   }
   if (options["out"] !== undefined) writeFileSync(options["out"], `${JSON.stringify(measurement)}\n`)
   process.stdout.write(`${summaryLines(measurement).join("\n")}\n`)

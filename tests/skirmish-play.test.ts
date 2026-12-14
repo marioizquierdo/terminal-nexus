@@ -1,8 +1,8 @@
 // A Skirmish played on the Build Phase screen (src/cli/skirmish-play.ts): a save's setup and its battle, p1 planned on
 // the screen and p2 by its script. Its rounds open as Build Phases on the battle map with the Commander's whole army, a
-// plan's buildings are placed exactly where the player put them, the next round carries where the regroup left
-// everyone, and a battle's end offers the same battle again or a new seed. A round saves as a save file with the plan
-// so far as its draft, and loading it returns to exactly that Build Phase, which then plays as the uninterrupted one.
+// build actions' buildings are placed exactly where the player put them, the next round carries where the regroup left
+// everyone, and a battle's end offers the same battle again or a new seed. A round saves as a save file with the build actions
+// so far as its build actions, and loading it returns to exactly that Build Phase, which then plays as the uninterrupted one.
 //
 // Re-pinned from the retired Challenge run's tests (tests/run-play.test.ts): the same screen, a battle on it, now one
 // battle on the defaults rather than a run of three with a small army and drafts between them.
@@ -58,7 +58,7 @@ function started(play: PlayableLevel["play"], context: BuildContext, state: Buil
   return { resolved, played }
 }
 
-/** The rounds of the battle played by `player` until it ends: the last round's plan, its Pulse and what it left. */
+/** The rounds of the battle played by `player` until it ends: the last round's build actions, its Pulse and what it left. */
 function toBattleEnd(player: Player): Readonly<{ play: PlayableLevel["play"]; planned: ReturnType<typeof scriptedRound>; resolved: ResolvedPulse; played: NonNullable<ReturnType<typeof playedOf>> }> {
   const { play } = level()
   let context = first()
@@ -136,14 +136,14 @@ test("a round played from a Build Phase places exactly the buildings the player 
   assert.equal(resolved.enemy, "enemy")
 })
 
-test("p2's plan comes from its script: the round is the battle's own", { timeout: 60_000 }, () => {
+test("p2's build actions come from its script: the round is the battle's own", { timeout: 60_000 }, () => {
   const { play } = level()
   const context = first()
   const { battle } = positionOf(context)
   const state = planOn(context, placementsOf(battle, "A", { build: [{ building: "barracks", at: "forward" }], rally: "ENEMY_NEXUS" }))
   const { played } = started(play, context, state)
-  const plans = { A: buildActionsOf(context, state), B: balanced(briefOf(battle, "B").data) }
-  const duelRound = playRound(battle, plans)
+  const buildActions = { A: buildActionsOf(context, state), B: balanced(briefOf(battle, "B").data) }
+  const duelRound = playRound(battle, buildActions)
   assert.deepEqual(played.report, duelRound.report)
   assert.deepEqual(played.battle, duelRound.state)
 })
@@ -246,7 +246,7 @@ test("the driver plays a Skirmish to its end, and the same save and script give 
 
 // --- Save game -----------------------------------------------------------------------------------------------------
 
-/** Round 2 of seed 1 with a plan half made: the first power picked, a Turret placed, and the Barracks from round 1 held. */
+/** Round 2 of seed 1 with build actions half made: the first power picked, a Turret placed, and the Barracks from round 1 held. */
 function halfPlanned(): Readonly<{ play: PlayableLevel["play"]; context: BuildContext; state: BuildState }> {
   const { play } = level()
   const one = first()
@@ -261,14 +261,14 @@ function halfPlanned(): Readonly<{ play: PlayableLevel["play"]; context: BuildCo
   return { play, context: kept, state: { ...planOn(kept, turret, 0), held: [`${anchor.x},${anchor.y}`] } }
 }
 
-test("a round saves as its setup, its battle and the plan so far; loading it returns to that Build Phase, which plays as the uninterrupted one", { timeout: 120_000 }, () => {
+test("a round saves as its setup, its battle and the build actions so far; loading it returns to that Build Phase, which plays as the uninterrupted one", { timeout: 120_000 }, () => {
   const { play, context, state } = halfPlanned()
   const text = saveText(saveOfRound(context, state, "half planned"))
   const { save, problems } = readSave(text)
   assert.deepEqual(problems, [])
   assert.ok(save !== null)
   assert.equal(save.state?.round, 2)
-  assert.deepEqual(save.draft?.p1, buildActionsOf(context, state))
+  assert.deepEqual(save.buildActions?.p1, buildActionsOf(context, state))
   // Loaded: the same round, the same hand and credits, the power kept, the Turret placed and the Barracks held.
   const loaded = skirmishLevel(save, { file: "tmp/half.save.json" })
   const opened = loaded.firstRound()
@@ -281,8 +281,8 @@ test("a round saves as its setup, its battle and the plan so far; loading it ret
   assert.deepEqual(session.round.nexusDraft.map((option) => option.card.id), context.nexusDraft.map((option) => option.card.id))
   assert.equal(session.round.allotment, context.allotment)
   assert.equal(session.round.saveName, "tmp/half.save.json", "Save game offers the file it was loaded from")
-  assert.equal(session.round.openingStatus?.text, "Loaded half.save.json: round 2 of 8, the plan so far restored.")
-  assert.match(opened.scene?.[0]?.text ?? "", /^Loaded tmp\/half\.save\.json: round 2 of 8, Edda Vasse against Dob Hunter on The Crossing, seed 1\. The plan so far is restored\.$/u)
+  assert.equal(session.round.openingStatus?.text, "Loaded half.save.json: round 2 of 8, the build actions so far restored.")
+  assert.match(opened.scene?.[0]?.text ?? "", /^Loaded tmp\/half\.save\.json: round 2 of 8, Edda Vasse against Dob Hunter on The Crossing, seed 1\. The build actions so far are restored\.$/u)
   // Played on from the load, the round is the uninterrupted round: the same report and the same battle after it.
   const straight = started(play, context, state).played
   const resumed = started(loaded.play, session.round, session.state).played
@@ -306,9 +306,9 @@ test("Save game on the screen writes the file the player names, and opening it w
     const text = readFileSync(`${name}.save.json`, "utf8")
     const { save } = readSave(text)
     assert.ok(save !== null)
-    assert.equal(save.draft?.p1?.power, 1)
-    assert.equal(save.draft?.p1?.build.length, 1)
-    // A fresh start on that file: the same plan on the same round.
+    assert.equal(save.buildActions?.p1?.power, 1)
+    assert.equal(save.buildActions?.p1?.build.length, 1)
+    // A fresh start on that file: the same build actions on the same round.
     const reopened = runBuildPlaytest({ steps: parseKeyScript("Esc"), at: playtestOpening({}, "--keys", { load: `${name}.save.json` }).at })
     const back = reopened.frames[reopened.frames.length - 1]!.state
     assert.deepEqual(back.planned.map((placement) => [placement.contentId, placement.anchor]), saved.state.planned.map((placement) => [placement.contentId, placement.anchor]))

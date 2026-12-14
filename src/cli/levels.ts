@@ -20,7 +20,7 @@ export type LevelPlay = Readonly<{
   /** The round's context once `card`, the Nexus power just picked, is kept: what it does, applied for the rest of the
    *  battle, and what the round brings foreseen again with it. */
   keep: (context: BuildContext, card: PowerCard) => BuildContext
-  /** The round's Pulse, played from the plan as it stands, or `null` when the battle is over. */
+  /** The round's Pulse, played from the build actions as it stands, or `null` when the battle is over. */
   startPulse: (context: BuildContext, state: BuildState) => ResolvedPulse | null
   /** What each group the round brings goes for first, for the Build Phase to draw and say: none in a Skirmish, where
    *  the enemy plans in secret. */
@@ -28,7 +28,7 @@ export type LevelPlay = Readonly<{
   /** The round after a played one, or `null`; `alternative` when the player took the result's other way on (a
    *  Skirmish's New seed). */
   nextRound: (context: BuildContext, state: BuildState, resolved: ResolvedPulse, alternative?: boolean) => BuildContext | null
-  /** The Build Phase as it opens, with what a save left planned laid on it: a Skirmish loaded with a draft. Absent:
+  /** The Build Phase as it opens, with what a save left planned laid on it: a Skirmish loaded with build actions. Absent:
    *  every round opens with nothing planned. */
   resume?: (context: BuildContext, state: BuildState) => Readonly<{ context: BuildContext; state: BuildState }>
 }>

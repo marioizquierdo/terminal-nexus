@@ -38,7 +38,7 @@ import { buildSide, timed } from "./build-helpers.ts"
 
 const HITS = new Set(["attack.launched", "damage.applied", "entity.died", "entity.detonated", "structure.destroyed"])
 
-/** Round 1 of a Skirmish on the Crossing, Vasse against Vasse, each side's plan as given: the resolved round as the
+/** Round 1 of a Skirmish on the Crossing, Vasse against Vasse, each side's build actions as given: the resolved round as the
  *  screen is handed it. */
 function roundOf(A: BuildActions, B: BuildActions): PulseTimeline {
   const state: BattleState = beginBattle({ map: "crossing", seed: 1, rounds: 3, pulseTicks: 360, commanders: { A: "vasse", B: "vasse" } })

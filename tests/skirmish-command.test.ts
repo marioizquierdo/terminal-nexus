@@ -167,7 +167,7 @@ test("no turns: either slot's build actions may be handed in alone, in any order
     const after = run(["-f", save, "--json"]).out
     const p2Brief = (text: string): string => text.slice(text.indexOf("--- brief for p2"))
     assert.equal(p2Brief(after), p2Brief(before))
-    // p2 hands its actions in later and plays the round: p1's, kept as the draft, play too.
+    // p2 hands its actions in later and plays the round: p1's, kept in the save, play too.
     const played = run(["-f", save, "--p2", `build:${dir}/b.json`, "--play-to", "next"])
     assert.match(played.out, /p1 vasse: .*built 1; rally point HOME_NEXUS/)
     assert.match(played.out, /p2 dob: .*built 0; rally point ENEMY_NEXUS/)

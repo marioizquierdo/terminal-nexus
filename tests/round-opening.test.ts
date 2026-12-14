@@ -37,7 +37,7 @@ function incomingOf(context: BuildContext): Seen[] {
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2] || a[3] - b[3]))
 }
 
-/** The first state `playRound` hands its watcher for a battle played on empty plans. */
+/** The first state `playRound` hands its watcher for a battle played on empty build actions. */
 function firstWatched(battle: BattleState): MatchState {
   let first: MatchState | null = null
   playRound(battle, { A: NONE, B: NONE }, (state) => {

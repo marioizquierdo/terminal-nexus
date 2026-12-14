@@ -165,7 +165,7 @@ export function drawChrome(cells: BandCell[], input: BuildCompositionInput, pack
 }
 
 /**
- * The top bar: the game's title, where the player is, the credits while a plan is open, and what Esc does. A command's
+ * The top bar: the game's title, where the player is, the credits while build actions are open, and what Esc does. A command's
  * answer is the notice over the map (`src/view/notice.ts`).
  */
 export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {

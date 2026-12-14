@@ -1,7 +1,7 @@
 // A Skirmish save file (docs/system-design/skirmish-saves.md): a setup, and the battle as it stands at the opening of a
 // Build Phase. One format, written by the game and by a person, read by the `skirmish` command, the game and a test.
 //
-// Pure: it reads and writes text, never a file. The parts a person writes (`setup`, `draft`) say `p1` and `p2`, the
+// Pure: it reads and writes text, never a file. The parts a person writes (`setup`, `build actions`) say `p1` and `p2`, the
 // slots a player picks; the part the game writes (`state`) is the battle's own state between rounds, `BattleState`, in the
 // engine's words, where side A is `p1` and side B is `p2`. The battlefield's ground is never saved (the map has it) and the
 // log never is (the owner, 2026-11-12: "Logging is a separate concern").
@@ -67,7 +67,7 @@ export type SlotOptions = Readonly<{ credits?: number }>
 export type Profiles = ReadonlyMap<string, ScriptProfile>
 const NO_PROFILES: Profiles = new Map()
 
-/** The script that plans nothing: builds nothing, keeps no card, holds. What `script:` with no name plays. */
+/** The script that hands in nothing: builds nothing, keeps no card, holds. What `script:` with no name plays. */
 export const IDLE_SCRIPT = "idle"
 
 /**
@@ -120,8 +120,8 @@ export type SaveFile = Readonly<{
   setup: SaveSetup
   /** The battle as the Build Phase of `state.round` opened, written by the game. Absent: round 1, nothing built. */
   state?: SavedState
-  /** A slot's plan so far this Build Phase, so loading returns to exactly where it stopped. */
-  draft?: Readonly<Partial<Record<Slot, BuildActions>>>
+  /** A slot's build actions so far this Build Phase, so loading returns to exactly where it stopped. */
+  buildActions?: Readonly<Partial<Record<Slot, BuildActions>>>
   /** What each slot places by hand before round 1: a sandbox, which opens on its first Battle Round. */
   start?: SaveStart
 }>
@@ -240,18 +240,18 @@ export function mapMismatch(save: SaveFile, armies: Armies = ARMIES): string | n
   return null
 }
 
-/** A save of the battle as it stands, with the slots' controllers and drafts. */
-export function saveOf(setup: SaveSetup, state: BattleState, extra: Readonly<{ name?: string; notes?: string; draft?: SaveFile["draft"] }> = {}): SaveFile {
+/** A save of the battle as it stands, with the slots' controllers and build actions. */
+export function saveOf(setup: SaveSetup, state: BattleState, extra: Readonly<{ name?: string; notes?: string; buildActions?: SaveFile["buildActions"] }> = {}): SaveFile {
   const { setup: _setup, carried, ...rest } = state
   const saved: SavedState = { ...rest, carried: carried === null ? null : withoutGround(carried) }
-  const draft = extra.draft === undefined || Object.keys(extra.draft).length === 0 ? undefined : extra.draft
+  const buildActions = extra.buildActions === undefined || Object.keys(extra.buildActions).length === 0 ? undefined : extra.buildActions
   return {
     format: SAVE_FORMAT,
     ...(extra.name === undefined ? {} : { name: extra.name }),
     ...(extra.notes === undefined ? {} : { notes: extra.notes }),
     setup,
     ...(state.round === 1 && carried === null && state.history.length === 0 ? {} : { state: saved }),
-    ...(draft === undefined ? {} : { draft }),
+    ...(buildActions === undefined ? {} : { buildActions }),
   }
 }
 
@@ -389,23 +389,23 @@ export function readSave(text: string, profiles: Profiles = NO_PROFILES): ReadSa
       })
     }
   }
-  const draft = value["draft"]
-  if (draft !== undefined) {
-    if (!isObject(draft)) problems.push("draft: { p1?, p2? }, each a plan")
+  const given = value["buildActions"]
+  if (given !== undefined) {
+    if (!isObject(given)) problems.push("buildActions: { p1?, p2? }, each a set of build actions")
     else {
-      for (const [slot, plan] of Object.entries(draft)) {
-        if (!(SLOTS as readonly string[]).includes(slot)) problems.push(`draft.${slot}: the slots are ${SLOTS.join(" and ")}`)
+      for (const [slot, slotActions] of Object.entries(given)) {
+        if (!(SLOTS as readonly string[]).includes(slot)) problems.push(`buildActions.${slot}: the slots are ${SLOTS.join(" and ")}`)
         else {
-          // A draft from before the rally point (its "stance", its "banner") is read in the new form, not refused.
-          const read = readBuildActions(plan)
-          for (const problem of read.problems) if (!read.retired.includes(problem)) problems.push(`draft.${slot}: ${problem}`)
+          // Build actions from before the rally point (its "stance", its "banner") is read in the new form, not refused.
+          const read = readBuildActions(slotActions)
+          for (const problem of read.problems) if (!read.retired.includes(problem)) problems.push(`buildActions.${slot}: ${problem}`)
         }
       }
     }
   }
   if (started) {
     problems.push(...startProblems(value["start"]))
-    for (const part of ["state", "draft"]) if (value[part] !== undefined) problems.push(`${part}: a sandbox opens on the Battle Round its start writes; remove ${part} or start`)
+    for (const part of ["state", "buildActions"]) if (value[part] !== undefined) problems.push(`${part}: a sandbox opens on the Battle Round its start writes; remove ${part} or start`)
     // The shape is right: whether its units fit the ground (on the battlefield, off rock, not on each other) is the opening's
     // to say, and its first refusal is named here with the rest.
     if (problems.length === 0) {
@@ -421,17 +421,17 @@ export function readSave(text: string, profiles: Profiles = NO_PROFILES): ReadSa
 
 /**
  * **A save from before the rally point, read in the new form** (the owner, 2026-11-26: the stance goes, the rally point
- * says where the troops go): each draft's `"stance"` and `"banner"` as its `"rally"` (`readBuildActions`), and each
+ * says where the troops go): each build actions's `"stance"` and `"banner"` as its `"rally"` (`readBuildActions`), and each
  * round's report's `stance` and `banner` as the rally point it played — `"attack"` the enemy's Nexus, `"hold"` the
  * side's own, a banner its tile — with no clashes recorded. A save already in the new form is returned as it is.
  */
 function withRallyPoints(save: SaveFile): SaveFile {
-  const oldPlan = (plan: unknown): boolean => isObject(plan) && ("stance" in plan || "banner" in plan)
-  const draft = save.draft
-  const drafts = draft !== undefined && Object.values(draft).some(oldPlan)
+  const oldActions = (actions: unknown): boolean => isObject(actions) && ("stance" in actions || "banner" in actions)
+  const slots = save.buildActions
+  const oldForm = slots !== undefined && Object.values(slots).some(oldActions)
   const history = save.state?.history ?? []
   const reports = history.some((report) => !("clashes" in report) || SIDES.some((side) => !("rally" in report.sides[side])))
-  if (!drafts && !reports) return save
+  if (!oldForm && !reports) return save
   const reportRally = (side: Readonly<Record<string, unknown>>): RallySpot => {
     if ("rally" in side) return side["rally"] as RallySpot
     const banner = typeof side["banner"] === "string" ? /(\d+),(\d+)$/u.exec(side["banner"]) : null
@@ -444,7 +444,7 @@ function withRallyPoints(save: SaveFile): SaveFile {
   }
   return {
     ...save,
-    ...(drafts && draft !== undefined ? { draft: Object.fromEntries(Object.entries(draft).map(([slot, plan]) => [slot, oldPlan(plan) ? readBuildActions(plan).actions : plan])) } : {}),
+    ...(oldForm && slots !== undefined ? { buildActions: Object.fromEntries(Object.entries(slots).map(([slot, actions]) => [slot, oldActions(actions) ? readBuildActions(actions).actions : actions])) } : {}),
     ...(reports && save.state !== undefined
       ? { state: { ...save.state, history: history.map((report) => ({ ...report, clashes: report.clashes ?? [], sides: { A: sideReport(report.sides.A), B: sideReport(report.sides.B) } })) } }
       : {}),

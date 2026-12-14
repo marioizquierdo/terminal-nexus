@@ -17,7 +17,7 @@ import { openSkirmish } from "../src/cli/skirmish-open.ts"
 import type { SaveEntry } from "../src/cli/title-screens.ts"
 import type { LevelDestination } from "../src/cli/route.ts"
 import { formatRoute, parseRoute } from "../src/cli/route.ts"
-import { buildActionsOf, isShippedSave, planOnRound, playedOf, positionOf, skirmishLevel } from "../src/cli/skirmish-play.ts"
+import { buildActionsOf, isShippedSave, layOnRound, playedOf, positionOf, skirmishLevel } from "../src/cli/skirmish-play.ts"
 import { listSaves } from "../src/cli/skirmish-files.ts"
 import { readProfiles } from "../src/skirmish/profile-files.ts"
 import { SHIPPED_PROFILES, SHIPPED_SAVES } from "../src/skirmish/shipped-players.ts"
@@ -191,20 +191,20 @@ test("Load game lists the saves with their round and Commanders, and a loaded sa
 /** A setup with a profile in p2 whose credits share and the modifiers both change the battle. */
 const RICH: SaveSetup = { ...setupDefaults(77, "marioiz", SHIPPED_PROFILES), modifiers: ["double-income", "fast-rounds"], slots: { p1: { commander: "vasse", controller: "player:marioiz", options: { credits: 0.75 } }, p2: { commander: "dob", controller: "script:agro-rich" } } }
 
-test("the screen plays a round exactly as playNext plays it headless: the same setup and plan give the same battle, profiles, credits and modifiers included", { timeout: 120_000 }, () => {
+test("the screen plays a round exactly as playNext plays it headless: the same setup and build actions give the same battle, profiles, credits and modifiers included", { timeout: 120_000 }, () => {
   const save: SaveFile = { format: SAVE_FORMAT, setup: RICH }
   const level = skirmishLevel(save, {}, { profiles: SHIPPED_PROFILES })
   const context = withoutScene(level.firstRound())
-  const plan: BuildActions = { power: 1, build: [{ building: "turret", x: 10, y: 11 }] }
+  const buildActions: BuildActions = { power: 1, build: [{ building: "turret", x: 10, y: 11 }] }
   const viewport = buildLayout({ columns: 80, rows: 24 }, context.terrain).viewport
   const opened = createBuildState(context, nexusTile(context) ?? { x: 0, y: 0 }, viewport)
-  const planned = planOnRound(context, opened, plan, level.play.keep as NonNullable<typeof level.play.keep>)
+  const planned = layOnRound(context, opened, buildActions, level.play.keep as NonNullable<typeof level.play.keep>)
   const resolved = level.play.startPulse(planned.context, planned.state)
   assert.ok(resolved !== null)
   const onScreen = playedOf(resolved)
   assert.ok(onScreen !== undefined)
-  // The plan the screen hands the round: the one laid on it. The rally point it starts with in front of the base is the
-  // battle's own default, so the plan names none, and the headless round rallies on the same tile.
+  // The build actions the screen hands the round: the one laid on it. The rally point it starts with in front of the base is the
+  // battle's own default, so the build actions name none, and the headless round rallies on the same tile.
   const screenPlan = buildActionsOf(planned.context, planned.state)
   assert.equal(screenPlan.rally, undefined, "the screen's default rally point is not the battle's")
   const headless = playNext(RICH, battleOf(save, SHIPPED_PROFILES), { p1: screenPlan }, SHIPPED_PROFILES)
@@ -214,7 +214,7 @@ test("the screen plays a round exactly as playNext plays it headless: the same s
   assert.deepEqual(onScreen.battle.setup.income, { A: 1.5, B: 2.5 })
 })
 
-test("spectating: with no player the card offers only Start next round, and the round is both scripts' plans", { timeout: 120_000 }, () => {
+test("spectating: with no player the card offers only Start next round, and the round is both scripts' build actions", { timeout: 120_000 }, () => {
   const setup: SaveSetup = { ...RICH, slots: { p1: { commander: "vasse", controller: "script:defensive" }, p2: { commander: "dob", controller: "script:agro" } } }
   assert.equal(screenProblem(setup), null)
   const save: SaveFile = { format: SAVE_FORMAT, setup }

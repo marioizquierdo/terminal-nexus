@@ -1,4 +1,4 @@
-// The battle's scripted players: plans worked out from the same brief a language model reads (`BriefData`), so a
+// The battle's scripted players: build actions worked out from the same brief a language model reads (`BriefData`), so a
 // script, a model and a person all play from the same facts. None of them is a good player — each is one plain idea of
 // how to spend a round, there to give a Commander something to fight in every seed and to measure against:
 //
@@ -13,21 +13,21 @@
 // nexus"): to hold is to rally at its own Nexus (`HOME_NEXUS`), to attack to rally at the enemy's (`ENEMY_NEXUS`).
 //
 // Each also plays with area damage (`rush-area`): one building whose units hit an area bought first each round
-// (`withArea`); and upgrading its buildings (`balanced-upgrade`): what its plan leaves spent on its standing
+// (`withArea`); and upgrading its buildings (`balanced-upgrade`): what its build actions leave spent on its standing
 // buildings' upgrades, the Barracks's production line first (`withUpgrades`).
 //
-// Each plays by a formation too (`rush-block`, `rush-apart`, `balanced-block` ...): the same plan, with every building
-// that trains units set touching the others or set apart (`Formation`, `types.ts`), round where the plan puts its
-// first one. Played by its bare name, a script names no formation and each building goes where the script says.
+// Each plays by a layout too (`rush-block`, `rush-apart`, `balanced-block` ...): the same build actions, with every building
+// that trains units set touching the others or set apart (`BuildingLayout`, `types.ts`), round where the build actions put its
+// first one. Played by its bare name, a script names no layout and each building goes where the script says.
 //
-// Pure: a plan is a function of the brief.
+// Pure: build actions are a function of the brief.
 
 import type { BriefBuilding, BriefCard, BriefData } from "./brief.ts"
-import type { BuildingOrder, Formation, Placement, BuildActions, RallyPlace, Zone } from "./types.ts"
-import { FORMATIONS } from "./types.ts"
+import type { BuildingOrder, BuildingLayout, Placement, BuildActions, RallyPlace, Zone } from "./types.ts"
+import { BUILDING_LAYOUTS } from "./types.ts"
 import { dealtOf } from "./reading/index.ts"
 
-/** A player: a plan from a brief. */
+/** A player: build actions from a brief. */
 export type Player = (brief: BriefData) => BuildActions
 
 /** To hold: rally at its own Nexus. To attack: rally at the enemy's. */
@@ -168,22 +168,22 @@ export const reactive: Player = (brief) => {
   const turret = brief.buildings.find((building) => building.spawns === undefined && building.supply === undefined && building.open)
   const first = threatened && turret !== undefined && turret.cost <= brief.credits ? turret : undefined
   if (first !== undefined) why.push("a Turret by the Nexus, since the enemy reached it")
-  const plan = balanced({ ...brief, credits: brief.credits - (first?.cost ?? 0) })
+  const buildActions = balanced({ ...brief, credits: brief.credits - (first?.cost ?? 0) })
 
   const knots = brief.enemy.trains.filter((line) => /thickest knot/u.test(line)).map((line) => line.slice(0, line.indexOf(":")))
   const facesArea = knots.some((name) => brief.enemy.buildings.some((standing) => standing.startsWith(`${name} at`)))
   if (facesArea) why.push("apart, against their area damage")
   return {
-    ...plan,
-    build: first === undefined ? plan.build : [{ building: first.id, at: "nexus" }, ...plan.build],
-    ...(facesArea ? { formation: "apart" as const } : {}),
+    ...buildActions,
+    build: first === undefined ? buildActions.build : [{ building: first.id, at: "nexus" }, ...buildActions.build],
+    ...(facesArea ? { layout: "apart" as const } : {}),
     rally: decided.rally,
     note: `reactive: ${why.join("; ")}`,
   }
 }
 
 /**
- * A player that plays `player`'s plan with area damage: each round it buys one building whose units hit an area and aim
+ * A player that plays `player`'s build actions with area damage: each round it buys one building whose units hit an area and aim
  * at the thickest knot (`BriefBuilding.area`: the Ravels' Fuse Shed, the Citizens' Battery) first, when one is open and
  * affordable, placed where the script puts its producers, and spends what is left as `player` would. The scripts value
  * a building by health times damage, which scores a unit that only bursts at nothing, so without this none of them
@@ -205,7 +205,7 @@ export function withArea(player: Player): Player {
 }
 
 /**
- * A player that plays `player`'s plan and then upgrades its buildings with what the plan leaves (`balanced-upgrade`):
+ * A player that plays `player`'s build actions and then upgrades its buildings with what the build actions leave (`balanced-upgrade`):
  * after its buildings are paid for, each upgrade its standing buildings offer and do not carry yet, cheapest first and
  * then in the order its buildings stand, while the credits last — the Barracks's production line, a Turret's heavy
  * rounds. A building's upgrade is its alone (commander-armies.md, a building's actions), so a script that never buys one
@@ -213,9 +213,9 @@ export function withArea(player: Player): Player {
  */
 export function withUpgrades(player: Player): Player {
   return (brief) => {
-    const plan = player(brief)
+    const buildActions = player(brief)
     const costOf = (id: string): number => brief.buildings.find((building) => building.id === id)?.cost ?? 0
-    let left = brief.credits - plan.build.reduce((sum, placement) => sum + costOf(placement.building), 0)
+    let left = brief.credits - buildActions.build.reduce((sum, placement) => sum + costOf(placement.building), 0)
     const offered = brief.actions.filter((action) => action.kind === "upgrade" && action.has !== true).sort((a, b) => a.cost - b.cost)
     const bought: BuildingOrder[] = []
     for (const action of offered) {
@@ -223,9 +223,9 @@ export function withUpgrades(player: Player): Player {
       left -= action.cost
       bought.push({ x: action.x, y: action.y, action: action.action })
     }
-    if (bought.length === 0) return plan
+    if (bought.length === 0) return buildActions
     const words = `then ${bought.length} upgrade${bought.length === 1 ? "" : "s"} with what was left`
-    return { ...plan, actions: [...(plan.actions ?? []), ...bought], note: plan.note === undefined ? words : `${plan.note}; ${words}` }
+    return { ...buildActions, actions: [...(buildActions.actions ?? []), ...bought], note: buildActions.note === undefined ? words : `${buildActions.note}; ${words}` }
   }
 }
 
@@ -244,25 +244,25 @@ export const SCRIPTED: Readonly<Record<string, Player>> = {
   "turtle-upgrade": withUpgrades(turtle),
 }
 
-/** A player that plays `player`'s plan by `formation`. */
-export function inFormation(player: Player, formation: Formation): Player {
-  const words = formation === "zones" ? "each building where the script says" : formation === "block" ? "built as a block" : "built apart"
+/** A player that plays `player`'s build actions by `layout`. */
+export function inLayout(player: Player, layout: BuildingLayout): Player {
+  const words = layout === "zones" ? "each building where the script says" : layout === "block" ? "built as a block" : "built apart"
   return (brief) => {
-    const plan = player(brief)
-    return { ...plan, formation, note: plan.note === undefined ? words : `${plan.note}; ${words}` }
+    const buildActions = player(brief)
+    return { ...buildActions, layout, note: buildActions.note === undefined ? words : `${buildActions.note}; ${words}` }
   }
 }
 
-/** A scripted player's name read: the script and the formation it plays by, `rush-block` the rush in a block; a bare
- *  name none. `undefined` for a script or a formation there is not. */
-export function scriptedName(name: string): Readonly<{ script: string; formation?: Formation }> | undefined {
+/** A scripted player's name read: the script and the layout it plays by, `rush-block` the rush in a block; a bare
+ *  name none. `undefined` for a script or a layout there is not. */
+export function scriptedName(name: string): Readonly<{ script: string; layout?: BuildingLayout }> | undefined {
   if (SCRIPTED[name] !== undefined) return { script: name }
   const dash = name.lastIndexOf("-")
   const script = dash < 0 ? name : name.slice(0, dash)
-  const formation = dash < 0 ? undefined : name.slice(dash + 1)
+  const layout = dash < 0 ? undefined : name.slice(dash + 1)
   if (SCRIPTED[script] === undefined) return undefined
-  if (formation === undefined) return { script }
-  return (FORMATIONS as readonly string[]).includes(formation) ? { script, formation: formation as Formation } : undefined
+  if (layout === undefined) return { script }
+  return (BUILDING_LAYOUTS as readonly string[]).includes(layout) ? { script, layout: layout as BuildingLayout } : undefined
 }
 
 /** A scripted player by its name, `rush` or `rush-block`: `undefined` for none. */
@@ -270,8 +270,8 @@ export function scriptedPlayer(name: string): Player | undefined {
   const named = scriptedName(name)
   if (named === undefined) return undefined
   const player = SCRIPTED[named.script] as Player
-  return named.formation === undefined ? player : inFormation(player, named.formation)
+  return named.layout === undefined ? player : inLayout(player, named.layout)
 }
 
 /** Every name a scripted player answers to, in words for an error. */
-export const scriptedNames = (): string => `${Object.keys(SCRIPTED).join(", ")}, each also with -${FORMATIONS.join(", -")} (rush-block)`
+export const scriptedNames = (): string => `${Object.keys(SCRIPTED).join(", ")}, each also with -${BUILDING_LAYOUTS.join(", -")} (rush-block)`

@@ -21,7 +21,7 @@
 // map wider than the view, the enemy's new buildings otherwise came in off screen.
 //
 // Presentation only: worked out from the resolved round's opening state and the Build Phase's map, it changes nothing
-// the round did — a match resolves the same with the renderer deleted. Pure in time: `preludeAt` reads only the plan
+// the round did — a match resolves the same with the renderer deleted. Pure in time: `preludeAt` reads only the build actions
 // and the milliseconds since Enter.
 
 import type { ContentRegistry } from "../content/index.ts"
@@ -127,19 +127,19 @@ export type PreludeFrame = Readonly<{
 
 /** The prelude `elapsedMs` after Enter, or `null` once it is over. */
 export function preludeAt(
-  plan: PreludePlan,
+  buildActions: PreludePlan,
   elapsedMs: number,
   registry: ContentRegistry,
   reducedMotion: boolean,
   colors: ColorDepth,
   tuning: Pick<Tuning, "placeFramesMs" | "placeGlowMs" | "placeSparks"> = TUNING,
 ): PreludeFrame | null {
-  if (elapsedMs >= plan.lengthMs || plan.steps.length === 0) return null
+  if (elapsedMs >= buildActions.lengthMs || buildActions.steps.length === 0) return null
   const hidden = new Set<number>()
   const rising = new Map<number, (offset: Coord) => PlacementLook | null>()
   const clashing: PreludeStep[] = []
   const effects: ActiveEffect[] = []
-  for (const step of plan.steps) {
+  for (const step of buildActions.steps) {
     const local = elapsedMs - step.atMs
     if (step.kind === "clash" && local < 0) {
       clashing.push(step)

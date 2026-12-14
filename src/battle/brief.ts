@@ -20,7 +20,7 @@ import type { Score } from "./reading/index.ts"
 import type { SideReading } from "./reading/index.ts"
 import { dealtOf, lostCount, lostOf, namedCounts, readingLines, scoreLine, scoreOf } from "./reading/index.ts"
 import type { BattleState, RoundReport, Side, SideReport } from "./types.ts"
-import { APART_GAP, FORMATIONS, RALLY_PLACES, ZONES } from "./types.ts"
+import { APART_GAP, BUILDING_LAYOUTS, RALLY_PLACES, ZONES } from "./types.ts"
 import { rallyWords } from "../match/rally.ts"
 
 /** A building the side can build: its card id, name, cost, what it needs standing, and what it does. */
@@ -47,7 +47,7 @@ export type BriefBuilding = Readonly<{
 
 /** What one of its buildings standing as the round opens can do (`BuildingActionCard`): the building by its card id,
  *  name and anchor, the action by its id, kind, label and price, and — for an upgrade it carries, or the mode it is
- *  in — that it has it already. What a plan names in `actions`. */
+ *  in — that it has it already. What build actions name in `actions`. */
 export type BriefAction = Readonly<{
   x: number
   y: number
@@ -60,7 +60,7 @@ export type BriefAction = Readonly<{
   has?: true
 }>
 
-/** A card of the hand: its number in the plan, name, what it does, rarity. */
+/** A card of the hand: its number in the build actions, name, what it does, rarity. */
 export type BriefCard = Readonly<{ number: number; id: string; name: string; does: string; rarity: string }>
 
 /** Everything a side may know before it plans a round. */
@@ -107,7 +107,7 @@ export type BriefData = Readonly<{
 export type Brief = Readonly<{ data: BriefData; text: string }>
 
 /** One plain line of a unit's numbers: health, attack and range, speed, and what of it hits an area — the damage a
- *  tight army pays for (`Formation`). */
+ *  tight army pays for (`BuildingLayout`). */
 function statsOf(definition: ContentDef): string {
   const attack = definition.attack
   const seconds = (ticks: number): string => `${(ticks / 12).toFixed(1)}s`
@@ -156,7 +156,7 @@ function reportLine(label: string, report: SeenReport["sides"][Side], read: Side
   const { dealt } = read.damage
   const { nexus } = read.buildings
   return [
-    `${label} (${report.commander}): kept ${report.kept ?? "nothing"}; built ${report.built.length === 0 ? "nothing" : report.built.join(", ")}${report.formation === undefined ? "" : ` (formation ${report.formation})`}${report.actions === undefined ? "" : `; took ${report.actions.join(", ")}`}${(report.refused ?? []).length === 0 ? "" : `; refused ${(report.refused ?? []).join("; ")}`}; rally point ${rallyWords(report.rally)}.`,
+    `${label} (${report.commander}): kept ${report.kept ?? "nothing"}; built ${report.built.length === 0 ? "nothing" : report.built.join(", ")}${report.layout === undefined ? "" : ` (layout ${report.layout})`}${report.actions === undefined ? "" : `; took ${report.actions.join(", ")}`}${(report.refused ?? []).length === 0 ? "" : `; refused ${(report.refused ?? []).join("; ")}`}; rally point ${rallyWords(report.rally)}.`,
     `  fielded ${counts(read.army.start.counts)}; trained ${counts(read.army.trained.counts)}; lost ${counts(lostOf(read))}.`,
     `  dealt ${dealt.units} to units, ${dealt.buildings} to buildings, ${dealt.nexus} to the Nexus; Nexus ${nexus.before} -> ${nexus.after} of ${nexus.most}${read.army.commanderFell ? "; the Commander fell" : ""}${(report.earned ?? 0) > 0 ? `; earned ${report.earned} credits` : ""}${Object.keys(read.army.abilities).length === 0 ? "" : `; abilities ${counts(read.army.abilities)}`}.`,
   ].join("\n")
@@ -293,7 +293,7 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
 }
 
 /** The brief written out, for a reader that reads words; `strategies`, the play strategies so far, just before the
- *  plan it is asked for. */
+ *  build actions it is asked for. */
 export function briefText(data: BriefData, strategies?: string): string {
   const lines: string[] = []
   lines.push(`# Skirmish, round ${data.round} of ${data.rounds}: you are ${data.side === "A" ? "p1" : "p2"} (side ${data.side}), base in the ${data.base}`)
@@ -370,12 +370,12 @@ export function briefText(data: BriefData, strategies?: string): string {
   lines.push("## Your build actions")
   lines.push("Both sides make their build actions from this same moment, blind, and the round plays them together: there are no turns. Answer with one JSON object and nothing else:")
   lines.push("```json")
-  lines.push(`{ "power": 1, "build": [ { "building": "${data.buildings[0]?.id ?? "barracks"}", "at": "forward" } ], "formation": "block", "rally": "ENEMY_NEXUS", "note": "one sentence on why" }`)
+  lines.push(`{ "power": 1, "build": [ { "building": "${data.buildings[0]?.id ?? "barracks"}", "at": "forward" } ], "layout": "block", "rally": "ENEMY_NEXUS", "note": "one sentence on why" }`)
   lines.push("```")
   lines.push(`- "power": the number of the card you keep, or 0 for none.`)
   lines.push(`- "build": buildings in the order you want them, while credits last; "at" is one of ${ZONES.map((zone) => `"${zone}"`).join(", ")}, or give "x" and "y". What you cannot afford or place is refused and said in the next brief.`)
   lines.push(
-    `- "formation" (you may leave it out): "block" sets every building you build this round that trains units touching another, round where you ask for the first of them; "apart" sets each at least ${APART_GAP} from the others (a row counting two columns), as near there as that allows; "zones", or none, puts each where its own "at" or "x" and "y" says. Buildings that train nothing always go where they say. One of ${FORMATIONS.map((name) => `"${name}"`).join(", ")}.`,
+    `- "layout" (you may leave it out): "block" sets every building you build this round that trains units touching another, round where you ask for the first of them; "apart" sets each at least ${APART_GAP} from the others (a row counting two columns), as near there as that allows; "zones", or none, puts each where its own "at" or "x" and "y" says. Buildings that train nothing always go where they say. One of ${BUILDING_LAYOUTS.map((name) => `"${name}"`).join(", ")}.`,
   )
   lines.push(`- "actions" (you may leave it out): what your buildings do this round, each { "x", "y", "action" } naming a building of yours by its anchor and one of its actions by id, as listed above; taken after your buildings are placed, from the credits they leave.`)
   lines.push(

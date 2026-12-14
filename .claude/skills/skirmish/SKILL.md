@@ -15,7 +15,7 @@ This page is the procedure; the owners of each meaning:
 - **The command's manual** is the comment [`src/cli/skirmish.ts`](../../../src/cli/skirmish.ts) opens with
   (`npm run skirmish -- --help`): every option, what it refuses, the exit codes.
 - **Which check at which layer, and the shapes a verifier takes**: [`testing.md`](../../../docs/system-design/testing.md).
-- **The rules, the brief, the build actions, formations, biases, the maps for testing and how a battle is read**:
+- **The rules, the brief, the build actions, building layouts, biases, the maps for testing and how a battle is read**:
   [`battles.md`](../../../docs/system-design/battles.md).
 - **The save file, and a battlefield set up by hand (a sandbox) with what it leaves out**:
   [`skirmish-saves.md`](../../../docs/system-design/skirmish-saves.md).
@@ -94,8 +94,8 @@ regroup's line, an army reaching a building, troops held at a gap, a moment from
 since the readings already say how much and the picture says where. For how it looks to a person (colour, effects,
 panels) use the `playtest` skill.
 
-Formations (`rush-block` against `rush-apart`) and the power curve over many battles belong to the measurement
-(`node bin/measure.ts run --spec quick --parts duels --players rush --formations block,apart`; the `remeasure` skill).
+Building layouts (`rush-block` against `rush-apart`) and the power curve over many battles belong to the measurement
+(`node bin/measure.ts run --spec quick --parts pairings --players rush --layouts block,apart`; the `remeasure` skill).
 
 ## 3. Model against model (some 75 thousand small-model tokens a slot for six rounds)
 

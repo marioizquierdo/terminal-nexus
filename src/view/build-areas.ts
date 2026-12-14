@@ -29,7 +29,7 @@
 //   route").
 //
 // All are presentation alone: nothing here decides a placement (`src/build/territory.ts` does), and none is
-// drawn while a popup holds the keyboard, once the plan is committed, or while a Pulse plays.
+// drawn while a popup holds the keyboard, once the build actions are committed, or while a Pulse plays.
 
 import { footprintBox, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"
@@ -166,7 +166,7 @@ export function drawReach(
   avoid: ReadonlySet<string>,
 ): void {
   const { context, state, layout } = input
-  // The cursor's own conditions: a committed plan's map shows no cursor, so nothing rests on a building there.
+  // The cursor's own conditions: a committed build actions' map shows no cursor, so nothing rests on a building there.
   if (state.popup !== null || state.committed || input.pulse !== undefined) return
   const reaching = reachingNow(context, input, preview, shift)
   if (reaching === null) return

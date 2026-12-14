@@ -49,7 +49,7 @@ type Animating = Readonly<{ placement: PlannedPlacement; schedule: TrackSchedule
 
 /** Every clock the live loop handed in whose ordinal is still planned, scheduled once per frame and
  *  read by both the structures and the effects. A clock for an ordinal no longer planned (undone,
- *  removed) draws nothing: the plan decides what stands, the clock only how. */
+ *  removed) draws nothing: the build actions decide what stands, the clock only how. */
 export function animatingPlacements(input: BuildCompositionInput): Map<number, Animating> {
   const { context, state } = input
   const reducedMotion = input.reducedMotion === true
@@ -78,7 +78,7 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
       if (!inView(range, tile)) continue
       const cell = cellForTile(layout, state.camera, tile)
       // Drawn at full strength, planned or standing (Mario: "it will look better if
-      // they are fully built"). A plan stays revisable — undo, remove — until the Pulse starts. While
+      // they are fully built"). Build actions stay revisable — undo, remove — until the Pulse starts. While
       // a placement is still going up it is drawn as its track's frame at that instant; the
       // light on it is shading, drawn with the other effects (`drawEffects`).
       const look =
@@ -154,9 +154,9 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
 }
 
 /**
- * Where each survivor on the field is drawn this frame: walking out from under a building the plan puts on it, along its
+ * Where each survivor on the field is drawn this frame: walking out from under a building the build actions put on it, along its
  * way out while the room clock says it is walking (`makeRoom`, `src/match/make-room.ts`; worked out here from the round's
- * state and the plan, as the opening will work it out), else where that walk ends; otherwise, while the regroup plays as
+ * state and the build actions, as the opening will work it out), else where that walk ends; otherwise, while the regroup plays as
  * the round opens, where its regroup has it; otherwise where it stands.
  */
 function fieldPlaces(input: BuildCompositionInput): (entity: FieldEntity) => Coord {
@@ -399,7 +399,7 @@ export function trailGlyph(pack: GlyphPack, dx: number, dy: number): string {
  * Every tile of the raid's trails, while the trails are drawn — what a building's reach yields to, as
  * `x,y` keys. The whole way each trail runs along, not only the tiles its arrows stand on this instant: the
  * arrows move, and a reach that gave way only where they stood would flicker as they passed. The same set at
- * every instant, moving or still; empty on a committed plan and while a Pulse plays.
+ * every instant, moving or still; empty on a committed build actions and while a Pulse plays.
  */
 export function trailTiles(input: BuildCompositionInput): Set<string> {
   const tiles = new Set<string>()
@@ -556,7 +556,7 @@ export const CURSOR_ROLE: StyleRole = HIGHLIGHT_BAR.role
 export function drawCursor(cells: BandCell[], input: BuildCompositionInput): void {
   const { context, state, layout } = input
   // The cursor is the one "you are here": hidden under a modal popup, shown beside a context popup.
-  // A committed plan hides the cursor, except while a Pulse is on screen: there it is how the player looks
+  // A committed build actions hides the cursor, except while a Pulse is on screen: there it is how the player looks
   // around the map, the arrows moving it and the view following.
   const beside = state.popup !== null && CONTEXT_POPUPS.has(state.popup)
   if ((state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return

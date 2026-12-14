@@ -11,7 +11,7 @@ import type { MatchState, PlayerId } from "../engine/state/types.ts"
 
 /** A structure standing on the battlefield when the Pulse starts: the player's own standing buildings and the
  *  ones the Build Phase committed, which "reveal together and become operational" at Pulse start
- *  (pulse.md), and a scripted side's own plan (a mission's `commitPlan`). */
+ *  (pulse.md), and a scripted side's own build actions (a mission's `commitPlan`). */
 export type StructurePlacement = Readonly<{
   contentId: string
   /** Whose it is; the player's own, side A, when absent. */
@@ -34,7 +34,7 @@ export type Force = Readonly<{
 }>
 
 /**
- * What a Pulse needs besides the plan: who is on the battlefield and how long it may last. **Placeholder
+ * What a Pulse needs besides the build actions: who is on the battlefield and how long it may last. **Placeholder
  * content** — the Build Phase's starting force and raid, in the same standing as its placeholder
  * Nexus powers. In a mission the trigger runner (`mission.ts`) supplies PERIMETER's raid instead of
  * the static raid.
@@ -94,5 +94,5 @@ export function regroupAt(path: Pick<RegroupPath, "from" | "steps">, tick: numbe
   return at
 }
 
-/** A setup or a plan the battle engine could not start from: named, so the caller can say why. */
+/** A setup or build actions the battle engine could not start from: named, so the caller can say why. */
 export class PulseSetupError extends Error {}

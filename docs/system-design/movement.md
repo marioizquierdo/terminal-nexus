@@ -425,7 +425,7 @@ Every way a unit moves is one of three things: **a new goal** for the same field
 | Fleeing | A different field: the walk from every threat, turned into a flight map | Yes (workers) |
 | Pushed or pulled | Not a step: moved a tile at a time while its body fits (`displace`) | Yes (the bulwark's Shove) |
 | Going round burning ground | A weight: four times its ground while it burns | Yes (the mortar's fire) |
-| The raid's trail in the Build Phase | The same field, walked ahead of time over the plan | Yes |
+| The raid's trail in the Build Phase | The same field, walked ahead of time over the build actions | Yes |
 | The regroup | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/match/regroup.ts`) | Yes |
 | Making room for a building | The walk to the nearest free ground off every building, pushing on whoever stands there in turn (`src/match/make-room.ts`) | Yes |
 | A banner | A goal: the banner, then the Nexus; or the banner's tiles, held | Prototype, behind the Battle banner Experiment ("Banners — prototype" above); a second banner is IDEA |

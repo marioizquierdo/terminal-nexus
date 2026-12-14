@@ -1,7 +1,7 @@
 // The battle (src/battle/): two Commander Armies on one map, a round at a time — each side's Nexus Pulse and Build Phase
 // planned blind and revealed together, then a Battle Round between them. Here: a battle resolves the same every run, a
-// plan is held to the Build Phase's rules, what one side keeps changes its own content and never the other's, two
-// buildings on one tile are both refused, a plan is read leniently, and the brief says what a player needs. Two sessions
+// build actions are held to the Build Phase's rules, what one side keeps changes its own content and never the other's, two
+// buildings on one tile are both refused, build actions are read leniently, and the brief says what a player needs. Two sessions
 // playing one battle through its save are the skirmish command's (tests/skirmish-command.test.ts).
 
 import { test } from "node:test"
@@ -16,7 +16,7 @@ const setup = (extra: Partial<BattleSetup> = {}): BattleSetup => ({ map: "crossi
 const hold: BuildActions = { build: [], rally: "HOME_NEXUS" }
 
 // It plays a whole battle twice over: longer than Bun's five seconds a test, so it says how long it may take.
-test("a battle resolves the same every run: the same setup and plans give the same battle, round by round", { timeout: 60_000 }, () => {
+test("a battle resolves the same every run: the same setup and build actions give the same battle, round by round", { timeout: 60_000 }, () => {
   const players = { A: SCRIPTED.balanced!, B: SCRIPTED.rush! }
   const once = playToEnd(setup(), players)
   const twice = playToEnd(setup(), players)
@@ -52,8 +52,8 @@ test("each side fields its own army: its Commander, its faction's Nexus, its bui
   assert.equal(state.sides.A.credits, 100 + 120)
 })
 
-test("a plan is held to the Build Phase's rules: its menu, its tree, its credits and the legal ground, every refusal said", () => {
-  const plan: BuildActions = {
+test("build actions are held to the Build Phase's rules: its menu, its tree, its credits and the legal ground, every refusal said", () => {
+  const buildActions: BuildActions = {
     build: [
       { building: "garrison", at: "forward" },
       { building: "barracks", at: "forward" },
@@ -64,7 +64,7 @@ test("a plan is held to the Build Phase's rules: its menu, its tree, its credits
     ],
     rally: "HOME_NEXUS",
   }
-  const { report } = playRound(beginBattle(setup()), { A: plan, B: hold })
+  const { report } = playRound(beginBattle(setup()), { A: buildActions, B: hold })
   const { built, refused, spent } = report.sides.A
   assert.equal(built.length, 2, built.join("; "))
   assert.equal(spent, 80)
@@ -101,8 +101,8 @@ test("two buildings planned on one tile, one by each side, are both refused and 
   assert.deepEqual(alone.report.sides.A.built, ["depot at 9,5"])
 })
 
-test("a plan is read leniently: the first JSON object in the text, a building as a bare name, a bad field dropped and said", () => {
-  const read = readBuildActions('Sure! Here is my plan:\n```json\n{"power": 2, "build": ["barracks", {"building": "depot", "at": "behind"}], "rally": "charge", "note": "go"}\n```')
+test("build actions are read leniently: the first JSON object in the text, a building as a bare name, a bad field dropped and said", () => {
+  const read = readBuildActions('Sure! Here is my build actions:\n```json\n{"power": 2, "build": ["barracks", {"building": "depot", "at": "behind"}], "rally": "charge", "note": "go"}\n```')
   assert.deepEqual(read.actions, { power: 2, build: [{ building: "barracks" }, { building: "depot" }], note: "go" })
   assert.deepEqual(read.problems, [
     'build 2: "at" should be one of nexus, forward, back, north, south; it goes by its Nexus',
@@ -111,7 +111,7 @@ test("a plan is read leniently: the first JSON object in the text, a building as
   assert.deepEqual(readBuildActions("no idea").actions, { build: [] })
 })
 
-test("the brief says what a player needs: the round, the Commander and her skills, the hand, the buildings, the map, the plan's form", () => {
+test("the brief says what a player needs: the round, the Commander and her skills, the hand, the buildings, the map, the build actions' form", () => {
   // The map is drawn by whoever prints the brief: the `skirmish` command draws an ASCII screenshot of it.
   const brief = briefOf(beginBattle(setup({ commanders: { A: "dob", B: "vasse" } })), "A", undefined, drawBattleMap)
   assert.equal(brief.data.side, "A")
@@ -127,7 +127,7 @@ test("the brief says what a player needs: the round, the Commander and her skill
   assert.ok(brief.data.map.some((row) => row.includes("/n\\")) && brief.data.map.some((row) => row.includes("[=]")))
 })
 
-test("a player that reads words finds the play strategies in its brief, just before the plan it is asked for", () => {
+test("a player that reads words finds the play strategies in its brief, just before the build actions it is asked for", () => {
   const strategies = playStrategies()
   assert.ok(strategies.startsWith("## What battles have taught so far"), "the brief takes the page from its marker on, the advice alone")
   const text = briefOf(beginBattle(setup({ commanders: { A: "dob", B: "vasse" } })), "A", strategies).text

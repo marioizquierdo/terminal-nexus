@@ -5,7 +5,7 @@
 // `src/skirmish/play.ts` to play), so a battle played here and one played on the screen are the same battle.
 //
 // There are no turns: both slots make their build actions for a round from the same brief, blind, in any order. A
-// slot's actions may be handed in on their own (saved as the save's draft) and the other's later; the round plays once
+// slot's actions may be handed in on their own (saved as the save's build actions) and the other's later; the round plays once
 // a run is asked to play it. A save loaded and written back (`-f`) is held under a lock while the run reads and writes
 // it, so two runs handing in actions at once never lose one.
 
@@ -216,7 +216,7 @@ export function writeBrief(setup: SaveSetup, state: BattleState, slot: Slot, jso
 
 /**
  * **At a Build Phase**: each player slot's build actions for the round checked by the Build Phase's rules (what it
- * keeps, builds and takes, each refusal and why), or, when it has none, its brief. A draft is checked and its brief
+ * keeps, builds and takes, each refusal and why), or, when it has none, its brief. Build actions are checked and its brief
  * printed too. Returns whether the rules refused anything.
  */
 function atBuildPhase(setup: SaveSetup, state: BattleState, seated: Seated, first: number, json: boolean, write: Write): boolean {
@@ -226,7 +226,7 @@ function atBuildPhase(setup: SaveSetup, state: BattleState, seated: Seated, firs
     const fromFile = seated.fromFile.has(slot)
     if (given !== undefined && (fromFile || !json)) {
       const checked = checkBuildActions(state, SIDE_OF[slot], given)
-      write(`${slotLabel(setup, slot)}: ${fromFile ? "build actions" : "the draft's build actions"} for round ${state.round} checked, nothing built`)
+      write(`${slotLabel(setup, slot)}: ${fromFile ? "build actions" : "the save's build actions"} for round ${state.round} checked, nothing built`)
       write(`  keeps ${checked.kept ?? "no card"}; ${checked.credits} credits, spends ${checked.spent}, leaves ${checked.credits - checked.spent}`)
       for (const line of checked.built) write(`  builds ${line}`)
       for (const line of checked.actions) write(`  takes ${line}`)
@@ -242,7 +242,7 @@ function atBuildPhase(setup: SaveSetup, state: BattleState, seated: Seated, firs
 /**
  * **One battle**: opened, played to the round asked for, then, at the Build Phase it stops at, each player's build
  * actions checked or brief printed (for a battle over, every round's report). Saved when asked: build actions handed
- * in without a round played are kept as the save's draft. A sandbox plays its one Battle Round instead
+ * in without a round played are kept as the save's build actions. A sandbox plays its one Battle Round instead
  * (`./skirmish-sandbox.ts`). Returns whether the rules refused part of the build actions checked.
  */
 export function playBattle(request: SkirmishRequest, profiles: Profiles, write: Write): Readonly<{ refused: boolean }> {
@@ -267,8 +267,8 @@ export function playBattle(request: SkirmishRequest, profiles: Profiles, write: 
       refused = atBuildPhase(setup, next, seated, first, request.json, write)
     }
     if (request.save !== undefined) {
-      const draft = ran.played === 0 ? actionsAt(setup, seated.builds, first, first).actions : {}
-      writeSave(request.save, saveOf(setup, next, { ...named(request, save), draft }))
+      const buildActions = ran.played === 0 ? actionsAt(setup, seated.builds, first, first).actions : {}
+      writeSave(request.save, saveOf(setup, next, { ...named(request, save), buildActions }))
       write(`saved ${request.save}${next.result === null ? ` at round ${next.round}'s Build Phase; on screen: ./bin/terminal-nexus.ts --load ${request.save}` : ", the battle over"}`)
     } else if (ran.played > 0) {
       write(`not saved: add --save <file>${request.load === undefined ? "" : ` (or -f ${request.load})`} to keep it`)

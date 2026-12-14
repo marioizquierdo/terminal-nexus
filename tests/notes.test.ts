@@ -31,7 +31,7 @@ test("the note key is ! on every screen, named on the Controls page and the titl
   assert.match(frameToText(run.frames[0]!.frame), /! note/u)
 })
 
-test("a note made in a Battle Round opens again at exactly that moment: the same screen, the same plan, the same battle", { timeout: 120_000 }, () => {
+test("a note made in a Battle Round opens again at exactly that moment: the same screen, the same build actions, the same battle", { timeout: 120_000 }, () => {
   const noter = keeper()
   const opening = playtestOpening({}, "--keys", { load: "saves/crossing-round-4.save.json" })
   const made = runGamePlaytest({ start: opening.at, noter, steps: parseKeyScript("Esc n 1 1 Enter s s wait~1000*5 ! t o o Space f a s t Enter") })

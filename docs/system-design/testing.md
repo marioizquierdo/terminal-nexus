@@ -52,7 +52,7 @@ a verifier takes, cheapest first:
   so an agent prepares the round Mario should play and hands over one line.
 
 **What these battles are and are not.** A scripted or small-model player is not a good player: it shows what an army
-does in the hands of a plain plan, where its strengths come from, and where the rules or the brief let a player down.
+does in the hands of a plain build actions, where its strengths come from, and where the rules or the brief let a player down.
 It does not show balance. Read the numbers for direction, the reports for why, and say so every time.
 
 ## Invariant tests: every reading counted two ways

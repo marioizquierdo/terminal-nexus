@@ -18,7 +18,7 @@ import type { RankedStep } from "../engine/routing/index.ts"
 import type { MatchState, PlayerId, TargetArea } from "../engine/state/types.ts"
 
 /**
- * **Where a plan sends its troops**: a tile of the battlefield, or a place named for the side that plans it — its own
+ * **Where a side's build actions send its troops**: a tile of the battlefield, or a place named for the side that makes them — its own
  * Nexus (`HOME_NEXUS`) or the enemy's (`ENEMY_NEXUS`). A named place reads the same on every map and from either side,
  * which is what a script needs; more places can join the list (a map's hotspot, a player's base) without changing a
  * tile's meaning.

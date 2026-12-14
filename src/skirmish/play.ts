@@ -1,4 +1,4 @@
-// Playing a Skirmish a round at a time: who plans each slot, and the round itself, from a save's setup and the battle as
+// Playing a Skirmish a round at a time: who build actions each slot, and the round itself, from a save's setup and the battle as
 // it stands. Pure, like the battle it plays (`src/battle/`): the command line (`src/cli/skirmish.ts`) and the game's screens
 // both play through here, so a battle played headless and one played on screen are the same battle.
 
@@ -12,17 +12,17 @@ import type { Profiles, SaveSetup, Slot } from "./save.ts"
 import { controllerKind, battleSetupOf, IDLE_SCRIPT, scriptPlayed, SIDE_OF, SLOTS } from "./save.ts"
 import { BATTLE_OVER_REFUSAL } from "./words.ts"
 
-/** The plan an idle slot hands in: nothing kept, nothing built, holding at its own Nexus. */
+/** The build actions an idle slot hands in: nothing kept, nothing built, holding at its own Nexus. */
 export const IDLE_ACTIONS: BuildActions = { build: [], rally: "HOME_NEXUS" }
 
-/** The plan a player's slot hands in when it gives none: nothing built, rallying at the enemy Nexus. */
+/** The build actions a player's slot hands in when it gives none: nothing built, rallying at the enemy Nexus. */
 export const NO_ACTIONS: BuildActions = { build: [], rally: "ENEMY_NEXUS" }
 
 /** Whether a person (or a build file) plays the slot, rather than a script. */
 export const isPlayer = (setup: SaveSetup, slot: Slot): boolean => controllerKind(setup.slots[slot].controller) === "player"
 
-/** The plan a scripted slot makes this round, from its own brief. Throws for a slot no script plays. */
-export function scriptPlan(setup: SaveSetup, state: BattleState, slot: Slot, profiles?: Profiles): BuildActions {
+/** The build actions a scripted slot makes this round, from its own brief. Throws for a slot no script plays. */
+export function scriptBuildActions(setup: SaveSetup, state: BattleState, slot: Slot, profiles?: Profiles): BuildActions {
   const controller = setup.slots[slot].controller
   if (controllerKind(controller) === "agent") throw new Error(`${slot} is ${controller}: agent players are not built yet`)
   const script = scriptPlayed(controller, profiles)
@@ -50,18 +50,18 @@ export type Played = Readonly<{
 export type RoundWatch = (battle: MatchState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void
 
 /**
- * **The next round of a Skirmish**: the battle brought up to the setup (who plans each slot, the modifiers and the credits
- * shares take effect from this round), each player's slot playing the plan given for it (or none: it builds nothing and
- * attacks), each scripted slot its script's plan, then the Battle Round.
+ * **The next round of a Skirmish**: the battle brought up to the setup (who build actions each slot, the modifiers and the credits
+ * shares take effect from this round), each player's slot playing the build actions given for it (or none: it builds nothing and
+ * attacks), each scripted slot its script's build actions, then the Battle Round.
  */
-export function playNext(setup: SaveSetup, state: BattleState, plans: Readonly<Partial<Record<Slot, BuildActions>>>, profiles?: Profiles, watch?: RoundWatch): Played {
+export function playNext(setup: SaveSetup, state: BattleState, given: Readonly<Partial<Record<Slot, BuildActions>>>, profiles?: Profiles, watch?: RoundWatch): Played {
   if (state.result !== null) throw new Error(BATTLE_OVER_REFUSAL)
   const current: BattleState = { ...state, setup: { ...battleSetupOf(setup, profiles), ...(state.setup.rosters === undefined ? {} : { rosters: state.setup.rosters }) } }
-  const plan = (slot: Slot): BuildActions => (isPlayer(setup, slot) ? (plans[slot] ?? NO_ACTIONS) : scriptPlan(setup, current, slot, profiles))
+  const actionsFor = (slot: Slot): BuildActions => (isPlayer(setup, slot) ? (given[slot] ?? NO_ACTIONS) : scriptBuildActions(setup, current, slot, profiles))
   const events: DomainEvent[] = []
   let final: MatchState | null = null
   let registry: ContentRegistry | null = null
-  const actions = { p1: plan("p1"), p2: plan("p2") }
+  const actions = { p1: actionsFor("p1"), p2: actionsFor("p2") }
   const played = playRound(current, { A: actions.p1, B: actions.p2 }, (battle, happened, drawn, sides) => {
     events.push(...happened)
     final = battle

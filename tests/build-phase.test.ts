@@ -1,5 +1,5 @@
-// The sharp edge of the three adapters: the same Build Phase plan, entered by raw keystrokes, by raw mouse bytes,
-// and from a command script, must be the same plan and the same screen. docs/system-design/input.md has a RULE
+// The sharp edge of the three adapters: the same Build Phase build actions, entered by raw keystrokes, by raw mouse bytes,
+// and from a command script, must be the same build actions and the same screen. docs/system-design/input.md has a RULE
 // that "a command's effect never depends on which adapter produced it", and the only way to prove
 // that is to start each path from bytes a terminal actually sends — never from a hand-built command,
 // which would assert that the thing downstream of the mapping works while leaving the mapping, the
@@ -86,7 +86,7 @@ function clickTileBytes(
   return formatMouseEvent(MOUSE_LEFT, cell.x + 1, cell.y + 1)
 }
 
-test("the same plan by hotkeys, by clicks, and from a script is the same plan and the same screen", () => {
+test("the same build actions by hotkeys, by clicks, and from a script is the same build actions and the same screen", () => {
   // Two barracks, one behind the other, at tiles that are on screen from the start: 1 arms it where the
   // cursor is, the cursor walks to 26,13 (south of the standing Barracks, inside the build range), Enter
   // places; 1 arms it again, which moves the
@@ -134,7 +134,7 @@ test("the same plan by hotkeys, by clicks, and from a script is the same plan an
   assert.equal(byKeyboard.build.state.planned.length, 2, "two structures were actually planned")
   assert.deepEqual(byMouse.build.state.planned, byKeyboard.build.state.planned)
   assert.deepEqual(byDriver.build.state.planned, byKeyboard.build.state.planned)
-  // Not just the plan: the whole state, camera and cursor and message included.
+  // Not just the build actions: the whole state, camera and cursor and message included.
   assert.deepEqual(byMouse.build.state, byKeyboard.build.state)
   assert.deepEqual(byDriver.build.state, byKeyboard.build.state)
   assert.equal(
@@ -346,7 +346,7 @@ test("a click on a tile only arms the preview there - a second click on the same
   byKeyboard.build.handleData("1", byKeyboard.layout)
   byKeyboard.build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
   byKeyboard.build.handleData(ENTER, byKeyboard.layout)
-  // The same plan, cursor and everything else. Only the camera may differ — a click scrolls the view
+  // The same build actions, cursor and everything else. Only the camera may differ — a click scrolls the view
   // by its edge zones, the keyboard's move by the scroll margin.
   assert.deepEqual({ ...byClick.build.state, camera: null }, { ...byKeyboard.build.state, camera: null })
 })
@@ -445,7 +445,7 @@ test("legality: a second structure may not overlap the first one planned", () =>
   assert.match(build.state.status.text, /the Barracks is here/)
 })
 
-test("a plan is revisable: remove under the cursor, and undo the last one", () => {
+test("build actions are revisable: remove under the cursor, and undo the last one", () => {
   const { build, layout } = session()
   build.handleData("1", layout)
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }, { kind: "arm", index: 0 }])
@@ -454,7 +454,7 @@ test("a plan is revisable: remove under the cursor, and undo the last one", () =
   assert.equal(build.state.planned.length, 2)
   build.handleData("u", layout)
   assert.equal(build.state.planned.length, 1)
-  // Select on a planned building and its Delete remove it, wherever in the plan it came from.
+  // Select on a planned building and its Delete remove it, wherever in the build actions it came from.
   const left = build.state.planned[0]
   assert.ok(left !== undefined)
   moveTo(build, left.anchor)
@@ -508,7 +508,7 @@ test("the budget actually runs out, which is the only thing that makes the menu 
   assert.ok(remaining(context, build.state) >= 0, "spending went past the allotment")
 })
 
-test("spending is exactly as revisable as the plan: placing spends, removing and undoing refund", () => {
+test("spending is exactly as revisable as the build actions: placing spends, removing and undoing refund", () => {
   const context = testBase()
   const { build, layout } = session()
   const barracks = STARTER_BUILD_MENU[0]!
@@ -650,7 +650,7 @@ test("a resize keeps the cursor where it was and re-fits the camera around it", 
   assert.ok(build.state.camera.y >= 0 && build.state.camera.y <= context.terrain.height - 24)
 })
 
-test("Esc walks back to the game menu; only its q quits, and neither touches the plan", () => {
+test("Esc walks back to the game menu; only its q quits, and neither touches the build actions", () => {
   const context = testBase()
   const layout = buildLayout(MINIMUM, context.terrain)
   let quits = 0
@@ -673,7 +673,7 @@ test("Esc walks back to the game menu; only its q quits, and neither touches the
   assert.equal(quits, 0, "a bare q quit without asking")
   build.handleData("q", layout) // q in the game menu quits
   assert.equal(quits, 1)
-  assert.equal(build.state.planned, planned, "nothing touched the plan")
+  assert.equal(build.state.planned, planned, "nothing touched the build actions")
 })
 
 test("two keys arriving in one chunk are two keys, not one", () => {

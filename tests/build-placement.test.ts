@@ -1,5 +1,5 @@
 // Placement juice. A building plays its own frames as it goes up, is lit as it
-// finishes, and throws off a few sparks — all of it presentation, a pure function of the plan and the
+// finishes, and throws off a few sparks — all of it presentation, a pure function of the build actions and the
 // time since the placement, every number a tuned value the owner settled (2026-09-30; Experiments until
 // then). The claims here are made against an injected time, a number: nothing waits.
 
@@ -365,7 +365,7 @@ test("undo, Delete, or another placement mid-animation is correct at once: no gh
     { ordinal: second.ordinal, elapsedMs: 0 },
   ])
 
-  // Undo the second mid-animation: its clock is gone and the frame is exactly the one-building plan
+  // Undo the second mid-animation: its clock is gone and the frame is exactly the one-building build actions
   // at the same instant, glyph for glyph and style for style.
   const undone: BuildState = { ...two, planned: two.planned.slice(0, -1) }
   const live = animation.frame(undone, 300)
@@ -450,7 +450,7 @@ test("removal sparks under reduced motion are a still mark", () => {
 
 // --- Presentation only ---------------------------------------------------------------------------
 
-test("the plan is identical with the placement effects played or reduced, the removal's sparks included", () => {
+test("the build actions are identical with the placement effects played or reduced, the removal's sparks included", () => {
   // Reduced motion on — the player's own setting, the fourth in Settings — then the same Barracks placed
   // and undone.
   const reduced = placed("n 1 Esc s Down*3 Right Esc Esc 1 Space")

@@ -2,7 +2,7 @@
 // owner's playtests, the section at the bottom of Settings (`tests/build-settings.test.ts` has the
 // player's half, the game menu and the export). Driven through raw bytes into the real adapters where an
 // adapter is what is being claimed, and through commands where the reducer is; and one flow three ways
-// (keys, clicks, a driver script) to hold "the same plan is the same state and the same frame" for the
+// (keys, clicks, a driver script) to hold "the same build actions are the same state and the same frame" for the
 // Experiments too. Only the first test pins which Experiments there are; every value is read from them.
 
 import { test } from "node:test"
@@ -222,9 +222,9 @@ test("a number stops at its ends and says so; a choice comes round", () => {
   assert.match(side.build.state.status.text, new RegExp(`already ${formatExperimentValue(side.build.state.experiments, "holdWindowMs")}, the smallest`))
 })
 
-test("the restart keeps every flag and starts the plan over, the cursor back where the round began", () => {
+test("the restart keeps every flag and starts the build actions over, the cursor back where the round began", () => {
   const side = buildSide()
-  keys(side, "n", "1", "1", ENTER) // pick a power, plan a Barracks where it is armed, two rows below the Nexus
+  keys(side, "n", "1", "1", ENTER) // pick a power, place a Barracks where it is armed, two rows below the Nexus
   assert.equal(side.build.state.planned.length, 1)
   keys(side, "d")
   goToExperiment(side, "nextRound")

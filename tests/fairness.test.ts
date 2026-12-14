@@ -207,7 +207,7 @@ test("a mirror battle with nothing tied stays a mirror, tick for tick, a unit th
   assert.ok(deaths.length >= 2, `${deaths.length} fell`)
 })
 
-test("a mirror battle is won from either end about as often: the same Commander and plan on both sides, over seeds", { timeout: 180_000 }, () => {
+test("a mirror battle is won from either end about as often: the same Commander and build actions on both sides, over seeds", { timeout: 180_000 }, () => {
   // Before ties went by what a unit faces, the west won all sixteen of these: its new units came out of the back of
   // its buildings and its musters filled the western tiles first. On the Pocket the two bases touch, and one early
   // draw — whose building sets its units down first between them — snowballs over three rounds, so the split is read

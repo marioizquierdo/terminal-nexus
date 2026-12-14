@@ -164,7 +164,7 @@ test("the Controls page opens from the game menu by c, by Enter on its row and b
   assert.match(text, /THE MAP/)
   assert.match(text, /close \[esc\]/)
 
-  // `?` from the game, at rest, placing, and while a plan is committed — never from inside another popup.
+  // `?` from the game, at rest, placing, and while build actions are committed — never from inside another popup.
   for (const before of [[], ["1"], ["n", "1", "s", "s"]]) {
     const side = buildSide()
     keys(side, ...before, "?")
@@ -394,7 +394,7 @@ test("the Controls page says the controller's four actions, where Back stops, ho
 // --- The Battle Round ----------------------------------------------------------------------------------
 
 test("during a Battle Round ? opens the Controls page over it, and Esc goes back to the fight", () => {
-  const played = play({ plan: DEFENCE })
+  const played = play({ buildActions: DEFENCE })
   at(played, 0)
   played.build.handleData("?", played.layout)
   assert.equal(played.build.state.popup, "controls")

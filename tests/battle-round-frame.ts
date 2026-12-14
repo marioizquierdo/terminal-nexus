@@ -45,7 +45,7 @@ export type BattleRoundOptions = Readonly<{
 
 /**
  * The Battle Round's screen for a timeline: the starter level's chrome (its scene left out) around this timeline's
- * battlefield, the plan committed, the keyboard off the map so no cursor covers a tile (every tile then shows what the fight
+ * battlefield, the build actions committed, the keyboard off the map so no cursor covers a tile (every tile then shows what the fight
  * draws there).
  */
 export function battleRoundScreen(timeline: PulseTimeline, options: BattleRoundOptions = {}): BattleRoundScreen {
