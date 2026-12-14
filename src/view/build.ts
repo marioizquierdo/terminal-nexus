@@ -202,7 +202,7 @@ export function composeBuildFrame(
     drawFrameLight(cells, input.layout, input.pulse)
     drawTopBar(cells, input, pack)
     const panel: BandCell[] = []
-    drawPulsePanel(panel, input.layout, input.pulse, input.state.pulseNumber)
+    drawPulsePanel(panel, input.layout, input.pulse, input.state.roundNumber)
     for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
     drawNotice(cells, input, null)
     if (input.popupHeld !== true) drawPopup(cells, input, pack)

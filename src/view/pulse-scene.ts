@@ -535,7 +535,7 @@ function recentLines(pulse: PulseFrame): Array<NonNullable<ReturnType<typeof fee
  * Phase's menu has nothing to offer once the plan is committed. Laid out down a running row, so the
  * phases that say more (the result, and who is left to regroup) push what follows them down together.
  */
-export function drawPulsePanel(cells: BandCell[], layout: BuildLayout, pulse: PulseFrame, pulseNumber: number): void {
+export function drawPulsePanel(cells: BandCell[], layout: BuildLayout, pulse: PulseFrame, roundNumber: number): void {
   const band = BANDS.chrome
   const column = layout.panelColumn
   const limit = layout.panelLimit
@@ -575,7 +575,7 @@ export function drawPulsePanel(cells: BandCell[], layout: BuildLayout, pulse: Pu
         bold: lit,
         inverse: lit,
       })
-      line(`BATTLE ROUND ${pulseNumber}`, "chrome.title", { bold: true, limit: right - timer.length - 1 })
+      line(`BATTLE ROUND ${roundNumber}`, "chrome.title", { bold: true, limit: right - timer.length - 1 })
       // Fast forward says so where the speed is, in the hotkey's look so it is seen; paused, it waits with the round.
       if (pulse.fastForward === true && !pulse.paused) {
         const lead = `time left  ${pulse.speed}x `

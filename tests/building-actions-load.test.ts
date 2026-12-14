@@ -9,7 +9,7 @@ import { ARMIES, ARMY_FILES, ArmyError, applyEffect, loadArmies } from "../src/a
 import type { Loadout } from "../src/armies/index.ts"
 import { constructItem } from "../src/build/build-menu.ts"
 import { STARTER_BUILD_MENU } from "./starter-fixture.ts"
-import type { ConstructItem } from "../src/build/types.ts"
+import type { BuildMenuItem } from "../src/build/types.ts"
 import type { LoadWorld } from "../src/armies/index.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 
@@ -188,7 +188,7 @@ test("the new effects also work as Nexus powers: every building of a kind, where
   const aim = powers.find((card) => card.id === "aim")
   assert.ok(drill !== undefined && aim !== undefined)
   const cards = armies.arsenals["citizen"]?.buildings ?? []
-  const loadout: Loadout<ConstructItem> = {
+  const loadout: Loadout<BuildMenuItem> = {
     registry: armies.registry,
     buildMenu: STARTER_BUILD_MENU,
     callups: [],

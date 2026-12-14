@@ -42,8 +42,8 @@ import type { ArmyGroup } from "./army-groups.ts"
 import { armyGroupsFor } from "./army-groups.ts"
 
 /** What a unit is doing this tick, as its movement goes (movement.md, the three states): it marches when it has no enemy
- *  to turn to, is in battle when it walks to an enemy or fights one, and retreats when it runs. */
-export type MoveState = "march" | "battle" | "retreat"
+ *  to turn to, is in combat when it walks to an enemy or fights one, and retreats when it runs. */
+export type MoveState = "marching" | "in-combat" | "retreating"
 
 /** The guide line's band, each side of it: a marcher further than 6 columns off it is drawn back toward it. */
 export const BAND = 6
@@ -137,10 +137,10 @@ export class March {
 
 /** The state `actor` is in this tick, given its purpose (`purposeOf`) and its target (`resolveTarget`). */
 export function moveStateOf(actor: Actor, purpose: Purpose, target: Actor | null): MoveState {
-  if (purpose.kind === "flee") return "retreat"
-  if (purpose.kind === "stand") return target !== null && actor.definition.behavior !== "flee" ? "battle" : "march"
+  if (purpose.kind === "flee") return "retreating"
+  if (purpose.kind === "stand") return target !== null && actor.definition.behavior !== "flee" ? "in-combat" : "marching"
   const goal = purpose.goal
-  return goal.kind === "unit" && !marchesOn(actor, goal.target) ? "battle" : "march"
+  return goal.kind === "unit" && !marchesOn(actor, goal.target) ? "in-combat" : "marching"
 }
 
 /** Whether a unit walking to `target` walks for its side's goal: the enemy's Nexus, while it is beyond the

@@ -42,12 +42,12 @@ test("the vision the record reads by is the battle engine's, for every unit in t
 test("two lines meeting on open ground march, then turn to battle; nobody retreats who has no reason to", async () => {
   const { changes } = await changesOf("engage-open-melee-vs-mix.save.json")
   assert.ok(changes.length > 0, "no unit changed state")
-  assert.ok(changes.some((change) => change.from === "march" && change.to === "battle"), "nobody turned to battle")
-  assert.ok(changes.every((change) => change.to !== "retreat" && change.from !== "retreat"), "a soldier retreated")
+  assert.ok(changes.some((change) => change.from === "marching" && change.to === "in-combat"), "nobody went into combat")
+  assert.ok(changes.every((change) => change.to !== "retreating" && change.from !== "retreating"), "a soldier retreated")
   // A state follows on from the one before it: each unit's changes chain.
   const last = new Map<number, string>()
   for (const change of changes) {
-    assert.equal(change.from, last.get(change.ordinal) ?? "march", `${change.entity} at tick ${change.tick}`)
+    assert.equal(change.from, last.get(change.ordinal) ?? "marching", `${change.entity} at tick ${change.tick}`)
     assert.notEqual(change.from, change.to)
     last.set(change.ordinal, change.to)
   }
@@ -55,7 +55,7 @@ test("two lines meeting on open ground march, then turn to battle; nobody retrea
 
 test("a worker running from a threat retreats, on the tick it is said to flee", async () => {
   const { changes, events } = await changesOf("worker-flight.save.json")
-  const retreat = changes.find((change) => change.to === "retreat")
+  const retreat = changes.find((change) => change.to === "retreating")
   assert.ok(retreat !== undefined, "the worker never retreated")
   assert.ok(events.some((event) => event.kind === "behavior.flee" && event.tick === retreat.tick && event.ordinal === retreat.ordinal))
 })

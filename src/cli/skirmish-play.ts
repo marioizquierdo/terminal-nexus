@@ -52,7 +52,7 @@ import { resultOf } from "../view/ending.ts"
 import type { MissionEnding, MissionRound, ResolvedPulse } from "../view/pulse-live.ts"
 import { outcomeOf } from "../view/pulse-live.ts"
 import type { LevelPlay, PlayableLevel } from "./levels.ts"
-import type { ConstructItem, CommanderAbsence } from "../build/types.ts"
+import type { BuildMenuItem, CommanderAbsence } from "../build/types.ts"
 import { constructItem } from "../build/build-menu.ts"
 import type { Loadout, PowerCard } from "../armies/index.ts"
 import { applyEffect } from "../armies/index.ts"
@@ -80,7 +80,7 @@ export function commanderNews(restored: readonly Restoration[], absent: readonly
  * pick is made.
  */
 export function keepPower(context: BuildContext, card: PowerCard): BuildContext {
-  const loadout: Loadout<ConstructItem> = {
+  const loadout: Loadout<BuildMenuItem> = {
     registry: context.registry,
     buildMenu: context.buildMenu,
     callups: context.callups ?? [],

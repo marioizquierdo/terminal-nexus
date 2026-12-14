@@ -14,7 +14,7 @@ import { roundIncome } from "../armies/curve.ts"
 import { defaultValue } from "../build/all-settings.ts"
 import type { BuildContext } from "../build/state.ts"
 import { legalityAt, missingFor } from "../build/state.ts"
-import type { ConstructItem, FieldEntity, PlannedPlacement } from "../build/types.ts"
+import type { BuildMenuItem, FieldEntity, PlannedPlacement } from "../build/types.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import { baseContentId, fittedId, fittingsOf } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
@@ -97,7 +97,7 @@ function contentFor(state: BattleState, side: Side): ContentRegistry {
 
 /** A Build Phase's context for one side: its own structures as what it builds from, everything else as the field —
  *  what the Build Phase's legality needs to hold a battle's placement to a player's rules. */
-function sideBuild(state: BattleState, side: Side, terrain: MapTerrain, buildMenu: readonly ConstructItem[], registry: ContentRegistry, credits: number): BuildContext {
+function sideBuild(state: BattleState, side: Side, terrain: MapTerrain, buildMenu: readonly BuildMenuItem[], registry: ContentRegistry, credits: number): BuildContext {
   const field: FieldEntity[] = []
   if (state.carried === null) {
     const enemy = other(side)
@@ -220,7 +220,7 @@ function placeAll(
   state: BattleState,
   side: Side,
   plan: BuildActions,
-  buildMenu: readonly ConstructItem[],
+  buildMenu: readonly BuildMenuItem[],
   registry: ContentRegistry,
   credits: number,
 ): Readonly<{ planned: PlannedPlacement[]; spent: number; built: string[]; refused: string[] }> {
@@ -299,7 +299,7 @@ type Acted = Readonly<{
  * whose price is left; a mode not already in force; an order, given. Each building carries what was taken on it as its
  * content id (`fittedId`), which the opening sets it down as.
  */
-function actOn(state: BattleState, side: Side, plan: BuildActions, buildMenu: readonly ConstructItem[], planned: readonly PlannedPlacement[], credits: number): Acted {
+function actOn(state: BattleState, side: Side, plan: BuildActions, buildMenu: readonly BuildMenuItem[], planned: readonly PlannedPlacement[], credits: number): Acted {
   const army = armyOf(state, side)
   const key = (anchor: Readonly<{ x: number; y: number }>): string => `${anchor.x},${anchor.y}`
   const standing = standingOf(state, side)
@@ -384,14 +384,14 @@ export function placementsOf(state: BattleState, side: Side, plan: BuildActions)
 }
 
 /** A building card's id for its menu row. */
-const buildingIdOf = (army: BattleArmy, item: ConstructItem): string => army.buildings.find((card) => card.structure === item.contentId)?.id ?? item.contentId
+const buildingIdOf = (army: BattleArmy, item: BuildMenuItem): string => army.buildings.find((card) => card.structure === item.contentId)?.id ?? item.contentId
 
 /** What a card calls a content id, or its short name. */
 export const titleOf = nameOf
 
 /** `registry` with each building of `build menu` that makes units making them in waves, as its card says. */
-function battleContent(registry: ContentRegistry, buildMenu: readonly ConstructItem[]): ContentRegistry {
-  const spawns: Record<string, NonNullable<ConstructItem["spawns"]>> = {}
+function battleContent(registry: ContentRegistry, buildMenu: readonly BuildMenuItem[]): ContentRegistry {
+  const spawns: Record<string, NonNullable<BuildMenuItem["spawns"]>> = {}
   for (const item of buildMenu) if (item.spawns !== undefined) spawns[item.contentId] ??= item.spawns
   return spawningRegistry(registry, spawns, defaultValue("firstWave") * TICKS_PER_SECOND)
 }
@@ -400,7 +400,7 @@ function battleContent(registry: ContentRegistry, buildMenu: readonly ConstructI
 type Planned = Readonly<{
   army: BattleArmy
   registry: ContentRegistry
-  buildMenu: readonly ConstructItem[]
+  buildMenu: readonly BuildMenuItem[]
   hand: PowerCard[]
   pick: PowerCard | null
   callups: readonly Readonly<{ unit: string; count: number }>[]
@@ -550,7 +550,7 @@ export function playRound(
  * meet both may claim a tile. Neither is built there — it would favour one side by a rule of order — and each is paid
  * back, the refusal said in both reports and each building in the round's `clashes`, for the screen to show.
  */
-function clashesSettled<P extends Readonly<{ placed: ReturnType<typeof placeAll>; acted: Acted; side: SideState; buildMenu: readonly ConstructItem[] }>>(
+function clashesSettled<P extends Readonly<{ placed: ReturnType<typeof placeAll>; acted: Acted; side: SideState; buildMenu: readonly BuildMenuItem[] }>>(
   phases: Readonly<Record<Side, P>>,
   sides: Readonly<Record<Side, ContentRegistry>>,
 ): Readonly<{ phases: Record<Side, P>; clashes: readonly Clash[] }> {

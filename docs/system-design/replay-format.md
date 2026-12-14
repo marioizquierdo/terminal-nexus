@@ -95,7 +95,7 @@ type ReplayPhase =
     }>
   | Readonly<{
       kind: "pulse"
-      pulseNumber: number
+      roundNumber: number
       logLevel: LogLevel                     // src/report/levels.ts, reused as-is
       seed: number
       ticksPerSecond: number
@@ -114,7 +114,7 @@ type ReplayPhase =
 A "sandbox" replay has exactly one `build` phase (the sandbox's static placements, standing in
 for a real Build Phase) followed by exactly one `pulse` phase. A "match" replay is the general case:
 `build`, `pulse`, `build`, `pulse`, … until the last Pulse's `finalState.outcome` is non-null. Each
-`build` and `pulse` pair is one round, and `pulseNumber` counts rounds.
+`build` and `pulse` pair is one round, and `roundNumber` counts rounds.
 
 ## Log levels: a second axis
 

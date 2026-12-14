@@ -86,6 +86,6 @@ test("Watch last battle: refused before any battle; after one, the game menu pla
   assert.ok(replay.some((text) => /A replay of round 1\./u.test(text) && /\[enter\] Build Phase/u.test(text)), "the replay's result did not say what it was")
   const last = run.frames[run.frames.length - 1]!
   assert.match(texts[texts.length - 1] as string, /build phase - round 2 of 8/u)
-  assert.equal(last.state.pulseNumber, 2, "the replay moved the battle on")
+  assert.equal(last.state.roundNumber, 2, "the replay moved the battle on")
   assert.equal(last.state.canReplay, true, "the replay was forgotten")
 })

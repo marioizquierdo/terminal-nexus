@@ -10,7 +10,7 @@
 import type { Armies, BuildingCard, Commander, Loadout, PowerCard } from "../armies/index.ts"
 import { ARMIES, addsOf, applyEffect } from "../armies/index.ts"
 import { constructItem } from "../build/build-menu.ts"
-import type { ConstructItem } from "../build/types.ts"
+import type { BuildMenuItem } from "../build/types.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { Roster, SideState } from "./types.ts"
 
@@ -59,7 +59,7 @@ export function armyOf(state: Readonly<{ sides: Readonly<Record<"A" | "B", Pick<
 
 /** The build menu an army starts with: every building card it can be offered but the ones only a power adds, tier by
  *  tier, each tier in the order the armies list its cards. */
-export function startingMenu(army: BattleArmy): ConstructItem[] {
+export function startingMenu(army: BattleArmy): BuildMenuItem[] {
   const added = new Set(army.powers.flatMap((card) => addsOf(card.effect) ?? []))
   const offered = army.buildings.filter((card) => !added.has(card.id))
   const ordered = [...offered].sort((a, b) => (a.tier ?? 1) - (b.tier ?? 1))
@@ -67,8 +67,8 @@ export function startingMenu(army: BattleArmy): ConstructItem[] {
 }
 
 /** What a side fields this round: its content and build menu with every kept power applied, in the order kept. */
-export function loadoutOf(army: BattleArmy, side: Pick<SideState, "kept">, armies: Armies = ARMIES): Loadout<ConstructItem> {
-  let loadout: Loadout<ConstructItem> = {
+export function loadoutOf(army: BattleArmy, side: Pick<SideState, "kept">, armies: Armies = ARMIES): Loadout<BuildMenuItem> {
+  let loadout: Loadout<BuildMenuItem> = {
     registry: armies.registry,
     buildMenu: startingMenu(army),
     callups: [],
@@ -89,4 +89,4 @@ export function powerOf(army: BattleArmy, id: string): PowerCard | undefined {
 }
 
 /** The content a side's battles run on, by its loadout: what the round hands the battle engine for that side. */
-export type SideContent = Readonly<{ registry: ContentRegistry; buildMenu: readonly ConstructItem[] }>
+export type SideContent = Readonly<{ registry: ContentRegistry; buildMenu: readonly BuildMenuItem[] }>
