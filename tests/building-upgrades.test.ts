@@ -2,7 +2,7 @@
 // production line ... and that could be per barracks. So it's not a general upgrade where all barracks get an upgrade";
 // "Buildings can also have a state change ... you can select the building to change the mode"). Selected in Explore
 // Map, a building of the player's lists its card's actions under their keys; an upgrade is bought at once, kept by that
-// building alone for the rest of the match, and carried by the regroup into every round after; a mode is switched between
+// building alone for the rest of the battle, and carried by the regroup into every round after; a mode is switched between
 // rounds and stays switched. The battle engine sees a building that carries any as a content id of its own
 // (`structure.citizen.barracks+production-line`), which its side's registry resolves.
 
@@ -21,9 +21,9 @@ import type { ContentRegistry } from "../src/content/index.ts"
 import { FIXTURE_REGISTRY, baseContentId, fittedId } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import type { Coord, MapTerrain } from "../src/engine/geometry/types.ts"
-import { opening } from "../src/match/index.ts"
+import { openingState } from "../src/between-rounds/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { frameToText } from "../src/view/frame.ts"
 import { buildSide, clickCell, compose, keys } from "./build-helpers.ts"
 import { parseKeyScript } from "../src/playtest/keys.ts"
@@ -71,7 +71,7 @@ test("c on a Barracks buys its production line at once: 15 spent, its card says 
   keys(side, "c")
   assert.deepEqual(side.build.state.fitted, [{ anchor: "25,10", action: "production-line" }])
   assert.equal(remaining(side.build.round, side.build.state), before - 15)
-  assert.equal(side.build.state.status.text, "Barracks: Production line, 15 spent. It keeps it for the rest of the match.")
+  assert.equal(side.build.state.status.text, "Barracks: Production line, 15 spent. It keeps it for the rest of the battle.")
   const card = currentCard(side.build.round, side.build.state)
   assert.deepEqual(actionRows(card), [{ hotkey: "z", label: "Hold production" }, { hotkey: "c", label: "Production line", value: "undo" }])
   assert.equal(card?.stats.find((stat) => stat.label === "WAVE")?.value, "5 troopers at 5s")
@@ -188,7 +188,7 @@ function plainTerrain(width: number, height: number): MapTerrain {
  */
 function turretFires(turret: string, registry: ContentRegistry, shots: number, structure = "structure.citizen.depot"): Extract<DomainEvent, { kind: "attack.launched" }>[] {
   const terrain = plainTerrain(24, 11)
-  const start: MatchState = opening({
+  const start: BattlefieldState = openingState({
     terrain,
     registry,
     structures: [
@@ -196,7 +196,7 @@ function turretFires(turret: string, registry: ContentRegistry, shots: number, s
       { contentId: structure, anchor: { x: 6, y: 5 }, player: "B" },
     ],
     setup: { seed: 7, pulseTicks: 600, forces: [{ player: "B", muster: { x: 10, y: 5 }, units: ["unit.citizen.trooper"] }] },
-  }).state
+  })
   const context = contextFor(start, registry, 600)
   const attacks: Extract<DomainEvent, { kind: "attack.launched" }>[] = []
   let state = start
@@ -307,19 +307,19 @@ test("a fitted id resolves from its base, in its card's order only, and a regist
 test("the opening sets a carried building down as the content its Build Phase gave it, health and place its own, and leaves the units on its roof alone", () => {
   const registry = ARMIES.registry
   const terrain = plainTerrain(20, 10)
-  const first = opening({
+  const first = openingState({
     terrain,
     registry,
     structures: [{ contentId: BARRACKS, anchor: { x: 4, y: 4 }, player: "A" }],
     setup: { seed: 1, pulseTicks: 10, forces: [{ player: "A", muster: { x: 12, y: 4 }, units: ["unit.citizen.trooper"] }] },
-  }).state
+  })
   // The Barracks hurt, and a trooper home on its roof, at its very anchor.
-  const hurt: MatchState = {
+  const hurt: BattlefieldState = {
     ...first,
     entities: first.entities.map((entity) => (entity.contentId === BARRACKS ? { ...entity, hp: 70 } : { ...entity, anchor: { x: 4, y: 4 } })),
   }
   const at: Coord = { x: 4, y: 4 }
-  const next = opening({ terrain, registry, structures: [], setup: { seed: 1, pulseTicks: 10, forces: [] }, carried: hurt, refits: [{ anchor: at, contentId: `${BARRACKS}+production-line` }] }).state
+  const next = openingState({ terrain, registry, structures: [], setup: { seed: 1, pulseTicks: 10, forces: [] }, carried: hurt, refits: [{ anchor: at, contentId: `${BARRACKS}+production-line` }] })
   const barracks = next.entities.find((entity) => baseContentId(entity.contentId) === BARRACKS)
   assert.equal(barracks?.contentId, `${BARRACKS}+production-line`)
   assert.equal(barracks?.hp, 70)

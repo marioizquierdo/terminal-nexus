@@ -145,7 +145,7 @@ function startAction(context: BuildContext): CardAction {
 
 /**
  * A standing building's row for the survivors home on its roof (a wave that never walked off, or a survivor that
- * regrouped there, `src/match/regroup.ts`): how many of yours stand there, which the map draws over the building. They
+ * regrouped there, `src/between-rounds/regroup.ts`): how many of yours stand there, which the map draws over the building. They
  * step down to make way for its wave (`src/engine/pulse/make-way.ts`). None for a planned building, or an empty roof.
  */
 function onItsRoof(context: BuildContext, structure: Readonly<{ contentId: string; anchor: Coord; planned: boolean }>): CardStat[] {

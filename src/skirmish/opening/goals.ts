@@ -4,11 +4,11 @@
 // refused one (`tests/sandboxes.test.ts`), so no battlefield written by hand leaves a side without one.
 
 import type { ContentRegistry } from "../../content/index.ts"
-import type { MatchState, PlayerId, TargetArea } from "../../engine/state/types.ts"
+import type { BattlefieldState, PlayerId, TargetArea } from "../../engine/state/types.ts"
 import { followsTarget } from "../../engine/pulse/target.ts"
 
 /** The sides of `state` that field a unit that follows a target, yet have no target and no enemy Nexus. */
-export function sidesWithoutGoal(state: MatchState, registry: ContentRegistry): PlayerId[] {
+export function sidesWithoutGoal(state: BattlefieldState, registry: ContentRegistry): PlayerId[] {
   const missing: PlayerId[] = []
   for (const side of ["A", "B"] as const) {
     const enemy = side === "A" ? "B" : "A"
@@ -25,7 +25,7 @@ export function sidesWithoutGoal(state: MatchState, registry: ContentRegistry): 
 }
 
 /** The rectangle round every entity `player` starts with: a goal for the other side, where the enemy stands. */
-export function areaRound(state: MatchState, registry: ContentRegistry, player: PlayerId): TargetArea | null {
+export function areaRound(state: BattlefieldState, registry: ContentRegistry, player: PlayerId): TargetArea | null {
   const tiles = state.entities
     .filter((entity) => entity.player === player)
     .flatMap((entity) => registry.get(entity.contentId).footprint.map((offset) => ({ x: entity.anchor.x + offset.x, y: entity.anchor.y + offset.y })))

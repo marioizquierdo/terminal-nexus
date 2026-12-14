@@ -276,14 +276,14 @@ The mission runner's conditions (`TriggerCondition` in `src/mission/types.ts`, r
 opening, a Nexus destroyed (`hasNexus` before and after). The facts answer **whether**: what is true at the start
 of a Build Phase. They are different questions, so neither replaces the other.
 
-- **Nothing moves out of the mission runner in the first pull request.** `hasNexus` reads `MatchState` during the
+- **Nothing moves out of the mission runner in the first pull request.** `hasNexus` reads `BattlefieldState` during the
   Pulse; a fact reads the brief before it. Forcing one onto the other would make the mission runner build a brief
   mid-Pulse.
 - **Later, a trigger gains an optional `if`**, a `when` from this library, checked only on `build.start` and
   `pulse.end` (the two moments the whole state is settled). `{ "when": { "event": "build.start", "pulse": 2 },
   "if": { "enemy.units": { "min": 6 } }, "do": [ { "say": ... } ] }`. For that the mission side needs a
   `BriefData` (or the part of it facts read) for a side of a mission round. A battle computes one with `briefOf`
-  from a `BattleState`; a mission round has a `MatchState` and a level, not a `BattleState`. So the shared input
+  from a `BattleState`; a mission round has a `BattlefieldState` and a level, not a `BattleState`. So the shared input
   should be a **narrower type the facts read** (call it `Facts` data: the id fields above, credits, supply,
   Nexuses, round), which `briefOf` produces for a battle and a mission function would produce for a mission. That is
   the moment the library moves from `src/battle/facts.ts` to a home of its own beside `src/mission/` (it imports only

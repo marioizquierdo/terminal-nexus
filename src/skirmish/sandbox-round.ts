@@ -12,7 +12,7 @@ import type { DomainEvent } from "../engine/events/types.ts"
 import { resolvePulse } from "../engine/pulse/index.ts"
 import type { PulseRun } from "../engine/pulse/index.ts"
 import type { ReportInput } from "../report/index.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { openBattle } from "./opening/open.ts"
 import type { BattleOpening } from "./opening/types.ts"
 
@@ -22,7 +22,7 @@ export type SandboxRoundOptions = Readonly<{
   seed?: number
   ticks?: number
   /** Shown every state, the opening first, with the events of the tick that made it. */
-  watch?: (state: MatchState, events: readonly DomainEvent[]) => void
+  watch?: (state: BattlefieldState, events: readonly DomainEvent[]) => void
 }>
 
 /** A sandbox's Battle Round played: the run, and what its report is written from (`buildLog`). */

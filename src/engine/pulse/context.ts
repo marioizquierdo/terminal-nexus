@@ -1,6 +1,6 @@
 import type { AbilityTable } from "../abilities/index.ts"
 import type { ContentRegistry } from "../../content/index.ts"
-import type { MatchState, PlayerId } from "../state/types.ts"
+import type { BattlefieldState, PlayerId } from "../state/types.ts"
 
 export type Roster = Readonly<{
   /** Whether the player started the Pulse with a Nexus that can be destroyed. */
@@ -37,7 +37,7 @@ export function contentOf(pulse: Readonly<Pick<PulseContext, "registry" | "sides
  * instantly won and a side that never had a worker is not instantly annihilated. Workers count: a side with only workers left has lost its army.
  */
 export function createContext(
-  initialState: MatchState,
+  initialState: BattlefieldState,
   registry: ContentRegistry,
   pulseTicks: number,
   options: PulseOptions = {},

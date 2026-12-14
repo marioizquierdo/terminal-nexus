@@ -63,7 +63,7 @@ Prime Nexuses exist across the galaxy. They are always recognizably pyramidal, b
 - a political throne that legitimizes control of its territory;
 - a mirror that responds differently to each claimant civilization.
 
-**RULE: when the ancient protocol demands a challenge, a Prime Nexus stays home and replicates a Nexus.** The replica that fights is the **Nexus**, and the one that stays home is the **Prime Nexus**. The battle engine recognises a Nexus by a flag on its content definition, never by a name (`src/content/types.ts`). The Prime Nexus projects or fabricates a smaller copy of itself on a remote battlefield, along with bounded matter, stored patterns, and its chosen Commander. The settlement in a match grows around this replica; mature cities do not travel with it.
+**RULE: when the ancient protocol demands a challenge, a Prime Nexus stays home and replicates a Nexus.** The replica that fights is the **Nexus**, and the one that stays home is the **Prime Nexus**. The battle engine recognises a Nexus by a flag on its content definition, never by a name (`src/content/types.ts`). The Prime Nexus projects or fabricates a smaller copy of itself on a remote battlefield, along with bounded matter, stored patterns, and its chosen Commander. The settlement in a battle grows around this replica; mature cities do not travel with it.
 
 The Nexus is a real extension of the Prime, not a hologram. Destroying it ends the local claim, collapses dependent infrastructure, and releases a fragment of authority that the victor may absorb. It does not automatically exterminate the faction or destroy the distant Prime Nexus.
 
@@ -192,7 +192,7 @@ Three drift hazards, named so nobody trips on them:
 
 Civilizations that built over dormant world machines found their foundations awakening. These five factions successfully seized, bound, or contained a Prime Nexus. The same signal that granted them access also exposed them to the cosmos. Bound by a protocol they scarcely understand, each perceives the others as a potential existential threat. Isolation has ended; they must expand, adapt, bargain, or conquer to survive a newly connected galaxy.
 
-These are long-term identities, not a promise to implement five complete rosters before the first playable match. Integrated development begins with Citizens and Ravels.
+These are long-term identities, not a promise to implement five complete rosters before the first playable battle. Integrated development begins with Citizens and Ravels.
 
 Each faction entry below carries the same anatomy, because the audit that keeps the game honest runs down the same list every time: what the civilization believes, what the player does, what the mark looks like, and how it moves must all be one statement. The mechanical shapes that express each identity live in [`commander-armies.md`](commander-armies.md); this section owns who these people are and what playing them feels like.
 
@@ -564,7 +564,7 @@ three rows of `#`.
 
 **What the project actually has to prove** is not that the fiction is deep. It is that **a terminal
 full of ANSI characters is exciting to watch and legible to read** — that a player can tell what is
-happening, tell one thing from another, and want another match. Lore serves that proof or it is
+happening, tell one thing from another, and want another battle. Lore serves that proof or it is
 overhead. When a session must choose between enriching the story and making the screen clearer, the
 clearer screen wins every time.
 

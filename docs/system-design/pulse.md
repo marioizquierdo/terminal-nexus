@@ -168,7 +168,7 @@ in what order things are said, so a run hashes the same.
   (`guardedBy`); no rule reads it.
 - **A bounty pays for enemies that fall near its bearer** (`src/engine/abilities/bounty.ts`, Dob Hunter): credits a
   fall within its radius, noted on `ability.triggered`; the rules between rounds add them to the side's credits
-  (`src/match/earnings.ts`). Nothing in a Pulse reads them.
+  (`src/between-rounds/earnings.ts`). Nothing in a Pulse reads them.
 - **Loaded dice make a hit sometimes count several times over** (Dob's, one in four for triple) (`src/engine/abilities/loaded-dice.ts`): a seeded draw on
   each of the bearer's attacks.
 
@@ -181,7 +181,7 @@ weakest, a draw. Walking to it, it passes over one it cannot reach for the thick
 bomber and the Citizen mortar aim so; every other unit takes the nearest, as it always did. The choice's
 `target.selected` says the crowd it counted (`crowd`); no rule reads it.
 
-**Burning ground** (RULE — the owner, 2026-10-21; `AttackDef.burn`, `MatchState.burning`, `src/engine/pulse/burning.ts`,
+**Burning ground** (RULE — the owner, 2026-10-21; `AttackDef.burn`, `BattlefieldState.burning`, `src/engine/pulse/burning.ts`,
 `tests/area-damage.test.ts`, the `mortar-burning-ground` sandbox). A landing hit of an attack that `burn`s lights a
 patch round its target's anchor tile — the point its splash is centred on — on the tick it lands, which is the tick
 it is launched. The patch is kept in the state with its place, its radius, its damage, its beat and its lifetime
@@ -235,7 +235,7 @@ diagonal".
   guide line is drawn alike from either end (a point exactly between two tiles takes both), half speed is credit on the
   tick's parity (the same on either side), and two allies that would swap with one slower unit are drawn between; a
   mirrored march stays a mirror tick for tick (`march-mirror`).
-- **Between rounds** (`src/match/`), where nothing is drawn: a group set down round a point, a Commander's return and a mission's
+- **Between rounds** (`src/between-rounds/`), where nothing is drawn: a group set down round a point, a Commander's return and a mission's
   arrivals break a tie toward the enemy's Nexus (`enemyNexusMiddle`); the regroup's slots and the order units make
   room for a building go by what a side faces, and the sides alternate. Forces whose
   musters meet are set down in turns, a unit of each at a time, the order reversed each turn, so the first listed does
@@ -442,7 +442,7 @@ producers attempt recipes, actors move and fight automatically. Playback control
 result (RULE — `tests/skirmish-play.test.ts`).
 
 **At Pulse end every survivor stays on the battlefield and regroups** (RULE — the owner, 2026-10-26: "double down the RTS
-style, leaving troops on the map"; `src/match/regroup.ts`, `tests/regroup.test.ts`, `tests/kept-front.test.ts`). The
+style, leaving troops on the map"; `src/between-rounds/regroup.ts`, `tests/regroup.test.ts`, `tests/kept-front.test.ts`). The
 Nexus announces a pause and the troops respect it: nothing attacks or trains, and for 10 seconds (120 ticks, the
 Build Phase's first 10 seconds on screen) they move. **2 seconds**, by what each unit's army group was doing as the
 round ended (the owner, 2026-12-03): fighting (within 12 of anything of the enemy's), it steps back toward its own
@@ -456,9 +456,9 @@ fields at their own pace, never through one another, rock or an enemy's building
 moves and who claims a slot first, and ties go by what a side faces, so a mirrored end gives a mirrored regroup. It is
 worked out from the round's last state and the content alone, never from the Build Phase, so a scripted battle plays
 the same every time. The numbers are a starting point (the owner: "the idea is what matters right now"), named in
-`src/match/types.ts`. Every mode plays by it; nothing is sent home.
+`src/between-rounds/types.ts`. Every mode plays by it; nothing is sent home.
 
-**A building placed where units stand pushes them out** (RULE — the owner, 2026-10-26; `src/match/make-room.ts`,
+**A building placed where units stand pushes them out** (RULE — the owner, 2026-10-26; `src/between-rounds/make-room.ts`,
 `tests/kept-front.test.ts`), the player's or the enemy's alike; a flyer stays put. As a round opens, each planned
 building in turn (a battle's two sides interleaved) sends the units under it, nearest its middle first, the shortest way
 to the nearest free tile off every building; a unit standing there is pushed on as the pusher arrives, a ripple. The
@@ -466,12 +466,12 @@ Build Phase draws those walks for the player's own build actions as it is placed
 upgraded or switched opens the Pulse as its new content id (`refits`, [`content.md`](content.md)); its health and place
 are its own. A carried unit opens the next Pulse where the regroup left it. A producer's waves start afresh (its first
 wave its recipe's delay away, none come yet, nothing owed), and a producer carried into the next Pulse starts on the
-recipe that Pulse runs (RULE — `src/match/regroup.ts`, `src/match/opening.ts`, `tests/match.test.ts`,
-`tests/production.test.ts`). **Burning ground is put out between rounds** (RULE — `src/match/regroup.ts`,
+recipe that Pulse runs (RULE — `src/between-rounds/regroup.ts`, `src/between-rounds/opening.ts`, `tests/between-rounds.test.ts`,
+`tests/production.test.ts`). **Burning ground is put out between rounds** (RULE — `src/between-rounds/regroup.ts`,
 `tests/area-damage.test.ts`): the next Battle Round opens with nothing burning.
 
 **The Nexus mends between rounds** (RULE — the owner, 2026-10-21: "perhaps we add like a little bit of
-self-healing"; `ContentDef.mends`, `src/match/regroup.ts`, `tests/match.test.ts`). Between rounds a structure whose
+self-healing"; `ContentDef.mends`, `src/between-rounds/regroup.ts`, `tests/between-rounds.test.ts`). Between rounds a structure whose
 definition `mends` regains that much health, never past its full: the Citizen and the Ravel Nexus 40 of their
 400, so an early raid that hurt the Nexus is not a wound it carries all battle. Nothing else mends between rounds; a
 building or a unit stays as hurt as it was. How much a Nexus mends may differ by faction and be raised by a
@@ -503,7 +503,7 @@ A persistent frontline unit, normally `@` — fictionally a Nexus Symbol — on 
 take Nexus-specific upgrades and competes for investment with army, economy, research, and
 fortification. **On death it is absent for the rest of that round's Pulse and for as many whole rounds after it as
 its definition says (`roundsOut`, none when it says nothing), then the Prime Nexus replicates it again**
-(RULE — `src/match/commander.ts`, `tests/commander.test.ts`): it falls in round R and is back as round
+(RULE — `src/between-rounds/commander.ts`, `tests/commander.test.ts`): it falls in round R and is back as round
 R + 1 + roundsOut opens. Vasse sits none out, so the Nexus restores her as the round after she falls opens
 (the owner, 2026-10-14: "Base will just come back immediately after"); sitting rounds out is a disadvantage
 a Commander may be given, proven on a test-only Commander who sits one round out, and one who sits two. **Commander death is not the victory condition** (RULE —
@@ -569,7 +569,7 @@ resource, so no two attempts can compete and the contention process is not built
 economy. A unit a building spawned says so on its `entity.spawned` event (`trainedBy`),
 which is how the battle feed and the Activity Logs tell it from an arrival.
 
-**What a building spawns is its own** (RULE — `src/armies/load.ts`, `src/match/training.ts`,
+**What a building spawns is its own** (RULE — `src/armies/load.ts`, `src/between-rounds/training.ts`,
 `tests/armies.test.ts`, `tests/production.test.ts`). Its card in its army carries `spawns`: the unit, how many
 a wave, how many waves a round and the seconds between waves, each a whole number above zero. Every building a
 mission offers spawns in that mission's battles as its card says. When the first wave comes is the same
@@ -647,7 +647,7 @@ once they stand. A side whose buildings give none has no cap, so every sandbox f
 did. The Build Phase shows it in the top bar, `units 5/12`: the places the round starts with, of what the
 buildings give, a planned Supply Depot counted, since it stands when the Battle Round begins.
 
-**A building held this round sends no wave** (RULE — `src/match/opening.ts`, `tests/building-actions.test.ts`): a
+**A building held this round sends no wave** (RULE — `src/between-rounds/opening.ts`, `tests/building-actions.test.ts`): a
 building's action, Hold production ([`ui-patterns.md`](ui-patterns.md), a building's actions). Its Pulse opens it with
 every wave already sent; the battle engine is untouched, and the next round it trains again.
 

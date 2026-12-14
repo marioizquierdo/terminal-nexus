@@ -8,7 +8,7 @@ import type { DomainEvent } from "../events/types.ts"
 import { hashEvents } from "../events/serialize.ts"
 import { hashOf } from "../state/canonical.ts"
 import { hashState } from "../state/serialize.ts"
-import type { MatchState } from "../state/types.ts"
+import type { BattlefieldState } from "../state/types.ts"
 import type { PulseContext, PulseOptions } from "./context.ts"
 import { createContext } from "./context.ts"
 import { stepTick } from "./tick.ts"
@@ -23,8 +23,8 @@ export type PulseRun = Readonly<{
   ticksPerSecond: number
   pulseTicks: number
   seed: number
-  initialState: MatchState
-  finalState: MatchState
+  initialState: BattlefieldState
+  finalState: BattlefieldState
   events: readonly DomainEvent[]
   stateHash: string
   eventsHash: string
@@ -39,7 +39,7 @@ export function contentLockOf(registry: ContentRegistry): string {
  * Spawn events are emitted by the battle engine rather than the loader, so that a report or a renderer
  * reading only the event stream still learns the whole cast.
  */
-function spawnEvents(initialState: MatchState, registry: ContentRegistry): DomainEvent[] {
+function spawnEvents(initialState: BattlefieldState, registry: ContentRegistry): DomainEvent[] {
   return initialState.entities.map((entity) => ({
     kind: "entity.spawned",
     tick: initialState.tick,
@@ -53,13 +53,13 @@ function spawnEvents(initialState: MatchState, registry: ContentRegistry): Domai
 }
 
 export type ResolveOptions = Readonly<{
-  initialState: MatchState
+  initialState: BattlefieldState
   registry: ContentRegistry
   pulseTicks: number
   seed: number
   /** Shown every state as it is reached, the opening first (with no events), then each tick with its own events: what
    *  a measurement records a battle from. It sees; it changes nothing. */
-  watch?: (state: MatchState, events: readonly DomainEvent[]) => void
+  watch?: (state: BattlefieldState, events: readonly DomainEvent[]) => void
   /** Whether the run's events open with an `entity.spawned` for each entity already on the battlefield (true, the default).
    *  A battle's Battle Round says no: what stood at its opening was already reported when it arrived. */
   openingSpawns?: boolean
@@ -97,7 +97,7 @@ export function resolvePulse(options: ResolveOptions): PulseRun {
 
 /** The context a caller needs to drive `stepTick` itself, one tick at a time. */
 export function contextFor(
-  initialState: MatchState,
+  initialState: BattlefieldState,
   registry: ContentRegistry,
   pulseTicks: number,
   options: PulseOptions = {},

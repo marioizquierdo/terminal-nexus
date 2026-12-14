@@ -15,7 +15,7 @@ import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import { OpeningError } from "../src/skirmish/opening/index.ts"
 import { hashState, parseState, serializeState } from "../src/engine/state/serialize.ts"
-import type { MatchState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { BattlefieldState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
 
 type Placed = readonly [x: number, y: number, content: string]
 
@@ -36,7 +36,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
 }
 
 /** A 24 x 12 open battlefield with each side placed as given and A's target, resolved tick by tick. */
-function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, target: TargetArea, ticks: number): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
+function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, target: TargetArea, ticks: number): Readonly<{ states: BattlefieldState[]; events: DomainEvent[] }> {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
     const placed = sides[side]
@@ -55,7 +55,7 @@ function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, targ
   }
   const loaded = openBattle(opening, { registry: FIXTURE_REGISTRY })
   const context = contextFor(loaded.state, FIXTURE_REGISTRY, ticks)
-  const states: MatchState[] = [loaded.state]
+  const states: BattlefieldState[] = [loaded.state]
   const events: DomainEvent[] = []
   let state = loaded.state
   while (state.outcome === null && state.tick < ticks) {
@@ -94,7 +94,7 @@ test("an army group that arrives at its target forms up on it in ranks facing th
   const area = { x: 12, y: 5, width: 2, height: 1 }
   const squad: Placed[] = [[2, 3, TROOPER], [2, 4, TROOPER], [2, 5, TROOPER], [2, 6, TROOPER], [2, 7, TROOPER], [3, 5, TROOPER]]
   const { states, events } = run({ A: squad, B: [[22, 0, "structure.ravel.nexus"]] }, area, 240)
-  const last = states.at(-1) as MatchState
+  const last = states.at(-1) as BattlefieldState
   const troops = last.entities.filter((entity) => entity.player === "A")
   const columns = troops.map((entity) => entity.anchor.x).sort((a, b) => a - b)
   assert.deepEqual(columns, [10, 10, 12, 12, 12, 12], `not in ranks: ${troops.map((entity) => `${entity.anchor.x},${entity.anchor.y}`)}`)
@@ -114,7 +114,7 @@ test("a building of the side standing in its target is where they gather round, 
     area,
     240,
   )
-  const troops = (states.at(-1) as MatchState).entities.filter((entity) => entity.player === "A" && entity.contentId === TROOPER)
+  const troops = (states.at(-1) as BattlefieldState).entities.filter((entity) => entity.player === "A" && entity.contentId === TROOPER)
   assert.equal(troops.length, 3)
   assert.ok(troops.some((entity) => Math.abs(entity.anchor.x - 12) + Math.abs(entity.anchor.y - 5) === 1), "nobody reached the Turret")
   const settled = events.filter((event) => event.kind === "entity.moved").reduce((latest, event) => Math.max(latest, event.tick), 0)
@@ -124,7 +124,7 @@ test("a building of the side standing in its target is where they gather round, 
 
 test("a state carries a side's target only when it has one, round-trips it byte for byte, and refuses a malformed one", () => {
   const { states } = run({ A: [[2, 5, TROOPER]], B: [[22, 0, "structure.ravel.nexus"]] }, { x: 12, y: 5, width: 2, height: 1 }, 2)
-  const state = states.at(-1) as MatchState
+  const state = states.at(-1) as BattlefieldState
   assert.deepEqual(state.targets, { A: { x: 12, y: 5, width: 2, height: 1 } })
   const text = serializeState(state)
   assert.equal(serializeState(parseState(text)), text)

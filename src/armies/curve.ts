@@ -12,10 +12,10 @@
 
 import type { Rarity } from "./types.ts"
 
-/** The most rounds a match is written for: six to nine, twelve for a long one (the owner, 2026-10-14). */
+/** The most rounds a battle is written for: six to nine, twelve for a long one (the owner, 2026-10-14). */
 export const MAX_ROUNDS = 12
 
-/** The acts a match's rounds fall into: what the curve and the tiers are written by. */
+/** The acts a battle's rounds fall into: what the curve and the tiers are written by. */
 export const ACTS = [
   { name: "opening", from: 1, to: 3 },
   { name: "middle", from: 4, to: 6 },
@@ -26,7 +26,7 @@ export const ACTS = [
 /** The credits each round is expected to bring, round 1 first: about a fifth more each round, flat after round 9. */
 export const ROUND_CREDITS: readonly number[] = [100, 120, 140, 170, 210, 250, 300, 360, 430, 430, 430, 430]
 
-/** What a pick is expected to be worth over the rest of the match, as a share of its round's credits: a common a
+/** What a pick is expected to be worth over the rest of the battle, as a share of its round's credits: a common a
  *  fifth, an uncommon a third, a rare a half, a legendary a whole round's. */
 export const PICK_WORTH: Readonly<Record<Rarity, Readonly<{ of: number; per: number }>>> = {
   common: { of: 1, per: 5 },

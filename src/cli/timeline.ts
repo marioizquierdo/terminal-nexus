@@ -10,19 +10,19 @@ import type { DomainEvent } from "../engine/events/types.ts"
 import { hashEvents } from "../engine/events/serialize.ts"
 import { resolvePulse } from "../engine/pulse/index.ts"
 import { hashState } from "../engine/state/serialize.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import type { PulseTimeline } from "../view/index.ts"
 import type { BattleOpening } from "../skirmish/opening/index.ts"
 
 export function buildTimeline(
   opening: Pick<BattleOpening, "id" | "name">,
-  initialState: MatchState,
+  initialState: BattlefieldState,
   registry: ContentRegistry,
   pulseTicks: number,
   seed: number,
 ): PulseTimeline {
   // The run, every state it reaches kept: the same events and hashes its report gives.
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const run = resolvePulse({ initialState, registry, pulseTicks, seed, watch: (state) => states.push(state) })
   return {
     battleId: opening.id,
@@ -40,13 +40,12 @@ export function buildTimeline(
 }
 
 /**
- * A timeline from a Pulse already resolved elsewhere — a mission's, by the trigger runner, which steps
- * the same engine and keeps the same states and events (`src/match/mission.ts`). Hashed the same way, so a
- * mission's Pulse and a sandbox's are compared by the same two numbers.
+ * A timeline from a Pulse already resolved elsewhere — a Skirmish's round, which keeps the same states and events.
+ * Hashed the same way, so its Pulse and a sandbox's are compared by the same two numbers.
  */
 export function timelineOf(
   opening: Pick<BattleOpening, "id" | "name">,
-  states: readonly MatchState[],
+  states: readonly BattlefieldState[],
   events: readonly DomainEvent[],
   pulseTicks: number,
   seed: number,

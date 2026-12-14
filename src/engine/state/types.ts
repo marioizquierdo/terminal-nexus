@@ -63,7 +63,7 @@ export type EntityState = Readonly<{
   /**
    * For a unit a building trained: that building's ordinal, and the tile it came out on (its anchor as it was set
    * down on the roof). Recall once sent it home there, onto the roof of the building that made it; since survivors stay
-   * on the battlefield and regroup (`src/match/regroup.ts`) no rule reads it, and it is kept for one that may. Absent on
+   * on the battlefield and regroup (`src/between-rounds/regroup.ts`) no rule reads it, and it is kept for one that may. Absent on
    * everything no building trained, so a state with none hashes as it did before; and a building's ordinal is never
    * reused, so a fallen home is simply not found.
    */
@@ -111,7 +111,7 @@ export type Outcome = Readonly<{
   tick: number
 }>
 
-export type MatchState = Readonly<{
+export type BattlefieldState = Readonly<{
   schemaVersion: number
   /** Ticks elapsed. A resolved Pulse leaves this at the tick the run ended on. */
   tick: number
@@ -150,7 +150,7 @@ export type MatchState = Readonly<{
 }>
 
 /**
- * Bumped to 2: `MatchState` gained `vacatedTiles` for the post-death settle rule. Bumped to 3:
+ * Bumped to 2: `BattlefieldState` gained `vacatedTiles` for the post-death settle rule. Bumped to 3:
  * `EntityState` gained `windup`, `spawnCooldown`, and `focusStreak` for the unit-architecture
  * spike's siege-crawler, spawner, and focus-turret rule shapes.
  */

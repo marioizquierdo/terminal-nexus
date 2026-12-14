@@ -16,7 +16,7 @@ import { newBattle, openSave } from "../skirmish/request.ts"
 import type { Profiles } from "../skirmish/save.ts"
 import { slotAsk } from "../skirmish/slots.ts"
 import type { BattleOpening } from "../skirmish/opening/types.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import type { BattleRecord } from "./battle.ts"
 import { BattleRecorder, recordBattle } from "./battle.ts"
 

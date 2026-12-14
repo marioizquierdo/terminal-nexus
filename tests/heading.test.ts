@@ -9,7 +9,7 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { EntityState, MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 
 type Placed = readonly [x: number, y: number, content: string]
 
@@ -34,7 +34,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
 }
 
 /** A 24 x 12 open battlefield with each side placed as given and no target for either, after its first tick. */
-function firstTick(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>): MatchState {
+function firstTick(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>): BattlefieldState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
     const placed = sides[side]
@@ -55,7 +55,7 @@ function firstTick(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>
 }
 
 /** What the unit of `player` made of `contentId` chose on the first tick. */
-function choiceOf(state: MatchState, player: PlayerId, contentId: string): EntityState | undefined {
+function choiceOf(state: BattlefieldState, player: PlayerId, contentId: string): EntityState | undefined {
   const unit = state.entities.find((entity) => entity.player === player && entity.contentId === contentId)
   assert.ok(unit !== undefined)
   return state.entities.find((entity) => entity.ordinal === unit.targetOrdinal)

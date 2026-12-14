@@ -14,7 +14,7 @@ import type { DomainEvent } from "../src/engine/events/types.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
 import { VISION } from "../src/engine/pulse/target.ts"
 import { loadSandbox, playSandbox, sandboxFiles } from "./helpers.ts"
-import { creditsEarned } from "../src/match/index.ts"
+import { creditsEarned } from "../src/between-rounds/index.ts"
 import { MIN_VIEWPORT } from "../src/build/camera.ts"
 
 function baseOpening(): BattleOpening {
@@ -133,7 +133,7 @@ test("ordinals follow battlefield reading order, not the order the blocks are wr
 
 test("a placement may start damaged, and defaults to the definition's full health", () => {
   // The reason the legend is an object rather than a bare content id: a sandbox that opens
-  // mid-match needs some units already hurt, without spending ticks damaging them first.
+  // mid-battle needs some units already hurt, without spending ticks damaging them first.
   const loaded = openBattle(
     {
       ...baseOpening(),

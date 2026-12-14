@@ -2,11 +2,11 @@
 // from the battle engine, and printed before the report line. Tests ask for it of a Battle Round.
 
 import type { ContentRegistry } from "../content/index.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { formatCoordinate, formatLine } from "./format.ts"
 
 /** One WARN line per entity of the opening, `end` kind: `hp 100->400  at (3,4)->(3,4)`, or `gone` for one the run lost. */
-export function endStateLines(initial: MatchState, final: MatchState, registry: ContentRegistry): string[] {
+export function endStateLines(initial: BattlefieldState, final: BattlefieldState, registry: ContentRegistry): string[] {
   const after = new Map(final.entities.map((entity) => [entity.ordinal, entity]))
   return initial.entities.map((before) => {
     const end = after.get(before.ordinal)

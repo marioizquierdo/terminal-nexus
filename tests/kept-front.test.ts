@@ -1,5 +1,5 @@
-// The kept front around the regroup (`src/match/regroup.ts`, its own tests in `tests/regroup.test.ts`): a building may
-// go where units stand, the player's or the enemy's, and they walk out from under it (`src/match/make-room.ts`), the
+// The kept front around the regroup (`src/between-rounds/regroup.ts`, its own tests in `tests/regroup.test.ts`): a building may
+// go where units stand, the player's or the enemy's, and they walk out from under it (`src/between-rounds/make-room.ts`), the
 // way the Build Phase draws it; the battle's scripts place by the same rule; a Battle Round ends without a walk home and
 // the next Build Phase plays the regroup over its first ten seconds, presentation only.
 
@@ -16,9 +16,9 @@ import { starterContext } from "../src/cli/starter.ts"
 import { newSkirmishLevel, playedOf, scriptedRound } from "../src/cli/skirmish-play.ts"
 import type { BattleState, Player } from "../src/battle/index.ts"
 import { BATTLE_ROUND_TICKS, beginBattle, placementsOf, playRound, scriptedPlayer } from "../src/battle/index.ts"
-import { ROOM_STEP_TICKS, makeRoom, openingState } from "../src/match/index.ts"
-import type { Force } from "../src/match/index.ts"
-import type { EntityState, MatchState } from "../src/engine/state/types.ts"
+import { ROOM_STEP_TICKS, makeRoom, openingState } from "../src/between-rounds/index.ts"
+import type { Force } from "../src/between-rounds/index.ts"
+import type { EntityState, BattlefieldState } from "../src/engine/state/types.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import { REGROUP_MS, RegroupClock, RoomClock } from "../src/view/build-live.ts"
 import { cellAt } from "../src/view/frame.ts"
@@ -77,7 +77,7 @@ test("troops under a new building walk out to the nearest free ground as the rou
   const footprint = FIXTURE_REGISTRY.get(BARRACKS).footprint
   const first = troopers[0] as EntityState
   const barracks = { contentId: BARRACKS, player: "A" as const, anchor: first.anchor }
-  const next = (): MatchState => openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, structures: [barracks], carried, setup: { seed: 3, pulseTicks: 360, forces: [] } })
+  const next = (): BattlefieldState => openingState({ terrain: OPEN, registry: FIXTURE_REGISTRY, structures: [barracks], carried, setup: { seed: 3, pulseTicks: 360, forces: [] } })
   const opened = next()
   assert.deepEqual(next().entities, opened.entities, "the same every time")
   const building = new Set(tilesOf(first.anchor, footprint).map((tile) => `${tile.x},${tile.y}`))
@@ -135,7 +135,7 @@ const NOTHING = { build: [], stance: "hold" } as const
 test("a battle's build actions build where units stand, its own or the enemy's, and they walk out as the round begins", { timeout: 120_000 }, () => {
   let battle: BattleState = beginBattle({ map: "crossing", seed: 4, rounds: 6, pulseTicks: BATTLE_ROUND_TICKS, commanders: { A: "vasse", B: "dob" } })
   battle = playRound(battle, { A: NOTHING, B: NOTHING }).state
-  const carried = battle.carried as MatchState
+  const carried = battle.carried as BattlefieldState
   const unit = (entity: EntityState): boolean => FIXTURE_REGISTRY.has(entity.contentId) && FIXTURE_REGISTRY.get(entity.contentId).layer === "units"
   const intruder = carried.entities.find((entity) => entity.player === "B" && unit(entity)) as EntityState
   const owned = carried.entities.find((entity) => entity.player === "A" && unit(entity)) as EntityState
@@ -150,7 +150,7 @@ test("a battle's build actions build where units stand, its own or the enemy's, 
   const moved = (entity: EntityState): BattleState => ({ ...battle, carried: { ...carried, entities: carried.entities.map((each) => (each.ordinal === entity.ordinal ? { ...each, anchor: spot as Coord } : each)) } })
   for (const standing of [intruder, owned]) {
     assert.equal(placementsOf(moved(standing), "A", buildActions(spot)).length, 1, `on ${standing.id} the turret goes up`)
-    const opened: MatchState[] = []
+    const opened: BattlefieldState[] = []
     const played = playRound(moved(standing), { A: buildActions(spot), B: NOTHING }, (battle) => {
       if (opened.length === 0) opened.push(battle)
     })
@@ -225,12 +225,12 @@ test("the Build Phase draws the units a planned building stands on walking out, 
   const unit = (opened.field ?? []).find((entity) => entity.player === "A" && entity.ordinal !== undefined && opened.registry.get(entity.contentId).layer === "units") as FieldEntity
   assert.ok(unit !== undefined)
   const nexus = nexusTile(opened) as Coord
-  const busy = new Set((opened.carried as MatchState).entities.flatMap((entity) => tilesOf(entity.anchor, opened.registry.get(entity.contentId).footprint).map((tile) => `${tile.x},${tile.y}`)))
+  const busy = new Set((opened.carried as BattlefieldState).entities.flatMap((entity) => tilesOf(entity.anchor, opened.registry.get(entity.contentId).footprint).map((tile) => `${tile.x},${tile.y}`)))
   let spot: Coord | null = null
   for (let dx = 3; dx < 8 && spot === null; dx += 1) for (const dy of [0, 1, -1, 2, -2]) if (spot === null && !busy.has(`${nexus.x + dx},${nexus.y + dy}`) && legalityAt(opened, [], turret, { x: nexus.x + dx, y: nexus.y + dy }).ok) spot = { x: nexus.x + dx, y: nexus.y + dy }
   assert.ok(spot !== null, "no spot for a Turret beside the Nexus")
   const at = spot as Coord
-  const carried: MatchState = { ...(opened.carried as MatchState), entities: (opened.carried as MatchState).entities.map((entity) => (entity.ordinal === unit.ordinal ? { ...entity, anchor: at } : entity)) }
+  const carried: BattlefieldState = { ...(opened.carried as BattlefieldState), entities: (opened.carried as BattlefieldState).entities.map((entity) => (entity.ordinal === unit.ordinal ? { ...entity, anchor: at } : entity)) }
   const next: BuildContext = { ...opened, carried, field: (opened.field ?? []).map((entity) => (entity === unit ? { contentId: unit.contentId, anchor: at, player: unit.player, hp: unit.hp, ordinal: unit.ordinal as number } : entity)) }
   const target = { anchor: at, ordinal: unit.ordinal as number }
   const layout = buildLayout({ columns: 104, rows: 32 }, next.terrain)
@@ -280,7 +280,7 @@ test("the test battle keeps the front too: its survivors regroup where they foug
   assert.equal(played.pulse.mission?.verdict.kind, "continue")
   assert.ok(regroup.ticks > 0, "the battle goes on, so its survivors regroup")
   const states = played.pulse.timeline.states
-  const last = states[states.length - 1] as MatchState
+  const last = states[states.length - 1] as BattlefieldState
   // Each walk starts where the fight left the unit.
   for (const path of regroup.paths) assert.deepEqual(path.from, last.entities.find((entity) => entity.ordinal === path.ordinal)?.anchor)
   // And the next Build Phase's field holds the walks, ending where the round finds each survivor.

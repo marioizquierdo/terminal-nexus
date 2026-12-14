@@ -75,7 +75,7 @@ export type AbilityWorld = AbilityView &
   /**
    * Says the ability did something: an `ability.triggered` event naming the bearer and the ability, and what it
    * touched. With `credits`, the bearer's side earns them, to spend from its next Build Phase (the rules between
-   * rounds add them up: `src/match/earnings.ts`).
+   * rounds add them up: `src/between-rounds/earnings.ts`).
    */
   note: (bearer: Body, ability: AbilityUse, detail?: Readonly<{ target?: Body; amount?: number; credits?: number }>) => void
   }>

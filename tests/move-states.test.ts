@@ -12,10 +12,10 @@ import { DEFAULT_VISION, moveStateChanges, moveStateEntry, visionRange } from ".
 import type { MoveStateChange } from "../src/report/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { loadSandbox, playSandbox } from "./helpers.ts"
 
-async function changesOf(name: string): Promise<Readonly<{ changes: MoveStateChange[]; states: MatchState[]; events: DomainEvent[] }>> {
+async function changesOf(name: string): Promise<Readonly<{ changes: MoveStateChange[]; states: BattlefieldState[]; events: DomainEvent[] }>> {
   const map = await loadSandbox(name)
   const loaded = openBattle(map, { registry: FIXTURE_REGISTRY, seed: map.seed })
   const context = contextFor(loaded.state, loaded.registry, map.pulseTicks)

@@ -8,7 +8,7 @@
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { ROW_DISTANCE } from "../engine/geometry/coords.ts"
-import type { MatchState, PlayerId } from "../engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import { PLAYERS } from "../engine/state/types.ts"
 
 /** A run of blocked ticks this long or longer is a unit that stood still for good, in all but name: five seconds. */
@@ -99,7 +99,7 @@ export class BattleRecorder {
   private readonly lastBlocked = new Map<string, number>()
   /** The last tick each unit moved, struck, healed or was blocked: what idle is measured from. */
   private readonly lastActive = new Map<string, number>()
-  private last: MatchState | null = null
+  private last: BattlefieldState | null = null
 
   constructor(registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>) {
     this.registry = (player) => sides?.[player] ?? registry
@@ -122,7 +122,7 @@ export class BattleRecorder {
     this.tallies = { A: tally(), B: tally() }
   }
 
-  observe(state: MatchState, events: readonly DomainEvent[]): void {
+  observe(state: BattlefieldState, events: readonly DomainEvent[]): void {
     const before = this.last
     this.last = state
     for (const entity of state.entities) {
@@ -225,7 +225,7 @@ export class BattleRecorder {
 
 /** A whole battle's record from its states (the opening first) and its events, each event in the tick that made it. */
 export function recordBattle(
-  states: readonly MatchState[],
+  states: readonly BattlefieldState[],
   events: readonly DomainEvent[],
   registry: ContentRegistry,
   sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>,

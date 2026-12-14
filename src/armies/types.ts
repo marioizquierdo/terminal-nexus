@@ -63,7 +63,7 @@ export type BuildingCard = Readonly<{
 
 /**
  * The three kinds of a building's action (commander-armies.md, what changes between rounds): an **upgrade**, bought
- * with credits and kept by that one building for the rest of the match; a **mode**, one of the building's named states,
+ * with credits and kept by that one building for the rest of the battle; a **mode**, one of the building's named states,
  * switched between rounds and kept until switched again; an **order**, for the coming Battle Round only.
  */
 export const ACTION_KINDS = ["upgrade", "mode", "order"] as const

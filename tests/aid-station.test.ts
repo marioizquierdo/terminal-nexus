@@ -18,7 +18,7 @@ import type { DomainEvent } from "../src/engine/events/types.ts"
 import { contextFor, resolvePulse, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 import { placementRun } from "../src/view/placement.ts"
 import { COLOR_DEPTHS, DEFAULT_PRESENTATION, EFFECT_RECIPES, MEND_GLYPH, STYLE_ROLES, cellAt, mendTile } from "../src/view/index.ts"
 import type { EffectContext, EffectInstance, EffectRecipe } from "../src/view/index.ts"
@@ -75,7 +75,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
 const FAR_NEXUS: Placed = [16, 8, "structure.ravel.nexus"]
 
 /** A small battlefield with each side placed as given, resolved tick by tick for `ticks`: every event, and every state. */
-function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number): { events: DomainEvent[]; states: MatchState[] } {
+function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number): { events: DomainEvent[]; states: BattlefieldState[] } {
   const opening: BattleOpening = {
     id: "aid-station-edges",
     name: "aid station edges",
@@ -89,7 +89,7 @@ function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number
   const loaded = openBattle(opening, { registry: REGISTRY })
   const context = contextFor(loaded.state, REGISTRY, ticks)
   const events: DomainEvent[] = []
-  const states: MatchState[] = [loaded.state]
+  const states: BattlefieldState[] = [loaded.state]
   let state = loaded.state
   while (state.outcome === null && state.tick < ticks) {
     const result = stepTick(state, context)
@@ -102,7 +102,7 @@ function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number
 
 type Heal = Extract<DomainEvent, { kind: "heal.applied" }>
 const healsOf = (events: readonly DomainEvent[]): Heal[] => events.filter((event): event is Heal => event.kind === "heal.applied")
-const at = (state: MatchState | undefined, x: number, y: number) => state?.entities.find((entity) => entity.anchor.x === x && entity.anchor.y === y)
+const at = (state: BattlefieldState | undefined, x: number, y: number) => state?.entities.find((entity) => entity.anchor.x === x && entity.anchor.y === y)
 
 // --- The content ---------------------------------------------------------------------------------------
 

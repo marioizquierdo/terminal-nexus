@@ -35,14 +35,14 @@ import {
   wholeRows,
 } from "../src/engine/geometry/index.ts"
 import type { Coord, Direction, Footprint, MapTerrain } from "../src/engine/geometry/index.ts"
-import { regroup } from "../src/match/index.ts"
+import { regroup } from "../src/between-rounds/index.ts"
 import { contextFor, resolvePulse, stepCost, stepTick } from "../src/engine/pulse/index.ts"
 import { fleeTrigger } from "../src/engine/pulse/perception.ts"
 import { visionOf, followsTarget } from "../src/engine/pulse/target.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import { hashState, parseState, serializeState } from "../src/engine/state/serialize.ts"
-import type { MatchState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { BattlefieldState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
 import { loadSandbox, sandboxFiles } from "./helpers.ts"
 
 const ONE: Footprint = [{ x: 0, y: 0 }]
@@ -223,7 +223,7 @@ function field(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
   targets: Readonly<Partial<Record<PlayerId, TargetArea>>> = {},
   { rocks = [], registry = FIXTURE_REGISTRY }: Readonly<{ rocks?: readonly Coord[]; registry?: ContentRegistry }> = {},
-): MatchState {
+): BattlefieldState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
     const placed = sides[side]
@@ -246,9 +246,9 @@ function field(
 
 /** A state resolved tick by tick for at most `ticks`, on `registry`'s content: every state after the first, and every
  *  event, in order. */
-function play(state: MatchState, ticks: number, registry: ContentRegistry = FIXTURE_REGISTRY): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
+function play(state: BattlefieldState, ticks: number, registry: ContentRegistry = FIXTURE_REGISTRY): Readonly<{ states: BattlefieldState[]; events: DomainEvent[] }> {
   const context = contextFor(state, registry, ticks)
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const events: DomainEvent[] = []
   let at = state
   while (at.outcome === null && at.tick < ticks) {
@@ -348,7 +348,7 @@ test("two raiders, one nine rows above their target and one eighteen columns bes
   const footprint = FIXTURE_REGISTRY.get(RAIDER).footprint
   const [above, beside] = start.entities.map((entity) => entity.ordinal)
   assert.ok(above !== undefined && beside !== undefined)
-  const distance = (state: MatchState, ordinal: number): number => {
+  const distance = (state: BattlefieldState, ordinal: number): number => {
     const raider = state.entities.find((entity) => entity.ordinal === ordinal)
     assert.ok(raider !== undefined, `raider ${ordinal} is gone`)
     return footprintDistance(raider.anchor, footprint, target, ONE)
@@ -441,7 +441,7 @@ test("a blast of 1 catches what touches it, straight above as beside, and nothin
   // who kills it on the first tick, one straight above it, and one two columns off on its other side.
   assert.equal(FIXTURE_REGISTRY.get(RUNNER).detonation?.radius, 1)
   const start = field({ A: [[9, 10, TROOPER], [10, 9, TROOPER], [12, 10, TROOPER]], B: [[10, 10, RUNNER]] })
-  const state: MatchState = { ...start, entities: start.entities.map((entity) => (entity.contentId === RUNNER ? { ...entity, hp: 1 } : entity)) }
+  const state: BattlefieldState = { ...start, entities: start.entities.map((entity) => (entity.contentId === RUNNER ? { ...entity, hp: 1 } : entity)) }
   const blast = play(state, 1).events.find((event) => event.kind === "entity.detonated")
   assert.ok(blast?.kind === "entity.detonated" && blast.tick === 1, "the runner did not go off on the first tick")
   const at = (id: string): string => {
@@ -456,7 +456,7 @@ test("waiting never banks a sprint across: credit saved for a step down buys one
   const rate = FIXTURE_REGISTRY.get(TROOPER).movementRate
   assert.ok(rate !== undefined)
   const saved = field({ A: [[5, 2, TROOPER]] }, { A: targetAt({ x: 27, y: 2 }) })
-  const rich: MatchState = { ...saved, entities: saved.entities.map((entity) => ({ ...entity, moveCredit: stepCost(rate, "s") })) }
+  const rich: BattlefieldState = { ...saved, entities: saved.entities.map((entity) => ({ ...entity, moveCredit: stepCost(rate, "s") })) }
   const moved = play(rich, 40)
     .events.filter((event) => event.kind === "entity.moved")
     .map((event) => event.tick)
@@ -476,7 +476,7 @@ test("losing a claim on a step down banks no sprint: the step across taken inste
   // Saved by standing: the trooper holds a step down's credit, and the hogrider stands one step from the tile.
   const near = field({ A: [[20, 10, TROOPER], [21, 11, HOG]], B: [[16, 12, NEXUS]] })
   const credit = (contentId: string): number => (contentId === TROOPER ? stepCost(rate, "s") : contentId === HOG ? stepCost(hogRate, "e") : 0)
-  const saved: MatchState = { ...near, entities: near.entities.map((entity) => ({ ...entity, moveCredit: credit(entity.contentId) })) }
+  const saved: BattlefieldState = { ...near, entities: near.entities.map((entity) => ({ ...entity, moveCredit: credit(entity.contentId) })) }
   // Saved on its own: the trooper waits two beats for its step down, and the hogrider walks in along the row and
   // takes the tile on that very tick.
   const waited = field({ A: [[20, 10, TROOPER], [24, 11, HOG]], B: [[16, 12, NEXUS]] })
@@ -507,7 +507,7 @@ test("every battle on file keeps every unit's credit between none and its deares
   for (const name of sandboxFiles()) {
     const opening = await loadSandbox(name)
     const loaded = openBattle(opening, { registry: FIXTURE_REGISTRY, seed: opening.seed })
-    let state: MatchState = loaded.state
+    let state: BattlefieldState = loaded.state
     const context = contextFor(state, loaded.registry, opening.pulseTicks)
     while (state.outcome === null && state.tick < opening.pulseTicks) {
       state = stepTick(state, context).state

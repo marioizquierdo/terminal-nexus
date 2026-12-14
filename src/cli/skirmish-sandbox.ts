@@ -10,7 +10,7 @@ import type { SaveFile } from "../skirmish/save.ts"
 import { SLOTS } from "../skirmish/save.ts"
 import { openingOf } from "../skirmish/start.ts"
 import { playSandboxRound } from "../skirmish/sandbox-round.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { roundScreenshots } from "./skirmish-battle.ts"
 import type { SkirmishRequest } from "./skirmish.ts"
 
@@ -28,7 +28,7 @@ export function playSandbox(save: SaveFile, request: SkirmishRequest, write: (li
     write("add --play-to next to play it")
     return { refused: false }
   }
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const events: DomainEvent[] = []
   const round = playSandboxRound(opening, request.show === undefined ? {} : { watch: (state, happened) => (states.push(state), events.push(...happened)) })
   const lines = buildLog(round.report, request.logLevel ?? "warn")

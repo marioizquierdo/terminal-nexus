@@ -5,7 +5,7 @@
 //
 // What it reuses rather than restates: the dealer (`dealHand`), the effect table (`applyEffect`, through each side's
 // loadout), the Build Phase's legality (`legalityAt`: build range, footprint, rock, cost — the rules a player's cursor
-// is held to), the opening and the regroup between rounds (`src/match`), the Commander's absence and return, and the battle engine
+// is held to), the opening and the regroup between rounds (`src/between-rounds`), the Commander's absence and return, and the battle engine
 // itself, each side on its own content (`PulseContext.sides`).
 
 import type { PowerCard } from "../armies/index.ts"
@@ -23,12 +23,12 @@ import { TERRAIN } from "../engine/geometry/types.ts"
 import type { Coord, Footprint, MapTerrain } from "../engine/geometry/types.ts"
 import { rallyOf } from "./rally.ts"
 import type { RallyRead } from "./rally.ts"
-import { centreTile, creditsEarned, fallen, regroup, spawningRegistry, standDown } from "../match/index.ts"
-import type { RegroupResult, StructurePlacement } from "../match/index.ts"
+import { centreTile, creditsEarned, fallen, regroup, spawningRegistry, standDown } from "../between-rounds/index.ts"
+import type { RegroupResult, StructurePlacement } from "../between-rounds/index.ts"
 import { roundOpening } from "./round-opening.ts"
 import { resolvePulse } from "../engine/pulse/index.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
-import type { MatchState, TargetArea } from "../engine/state/types.ts"
+import type { BattlefieldState, TargetArea } from "../engine/state/types.ts"
 import type { BattleMap } from "./maps.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleArmy } from "./sides.ts"
@@ -454,7 +454,7 @@ export function checkBuildActions(state: BattleState, side: Side, buildActions: 
 /**
  * **One round of the battle.** Each side keeps the card its build actions name from its hand, builds what its build actions ask for that
  * the rules allow, and its troops head for its rally point and hold it; the Battle Round runs until a Nexus falls or time runs out; the
- * survivors stay on the battlefield and regroup (`regroup`, `src/match/regroup.ts`): a step back, then a formation across each
+ * survivors stay on the battlefield and regroup (`regroup`, `src/between-rounds/regroup.ts`): a step back, then a formation across each
  * side's march line, which the next round opens from; a Commander who fell is out by her own rule; credits carry over,
  * the next round adds the curve's and each side's battle earnings. Returns the battle after the round, what happened in
  * it, and the regroup's walks (`null` once the battle is over: nothing regroups after the last round). `watch`, when
@@ -464,7 +464,7 @@ export function checkBuildActions(state: BattleState, side: Side, buildActions: 
 export function playRound(
   state: BattleState,
   buildActions: Readonly<Record<Side, BuildActions>>,
-  watch?: (battle: MatchState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void,
+  watch?: (battle: BattlefieldState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void,
 ): Readonly<{ state: BattleState; report: RoundReport; regroup: RegroupResult | null }> {
   if (state.result !== null) throw new Error("the battle is over")
   const map = mapOf(state)
@@ -492,7 +492,7 @@ export function playRound(
   // Each side's rally point, read on the battlefield as it opens (one on a building just placed takes its footprint);
   // where a side named none, or one its troops cannot stand on, the default in front of its base.
   const rallies = { A: rallyOf(state, opened, "A", buildActions.A, sides), B: rallyOf(state, opened, "B", buildActions.B, sides) }
-  const start: MatchState = { ...opened, targets: { A: rallies.A.area, B: rallies.B.area } }
+  const start: BattlefieldState = { ...opened, targets: { A: rallies.A.area, B: rallies.B.area } }
 
   // The Battle Round, each side on its own content: the battle engine run from the opening until a Nexus falls or the
   // round's ticks run out, read as it goes. The same engine entry a sandbox, a measurement and a test run one by.

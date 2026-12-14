@@ -21,7 +21,7 @@ import type { SideReading } from "./reading/index.ts"
 import { dealtOf, lostCount, lostOf, namedCounts, readingLines, scoreLine, scoreOf } from "./reading/index.ts"
 import type { BattleState, RoundReport, Side, SideReport } from "./types.ts"
 import { APART_GAP, BUILDING_LAYOUTS, RALLY_PLACES, ZONES } from "./types.ts"
-import { rallyWords } from "../match/rally.ts"
+import { rallyWords } from "../between-rounds/rally.ts"
 
 /** A building the side can build: its card id, name, cost, what it needs standing, and what it does. */
 export type BriefBuilding = Readonly<{

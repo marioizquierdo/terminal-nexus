@@ -9,12 +9,12 @@
 // stores a placement) rather than by a centre tile in a character block, and units mustered around a
 // point on whatever free tiles the build actions left them.
 //
-// **A later Pulse of a mission starts from what the last one left**: the state after the regroup is
+// **A later Battle Round starts from what the last one left**: the state after the regroup is
 // `carried` in, and everything in it keeps its ordinal, id, health and place — a survivor is the same
 // unit it was — while the new build actions' structures and whatever arrives at tick 0 are added after it, with
 // ordinals from where the last Pulse stopped (in battlefield reading order among themselves). A carried unit may stand on
 // the roof of one of its side's standing buildings, as a wave that never walked off leaves it. **A building planned
-// where units stand makes room first** (`makeRoom`, `src/match/make-room.ts`): every unit it covers, the player's or
+// where units stand makes room first** (`makeRoom`, `src/between-rounds/make-room.ts`): every unit it covers, the player's or
 // the enemy's, walks out to the nearest free ground by the way, pushing those in its way on in turn, the walk the Build
 // Phase drew; the build actions are the player's, and a unit steps aside for it. Anyone still without room after that (a battlefield
 // packed full) steps aside to the nearest free tile, after everyone who keeps their place, in a fixed order.
@@ -27,7 +27,7 @@ import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { ENTITY_LAYERS, TERRAIN } from "../engine/geometry/types.ts"
 import { gameplayRng } from "../engine/rng/pcg32.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import { SCHEMA_VERSION } from "../engine/state/types.ts"
 import { makeRoom } from "./make-room.ts"
 import { centreTile, enemyNexusMiddle, nearestFit } from "./placement.ts"
@@ -48,9 +48,9 @@ export type OpeningInput = Readonly<{
   /** Everything newly standing or committed for this Pulse, the player's and anyone else's. */
   structures: readonly StructurePlacement[]
   setup: PulseSetup
-  /** The state the last Pulse of a mission left, after the regroup — absent for a first Pulse. Its seed,
+  /** The state the last Battle Round left, after the regroup — absent for a first round. Its seed,
    *  clock and ground items carry on; `setup.seed` is then not read. */
-  carried?: MatchState
+  carried?: BattlefieldState
   /** The buildings, by anchor, that hold their wave this Pulse (Hold production): they open with every wave of the
    *  Pulse already sent, so they send none. Whichever side's they are (a battle's sides may each hold some); no two
    *  buildings share an anchor. Absent: none. */
@@ -68,17 +68,11 @@ type Placed = Readonly<{
   anchor: Coord
   /** The entity this was in the carried state, kept whole but for where it stands. */
   carried?: EntityState
-  /** Which of `setup.forces` it came from, for a unit that arrived with one. */
-  force?: number
 }>
-
-/** An opening state, and which force each newly arrived unit came from (by its ordinal) — what the
- *  trigger runner reads to know which group, and which line of intention, a unit belongs to. */
-export type Opening = Readonly<{ state: MatchState; forceOf: ReadonlyMap<number, number> }>
 
 /** `carried` with each building a refit names set down as the content id it names — the start-of-Pulse rule: what the
  *  Build Phase changed of a building becomes operational as the Pulse starts. The same state, untouched, for none. */
-function refitted(input: OpeningInput): MatchState | undefined {
+function refitted(input: OpeningInput): BattlefieldState | undefined {
   const { carried, refits = [] } = input
   if (carried === undefined || refits.length === 0) return carried
   // A building's, never a unit's standing on its roof at the same tile.
@@ -89,16 +83,11 @@ function refitted(input: OpeningInput): MatchState | undefined {
 }
 
 /**
- * The opening `MatchState` for a Pulse. Throws `PulseSetupError`, naming what is wrong, for anything
+ * The opening `BattlefieldState` for a Pulse. Throws `PulseSetupError`, naming what is wrong, for anything
  * a sandbox's opening would refuse too: an unknown content id, a footprint off the battlefield, a ground
  * entity on rock, two things on one layer overlapping — or a force with no room to stand.
  */
-export function openingState(input: OpeningInput): MatchState {
-  return opening(input).state
-}
-
-/** `openingState`, with which force each new unit came from. */
-export function opening(input: OpeningInput): Opening {
+export function openingState(input: OpeningInput): BattlefieldState {
   const { terrain, structures, setup } = input
   // Room made for the new buildings first: every unit they stand on walks out, the same way the Build Phase drew it.
   const before = refitted(input)
@@ -119,7 +108,7 @@ export function opening(input: OpeningInput): Opening {
     definition: ContentDef,
     anchor: Coord,
     where: string,
-    from: Readonly<{ carried?: EntityState; force?: number }> = {},
+    standing?: EntityState,
   ): void => {
     for (const tile of tilesOf(anchor, definition.footprint)) {
       if (!inBounds(terrain, tile)) {
@@ -135,7 +124,7 @@ export function opening(input: OpeningInput): Opening {
     } catch (error) {
       throw new PulseSetupError(`${where}: ${error instanceof Error ? error.message : String(error)}`)
     }
-    placed.push({ player, definition, anchor, ...from })
+    placed.push({ player, definition, anchor, ...(standing === undefined ? {} : { carried: standing }) })
   }
 
   const known = (player: PlayerId, contentId: string, where: string): ContentDef => {
@@ -156,7 +145,7 @@ export function opening(input: OpeningInput): Opening {
   const carriedEntities = carried?.entities ?? []
   const isStructure = (entity: EntityState): boolean => definitionOf(entity).layer === "obstacles"
   for (const entity of carriedEntities.filter(isStructure)) {
-    claim(entity.player, definitionOf(entity), entity.anchor, `standing ${entity.id}`, { carried: entity })
+    claim(entity.player, definitionOf(entity), entity.anchor, `standing ${entity.id}`, entity)
   }
 
   structures.forEach((structure, position) => {
@@ -183,7 +172,7 @@ export function opening(input: OpeningInput): Opening {
       terrain: definition.layer === "air" ? "ignore" : "impassable",
       sideLayers: { layers: ["obstacles"], blocks: (occupant) => placed[occupant]?.carried === undefined || placed[occupant]?.player !== entity.player },
     })
-    if (ownRoofs.footprintFits(entity.anchor, definition.footprint)) claim(entity.player, definition, entity.anchor, entity.id, { carried: entity })
+    if (ownRoofs.footprintFits(entity.anchor, definition.footprint)) claim(entity.player, definition, entity.anchor, entity.id, entity)
     else displaced.push(entity)
   }
   const facingKey = (entity: EntityState): number => {
@@ -197,7 +186,7 @@ export function opening(input: OpeningInput): Opening {
     const stood = centreTile(entity.anchor, definition.footprint)
     const anchor = roomNear(unitMask(definition), definition.footprint, stood, enemyNexusMiddle(placed, entity.player, stood))
     if (anchor === null) throw new PulseSetupError(`${entity.id}: no room within ${MUSTER_RADIUS} tiles of where it stood`)
-    claim(entity.player, definition, anchor, entity.id, { carried: entity })
+    claim(entity.player, definition, anchor, entity.id, entity)
   }
 
   // Units are set down after every structure, on tiles no other entity holds: at the start of a Pulse
@@ -216,17 +205,15 @@ export function opening(input: OpeningInput): Opening {
     }
   }
   turns.forEach(({ force, forceIndex, contentId, unitIndex }) => {
-    {
-      const where = `force ${forceIndex + 1}, unit ${unitIndex + 1}`
-      const definition = known(force.player, contentId, where)
-      const anchor = roomNear(unitMask(definition), definition.footprint, force.muster, enemyNexusMiddle(placed, force.player, force.muster))
-      if (anchor === null) {
-        throw new PulseSetupError(
-          `${where}: no room for "${contentId}" within ${MUSTER_RADIUS} tiles of (${force.muster.x},${force.muster.y})`,
-        )
-      }
-      claim(force.player, definition, anchor, where, { force: forceIndex })
+    const where = `force ${forceIndex + 1}, unit ${unitIndex + 1}`
+    const definition = known(force.player, contentId, where)
+    const anchor = roomNear(unitMask(definition), definition.footprint, force.muster, enemyNexusMiddle(placed, force.player, force.muster))
+    if (anchor === null) {
+      throw new PulseSetupError(
+        `${where}: no room for "${contentId}" within ${MUSTER_RADIUS} tiles of (${force.muster.x},${force.muster.y})`,
+      )
     }
+    claim(force.player, definition, anchor, where)
   })
 
   if (placed.length === 0) throw new PulseSetupError("the battle would start with nothing on the battlefield")
@@ -242,10 +229,8 @@ export function opening(input: OpeningInput): Opening {
   })
 
   const firstOrdinal = carried?.nextOrdinal ?? 0
-  const forceOf = new Map<number, number>()
   const born: EntityState[] = ordered.map((entry, position) => {
     const ordinal = firstOrdinal + position
-    if (entry.force !== undefined) forceOf.set(ordinal, entry.force)
     return {
       ordinal,
       id: `${entry.player}:${entry.definition.short}#${ordinal + 1}`,
@@ -278,7 +263,7 @@ export function opening(input: OpeningInput): Opening {
     })
     .sort((a, b) => a.ordinal - b.ordinal)
 
-  const state: MatchState = {
+  const state: BattlefieldState = {
     schemaVersion: SCHEMA_VERSION,
     tick: 0,
     ticksPerSecond: TICKS_PER_SECOND,
@@ -290,5 +275,5 @@ export function opening(input: OpeningInput): Opening {
     rng: carried?.rng ?? gameplayRng(setup.seed).snapshot(),
     nextOrdinal: firstOrdinal + born.length,
   }
-  return { state, forceOf }
+  return state
 }

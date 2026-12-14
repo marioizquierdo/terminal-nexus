@@ -5,7 +5,7 @@
 import type { BattleState, RoundReport } from "../battle/index.ts"
 import { SIDES } from "../battle/index.ts"
 import { lostOf, namedCounts, roundReadingLines } from "../battle/reading/index.ts"
-import { rallyWords } from "../match/rally.ts"
+import { rallyWords } from "../between-rounds/rally.ts"
 import type { SaveSetup, Slot } from "./save.ts"
 import { SLOT_OF } from "./save.ts"
 import { mapNameOf } from "./words.ts"

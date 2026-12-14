@@ -10,8 +10,8 @@
 // go) still play: their `"stance"` is read as a rally point — `"attack"` the enemy's Nexus, `"hold"` the side's own —
 // and their `"banner"` as a rally point on its tile, each with a problem said (`retired`), never refused.
 
-import { RALLY_PLACES } from "../match/rally.ts"
-import type { RallyPlace, RallySpot } from "../match/rally.ts"
+import { RALLY_PLACES } from "../between-rounds/rally.ts"
+import type { RallyPlace, RallySpot } from "../between-rounds/rally.ts"
 import type { BuildingOrder, BuildingLayout, Placement, BuildActions, Zone } from "./types.ts"
 import { BUILDING_LAYOUTS, ZONES } from "./types.ts"
 

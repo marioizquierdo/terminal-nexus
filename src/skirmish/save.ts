@@ -15,7 +15,7 @@ import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
 import type { Armies } from "../armies/index.ts"
 import { ARMIES } from "../armies/index.ts"
-import type { MatchState, TargetArea } from "../engine/state/types.ts"
+import type { BattlefieldState, TargetArea } from "../engine/state/types.ts"
 import type { BattleMap, BattleSetup, BattleState, Side, BuildActions, RallySpot, SideReport } from "../battle/index.ts"
 import { BATTLE_MAPS, BATTLE_ROUND_TICKS, BATTLE_ROUNDS, SIDES, battleArmy, battleTerrain, beginBattle, readBuildActions, scriptedName } from "../battle/index.ts"
 import { isObject, isWhole } from "../content/shape.ts"
@@ -110,7 +110,7 @@ export type SaveSetup = Readonly<{
 
 /** The battle's state between rounds as a save keeps it: `BattleState` without its setup (the save's own) and without the
  *  battlefield's ground (the map's). */
-export type SavedState = Omit<BattleState, "setup" | "carried"> & Readonly<{ carried: Omit<MatchState, "terrain"> | null }>
+export type SavedState = Omit<BattleState, "setup" | "carried"> & Readonly<{ carried: Omit<BattlefieldState, "terrain"> | null }>
 
 /** A save file. Only `format` and `setup` are needed: a file with only those is a new battle. */
 export type SaveFile = Readonly<{
@@ -255,7 +255,7 @@ export function saveOf(setup: SaveSetup, state: BattleState, extra: Readonly<{ n
   }
 }
 
-function withoutGround(state: MatchState): Omit<MatchState, "terrain"> {
+function withoutGround(state: BattlefieldState): Omit<BattlefieldState, "terrain"> {
   const { terrain: _terrain, ...rest } = state
   return rest
 }

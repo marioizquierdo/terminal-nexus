@@ -56,7 +56,7 @@ every round and walks up to the front, sorting itself into the formation as it g
 
 ## Build Phase and Battle Round — the will of the Nexus
 
-RULE ([`pulse.md`](pulse.md), battle structure; `src/match/regroup.ts`). **In the Battle Round nothing waits for the
+RULE ([`pulse.md`](pulse.md), battle structure; `src/between-rounds/regroup.ts`). **In the Battle Round nothing waits for the
 player**: for 30 seconds every unit moves and fights by the rules on this page, and the same build actions, map and seed give the
 same battle every time. **Then the Nexus calls a pause.**
 
@@ -79,7 +79,7 @@ Nothing fights or trains; for the Build Phase's first 10 seconds the survivors r
 
 The regroup is worked out from how the round ended alone, never from what the player does, so a scripted battle plays
 the same on every machine. **A building placed on troops pushes them out**, anyone's, to the nearest free ground, and
-they push the troops round them on in a ripple (`src/match/make-room.ts`). So the front a player reads in the Build
+they push the troops round them on in a ripple (`src/between-rounds/make-room.ts`). So the front a player reads in the Build
 Phase is where the next round starts, and nothing about a unit's movement is remembered beyond what the state holds:
 what it does is worked out fresh every tick from what stands on the battlefield.
 
@@ -115,7 +115,7 @@ offensive, they place the banner on the enemy nexus"); later a map's hotspots or
 stance. It is a direction, not a must (the owner, 2026-12-03: "The rally point should be directional, not mandatory"):
 an attack within an army group's alert range draws the army group away, and it comes back after (troop formation, below).
 The banner is only its flag on screen. Its area, its refusal and its route
-are one each, in `src/match/rally.ts`: on a building, the building and a ring of one; on open ground, the 3 × 3 round
+are one each, in `src/between-rounds/rally.ts`: on a building, the building and a ring of one; on open ground, the 3 × 3 round
 the tile; on a Nexus, its footprint and a ring of one. The route goes round rock only, through every building, and is
 shared by the Build Phase's line and the Battle Round's arrows. Build actions that name none rally in front of their base
 (`src/battle/rally.ts`, the Rally point start share of the way, 30% by default). **If the Build Phase lets you place
@@ -229,7 +229,7 @@ formation's order on the way. Vision still decides what each unit fights. With n
 walks back to its rally point. A ground unit answers only an attack it could walk to round the rock (buildings count as breachable), so troops never stand
 under a mortar behind a ridge; a flyer answers any.
 
-**Between rounds the regroup forms the same ranks** (`src/match/regroup.ts`, layout shared in
+**Between rounds the regroup forms the same ranks** (`src/between-rounds/regroup.ts`, layout shared in
 `src/engine/pulse/formation.ts`), each army group where its 2 seconds of moving left it. An army formed up mid-round
 and not fighting is already on its slots.
 
@@ -426,8 +426,8 @@ Every way a unit moves is one of three things: **a new goal** for the same field
 | Pushed or pulled | Not a step: moved a tile at a time while its body fits (`displace`) | Yes (the bulwark's Shove) |
 | Going round burning ground | A weight: four times its ground while it burns | Yes (the mortar's fire) |
 | The raid's trail in the Build Phase | The same field, walked ahead of time over the build actions | Yes |
-| The regroup | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/match/regroup.ts`) | Yes |
-| Making room for a building | The walk to the nearest free ground off every building, pushing on whoever stands there in turn (`src/match/make-room.ts`) | Yes |
+| The regroup | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/between-rounds/regroup.ts`) | Yes |
+| Making room for a building | The walk to the nearest free ground off every building, pushing on whoever stands there in turn (`src/between-rounds/make-room.ts`) | Yes |
 | A banner | A goal: the banner, then the Nexus; or the banner's tiles, held | Prototype, behind the Battle banner Experiment ("Banners — prototype" above); a second banner is IDEA |
 | A worker's job | A goal: every free job slot | IDEA (Milestone 7) |
 

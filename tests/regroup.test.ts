@@ -1,4 +1,4 @@
-// The regroup between a battle's (and a run's) Battle Rounds (`src/match/regroup.ts`): the survivors stay on the battlefield,
+// The regroup between a battle's (and a run's) Battle Rounds (`src/between-rounds/regroup.ts`): the survivors stay on the battlefield,
 // step back from a fight and form up across their march line, worked out from the round's end alone. Rules-layer code
 // beside the battle engine, so these are the battle engine's kind of tests: exact states, exact hashes, no screen.
 
@@ -8,10 +8,10 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { tileDistance, tilesOf } from "../src/engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
-import { FRONT_GAP, REGROUP_TICKS, centreTile, openingState, regroup, regroupAt, standDown } from "../src/match/index.ts"
-import type { Force, RegroupResult, StructurePlacement } from "../src/match/index.ts"
+import { FRONT_GAP, REGROUP_TICKS, centreTile, openingState, regroup, regroupAt, standDown } from "../src/between-rounds/index.ts"
+import type { Force, RegroupResult, StructurePlacement } from "../src/between-rounds/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { EntityState, MatchState, TargetArea } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, TargetArea } from "../src/engine/state/types.ts"
 import { BATTLE_ROUND_TICKS, briefOf, beginBattle, playRound, scriptedPlayer } from "../src/battle/index.ts"
 import type { BattleState, Side } from "../src/battle/index.ts"
 import { createHash } from "node:crypto"
@@ -33,16 +33,16 @@ const NEXUSES: readonly StructurePlacement[] = [
   { contentId: NEXUS, player: "B", anchor: { x: 55, y: 9 } },
 ]
 
-function stateOf(forces: readonly Force[], structures: readonly StructurePlacement[] = NEXUSES): MatchState {
+function stateOf(forces: readonly Force[], structures: readonly StructurePlacement[] = NEXUSES): BattlefieldState {
   return openingState({ terrain: FIELD, registry: FIXTURE_REGISTRY, structures, setup: { seed: 11, pulseTicks: 360, forces } })
 }
 
 const definitionOf = (entity: EntityState) => FIXTURE_REGISTRY.get(entity.contentId)
-const units = (state: MatchState, player?: Side): EntityState[] =>
+const units = (state: BattlefieldState, player?: Side): EntityState[] =>
   state.entities.filter((entity) => definitionOf(entity).layer !== "obstacles" && (player === undefined || entity.player === player))
 
 /** Every tile a body covers, keyed, for overlap checks. */
-function assertNoOverlap(state: MatchState, definition: (entity: EntityState) => { layer: string; footprint: readonly Coord[] }, label: string): void {
+function assertNoOverlap(state: BattlefieldState, definition: (entity: EntityState) => { layer: string; footprint: readonly Coord[] }, label: string): void {
   const bodies = state.entities.filter((entity) => definition(entity).layer !== "obstacles")
   const keys = bodies.flatMap((entity) => tilesOf(entity.anchor, definition(entity).footprint).map((tile) => `${tile.x},${tile.y}`))
   assert.equal(new Set(keys).size, keys.length, `${label}: two survivors on one tile`)
@@ -152,7 +152,7 @@ test("between rounds a unit outside the main army group walks two seconds toward
   const barracks = opened.entities.find((entity) => entity.contentId === BARRACKS) as EntityState
   const trainedHere = opened.entities.find((entity) => entity.contentId === MARKSMAN && entity.anchor.y < 10) as EntityState
   const orphan = opened.entities.find((entity) => entity.contentId === MARKSMAN && entity.anchor.y > 10) as EntityState
-  const state: MatchState = {
+  const state: BattlefieldState = {
     ...opened,
     targets: { A: { x: 39, y: 9, width: 3, height: 3 } },
     entities: opened.entities.map((entity) => (entity.ordinal === trainedHere.ordinal ? { ...entity, home: barracks.ordinal } : entity)),
@@ -226,7 +226,7 @@ test("the regroup is a pure function of the round's end: the same state gives th
 })
 
 /** `state` mirrored west to east, each side's things given to the other. */
-function mirrored(state: MatchState, registry: ContentRegistry = FIXTURE_REGISTRY): MatchState {
+function mirrored(state: BattlefieldState, registry: ContentRegistry = FIXTURE_REGISTRY): BattlefieldState {
   const width = state.terrain.width
   return {
     ...state,
@@ -258,19 +258,19 @@ test("mirror-fair: a mirrored end of round regroups into the mirrored formation"
 const RALLY: TargetArea = { x: 19, y: 9, width: 3, height: 3 }
 
 /** The middle of a side's units, in tiles. */
-function middleOfArmy(state: MatchState, player: Side): Coord {
+function middleOfArmy(state: BattlefieldState, player: Side): Coord {
   const own = units(state, player)
   return { x: own.reduce((sum, entity) => sum + entity.anchor.x, 0) / own.length, y: own.reduce((sum, entity) => sum + entity.anchor.y, 0) / own.length }
 }
 
 /** How far side A's units of `contentId` stand from `point`, on average, by the battlefield's distance. */
-function meanDistance(state: MatchState, contentId: string, point: Coord): number {
+function meanDistance(state: BattlefieldState, contentId: string, point: Coord): number {
   const these = units(state, "A").filter((entity) => entity.contentId === contentId)
   return these.reduce((sum, entity) => sum + Math.abs(entity.anchor.x - point.x) + 2 * Math.abs(entity.anchor.y - point.y), 0) / these.length
 }
 
 /** Side A's army round its Commander at `muster`, its rally point at `RALLY`; side B's army at 45,10. */
-function rallied(muster: Coord): MatchState {
+function rallied(muster: Coord): BattlefieldState {
   const forces: Force[] = [
     { player: "A", muster, units: [VASSE, TROOPER, TROOPER, TROOPER, TROOPER, MARKSMAN, MARKSMAN, MARKSMAN, MARKSMAN] },
     { player: "B", muster: { x: 45, y: 10 }, units: [TROOPER, TROOPER, TROOPER, MARKSMAN, MARKSMAN] },
@@ -343,7 +343,7 @@ test("a battle keeps its front: rounds of 30 seconds, the survivors regrouped wh
   for (const [index, round] of rounds.entries()) {
     assert.ok(round.ticks <= 360)
     if (round.battle.result !== null) continue
-    const carried = round.battle.carried as MatchState
+    const carried = round.battle.carried as BattlefieldState
     const sides = round.sides as Readonly<Record<Side, ContentRegistry>>
     const definition = (entity: EntityState) => sides[entity.player].get(entity.contentId)
     assertNoOverlap(carried, definition, `after round ${index + 1}`)
@@ -351,7 +351,7 @@ test("a battle keeps its front: rounds of 30 seconds, the survivors regrouped wh
     assert.equal(hashState(carried), hashState(round.regroup.state))
   }
   // By the end of the second round the rushing armies stand well out of their bases: the front is kept.
-  const second = rounds[1]?.battle.carried as MatchState
+  const second = rounds[1]?.battle.carried as BattlefieldState
   const sides = rounds[1]?.sides as Readonly<Record<Side, ContentRegistry>>
   const nexusOf = (player: Side): Coord => {
     const nexus = second.entities.find((entity) => entity.player === player && sides[player].get(entity.contentId).nexus === true) as EntityState
@@ -381,7 +381,7 @@ test("the regroup of a played battle round is pinned, on Node and on Bun", { tim
   assert.equal(hashState(result.state), "afff7cd033173992292f23353fe3c9c72733f3e911d92f6cec98680f292e7390")
 })
 
-test("the round's end settled where everyone stands: the regroup's first frame, what a match that is over keeps", () => {
+test("the round's end settled where everyone stands: the regroup's first frame, what a battle that is over keeps", () => {
   const state = stateOf([{ player: "A", muster: { x: 30, y: 10 }, units: [TROOPER, MARKSMAN] }])
   const settled = standDown(state, FIXTURE_REGISTRY)
   assert.equal(settled.ticks, 0)

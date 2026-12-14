@@ -21,13 +21,13 @@
 // map wider than the view, the enemy's new buildings otherwise came in off screen.
 //
 // Presentation only: worked out from the resolved round's opening state and the Build Phase's map, it changes nothing
-// the round did — a match resolves the same with the renderer deleted. Pure in time: `preludeAt` reads only the build actions
+// the round did — a battle resolves the same with the renderer deleted. Pure in time: `preludeAt` reads only the build actions
 // and the milliseconds since Enter.
 
 import type { ContentRegistry } from "../content/index.ts"
 import { tileDistance } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { MatchState, PlayerId } from "../engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import type { Tuning } from "../build/tuning.ts"
 import { TUNING } from "../build/tuning.ts"
 import { trackEffectsAt, trackFrameAt } from "./animation.ts"
@@ -61,7 +61,7 @@ export type PreludePlan = Readonly<{ steps: readonly PreludeStep[]; lengthMs: nu
 
 export const NO_PRELUDE: PreludePlan = { steps: [], lengthMs: 0 }
 
-type Opening = Pick<MatchState, "entities">
+type Opening = Pick<BattlefieldState, "entities">
 
 /** The other side's entities in the round's opening that the Build Phase's map did not show, nearest their own Nexus
  *  first (then top to bottom, left to right, by ordinal). */

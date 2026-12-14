@@ -13,7 +13,7 @@ import { createBuildState, nexusTile, withoutScene } from "../src/build/state.ts
 import type { BattleState, BuildActions, RoundReport } from "../src/battle/index.ts"
 import { SCRIPTED, armyOf, beginBattle, briefOf, defaultRallyTile, loadoutOf, playRound, readBuildActions, readBuildFile } from "../src/battle/index.ts"
 import { buildActionsOf, newSkirmishLevel, playedOf, positionOf, saveOfRound } from "../src/cli/skirmish-play.ts"
-import type { MatchState, TargetArea } from "../src/engine/state/types.ts"
+import type { BattlefieldState, TargetArea } from "../src/engine/state/types.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { followsTarget } from "../src/engine/pulse/target.ts"
 import { readSave, saveText, newSetup, saveOf } from "../src/skirmish/save.ts"
@@ -22,7 +22,7 @@ import { roundLines } from "../src/skirmish/lines.ts"
 /** A tile far off the march line on the Crossing: the top-left, on open ground, where no unit walks by default. */
 const FLANK = { x: 25, y: 3 }
 
-type Watched = Readonly<{ report: RoundReport; start: MatchState; final: MatchState; fighters: (state: MatchState) => MatchState["entities"] }>
+type Watched = Readonly<{ report: RoundReport; start: BattlefieldState; final: BattlefieldState; fighters: (state: BattlefieldState) => BattlefieldState["entities"] }>
 
 /** Round 1 on the Crossing, Vasse against Vasse: side A builds two Barracks forward and rallies at `rally` (none: the
  *  default), side B builds nothing and holds at its own Nexus. */
@@ -31,16 +31,16 @@ function roundWith(rally: BuildActions["rally"]): Watched {
   const A: BuildActions = { power: 0, build: [{ building: "barracks", at: "forward" }, { building: "barracks", at: "forward" }], ...(rally === undefined ? {} : { rally }) }
   const B: BuildActions = { power: 0, build: [], rally: "HOME_NEXUS" }
   let registry: ContentRegistry | null = null
-  const fighters = (battle: MatchState): MatchState["entities"] =>
+  const fighters = (battle: BattlefieldState): BattlefieldState["entities"] =>
     battle.entities.filter((entity) => entity.player === "A" && followsTarget((registry as ContentRegistry).get(entity.contentId)))
-  let start: MatchState | null = null
-  let final: MatchState | null = null
+  let start: BattlefieldState | null = null
+  let final: BattlefieldState | null = null
   const played = playRound(state, { A, B }, (battle, _events, _registry, sides) => {
     registry = sides.A
     start ??= battle
     final = battle
   })
-  return { report: played.report, start: start as unknown as MatchState, final: final as unknown as MatchState, fighters }
+  return { report: played.report, start: start as unknown as BattlefieldState, final: final as unknown as BattlefieldState, fighters }
 }
 
 /** Whether a unit stands in `area` or within a tile of it. */
@@ -269,8 +269,8 @@ test("a rally point the enemy builds shut that round is still marched to: half t
   const A: BuildActions = { power: 0, build: [{ building: "barracks", at: "forward" }, { building: "barracks", at: "forward" }], rally: ON_THEIR_NEXUS }
   const B: BuildActions = { power: 0, build: ring.map(([x, y]) => ({ building: "stash", x, y })), rally: "HOME_NEXUS" }
   let registry: ContentRegistry | null = null
-  let start: MatchState | null = null
-  let final: MatchState | null = null
+  let start: BattlefieldState | null = null
+  let final: BattlefieldState | null = null
   const { report } = playRound(battle, { A, B }, (each, _events, _registry, sides) => {
     registry = sides.A
     start ??= each
@@ -278,9 +278,9 @@ test("a rally point the enemy builds shut that round is still marched to: half t
   })
   assert.equal(report.sides.B.built.length, ring.length, `the enemy did not build its ring shut: ${report.sides.B.refused.join("; ")}`)
   assert.deepEqual(report.sides.A.rally, ON_THEIR_NEXUS, `the round refused the spot: ${report.sides.A.refused.join("; ")}`)
-  const area = (start as unknown as MatchState).targets?.A as TargetArea
+  const area = (start as unknown as BattlefieldState).targets?.A as TargetArea
   assert.deepEqual(area, { x: 62, y: 12, width: 5, height: 4 }, "not the Nexus and a ring of one")
-  const fighters = (final as unknown as MatchState).entities.filter((entity) => entity.player === "A" && followsTarget((registry as ContentRegistry).get(entity.contentId)))
+  const fighters = (final as unknown as BattlefieldState).entities.filter((entity) => entity.player === "A" && followsTarget((registry as ContentRegistry).get(entity.contentId)))
   // At it: within an army group's range of the area (5 tiles, a row counting two), the default in front of their base
   // being forty columns west. Since army groups the troops march closed up and breach the Stashes on the ring's west
   // side together, so most end a tile or two short of the ring itself, fighting at it.

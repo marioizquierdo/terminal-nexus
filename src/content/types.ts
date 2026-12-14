@@ -151,7 +151,7 @@ export type ContentDef = Readonly<{
   /**
    * This unit is its side's Commander (pulse.md): a persistent frontline unit that, when it falls, is
    * absent for the rest of that round's Pulse and the `roundsOut` whole rounds after it, and is then restored
-   * beside its side's Nexus. Only the rules between rounds read it (`src/match/commander.ts`); the
+   * beside its side's Nexus. Only the rules between rounds read it (`src/between-rounds/commander.ts`); the
    * engine sees a unit like any other, so a Commander's death is never the victory condition.
    */
   commander?: true
