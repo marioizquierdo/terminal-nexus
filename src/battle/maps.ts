@@ -2,11 +2,9 @@
 // a person, a test and a language model all read the same picture: `.` open ground, `#` rock, `*` a deposit.
 //
 // A battle map says where each side's Nexus stands (the side's own faction Nexus is set down there: a Citizen's or a
-// Ravel's, `src/battle/sides.ts`) and where each side's troops stand when they hold rather than attack. Symmetric by
-// design, west against east, so neither side's ground is the better one.
+// Ravel's, `src/battle/sides.ts`). Symmetric by design, west against east, so neither side's ground is the better one.
 
 import type { Coord, MapTerrain, TerrainId } from "../engine/geometry/types.ts"
-import type { TargetArea } from "../engine/state/types.ts"
 import type { Side } from "./types.ts"
 import crossing from "../../maps/crossing.map.json" with { type: "json" }
 import pocket from "../../maps/pocket.map.json" with { type: "json" }

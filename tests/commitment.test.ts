@@ -9,10 +9,10 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { COMMIT_TICKS } from "../src/engine/pulse/perception.ts"
-import { visionOf } from "../src/engine/pulse/target.ts"
+import { visionOf } from "../src/engine/pulse/rally-area.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { EntityState, BattlefieldState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
 
 type Placed = readonly [x: number, y: number, content: string]
@@ -38,10 +38,10 @@ function block(placed: readonly Placed[]): PlacementBlock {
   return { rows: rows.map((row) => row.join("")), legend }
 }
 
-/** A 24 x 12 battlefield, `rock` tiles raised, each side placed as given, and A's target if given. */
+/** A 24 x 12 battlefield, `rock` tiles raised, each side placed as given, and A's rally area if given. */
 function load(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
-  options: Readonly<{ rock?: readonly (readonly [number, number])[]; target?: TargetArea; ticks?: number }> = {},
+  options: Readonly<{ rock?: readonly (readonly [number, number])[]; rallyArea?: RallyArea; ticks?: number }> = {},
 ): BattlefieldState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
@@ -60,7 +60,7 @@ function load(
     terrain,
     terrainLegend: { ".": "terrain.plain", "#": "terrain.rock" },
     placements,
-    ...(options.target === undefined ? {} : { targets: { A: options.target } }),
+    ...(options.rallyArea === undefined ? {} : { rallyAreas: { A: options.rallyArea } }),
   }
   return openBattle(opening, { registry: FIXTURE_REGISTRY }).state
 }
@@ -196,9 +196,9 @@ for (let x = 11; x <= 13; x += 1) for (let y = 4; y <= 6; y += 1) if (x !== 12 |
 
 test("with nothing in sight it can reach, a unit looks further afield for an enemy it can, and goes for that one", () => {
   // The worker in the ring is the only enemy in sight, and cannot be walked to; a trooper of the enemy's stands beyond
-  // its sight (the sight is 6 columns; the side has a target, so only what is in sight is a choice) but well within four
+  // its sight (the sight is 6 columns; the side has a rally area, so only what is in sight is a choice) but well within four
   // times it, on open ground.
-  const start = load({ A: [[7, 5, TROOPER]], B: [[12, 5, WORKER], [16, 9, TROOPER]] }, { rock: ring, target: { x: 20, y: 2, width: 3, height: 3 }, ticks: 120 })
+  const start = load({ A: [[7, 5, TROOPER]], B: [[12, 5, WORKER], [16, 9, TROOPER]] }, { rock: ring, rallyArea: { x: 20, y: 2, width: 3, height: 3 }, ticks: 120 })
   const me = byContent(start, TROOPER, "A")
   const far = byContent(start, TROOPER, "B")
   const { states } = play(start, 3)
@@ -206,11 +206,11 @@ test("with nothing in sight it can reach, a unit looks further afield for an ene
 })
 
 test("with nothing it can reach anywhere, a unit keeps its choice and stands as near as it can get, rather than marching on", () => {
-  // The only enemy is a worker in the ring, and the trooper's side has a target east of it. Marching on past the fight
-  // would take the trooper off to the target; instead it stands by the ring, the enemy it chose still its target, saying
+  // The only enemy is a worker in the ring, and the trooper's side has a rally area east of it. Marching on past the fight
+  // would take the trooper off to the rally area; instead it stands by the ring, the enemy it chose still its target, saying
   // it has no route, ready to step in if a tile ever opens. (Measured both ways: the two decide battles alike, and a unit
   // that stands is one rule fewer to explain.)
-  const start = load({ A: [[7, 5, TROOPER]], B: [[12, 5, WORKER]] }, { rock: ring, target: { x: 17, y: 3, width: 4, height: 5 }, ticks: 240 })
+  const start = load({ A: [[7, 5, TROOPER]], B: [[12, 5, WORKER]] }, { rock: ring, rallyArea: { x: 17, y: 3, width: 4, height: 5 }, ticks: 240 })
   const me = byContent(start, TROOPER, "A")
   const walledIn = byContent(start, WORKER, "B")
   const { states, events } = play(start, 150)
@@ -226,7 +226,7 @@ test("between two enemies both walled in, a unit keeps the one it holds rather t
   // two-row gap); a unit now lets go only of a target it can trade for one it can reach.
   const lower: (readonly [number, number])[] = []
   for (let x = 11; x <= 13; x += 1) for (let y = 7; y <= 9; y += 1) if (x !== 12 || y !== 8) lower.push([x, y])
-  const start = load({ A: [[7, 6, TROOPER]], B: [[12, 5, WORKER], [12, 8, WORKER]] }, { rock: [...ring, ...lower], target: { x: 17, y: 3, width: 4, height: 5 }, ticks: 120 })
+  const start = load({ A: [[7, 6, TROOPER]], B: [[12, 5, WORKER], [12, 8, WORKER]] }, { rock: [...ring, ...lower], rallyArea: { x: 17, y: 3, width: 4, height: 5 }, ticks: 120 })
   const me = byContent(start, TROOPER, "A")
   const { events } = play(start, 60)
   const chosen = events.filter((event) => event.kind === "target.selected" && event.entity === me.id)
@@ -263,12 +263,12 @@ test("vision comes from content: the shared sight is 6, a unit's own `vision` re
 })
 
 test("an enemy within sight whose walk is longer than the sight is turned on at once, not only once the walk shortens", () => {
-  // A trooper marching to a target far east; an enemy 4 columns off on its row, within sight by range, with a short
+  // A trooper marching to a rally area far east; an enemy 4 columns off on its row, within sight by range, with a short
   // rock between that makes the walk round it 10: longer than the sight of 6. It used to be passed over (the walk
   // beyond sight) until the march brought the walk under 6, and then taken up; now it is the unit's from the first tick
   // and never dropped on the way.
-  const target: TargetArea = { x: 22, y: 5, width: 2, height: 2 }
-  const start = load({ A: [[4, 5, TROOPER]], B: [[8, 5, MARKSMAN]] }, { rock: [[6, 4], [6, 5], [6, 6]], target, ticks: 60 })
+  const area: RallyArea = { x: 22, y: 5, width: 2, height: 2 }
+  const start = load({ A: [[4, 5, TROOPER]], B: [[8, 5, MARKSMAN]] }, { rock: [[6, 4], [6, 5], [6, 6]], rallyArea: area, ticks: 60 })
   const enemy = byContent(start, MARKSMAN, "B")
   const me = byContent(start, TROOPER, "A")
   const { states, events } = play(start, 30)

@@ -137,7 +137,7 @@ export type PopupSpec = Readonly<{
   scroll?: PopupScroll
   valueWidth?: number
   /** `bottom`: at the bottom of the map (the dialog). `panel`: over the info panel, where the menu is, leaving the
-   *  map clear to look at (the battle banner's panels). */
+   *  map clear to look at (the rally point's panels). */
   dock?: "bottom" | "panel" | "cursor"
   /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
    *  too near, then left of it. */
@@ -605,8 +605,8 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     case "note":
       return noteSpec(context, state)
     // Moving the rally point draws no box: the card stays, and its words are beside it on the map
-    // (`src/view/banner-marks.ts`) and in the notice.
-    case "banner-place":
+    // (`src/view/rally-point-marks.ts`) and in the notice.
+    case "rally-point":
       return null
     case "building-actions": {
       const structure = structureAtTile(context, state.planned, state.cursor)

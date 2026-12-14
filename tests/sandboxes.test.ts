@@ -12,7 +12,7 @@ import { TICKS_PER_SECOND } from "../src/engine/state/types.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
-import { VISION } from "../src/engine/pulse/target.ts"
+import { VISION } from "../src/engine/pulse/rally-area.ts"
 import { loadSandbox, playSandbox, sandboxFiles } from "./helpers.ts"
 import { creditsEarned } from "../src/between-rounds/index.ts"
 import { MIN_VIEWPORT } from "../src/build/camera.ts"
@@ -284,7 +284,7 @@ test("every sandbox loads, and its id matches its file name", async () => {
   }
 })
 
-test("every checked-in map gives each side that fights somewhere to go: its own target, or an enemy Nexus", async () => {
+test("every checked-in map gives each side that fights somewhere to go: its own rally area, or an enemy Nexus", async () => {
   // The game never plays a battle where a side has neither; its units would fall back on the nearest enemy wherever it
   // is, a rule no player ever sees. A map that tests a rule tests it as the game plays it.
   const missing: string[] = []
@@ -293,7 +293,7 @@ test("every checked-in map gives each side that fights somewhere to go: its own 
     const loaded = openBattle(opening, { registry: FIXTURE_REGISTRY })
     for (const side of sidesWithoutGoal(loaded.state, loaded.registry)) missing.push(`${opening.id} side ${side}`)
   }
-  assert.deepEqual(missing, [], `no target and no enemy Nexus: ${missing.join("; ")}`)
+  assert.deepEqual(missing, [], `no rally area and no enemy Nexus: ${missing.join("; ")}`)
 })
 
 test("every sandbox fits the minimum viewport, so its Battle Round shows the whole map at the 80 x 24 floor", async () => {
@@ -417,13 +417,13 @@ test("tick-limit-draw: neither side can reach the other, and the Pulse ends on i
   assert.equal(resolved.run.events.filter((event) => event.kind === "attack.launched").length, 0)
 })
 
-test("target-head-engage-stand: a side with a target heads for it, fights what comes within range on the way, and stands there", async () => {
-  const resolved = await playSandbox("target-head-engage-stand.save.json")
+test("rally-head-engage-stand: a side with a rally area heads for it, fights what comes within range on the way, and stands there", async () => {
+  const resolved = await playSandbox("rally-head-engage-stand.save.json")
   const { run } = resolved
-  const area = run.initialState.targets?.A
+  const area = run.initialState.rallyAreas?.A
   assert.deepEqual(area, { x: 15, y: 2, width: 3, height: 3 })
   // The runner's side heads for where the squad starts, as every side that fights has somewhere to go.
-  assert.deepEqual(run.initialState.targets?.B, { x: 1, y: 5, width: 2, height: 3 })
+  assert.deepEqual(run.initialState.rallyAreas?.B, { x: 1, y: 5, width: 2, height: 3 })
   // On the way: the runner comes within range and the squad turns on it — never from further than that.
   const turned = run.events.filter((event) => event.kind === "target.selected" && event.entity.startsWith("A:"))
   assert.ok(turned.length >= 3, "the squad never turned on the runner")
@@ -434,11 +434,11 @@ test("target-head-engage-stand: a side with a target heads for it, fights what c
   }
   const runnerDied = run.events.find((event) => event.kind === "entity.died" && event.entity === "B:runner#1")
   assert.ok(runnerDied !== undefined, "the runner lived")
-  // The Nexus in the far corner is never within range of the target or the way there: nobody goes for it.
+  // The Nexus in the far corner is never within range of the rally area or the way there: nobody goes for it.
   assert.ok(!run.events.some((event) => event.kind === "attack.launched" && event.target === "B:nexus#6"), "the squad went for the raid's Nexus")
-  // And there: their army group arrives and forms up on the target (F338), facing its nearest enemy army group, the
+  // And there: their army group arrives and forms up on the rally area (F338), facing its nearest enemy army group, the
   // raid's Nexus to the south (more down than across, a row counting two): the three troopers the front rank on the
-  // target's middle row, two columns apart, the marksman a rank behind them, none of them moving for the last two
+  // rally area's middle row, two columns apart, the marksman a rank behind them, none of them moving for the last two
   // seconds, none of them pressing on another.
   const squad = run.finalState.entities.filter((entity) => entity.player === "A")
   assert.equal(squad.length, 4)
@@ -451,13 +451,13 @@ test("target-head-engage-stand: a side with a target heads for it, fights what c
   assert.ok(!run.events.some((event) => (event.kind === "entity.moved" || event.kind === "move.blocked") && event.tick > late && event.entity.startsWith("A:")), "the squad was still moving at the end")
   assert.deepEqual([run.finalState.outcome?.winner, run.finalState.outcome?.reason], [null, "tick-limit"])
 
-  // A side with no target keeps the one rule every unit had: the same squad, the runner dead, marches on the Nexus.
-  const opening = await loadSandbox("target-head-engage-stand.save.json")
-  const { targets: _targets, ...untargeted } = opening
-  const loaded = openBattle(untargeted, { registry: FIXTURE_REGISTRY })
-  assert.equal(loaded.state.targets, undefined)
+  // A side with no rally area keeps the one rule every unit had: the same squad, the runner dead, marches on the Nexus.
+  const opening = await loadSandbox("rally-head-engage-stand.save.json")
+  const { rallyAreas: _rallyAreas, ...unrallied } = opening
+  const loaded = openBattle(unrallied, { registry: FIXTURE_REGISTRY })
+  assert.equal(loaded.state.rallyAreas, undefined)
   const old = resolvePulse({ initialState: loaded.state, registry: loaded.registry, pulseTicks: opening.pulseTicks, seed: opening.seed })
-  assert.ok(old.events.some((event) => event.kind === "attack.launched" && event.target === "B:nexus#6"), "with no target, nobody went for the Nexus")
+  assert.ok(old.events.some((event) => event.kind === "attack.launched" && event.target === "B:nexus#6"), "with no rally area, nobody went for the Nexus")
 })
 
 test("aura-by-the-book: the units near Vasse take three quarters of every hit, she does too, and the one beyond her reach takes it all", async () => {

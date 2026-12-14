@@ -114,7 +114,7 @@ session needs:
 - **Build only what a milestone step asks for**; a design page that describes a thing does not
   schedule it. Waiting for a step of their own: a second resource, visibility, the replay format (the
   Skirmish milestone's session record for playtest notes is not it), a unit route still marked IDEA
-  in [`movement.md`](docs/system-design/movement.md) (a second banner, a worker's job), multiplayer,
+  in [`movement.md`](docs/system-design/movement.md) (a second rally point, a worker's job), multiplayer,
   sound, packaging, a mod loader, any Story mission (Story waits: [`story.md`](docs/game-design/story.md)
   keeps its design), and a full Commander Army. The Commander Armies in `armies/` are drafts on purpose: a few units each, enough
   to test the difference between two armies in a Skirmish; filling one out waits until the gameplay
@@ -127,7 +127,7 @@ What the folder names do not say; the rest is in the tree.
 | Path | What it is |
 | --- | --- |
 | `src/engine/` | The battle engine: given a state on a map, it plays a Battle Round tick by tick and records its events. It imports nothing above it but `src/content/`, and `tests/architecture.test.ts` holds which layer may import which. |
-| `src/between-rounds/` | The rules between rounds: each Battle Round's opening (the regroup, banners, Commanders returning, training). |
+| `src/between-rounds/` | The rules between rounds: each Battle Round's opening (the regroup, rally points, Commanders returning, training). |
 | `armies/`, `src/armies/` | Armies as data, stacked: `armies/all` (what any Commander may use), the factions (`citizen`, `ravel`), one army per Commander; the loader. To write one: [`army-authoring.md`](docs/system-design/army-authoring.md). |
 | `src/battle/`, `src/skirmish/`, `src/cli/skirmish*.ts`, `saves/`, `players/`, `maps/` | The game: the Nexus Pulse, the Build Phase, credits, rounds and who wins, the save file. `saves/starter.save.json` is the starter map, where the Build Phase's tests (`tests/starter-fixture.ts`) and the scripted playtest's own default open. The Skirmish screen and the `skirmish` command (`bin/skirmish.ts`, the game headless for agents; its manual is `--help`) play it by the same steps. Design: [`battles.md`](docs/system-design/battles.md), [`skirmish-saves.md`](docs/system-design/skirmish-saves.md). |
 | `sandboxes/`, `src/measure/` | A sandbox is a save whose `start` sets the battlefield up by hand: one Battle Round of the engine, for one rule, effect, movement or ability, played and drawn by the `skirmish` command; most are the setups of unit tests. `bin/measure.ts` plays the same battles before and after a change ([`measurement.md`](docs/system-design/measurement.md)). |

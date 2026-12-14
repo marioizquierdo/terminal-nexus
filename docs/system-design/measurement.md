@@ -47,7 +47,7 @@ was wiped out, time ran out). For each side:
 
 - **The engage saves** (`sandboxes/engage/`, the full spec, not the quick one): the same armies on ground that is
   open, a gap six rows wide, a gap two rows wide, a corridor and two lanes, twelve units a side, each side given the
-  enemy's Nexus as its target, each played to a result. They are the bench for how fast battles are decided and how many
+  enemy's Nexus as its rally point, each played to a result. They are the bench for how fast battles are decided and how many
   units ever strike; what they show, how to put another army or unit on them, and the trial that holds them to it
   (`engage-bench`) belong to [sandboxes and trials](skirmish-saves.md).
 - **Every other map** under `sandboxes/` on its own seed (the full spec): the rule fixtures and the bench, so a change of

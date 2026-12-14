@@ -11,7 +11,7 @@ import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.
 import { FRONT_GAP, REGROUP_TICKS, centreTile, openingState, regroup, regroupAt, standDown } from "../src/between-rounds/index.ts"
 import type { Force, RegroupResult, StructurePlacement } from "../src/between-rounds/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { EntityState, BattlefieldState, TargetArea } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, RallyArea } from "../src/engine/state/types.ts"
 import { BATTLE_ROUND_TICKS, briefOf, beginBattle, playRound, scriptedPlayer } from "../src/battle/index.ts"
 import type { BattleState, Side } from "../src/battle/index.ts"
 import { createHash } from "node:crypto"
@@ -154,7 +154,7 @@ test("between rounds a unit outside the main army group walks two seconds toward
   const orphan = opened.entities.find((entity) => entity.contentId === MARKSMAN && entity.anchor.y > 10) as EntityState
   const state: BattlefieldState = {
     ...opened,
-    targets: { A: { x: 39, y: 9, width: 3, height: 3 } },
+    rallyAreas: { A: { x: 39, y: 9, width: 3, height: 3 } },
     entities: opened.entities.map((entity) => (entity.ordinal === trainedHere.ordinal ? { ...entity, home: barracks.ordinal } : entity)),
   }
   const result = regroup(state, FIXTURE_REGISTRY)
@@ -185,7 +185,7 @@ test("two armies back to back, each at the other's base, keep their ground: neit
     { player: "B", muster: { x: 10, y: 10 }, units: [TROOPER, TROOPER, TROOPER, TROOPER, MARKSMAN, MARKSMAN] },
   ]
   const opened = stateOf(forces)
-  const result = regroup({ ...opened, targets: { A: { x: 54, y: 8, width: 5, height: 4 }, B: { x: 1, y: 8, width: 5, height: 4 } } }, FIXTURE_REGISTRY)
+  const result = regroup({ ...opened, rallyAreas: { A: { x: 54, y: 8, width: 5, height: 4 }, B: { x: 1, y: 8, width: 5, height: 4 } } }, FIXTURE_REGISTRY)
   const xs = (player: Side): number[] => units(result.state, player).map((entity) => entity.anchor.x)
   // A stays within a few columns of where it stood (it steps back from B's Nexus, nothing more); B likewise at A's base.
   assert.ok(Math.min(...xs("A")) >= 40, `A walked home: ${xs("A")}`)
@@ -196,7 +196,7 @@ test("the regroup faces the main army group's nearest enemy army group: a lone t
   const TURRET = "structure.bench.beamturret"
   const forces: Force[] = [{ player: "A", muster: { x: 30, y: 12 }, units: [TROOPER, TROOPER, TROOPER, MARKSMAN, MARKSMAN, MARKSMAN] }]
   const opened = stateOf(forces, [...NEXUSES, { contentId: TURRET, player: "B", anchor: { x: 30, y: 2 } }])
-  const result = regroup({ ...opened, targets: { A: { x: 29, y: 11, width: 3, height: 3 } } }, FIXTURE_REGISTRY)
+  const result = regroup({ ...opened, rallyAreas: { A: { x: 29, y: 11, width: 3, height: 3 } } }, FIXTURE_REGISTRY)
   const ys = (contentId: string): number[] => units(result.state, "A").filter((entity) => entity.contentId === contentId).map((entity) => entity.anchor.y)
   // The turret, 8 rows north (16 by the battlefield's distance), is nearer than B's Nexus 25 columns east: north is forward.
   // Ranks four wide: the three troopers and a marksman in front, two marksmen a rank behind; no marksman ahead of a trooper.
@@ -255,7 +255,7 @@ test("mirror-fair: a mirrored end of round regroups into the mirrored formation"
 // --- F337: the regroup faces the enemy, on the rally point ------------------------------------------------------------
 
 /** Side A's rally point on the open field: the 3 x 3 round 20,10. */
-const RALLY: TargetArea = { x: 19, y: 9, width: 3, height: 3 }
+const RALLY: RallyArea = { x: 19, y: 9, width: 3, height: 3 }
 
 /** The middle of a side's units, in tiles. */
 function middleOfArmy(state: BattlefieldState, player: Side): Coord {
@@ -275,7 +275,7 @@ function rallied(muster: Coord): BattlefieldState {
     { player: "A", muster, units: [VASSE, TROOPER, TROOPER, TROOPER, TROOPER, MARKSMAN, MARKSMAN, MARKSMAN, MARKSMAN] },
     { player: "B", muster: { x: 45, y: 10 }, units: [TROOPER, TROOPER, TROOPER, MARKSMAN, MARKSMAN] },
   ]
-  return { ...stateOf(forces), targets: { A: RALLY } }
+  return { ...stateOf(forces), rallyAreas: { A: RALLY } }
 }
 
 for (const [where, muster] of [["beside", { x: 20, y: 17 }], ["past", { x: 33, y: 10 }]] as const) {
@@ -312,7 +312,7 @@ test("a side short of its rally point forms up where it stands, facing the enemy
 test("mirror-fair with a rally point: a mirrored end of round regroups into the mirrored formation", () => {
   const state = rallied({ x: 33, y: 7 })
   const width = state.terrain.width
-  const flipped = regroup({ ...mirrored(state), targets: { B: { ...RALLY, x: width - RALLY.x - RALLY.width } } }, FIXTURE_REGISTRY)
+  const flipped = regroup({ ...mirrored(state), rallyAreas: { B: { ...RALLY, x: width - RALLY.x - RALLY.width } } }, FIXTURE_REGISTRY)
   const result = regroup(state, FIXTURE_REGISTRY)
   for (const path of result.paths) {
     const twin = flipped.paths.find((each) => each.ordinal === path.ordinal) as (typeof flipped.paths)[number]
@@ -377,8 +377,9 @@ test("the regroup of a played battle round is pinned, on Node and on Bun", { tim
   assert.equal(pathsHash(result), "17e8436daa002013")
   // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
   // And again when the stance gave way to the rally point, when the regroup came to face the enemy, and when army groups
-  // came, and again with the regroup by army group and the alert range (the paths hash above says why).
-  assert.equal(hashState(result.state), "afff7cd033173992292f23353fe3c9c72733f3e911d92f6cec98680f292e7390")
+  // came, and again with the regroup by army group and the alert range (the paths hash above says why). And when the
+  // state's targets field came to be named rallyAreas: the same regroup, hashed under the new name.
+  assert.equal(hashState(result.state), "b006b138d9b27aef45bbf4e3ca1fc1054ee6048ac7348ebd7e6dcda7cf5531a3")
 })
 
 test("the round's end settled where everyone stands: the regroup's first frame, what a battle that is over keeps", () => {

@@ -109,7 +109,7 @@ export type LivePresentation = Pick<
   | "popupBorder"
   | "dialogLight"
   | "raidTrail"
-  | "banner"
+  | "rallyPointClock"
   | "roundElapsed"
   | "regroup"
   | "room"
@@ -348,8 +348,8 @@ export class BuildAnimation {
   private primed = false
   /** The raid's trail's clock: from the first frame that drew it moving. */
   private readonly trail = new TrailClock()
-  /** The battle banner's pulse and planting. */
-  private readonly bannerClock = new BannerClock()
+  /** The rally point's march line, while the point is being moved. */
+  private readonly rallyPointClock = new RallyPointClock()
   /** When the answer on show first showed, for the notice's typing and hold. */
   private seenStatus: Readonly<{ status: BuildState["status"]; at: number }> | null = null
   /** When the cursor last moved (or what it stands for changed), for its idle pulse. */
@@ -548,8 +548,8 @@ export class BuildAnimation {
     // a frame only when it next looks different — never every frame — and none at all while it holds still.
     const raidTrail = this.trail.at(state, now, options)
     // The rally point being moved: its march line's arrows move on, never settling, at the breath's pace.
-    const banner = this.bannerClock.at(state, now, options.reducedMotion === true)
-    if (banner.pulseMs !== undefined) breathing = true
+    const rallyPointClock = this.rallyPointClock.at(state, now, options.reducedMotion === true)
+    if (rallyPointClock.pulseMs !== undefined) breathing = true
     // The slow things moving — a breath, the trail — and the first frame either needs: the timer's pace while
     // nothing faster is moving, whose own ends keep it at every frame until they pass.
     let slowUntil: number | null = breathing ? now + BREATH_FRAME_MS : null
@@ -611,7 +611,7 @@ export class BuildAnimation {
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),
       ...(raidTrail === null ? {} : { raidTrail }),
-      ...(banner.pulseMs === undefined ? {} : { banner }),
+      ...(rallyPointClock.pulseMs === undefined ? {} : { rallyPointClock }),
       ...(roundElapsed === undefined ? {} : { roundElapsed }),
       ...(regroup === null ? {} : { regroup }),
       ...(room.length === 0 ? {} : { room }),
@@ -625,11 +625,11 @@ export class BuildAnimation {
  * **The rally point's clock**: from the first frame that showed the cursor as the rally point (Start Battle), how long
  * it has been — its march line's arrows move on it. Under reduced motion nothing runs: nothing to time.
  */
-export class BannerClock {
+export class RallyPointClock {
   private shownAt: number | null = null
 
   at(state: BuildState, now: number, reducedMotion: boolean): Readonly<{ pulseMs?: number }> {
-    if (state.popup !== "banner-place") {
+    if (state.popup !== "rally-point") {
       this.shownAt = null
       return {}
     }

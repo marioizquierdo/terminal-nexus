@@ -702,7 +702,7 @@ test("Start makes the cursor the rally point on the battlefield: no popup, the f
   const built = screenAt(MINIMUM, (build) => {
     build.dispatch({ kind: "open-battle-round" })
   })
-  assert.equal(built.build.state.popup, "banner-place")
+  assert.equal(built.build.state.popup, "rally-point")
   assert.doesNotMatch(built.text, /Battle Round 1|\[s\] Start\b(?! Battle)/, "a confirmation popup")
   const cell = cellForTile(built.layout, built.build.state.camera, built.build.state.cursor)
   assert.equal(cellAt(built.frame, cell.x, cell.y).glyph, "!", "no flag at the cursor")

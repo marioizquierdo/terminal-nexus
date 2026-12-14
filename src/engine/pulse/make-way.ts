@@ -22,7 +22,7 @@ import { contentOf } from "./context.ts"
 import type { Purpose, RouteGoal } from "./routes.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, onRoof } from "./shared.ts"
-import { targetFor } from "./target.ts"
+import { rallyAreaFor } from "./rally-area.ts"
 
 /** The tile a goal points at, for a step's facing: its target's anchor, an area's corner, a slot, or the ground's. */
 export function goalTile(goal: RouteGoal): Coord {
@@ -31,7 +31,7 @@ export function goalTile(goal: RouteGoal): Coord {
 
 /** `purpose`, unless `actor` is on its side's roofs while its side owes a wave (`onOwingRoof`): then off the roofs, to
  *  the nearest ground — facing where it was walking to, or for one that would stand, its target, else its side's
- *  target, else where it stands. One fleeing flees, and one mid-windup holds. */
+ *  rally area, else where it stands. One fleeing flees, and one mid-windup holds. */
 export function makingWay(context: TickContext, actor: Actor, target: Actor | null, purpose: Purpose): Purpose {
   if (purpose.kind === "flee" || (purpose.kind === "walk" && purpose.goal.kind === "ground")) return purpose
   if (actor.definition.movementRate === undefined || actor.definition.behavior === "static" || actor.pendingDead) return purpose
@@ -41,7 +41,7 @@ export function makingWay(context: TickContext, actor: Actor, target: Actor | nu
     return { kind: "walk", goal: { kind: "ground", toward: goalTile(purpose.goal) } }
   }
   if (midWindup(actor, target)) return purpose
-  const area = targetFor(context, actor)
+  const area = rallyAreaFor(context, actor)
   const toward: Coord = target !== null ? target.anchor : area !== null ? { x: area.x, y: area.y } : actor.anchor
   return { kind: "walk", goal: { kind: "ground", toward } }
 }

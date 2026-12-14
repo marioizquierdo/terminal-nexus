@@ -290,10 +290,10 @@ it is GUIDANCE and not built.
 
 ---
 
-### 1.5 A side's rally area — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
+### 1.5 A side's rally area — RULE — `src/engine/pulse/rally-area.ts`, `tests/rally-area.test.ts`
 
-A side may have a **rally area** (the code calls it a `target`): a rectangle of the map, kept in the state as `targets` and set only by the
-trigger runner, never by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
+A side may have a **rally area**: a rectangle of the map, kept in the state as `rallyAreas`, set as the Battle Round
+opens and never changed by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
 defined so it is predictable where your troops are moving"). Every unit of that side that moves and fights heads
 for it. On the way it turns on an enemy within its vision (6, six columns across and three rows up and
 down — 12 for a Commander who charges, content's `vision`, Averno's — or its own attack's range when longer, rounded up to whole rows; measured as range is) and fights it as
@@ -304,8 +304,8 @@ the enemy's Nexus** (the owner, 2026-10-20: "It's just going to be going to the 
 turn on an enemy within the same vision on the way, a melee unit only on one it could walk to without a long detour (twice its vision), and
 otherwise keep walking to the Nexus; a unit that cannot strike a Nexus, or a map with none, still engages the nearest
 enemy wherever it is (`headsForNexus`, `src/engine/pulse/perception.ts`, `tests/heading.test.ts`). Workers that flee,
-healers and buildings never follow a rally area. `targets` is absent when no side has one, so such a state hashes as it
-always did. The named sandbox is `target-head-engage-stand`.
+healers and buildings never follow a rally area. `rallyAreas` is absent when no side has one, so such a state hashes as it
+always did. The named sandbox is `rally-head-engage-stand`.
 
 ### 1.6 Routes — RULE — `src/engine/routing/`, `src/engine/pulse/routes.ts`, `tests/routing.test.ts`, `tests/route-saves.test.ts`
 
@@ -369,8 +369,8 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   pace. Two allies of one tile each that want each other's tile swap, together.
 - **The march** (the owner, 2026-10-21 and 2026-10-27; `src/engine/pulse/march.ts`, `tests/march.test.ts`, how it reads in
   [`movement.md`](movement.md), the three states and troop formation). A unit is in one of three states
-  (`MoveState`): it **marches** with no enemy to turn to (walking for its side's goal — its target, or the enemy's battlefield
-  Nexus while that is beyond its vision — stepping off its roof, holding at its target), is in **battle** when it walks
+  (`MoveState`): it **marches** with no enemy to turn to (walking for its side's goal — its rally area, or the enemy's
+  Nexus while that is beyond its vision — stepping off its roof, holding at its rally area), is in **battle** when it walks
   to an enemy or fights one, and **retreats** when it runs. Every unit with an attack, other than a flyer and a unit on
   its own roof, has a place in one priority list (`formationRank`, `src/content/types.ts`): its type (flanker, melee,
   ranged), then its attack's range, shorter first, then its class (tank, fighter, support, siege). **The one rule: a
@@ -511,7 +511,7 @@ a Commander may be given, proven on a test-only Commander who sits one round out
 
 What is built is that cadence, for the Commanders in `armies/`. A unit is a Commander by a content flag (`commander`) that only the rules between rounds read: the battle engine sees a unit like any other, so she fights and dies by the ordinary rules and nothing in a Pulse brings her back. When she falls, the round loop carries an absence beside the state (whose, which, the round she fell in, the round she is due); as that round begins, after the regroup and before its Build Phase, the Nexus sets her down on the free tile nearest her side's Nexus: a new body at full health. "May replicate" is taken as "does", as the story's third mission reads it ("the next restores her"); a side with no Nexus standing has nowhere to restore her, so her absence goes on until it has one. At a Pulse's end she regroups with her army, in the middle of her rank.
 
-A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within range and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
+A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a rally area for the player's troops she heads there with them, fights what comes within range and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
 
 ### 2.2 Structures
 

@@ -46,7 +46,7 @@
         "m": {"content":"unit.bench.medic"},
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":20,"y":5,"width":1,"height":2}
+      "rallyArea": {"x":20,"y":5,"width":1,"height":2}
     },
     "p2": {
       "at": {"x":20,"y":5},
@@ -58,7 +58,7 @@
         "g": {"content":"unit.bench.grunt"},
         "f": {"content":"unit.bench.flaktrooper"}
       },
-      "target": {"x":3,"y":5,"width":2,"height":3}
+      "rallyArea": {"x":3,"y":5,"width":2,"height":3}
     }
   }
 }

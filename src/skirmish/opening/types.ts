@@ -1,5 +1,5 @@
 import type { Coord, TerrainId } from "../../engine/geometry/types.ts"
-import type { PlayerId, TargetArea } from "../../engine/state/types.ts"
+import type { PlayerId, RallyArea } from "../../engine/state/types.ts"
 import type { MapPreset } from "./presets.ts"
 
 export type MapSpec = Readonly<{ preset: MapPreset }> | Readonly<{ width: number; height: number }>
@@ -76,12 +76,10 @@ export type BattleOpening = Readonly<{
    */
   placements: Readonly<Partial<Record<PlayerId, PlacementBlock>>>
   /**
-   * A side's target (pulse.md): the rectangle its fighting units head for, engaging what comes within their
-   * range on the way and standing there when nothing does — a Story level's target, written into a map
-   * so the rule has a sandbox of its own. Absent for a side that engages the nearest enemy wherever it is,
-   * as every side did before targets.
+   * A side's rally area (pulse.md): the rectangle its fighting units head for, engaging what comes within their
+   * range on the way and standing there when nothing does. Absent for a side that heads for the enemy's Nexus.
    */
-  targets?: Readonly<Partial<Record<PlayerId, TargetArea>>>
+  rallyAreas?: Readonly<Partial<Record<PlayerId, RallyArea>>>
 }>
 
 /**

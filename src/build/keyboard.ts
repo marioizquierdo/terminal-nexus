@@ -211,8 +211,8 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   // Moving the rally point: the cursor keys move it as they move the cursor; Enter, Space and `s` — Start again —
   // place it and start the Battle Round. Backspace goes back to the Build Phase with Back above (the owner:
   // "Canceling (esc/backspace) ... should go back to the build mode"). It draws no box, so the map stays the map.
-  if (popup === "banner-place") {
-    if (PLACE_KEYS.has(key) || key === START_KEY) return { kind: "banner-place" }
+  if (popup === "rally-point") {
+    if (PLACE_KEYS.has(key) || key === START_KEY) return { kind: "place-rally-point" }
     const move = cursorMove(key, context)
     if (move !== null) return move
   }

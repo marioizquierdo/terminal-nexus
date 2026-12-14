@@ -66,7 +66,7 @@ test("skirmish: build actions are checked without building, a round is played an
   const dir = mkdtempSync(join(tmpdir(), "skirmish-"))
   try {
     const buildActions = join(dir, "build.json")
-    writeFileSync(buildActions, JSON.stringify({ build: [{ building: "barracks", at: "forward" }, { building: "garrison" }], stance: "attack" }))
+    writeFileSync(buildActions, JSON.stringify({ build: [{ building: "barracks", at: "forward" }, { building: "garrison" }], rally: "ENEMY_NEXUS" }))
     const save = join(dir, "s.save.json")
 
     // No build actions: p1's brief. Build actions: checked, the refusal said with its reason, and the exit code says so.
@@ -91,7 +91,7 @@ test("skirmish: build actions are checked without building, a round is played an
     assert.match(run(["--load", save, "--p1", "script:", "--p2", "build:"]).out, /brief for p2 \(east, dob, player\)/)
 
     // Build actions kept in the save, no battle; then -f plays it and saves over the file.
-    writeFileSync(buildActions, JSON.stringify({ build: [{ building: "turret" }], stance: "attack" }))
+    writeFileSync(buildActions, JSON.stringify({ build: [{ building: "turret" }], rally: "ENEMY_NEXUS" }))
     run(["--load", save, `--p1=build:${buildActions}`, "--save", save])
     assert.equal(readSave(readFileSync(save, "utf8")).save!.buildActions?.p1?.build[0]?.building, "turret")
     const fromDraft = run(["-f", save, "--play-to", "next"])
@@ -165,7 +165,7 @@ test("a sandbox's start opens the battle engine as the map it came from did: the
     A: { at: { x: 10, y: 5 }, rows: ["t", "t"], legend: { t: { content: "unit.citizen.trooper" } } },
     B: { at: { x: 13, y: 5 }, rows: ["t"], legend: { t: { content: "unit.citizen.trooper" } } },
   })
-  assert.deepEqual(opening.targets, { A: { x: 13, y: 5, width: 1, height: 1 }, B: { x: 10, y: 5, width: 1, height: 2 } })
+  assert.deepEqual(opening.rallyAreas, { A: { x: 13, y: 5, width: 1, height: 1 }, B: { x: 10, y: 5, width: 1, height: 2 } })
   assert.equal(opening.seed, 40961)
   assert.equal(opening.pulseTicks, 180)
   assert.deepEqual(openBattle(opening).state.entities.map((entity) => entity.id), ["A:trooper#1", "B:trooper#2", "A:trooper#3"])
@@ -178,12 +178,12 @@ test("a sandbox the loader refuses names every problem at once, its units' fit i
     JSON.stringify({
       format: "terminal-nexus.save/1",
       setup: { map, seed: 1, goal: "elimination", modifiers: [], rounds: 3, roundTicks: 60, slots },
-      start: { p1: { rows: ["t"] }, p3: {}, p2: { rows: ["t"], legend: { t: { content: "unit.citizen.trooper" } }, target: { x: 1 } } },
+      start: { p1: { rows: ["t"] }, p3: {}, p2: { rows: ["t"], legend: { t: { content: "unit.citizen.trooper" } }, rallyArea: { x: 1 } } },
       buildActions: {},
     }),
   )
   assert.equal(shape.save, null)
-  for (const part of ["setup.rounds", "setup.slots.p1.controller", "start.p1.legend", "start.p3", "start.p2.target", "buildActions"]) {
+  for (const part of ["setup.rounds", "setup.slots.p1.controller", "start.p1.legend", "start.p3", "start.p2.rallyArea", "buildActions"]) {
     assert.ok(shape.problems.some((problem) => problem.startsWith(part)), `nothing said about ${part}: ${shape.problems.join(" | ")}`)
   }
   // The shape right, a unit off the battlefield is the opening's refusal, named by its place in the start.

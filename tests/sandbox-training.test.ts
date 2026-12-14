@@ -28,7 +28,7 @@ function opening(content = BARRACKS): BattleOpening {
       A: { at: { x: 6, y: 8 }, rows: ["b"], legend: { b: { content } } },
       B: { at: { x: 36, y: 14 }, rows: ["t"], legend: { t: { content: "unit.citizen.trooper" } } },
     },
-    targets: { A: { x: 36, y: 0, width: 2, height: 2 }, B: { x: 30, y: 14, width: 2, height: 2 } },
+    rallyAreas: { A: { x: 36, y: 0, width: 2, height: 2 }, B: { x: 30, y: 14, width: 2, height: 2 } },
   }
 }
 

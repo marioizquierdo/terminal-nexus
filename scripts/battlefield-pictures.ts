@@ -119,10 +119,10 @@ function rings(): string {
   return picture(lines)
 }
 
-/** A walker's steps, alone on open ground, heading for its side's target: each tick it stepped on, and where to. */
+/** A walker's steps, alone on open ground, heading for its side's rally area: each tick it stepped on, and where to. */
 type Walk = readonly Readonly<{ tick: number; from: Coord; to: Coord }>[]
 
-/** Open ground, 30 by 20, one walker standing on `from`, and its side's target the one tile `to`. */
+/** Open ground, 30 by 20, one walker standing on `from`, and its side's rally area the one tile `to`. */
 function openGround(from: Coord, to: Coord): BattlefieldState {
   const rows = Array.from({ length: from.y + 1 }, (_, y) => (y === from.y ? `${" ".repeat(from.x)}w` : ""))
   return openBattle(
@@ -135,7 +135,7 @@ function openGround(from: Coord, to: Coord): BattlefieldState {
       terrain: Array.from({ length: 20 }, () => ".".repeat(30)),
       terrainLegend: { ".": "terrain.plain" },
       placements: { A: { rows, legend: { w: { content: WALKER } } } },
-      targets: { A: { x: to.x, y: to.y, width: 1, height: 1 } },
+      rallyAreas: { A: { x: to.x, y: to.y, width: 1, height: 1 } },
     },
     { registry: FIXTURE_REGISTRY },
   ).state

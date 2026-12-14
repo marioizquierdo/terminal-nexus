@@ -34,7 +34,7 @@ import type { GameStart } from "./game.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { composeBuildFrame } from "../view/build.ts"
 import { hasTrail } from "../view/build-map.ts"
-import { BannerClock, RegroupClock, RoomClock, TrailClock } from "../view/build-live.ts"
+import { RallyPointClock, RegroupClock, RoomClock, TrailClock } from "../view/build-live.ts"
 import type { ReadonlyCellFrame } from "../view/frame.ts"
 import type { ColorDepth } from "../view/roles.ts"
 import type { Experiments } from "../build/experiments.ts"
@@ -268,7 +268,7 @@ export class BuildDriver {
     const regrouping = new RegroupClock()
     const rooming = new RoomClock()
     // The rally point's clock, on the script's clock too: `wait~MS` steps show its march line moving.
-    const bannering = new BannerClock()
+    const rallying = new RallyPointClock()
     // Drawn with the settings the script has reached: a step that changes the colour depth or the
     // symbols in Settings shows the change, as the live screen does.
     this.compose_ = (): ReadonlyCellFrame => {
@@ -283,7 +283,7 @@ export class BuildDriver {
       const raidTrail = trail.at(build.state, clock.now, { reducedMotion: build.state.settings.reducedMotion, raidTrail: inView })
       const regroup = pulse === undefined ? regrouping.at(build.round.field, clock.now, build.state.settings.reducedMotion) : null
       const room = pulse === undefined ? rooming.at(build.state.planned, clock.now, build.state.settings.reducedMotion) : []
-      const banner = bannering.at(build.state, clock.now, build.state.settings.reducedMotion)
+      const rallyPointClock = rallying.at(build.state, clock.now, build.state.settings.reducedMotion)
       // A button held down (a `/press` step), drawn pressed as the live screen draws it. Not the flash after a key in
       // the old form, which lasts a moment live and would otherwise sit in every picture.
       const look = build.pressedLook(clock.now)
@@ -301,7 +301,7 @@ export class BuildDriver {
           ...(raidTrail === null ? {} : { raidTrail }),
           ...(regroup === null ? {} : { regroup }),
           ...(room.length === 0 ? {} : { room }),
-          ...(banner.pulseMs === undefined ? {} : { banner }),
+          ...(rallyPointClock.pulseMs === undefined ? {} : { rallyPointClock }),
           ...(pressed === null ? {} : { pressed: { command: pressed.command, label: pressed.label } }),
         },
         build.state.settings.colors,

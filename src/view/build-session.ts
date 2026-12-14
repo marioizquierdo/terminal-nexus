@@ -257,7 +257,7 @@ export class BuildSession {
   /** `BuildSessionOptions.fastForwardSpeed`; `undefined`: the tuned value. */
   private readonly fastForwardSpeed: number | undefined
   /** The raid last foreseen, and the round and build actions it was foreseen on. */
-  private foreseen: Readonly<{ context: BuildContext; planned: BuildState["planned"]; banner: BuildState["banner"]; raid: RaidForecast }> | null = null
+  private foreseen: Readonly<{ context: BuildContext; planned: BuildState["planned"]; rallyPoint: BuildState["rallyPoint"]; raid: RaidForecast }> | null = null
 
   constructor(options: BuildSessionOptions) {
     // Without scenes, no round is handed one: each opens on the menu, as it would after its scene.
@@ -304,16 +304,16 @@ export class BuildSession {
    */
   raid(): RaidForecast | undefined {
     if (this.foresee === null) return undefined
-    const { planned, banner } = this.buildState
+    const { planned, rallyPoint } = this.buildState
     const last = this.foreseen
-    if (last !== null && last.context === this.context && last.planned === planned && last.banner === banner) return last.raid
+    if (last !== null && last.context === this.context && last.planned === planned && last.rallyPoint === rallyPoint) return last.raid
     let raid: RaidForecast
     try {
       raid = this.foresee(this.context, this.buildState)
     } catch {
       raid = []
     }
-    this.foreseen = { context: this.context, planned, banner, raid }
+    this.foreseen = { context: this.context, planned, rallyPoint, raid }
     return raid
   }
 

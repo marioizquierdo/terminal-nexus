@@ -41,7 +41,7 @@
       "legend": {
         "c": {"content":"unit.citizen.colossus"}
       },
-      "target": {"x":21,"y":4,"width":1,"height":1}
+      "rallyArea": {"x":21,"y":4,"width":1,"height":1}
     },
     "p2": {
       "at": {"x":21,"y":4},

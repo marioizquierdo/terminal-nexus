@@ -2,7 +2,7 @@
 // routing's parts (`src/engine/routing/`) and the state the tick began with, once a tick, and shared.
 //
 // **What stands still is a wall; what walks is not.** A building, a unit fighting what its attack reaches, a unit
-// standing at its side's target, a unit that cannot move: none of them will step this tick, so a route goes round them,
+// standing at its side's rally area, a unit that cannot move: none of them will step this tick, so a route goes round them,
 // and a crowd round one target spreads to the tiles still free beside it rather than queuing behind the first. A unit
 // that walks is no wall: it will have moved by the time a follower gets there, and the tick order settles who steps
 // where (arbitration). Who walks is decided before anyone moves (`intents.ts`, `walkers`), from the same state, so the
@@ -10,28 +10,28 @@
 //
 // A field is kept by what decides it — the ground (what a body collides with, and its shape) and the goal — so every
 // unit of the same shape heading for the same goal walks one field. A goal is the anchors from which a unit's attack
-// reaches its target (`goalsNear`) or from which it stands inside its side's target (`goalsInside`): a route ends where
+// reaches its target (`goalsNear`) or from which it stands inside its side's rally area (`goalsInside`): a route ends where
 // an attack begins. Pure: built from the tick's state, never kept from one tick to the next, the same on every machine.
 
 import { ROW_DISTANCE, tilesOf } from "../geometry/coords.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import type { Area, Ground, Approach, Seed } from "../routing/index.ts"
 import { addWall, bodyKey, canStand, DistanceField, patchesOf, goalsInside, goalsNear, groundFor, rankSteps, UNREACHABLE, wallsOf, weightsFor } from "../routing/index.ts"
-import type { BurningGround, TargetArea } from "../state/types.ts"
+import type { BurningGround, RallyArea } from "../state/types.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, onRoof, ownSideLayers, sideLayerOf, within } from "./shared.ts"
 import { fleeTrigger } from "./perception.ts"
-import { followsTarget, insideArea, targetFor } from "./target.ts"
+import { followsRally, insideArea, rallyAreaFor } from "./rally-area.ts"
 import { burnsOn, onPatch } from "./burning.ts"
 import { goalTile, makingWay } from "./make-way.ts"
 import { armyGroupsFor } from "./army-groups.ts"
 
 /** Where a mover heads: a unit's footprint — an enemy's, or a wounded ally's for a healer — to stand where its attack
- *  reaches it; its side's target; or, for a unit leaving a roof the nearest way (`roofExit`), the nearest ground wholly
+ *  reaches it; its side's rally area; or, for a unit leaving a roof the nearest way (`roofExit`), the nearest ground wholly
  *  off its side's roofs, `toward` being where it is going after. */
 export type RouteGoal =
   | Readonly<{ kind: "unit"; target: Actor; approach: Approach }>
-  | Readonly<{ kind: "area"; area: TargetArea }>
+  | Readonly<{ kind: "area"; area: RallyArea }>
   | Readonly<{ kind: "ground"; toward: Coord }>
   /** A slot in its army group's formation, once the group has arrived at its rally point (`army-groups.ts`). */
   | Readonly<{ kind: "slot"; anchor: Coord }>
@@ -436,7 +436,7 @@ function nearestOf(x: number, y: number, body: Footprint, tile: Coord): number {
 
 /**
  * What an actor means to do this tick, with `target` as its target: stand (nothing to walk for, its attack already
- * reaches, or it cannot move), walk to a unit, walk to its side's target, or flee. Decided from the state alone — no
+ * reaches, or it cannot move), walk to a unit, walk to its side's rally area, or flee. Decided from the state alone — no
  * credit, no event — so perception and intents decide it alike, and who walks is known before anyone reads a route.
  */
 export type Purpose =
@@ -453,15 +453,15 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
   const rate = actor.definition.movementRate
   if (rate === undefined || actor.definition.behavior === "static" || actor.pendingDead) return { kind: "stand" }
   if (target === null) {
-    // No enemy within range: a fighting unit of a side with a target heads for it, and stands once it is inside
-    // (`target.ts`). Anything else with nothing to go for holds, as it always has.
+    // No enemy within range: a fighting unit of a side with a rally area heads for it, and stands once it is inside
+    // (`rally-area.ts`). Anything else with nothing to go for holds, as it always has.
     // A fight within its army group's alert range calls the whole group to it, away from its rally point (F346).
-    const alert = followsTarget(actor.definition) ? armyGroupsFor(context).alertArea(actor) : null
+    const alert = followsRally(actor.definition) ? armyGroupsFor(context).alertArea(actor) : null
     if (alert !== null) {
       if (insideArea(actor, alert)) return { kind: "stand" }
       return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "area", area: alert } })
     }
-    const area = targetFor(context, actor)
+    const area = rallyAreaFor(context, actor)
     if (area === null) return { kind: "stand" }
     // Its army group has arrived at the rally point: it forms up, walking to its slot and standing on it.
     const slot = armyGroupsFor(context).slotOf(actor)

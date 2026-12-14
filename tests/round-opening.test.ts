@@ -12,7 +12,7 @@ import { SIDES, armyOf, beginBattle, loadoutOf, playRound, restoredOf, roundOpen
 import { newSkirmishLevel, positionOf } from "../src/cli/skirmish-play.ts"
 import type { BattlefieldState } from "../src/engine/state/types.ts"
 
-const NONE = { build: [], stance: "attack" } as const
+const NONE = { build: [] } as const
 
 const contentOf = (battle: BattleState) => ({
   A: loadoutOf(armyOf(battle, "A"), battle.sides.A).registry,

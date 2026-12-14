@@ -1,11 +1,11 @@
 // A sandbox is a testing ground, like a unit test's context (docs/system-design/skirmish-saves.md): a slice of the battlefield,
 // not the game. So every unit and building the game has must stand in the smallest slice there is, with none of what
-// the game builds around it (a banner, a Nexus, an enemy Nexus, a Commander, credits, a round number, a lane), and
+// the game builds around it (a rally point, a Nexus, an enemy Nexus, a Commander, credits, a round number, a lane), and
 // run for some ticks without throwing, leaving a state hash that is the same every run. A new content id is covered
 // the moment it exists: this test loops over the registry, so a unit that breaks in a sandbox fails the suite.
 //
 // Why no dependency needs a mock (each is a case here, and the page says how it is handled):
-//   banner         the rules between rounds set a side's target from it (`src/match/banner.ts`); the battle engine reads `targets`, and a side
+//   rally point    the rules between rounds set a side's rally area from it (`src/between-rounds/rally.ts`); the battle engine reads `rallyAreas`, and a side
 //                  with none heads for the enemy Nexus, else engages the nearest enemy
 //   Nexus          its march line starts at its Nexus, and a side with none marches from where it stands
 //   enemy Nexus    a side with none engages the nearest enemy
@@ -21,7 +21,7 @@ import type { PlacementBlock, PlacementEntry, BattleOpening } from "../src/skirm
 import { buildLog } from "../src/report/index.ts"
 import { playSandboxRound } from "../src/skirmish/sandbox-round.ts"
 import { ARMY_FILES } from "../src/shipped.ts"
-import type { PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { PlayerId, RallyArea } from "../src/engine/state/types.ts"
 
 const WIDTH = 48
 const HEIGHT = 24
@@ -32,7 +32,7 @@ const NEXUS: Readonly<Record<PlayerId, string>> = { A: "structure.citizen.nexus"
 type Side = Readonly<{ at: { x: number; y: number }; content: string }>
 
 /** The smallest slice: open ground, and whatever each side is handed, a content id at a centre tile. */
-function slice(id: string, sides: Readonly<Partial<Record<PlayerId, readonly Side[]>>>, targets: Readonly<Partial<Record<PlayerId, TargetArea>>> = {}): BattleOpening {
+function slice(id: string, sides: Readonly<Partial<Record<PlayerId, readonly Side[]>>>, rallyAreas: Readonly<Partial<Record<PlayerId, RallyArea>>> = {}): BattleOpening {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const player of ["A", "B"] as const) {
     const given = sides[player]
@@ -56,7 +56,7 @@ function slice(id: string, sides: Readonly<Partial<Record<PlayerId, readonly Sid
     terrain: Array.from({ length: HEIGHT }, () => ".".repeat(WIDTH)),
     terrainLegend: { ".": "terrain.plain" },
     placements,
-    ...(Object.keys(targets).length === 0 ? {} : { targets }),
+    ...(Object.keys(rallyAreas).length === 0 ? {} : { rallyAreas }),
   }
 }
 
@@ -68,15 +68,15 @@ function cases(content: string, side: PlayerId): ReadonlyArray<readonly [string,
   const enemyAt = { x: side === "A" ? 28 : 19, y: 12 }
   const home = { x: side === "A" ? 6 : 41, y: 12 }
   const away = { x: side === "A" ? 41 : 6, y: 12 }
-  const goal: TargetArea = { x: side === "A" ? 36 : 8, y: 10, width: 4, height: 4 }
+  const goal: RallyArea = { x: side === "A" ? 36 : 8, y: 10, width: 4, height: 4 }
   return [
-    ["alone: no enemy, no Nexus, no banner", slice("spawn-alone", { [side]: [{ at, content }] })],
-    ["against one trooper, no banner and no Nexus", slice("spawn-versus", { [side]: [{ at, content }], [other]: [{ at: enemyAt, content: TROOPER }] })],
+    ["alone: no enemy, no Nexus, no rally point", slice("spawn-alone", { [side]: [{ at, content }] })],
+    ["against one trooper, no rally point and no Nexus", slice("spawn-versus", { [side]: [{ at, content }], [other]: [{ at: enemyAt, content: TROOPER }] })],
     [
       "with both Nexuses",
       slice("spawn-nexuses", { [side]: [{ at, content }, { at: home, content: NEXUS[side] }], [other]: [{ at: away, content: NEXUS[other] }] }),
     ],
-    ["sent to a target (a mock banner) with no enemy at all", slice("spawn-banner", { [side]: [{ at, content }] }, { [side]: goal })],
+    ["sent to a rally area with no enemy at all", slice("spawn-rally", { [side]: [{ at, content }] }, { [side]: goal })],
   ]
 }
 
@@ -146,7 +146,7 @@ test("a unit alone with no enemy and no target idles where it stands, and a side
   const alone = playSandboxRound(trooper("alone")).run
   assert.deepEqual(alone.finalState.entities[0]!.anchor, { x: 16, y: 12 }, "a trooper with nothing to do moved")
   assert.equal(alone.finalState.outcome?.reason, "tick-limit", "a lone side ended the round any way but by its ticks: there is no enemy to beat")
-  const banner = playSandboxRound(trooper("sent")).run
-  const [at] = banner.finalState.entities
+  const sent = playSandboxRound(trooper("sent")).run
+  const [at] = sent.finalState.entities
   assert.ok(at !== undefined && at.anchor.x >= 30, `a side sent to its target did not go: it stands at x=${at?.anchor.x}`)
 })

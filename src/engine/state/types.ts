@@ -79,10 +79,10 @@ export type GroundItem = Readonly<{
 }>
 
 /**
- * A rectangle of the battlefield a side's fighting units head for — a story level's target for the player's
- * troops (pulse.md, perception and intents). Inclusive of its north-west tile, `width` by `height` tiles.
+ * A side's rally area: the rectangle of the battlefield its fighting units head for and hold (pulse.md, perception and
+ * intents). Inclusive of its north-west tile, `width` by `height` tiles.
  */
-export type TargetArea = Readonly<{ x: number; y: number; width: number; height: number }>
+export type RallyArea = Readonly<{ x: number; y: number; width: number; height: number }>
 
 /**
  * A patch of ground set burning by a landing hit (`AttackDef.burn`): every unit and worker within `radius` of
@@ -131,20 +131,16 @@ export type BattlefieldState = Readonly<{
   rng: RngState
   nextOrdinal: number
   /**
-   * Where each side's fighting units head when no enemy is within their range: the target a story
-   * level names for a side (pulse.md). A side with none heads for the enemy's Nexus, engaging what comes
-   * within its range on the way (`headsForNexus`, `src/engine/pulse/perception.ts`). Only the trigger runner sets it (`src/match/mission.ts`),
-   * at a Pulse's start or between two ticks; the battle engine reads it and never changes it.
-   *
-   * Absent, never empty, when no side has one — so a state without a target serializes and hashes byte for
-   * byte as it did before targets existed, which is also why adding it did not bump `SCHEMA_VERSION`, the
-   * way the production timers did not.
+   * Each side's rally area: where its fighting units head when no enemy is within their range (pulse.md). A side with
+   * none heads for the enemy's Nexus, engaging what comes within its range on the way (`headsForNexus`,
+   * `src/engine/pulse/perception.ts`). Set as the Battle Round opens; the battle engine reads it and never changes it.
+   * Absent, never empty, when no side has one.
    */
-  targets?: Readonly<Partial<Record<PlayerId, TargetArea>>>
+  rallyAreas?: Readonly<Partial<Record<PlayerId, RallyArea>>>
   /**
    * The ground burning now (`BurningGround`): lit by a landing hit, put out when its time ends, and put out by
    * the regroup between rounds. Absent, never empty, when nothing burns, so a state without fire hashes byte for byte as
-   * it did before fire existed, as `targets` and the production timers did.
+   * it did before fire existed, as the production timers did.
    */
   burning?: readonly BurningGround[]
 }>

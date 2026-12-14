@@ -174,7 +174,7 @@ test("a wave owed onto a roof full of standing allies comes out within a few tic
 function contextOf(actors: Actor[]): TickContext {
   const index = new OccupancyIndex(OPEN)
   for (const actor of actors) index.add(actor.definition.layer, actor.ordinal, actor.anchor, actor.definition.footprint)
-  return { actors, byOrdinal: new Map(actors.map((actor) => [actor.ordinal, actor])), index, targets: {}, pulse: { registry } } as unknown as TickContext
+  return { actors, byOrdinal: new Map(actors.map((actor) => [actor.ordinal, actor])), index, rallyAreas: {}, pulse: { registry } } as unknown as TickContext
 }
 
 function actorOf(ordinal: number, contentId: string, player: PlayerId, anchor: Coord, fields: Partial<EntityState> = {}): Actor {

@@ -31,7 +31,7 @@ import { buildLayout } from "../build/layout.ts"
 import type { DialogLine, FieldEntity, IncomingEntity, StandingStructure } from "../build/types.ts"
 import { status } from "../build/status.ts"
 import { defaultValue, setting } from "../build/all-settings.ts"
-import { bannerOrder } from "../build/banner.ts"
+import { rallyCandidate } from "../build/rally-point.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { tilesOf } from "../engine/geometry/coords.ts"
@@ -243,7 +243,7 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
     incoming: arrivalsOf(battle, []),
     roundText: {},
     mode: position,
-    ...(front === null ? {} : { bannerDefault: { tile: front, name: "ground in front of your base", stance: "defensive" as const } }),
+    ...(front === null ? {} : { rallyDefault: { tile: front, name: "ground in front of your base" } }),
     saveName: saveNameOf(position),
     openingStatus: status(opening, "hint"),
   }
@@ -332,9 +332,9 @@ export function buildActionsOf(context: BuildContext, state: BuildState): BuildA
   const { battle } = positionOf(context)
   const hold = state.held.map(tileOf)
   const actions = state.fitted.map((taken) => ({ ...tileOf(taken.anchor), action: taken.action }))
-  const tile = state.banner?.tile ?? context.bannerDefault?.tile ?? null
+  const tile = state.rallyPoint ?? context.rallyDefault?.tile ?? null
   // A spot the troops cannot get to is no order: the round plays its default.
-  const placed = tile !== null && bannerOrder(context, { planned: state.planned, banner: { tile, stance: "defensive" } }) !== null
+  const placed = tile !== null && rallyCandidate(context, state, tile).refusal === null
   const own = defaultRallyTile(battle, contentOf(battle), "A")
   const rally: BuildActions["rally"] = tile === null ? "ENEMY_NEXUS" : placed ? { x: tile.x, y: tile.y } : undefined
   const isOwn = rally !== undefined && typeof rally !== "string" && own !== null && rally.x === own.x && rally.y === own.y
@@ -384,12 +384,12 @@ export function layOnRound(context: BuildContext, state: BuildState, buildAction
       bonusAllotment: option?.bonusAllotment ?? 0,
       held: (buildActions.hold ?? []).map((tile) => `${tile.x},${tile.y}`),
       fitted: (buildActions.actions ?? []).map((taken) => ({ anchor: `${taken.x},${taken.y}`, action: taken.action })),
-      ...(buildActions.rally === undefined ? {} : { banner: { tile: rallyTileOf(battle, buildActions.rally), stance: "defensive" as const } }),
+      ...(buildActions.rally === undefined ? {} : { rallyPoint: rallyTileOf(battle, buildActions.rally) }),
     },
   }
 }
 
-/** Build actions' rally point as a tile side A's Build Phase places its banner on: the tile, or the middle of the Nexus it
+/** Build actions' rally point as a tile side A's Build Phase places its rally point on: the tile, or the middle of the Nexus it
  *  names (its area there is the round's: the Nexus and a ring of one). */
 function rallyTileOf(battle: BattleState, rally: NonNullable<BuildActions["rally"]>): Readonly<{ x: number; y: number }> {
   if (typeof rally !== "string") return { x: rally.x, y: rally.y }
@@ -496,8 +496,8 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
           ...rallyRefused.map((line) => said(`The ${line.replace(/, so the troops went to the default$/u, "")}: the troops rallied in front of the base instead.`)),
         ]
         const next = spectating(setup) ? "[s] starts the next round." : "The Nexus Pulse deals a new hand: [n]."
-        // The banner stays where it was planted, round after round, until it is moved.
-        return { ...withoutScene(opened), ...(scene.length === 0 ? {} : { scene }), openingStatus: status(`${last} ${next}`, "hint"), placedBanner: state.banner }
+        // The rally point stays where it was placed, round after round, until it is moved.
+        return { ...withoutScene(opened), ...(scene.length === 0 ? {} : { scene }), openingStatus: status(`${last} ${next}`, "hint"), placedRallyPoint: state.rallyPoint }
       }
       // The battle is over: the same battle again from round 1, or a new one on a new seed (the result's other choice).
       // Either is a new battle: no longer the file it was loaded from, so Save game offers a new name.

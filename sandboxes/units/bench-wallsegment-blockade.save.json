@@ -49,7 +49,7 @@
       "legend": {
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":10,"y":8,"width":4,"height":1}
+      "rallyArea": {"x":10,"y":8,"width":4,"height":1}
     },
     "p2": {
       "at": {"x":11,"y":8},

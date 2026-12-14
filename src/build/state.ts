@@ -71,11 +71,9 @@ import type {
   PopupMessage,
   StandingStructure,
   DialogLine,
-  BannerStance,
-  PlantedBanner,
 } from "./types.ts"
 import { CONTEXT_POPUPS } from "./types.ts"
-import { bannerSpot, capitalised, currentBanner, defaultBanner, enemyNexusTile } from "./banner.ts"
+import { rallyCandidate, capitalised, currentRallyPoint, defaultRallyPoint, enemyNexusTile } from "./rally-point.ts"
 
 /** Everything about the screen that never changes while it is open. Split from the state proper so
  *  the reducer's signature says plainly which half a command can move. */
@@ -223,16 +221,12 @@ export type BuildContext = Readonly<{
    *  the clipboard and saved to ...". Absent: the message says nothing was copied. */
   activityExportDestination?: string
   /**
-   * **The battle banner's default** (the Battle banner Experiment): where the round sends the player's troops when the
-   * player plants no banner — the enemy's Nexus, aggressive; or the place the level sends them, defensive, since
-   * they hold it — with its name in the player's words. Worked out by the shell (`src/cli/pulse-run.ts`). Absent: the
-   * enemy's Nexus on the map, or else the nearest enemy (`defaultBanner`, `banner.ts`).
+   * **The default rally point**, with its name in the player's words: where the troops go when the player places none.
+   * Absent: the enemy's Nexus on the map, or else the nearest enemy (`defaultRallyPoint`, `rally-point.ts`).
    */
-  bannerDefault?: Readonly<{ tile: Coord; name: string; stance: BannerStance }>
-  /** The places on the map with a name the player reads ("the line"): what the banner says it stands on. Absent: none. */
-  landmarks?: readonly Readonly<{ name: string; x: number; y: number; width: number; height: number }>[]
-  /** The banner planted last round, which this round's opens with (`BuildState.banner`). Absent: the default. */
-  placedBanner?: PlantedBanner | null
+  rallyDefault?: Readonly<{ tile: Coord; name: string }>
+  /** The rally point placed last round, which this round's opens with (`BuildState.rallyPoint`). Absent: the default. */
+  placedRallyPoint?: Coord | null
 }>
 
 /** A popup under the open one, and the row of it to come back to (`BuildState.popupUnder`). */
@@ -373,12 +367,12 @@ export type BuildState = Readonly<{
   /** How many times a note has been asked to be saved, counting up: the session hands the moment to the shell each
    *  time it goes up, as it does a save (`saveRequests`). */
   noteRequests: number
-  /** **The rally point** the player placed (the Battle banner Experiment), or `null` for the round's default
-   *  (`defaultBanner`): where Start Battle Round puts the cursor, and what starting the round hands the match. */
-  banner: PlantedBanner | null
-  /** While the cursor is the rally point (the `banner-place` popup): where the cursor and the camera were when Start
+  /** **The rally point** the player placed, or `null` for the round's default (`defaultRallyPoint`): where Start
+   *  Battle puts the cursor, and what starting the round hands the Battle Round. */
+  rallyPoint: Coord | null
+  /** While the cursor is the rally point (the `rally-point` popup): where the cursor and the camera were when Start
    *  Battle was pressed, given back by Esc, as the dialog gives back the round's. */
-  bannerFrom: Readonly<{ cursor: Coord; camera: Camera }> | null
+  rallyPointFrom: Readonly<{ cursor: Coord; camera: Camera }> | null
 }>
 
 /**
@@ -465,8 +459,8 @@ export function createBuildState(
     replayRequests: 0,
     noteField: "",
     noteRequests: 0,
-    banner: context.placedBanner ?? null,
-    bannerFrom: null,
+    rallyPoint: context.placedRallyPoint ?? null,
+    rallyPointFrom: null,
   }
   // A round that opens with a scene opens on the dialog: a popup the player does not open.
   return (context.scene ?? []).length > 0 ? openDialog(context, opened) : opened
@@ -1230,28 +1224,28 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
 // **The rally point** (the owner's idea, 2026-10-31, made simpler after he played it,
 // 2026-11-25: "as soon as the user clicks on Start Battle, the cursor should go straight into the banner and the user
 // can move the banner around and press Enter ... And when you accept, then the battle begins"). Start Battle Round
-// makes the cursor the rally point (the `banner-place` popup, which draws no box: the menu stays as it is, its Start
-// row lit, and the map is left clear), on the rally point where it stood last, or the round's default. The arrows and
+// makes the cursor the rally point (the `rally-point` popup, which draws no box: the menu stays as it is, its Start
+// row lit, and the map is left clear), on the tile it stood on last, or the round's default. The arrows and
 // the mouse move it; the notice, after the banner's flag, says where it stands and what Enter does, or why troops
 // could not get there — nothing is written beside it on the map (`rallyPointLine`, `src/build/help.ts`). Enter,
 // Space, `s`, the menu's Start row or a second click on the tile it stands on places it there and starts the Battle
 // Round at once. Esc, Backspace, `x` and a right click give back the cursor, the camera and the keyboard as they were,
 // the build actions untouched (the owner, 2026-11-26: "Canceling (esc/backspace) in the middle of the banner placement should
-// go back to the build mode, pressing enter begins the battle"). No stance is asked: the troops hold it.
+// go back to the build mode, pressing enter begins the battle").
 
 /** Start Battle: the cursor becomes the rally point, the camera on it, and where the cursor and the camera were is kept
  *  for Esc to give back. */
 function moveRallyPoint(context: BuildContext, state: BuildState): BuildState {
-  const bannerFrom = { cursor: state.cursor, camera: state.camera }
-  const looked = lookAt(context, disarm(state), currentBanner(context, state).tile)
-  return { ...pushPopup(looked, "banner-place", 0), bannerFrom }
+  const rallyPointFrom = { cursor: state.cursor, camera: state.camera }
+  const looked = lookAt(context, disarm(state), currentRallyPoint(context, state).tile)
+  return { ...pushPopup(looked, "rally-point", 0), rallyPointFrom }
 }
 
 /** Esc while the cursor is the rally point: back to the Build Phase exactly as it was before Start — the rally point
  *  where it stood, the cursor, the camera and the keyboard where they were. */
 function cancelRallyPoint(state: BuildState): BuildState {
-  const from = state.bannerFrom
-  const closed: BuildState = { ...closePopups(state), bannerFrom: null }
+  const from = state.rallyPointFrom
+  const closed: BuildState = { ...closePopups(state), rallyPointFrom: null }
   return from === null ? closed : { ...closed, cursor: from.cursor, camera: from.camera }
 }
 
@@ -1261,17 +1255,17 @@ function commitPlan(state: BuildState): BuildState {
   return {
     ...closePopups(disarm(state)),
     committed: true,
-    bannerFrom: null,
+    rallyPointFrom: null,
     status: status(`Build committed - ${state.planned.length} planned.`, "success"),
   }
 }
 
 /** Place the rally point at the cursor and start the Battle Round — or, where troops could not get, refuse and say
  *  why. Back on the round's own default tile it is the default again, so the round plays as it always did. */
-function bannerPlace(context: BuildContext, state: BuildState): BuildState {
-  if (state.popup !== "banner-place") return state
+function placeRallyPoint(context: BuildContext, state: BuildState): BuildState {
+  if (state.popup !== "rally-point") return state
   const tile = state.cursor
-  const spot = bannerSpot(context, state, tile)
+  const spot = rallyCandidate(context, state, tile)
   if (spot.refusal !== null) {
     return {
       ...state,
@@ -1279,9 +1273,8 @@ function bannerPlace(context: BuildContext, state: BuildState): BuildState {
       refusedTry: { seq: (state.refusedTry?.seq ?? 0) + 1, tile },
     }
   }
-  const fallback = defaultBanner(context)
-  const banner: PlantedBanner | null = fallback.tile.x === tile.x && fallback.tile.y === tile.y ? null : { tile, stance: "defensive" }
-  return commitPlan({ ...state, banner })
+  const fallback = defaultRallyPoint(context)
+  return commitPlan({ ...state, rallyPoint: fallback.tile.x === tile.x && fallback.tile.y === tile.y ? null : tile })
 }
 
 /** Spectating, the Nexus Pulse is the scripts' to pick: `n` says so and changes nothing. */
@@ -1491,7 +1484,7 @@ function openPopup(state: BuildState, popup: Popup): BuildState {
   // either would be a second question on top of one. The game menu is the one exception: leaving can
   // always be asked about.
   if (popup !== "game-menu") {
-    const lock = state.committed || state.popup === "banner-place" ? editLock(state) : null
+    const lock = state.committed || state.popup === "rally-point" ? editLock(state) : null
     if (lock !== null) return { ...state, status: lock }
   }
   if (state.popup === "dialog") return pushPopup(state, popup, 0)
@@ -1558,7 +1551,7 @@ function place(context: BuildContext, state: BuildState): BuildState {
  *  game menu. */
 function cancel(state: BuildState): BuildState {
   // The rally point: back to the Build Phase as it was before Start, nothing changed.
-  if (state.popup === "banner-place") return cancelRallyPoint(state)
+  if (state.popup === "rally-point") return cancelRallyPoint(state)
   // The dialog: the rest of the scene skipped, and the round as it opened.
   if (state.popup === "dialog") return closePopups(state)
   if (state.popup !== null) return popPopup(state)
@@ -1866,8 +1859,8 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       const target = clampToMap({ x: command.x, y: command.y }, context.terrain)
       // Moving the rally point: a click moves it there, and a second click on the tile it stands on places it and
       // starts the round, as a building is placed.
-      if (state.popup === "banner-place") {
-        return target.x === state.cursor.x && target.y === state.cursor.y ? bannerPlace(context, state) : withClickedCursor(context, state, target)
+      if (state.popup === "rally-point") {
+        return target.x === state.cursor.x && target.y === state.cursor.y ? placeRallyPoint(context, state) : withClickedCursor(context, state, target)
       }
       // A click outside an open popup closes it and moves the cursor to where it landed — and does nothing else, so a
       // click meant to dismiss never also places or picks.
@@ -1949,17 +1942,17 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     case "open-battle-round":
       // Pressed again with the cursor already the rally point — the card's `[s] Start Battle` clicked — it is what `s`
       // is there: the rally point placed where it stands, and the round started.
-      if (state.popup === "banner-place") return bannerPlace(context, state)
+      if (state.popup === "rally-point") return placeRallyPoint(context, state)
       // From a popup's own Start Battle row.
       return openBattleRound(context, state.popup === "nexus-powers" || (state.popup !== null && CONTEXT_POPUPS.has(state.popup)) ? closePopups(state) : state)
 
-    case "banner-place":
-      return bannerPlace(context, state)
+    case "place-rally-point":
+      return placeRallyPoint(context, state)
 
     case "start-pulse":
       // A driver's open-then-start: with the cursor as the rally point, Start is placing it where it stands.
       // Meaningless anywhere else, as a stray "3" is before anything is armed.
-      return state.popup === "banner-place" ? bannerPlace(context, state) : state
+      return state.popup === "rally-point" ? placeRallyPoint(context, state) : state
 
     case "look-at":
       return lookAt(context, state, { x: command.x, y: command.y })

@@ -49,7 +49,7 @@ test("a waiting Nexus power refuses nothing: the round starts without it, and no
 
   // Start makes the cursor the rally point, and placing it starts the round without the power.
   build.dispatch({ kind: "open-battle-round" })
-  assert.equal(build.state.popup, "banner-place")
+  assert.equal(build.state.popup, "rally-point")
   build.dispatch({ kind: "start-pulse" })
   assert.equal(build.state.committed, true)
   assert.ok(build.pulse !== null, "the round did not start")
@@ -118,7 +118,7 @@ test("the popup picks by Up/Down and Enter too, closes, and lists the pick as ac
   assert.match(text, /\[esc\]/)
   // With nothing left to pick, the highlight opens on the popup's first row, Start Battle, and Enter presses it.
   build.handleData("\r", layout)
-  assert.equal(build.state.popup, "banner-place")
+  assert.equal(build.state.popup, "rally-point")
 })
 
 test("an open popup draws no placement ghost behind it, and refuses edits sent by a driver", () => {
@@ -191,12 +191,12 @@ test("once picked, the build menu and every other command work exactly as they d
 test("Start makes the cursor the rally point before a pick and after one", () => {
   const { build } = session()
   build.dispatch({ kind: "open-battle-round" })
-  assert.equal(build.state.popup, "banner-place", "Start was refused for want of a pick")
+  assert.equal(build.state.popup, "rally-point", "Start was refused for want of a pick")
   build.dispatch({ kind: "cancel" })
 
   build.dispatch({ kind: "pick-nexus", index: 0 })
   build.dispatch({ kind: "open-battle-round" })
-  assert.equal(build.state.popup, "banner-place")
+  assert.equal(build.state.popup, "rally-point")
 })
 
 test("nothing but the rally point changes state while it is placed", () => {
@@ -216,7 +216,7 @@ test("nothing but the rally point changes state while it is placed", () => {
     { kind: "open-nexus-powers" },
   ] as const) {
     build.dispatch(command)
-    assert.equal(build.state.popup, "banner-place", `${command.kind} stopped placing the rally point`)
+    assert.equal(build.state.popup, "rally-point", `${command.kind} stopped placing the rally point`)
     assert.deepEqual(build.state.planned, beforeCommit.planned, `${command.kind} changed the build actions`)
   }
   // Start again — the card's row, as `s` is — places it where it stands and starts the round.
@@ -305,12 +305,12 @@ test("keyboard: n opens the Nexus Pulse popup, and means nothing while the rally
   assert.deepEqual(buildKeyboardCommand("p", idle), { kind: "open-battle-round" })
   assert.deepEqual(buildKeyboardCommand("n", { ...idle, popup: "nexus-powers" as const }), { kind: "cancel" })
 
-  const placing = { itemCount: 3, armed: false, popup: "banner-place" as const }
+  const placing = { itemCount: 3, armed: false, popup: "rally-point" as const }
   // `y`, the old confirmation's key, means nothing; `n` is not "keep building".
   assert.equal(buildKeyboardCommand("y", placing), null)
   assert.equal(buildKeyboardCommand("n", placing), null)
   // Enter, Space and `s` place it; Esc, `x` and Backspace go back; the arrows move it.
-  for (const key of ["\r", " ", "s"]) assert.deepEqual(buildKeyboardCommand(key, placing), { kind: "banner-place" }, JSON.stringify(key))
+  for (const key of ["\r", " ", "s"]) assert.deepEqual(buildKeyboardCommand(key, placing), { kind: "place-rally-point" }, JSON.stringify(key))
   assert.deepEqual(buildKeyboardCommand("\u001b", placing), { kind: "cancel" })
   assert.deepEqual(buildKeyboardCommand("x", placing), { kind: "back" })
   assert.deepEqual(buildKeyboardCommand("\u007f", placing), { kind: "back" })
@@ -393,11 +393,11 @@ test("while the rally point is placed, a click on the map moves it, the card off
   side.build.dispatch({ kind: "pick-nexus", index: 0 })
   const before = side.build.state
   side.build.handleData("s", side.layout)
-  assert.equal(side.build.state.popup, "banner-place")
+  assert.equal(side.build.state.popup, "rally-point")
   const tile = { x: side.build.state.camera.x + 2, y: side.build.state.camera.y + 1 }
   const cell = cellForTile(side.layout, side.build.state.camera, tile)
   side.build.handleData(clickBytes(MOUSE_LEFT, cell.x + 1, cell.y + 1), side.layout)
-  assert.equal(side.build.state.popup, "banner-place", "a click on the map stopped placing it")
+  assert.equal(side.build.state.popup, "rally-point", "a click on the map stopped placing it")
   assert.deepEqual(side.build.state.cursor, tile)
   // Every other key waits while the rally point is placed, so the card has nothing else to click.
   const { layout } = side

@@ -335,7 +335,7 @@ export function regroup(state: BattlefieldState, registry: ContentRegistry, side
     return groupFighting.get(group) === true
   }
   const rallyOf = (player: PlayerId): Coord | null => {
-    const area = state.targets?.[player]
+    const area = state.rallyAreas?.[player]
     return area === undefined ? null : { x: 2 * area.x + area.width - 1, y: 2 * area.y + area.height - 1 }
   }
   const mains = new Map(players.map((player) => [player, mainGroupOf(endGroups, player, rallyOf(player))] as const))

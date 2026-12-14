@@ -37,7 +37,7 @@ import { drawCard } from "./build-card.ts"
 import type { PopupBorder } from "./build-popup.ts"
 import { drawPopup } from "./build-popup.ts"
 import { drawDialog } from "./build-dialog.ts"
-import { drawBanner } from "./banner-marks.ts"
+import { drawRallyPoint } from "./rally-point-marks.ts"
 
 // What tests and scripts import from here, wherever it now lives.
 export type { CardReveal } from "./build-card.ts"
@@ -148,10 +148,10 @@ export type BuildCompositionInput = Readonly<{
    */
   room?: readonly Readonly<{ ordinal: number; elapsedMs: number }>[]
   /**
-   * **The rally point's clock** (`BannerClock`, `src/view/build-live.ts`): how long ago it became the cursor — its march
+   * **The rally point's clock** (`RallyPointClock`, `src/view/build-live.ts`): how long ago it became the cursor — its march
    * line's arrows move on it. Absent — every still frame, reduced motion — its line stands still.
    */
-  banner?: Readonly<{ pulseMs?: number }>
+  rallyPointClock?: Readonly<{ pulseMs?: number }>
   /** Draw no Commander on the map this frame: she is still to appear (`commanderHidden`). Set by the composer. */
   commanderHidden?: boolean
 }>
@@ -218,7 +218,7 @@ export function composeBuildFrame(
   drawOutInBuild(cells, input)
   drawExploredCommander(cells, input, colors)
   drawRaidIntent(cells, input, pack)
-  drawBanner(cells, input, pack)
+  drawRallyPoint(cells, input, pack)
   drawNexusShine(cells, input)
   drawEffects(cells, input, animating, colors)
   drawPreview(cells, input, preview)

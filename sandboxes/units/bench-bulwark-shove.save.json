@@ -58,7 +58,7 @@
       "legend": {
         "r": {"content":"unit.ravel.runner"}
       },
-      "target": {"x":14,"y":6,"width":1,"height":1}
+      "rallyArea": {"x":14,"y":6,"width":1,"height":1}
     }
   }
 }

@@ -18,7 +18,7 @@ import { onPatch } from "../src/engine/pulse/burning.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { BurningGround, BattlefieldState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { BurningGround, BattlefieldState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
 import { playSandbox } from "./helpers.ts"
 
 const TROOPER = "unit.citizen.trooper"
@@ -44,10 +44,10 @@ function block(placed: readonly Placed[]): PlacementBlock {
   return { rows: rows.map((row) => row.join("")), legend }
 }
 
-/** An open battlefield, 50 by 30, each side placed as given, its targets, rock on every tile `rocks` names. */
+/** An open battlefield, 50 by 30, each side placed as given, its rallyAreas, rock on every tile `rocks` names. */
 function field(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
-  { targets = {}, rocks = [], registry = FIXTURE_REGISTRY }: Readonly<{ targets?: Partial<Record<PlayerId, TargetArea>>; rocks?: readonly Coord[]; registry?: ContentRegistry }> = {},
+  { rallyAreas = {}, rocks = [], registry = FIXTURE_REGISTRY }: Readonly<{ rallyAreas?: Partial<Record<PlayerId, RallyArea>>; rocks?: readonly Coord[]; registry?: ContentRegistry }> = {},
 ): BattlefieldState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
@@ -64,7 +64,7 @@ function field(
     terrain: Array.from({ length: 30 }, (_, y) => Array.from({ length: 50 }, (_, x) => (rock(x, y) ? "#" : ".")).join("")),
     terrainLegend: { ".": "terrain.plain", "#": "terrain.rock" },
     placements,
-    ...(Object.keys(targets).length === 0 ? {} : { targets }),
+    ...(Object.keys(rallyAreas).length === 0 ? {} : { rallyAreas }),
   }
   return openBattle(opening, { registry }).state
 }
@@ -326,7 +326,7 @@ test("two patches on one tile are one hit, and a kill by fire is the shooter's",
 
 test("routes go round burning ground when that is quicker, and through it when it is not", () => {
   const steps = (burning: readonly BurningGround[], rocks: readonly Coord[] = []): Coord[] => {
-    const state = field({ A: [[5, 10, TROOPER]] }, { targets: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks })
+    const state = field({ A: [[5, 10, TROOPER]] }, { rallyAreas: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks })
     const { events } = play({ ...state, ...(burning.length === 0 ? {} : { burning }) }, 200)
     return events.flatMap((event) => (event.kind === "entity.moved" ? [event.to] : []))
   }
@@ -351,7 +351,7 @@ test("routes go round burning ground when that is quicker, and through it when i
 test("a walker crossing fire steps as quickly as on open ground: a route weighs the fire, a step's credit does not", () => {
   const walls = Array.from({ length: 50 }, (_, x) => [{ x, y: 9 }, { x, y: 11 }]).flat()
   const ticks = (burning: readonly BurningGround[]): number[] => {
-    const state = field({ A: [[5, 10, TROOPER]] }, { targets: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks: walls })
+    const state = field({ A: [[5, 10, TROOPER]] }, { rallyAreas: { A: { x: 40, y: 10, width: 1, height: 1 } }, rocks: walls })
     return play({ ...state, ...(burning.length === 0 ? {} : { burning }) }, 200).events.flatMap((event) => (event.kind === "entity.moved" ? [event.tick] : []))
   }
   assert.deepEqual(ticks([patch({ x: 20, y: 10 }, { untilTick: 400 })]), ticks([]))
@@ -379,14 +379,15 @@ test("battles with a bomber and with burning ground resolve to the same hashes o
   // The mortar's hashes moved when a unit that cannot reach its target came to let it go and march on: the same tick, a
   // walker taking another way round the fire.
   // Both moved when every map came to give each side that fights a goal: the bomber's side heads for where the block
-  // stands, falling by the same tick; the mortar heads for the west end of its strip above the block's target, so its
+  // stands, falling by the same tick; the mortar heads for the west end of its strip above the block's rally area, so its
   // first shell lands two columns sooner (its walker moved up two to meet the fire) and the block falls by tick 200.
-  // The mortar's moved when army groups came: the block, its army group arrived at its target before the first shell,
+  // The mortar's moved when army groups came: the block, its army group arrived at its rally area before the first shell,
   // starts toward its ranks and stands a row looser when the fire lands, so one trooper outlives the round (tick 240).
   const pins: Readonly<Record<string, readonly [string, string, number]>> = {
     // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
-    "bomber-crowd.save.json": ["9b104563dd7074af500d0185e98f657b90231dacce47f525e2e38039204675c8", "68819c077dd11333e70771ca4a4b8834f6693062ac0fccdb9f45a29db3c1e9b5", 37],
-    "mortar-burning-ground.save.json": ["2867deeb281260dc044f1bc8542a811f836a4c25bd25bb5acb43ce71d65359aa", "25d0bf08886a87621ded239eb5e22256db34e8d1934234225d8f5331c3fd01d2", 240],
+    // And the state hashes again when the state's targets field came to be named rallyAreas.
+    "bomber-crowd.save.json": ["0bc81ddf8b68e879d3b5067091eafa211bf1af50033adec5f5b6be2383fdbf1f", "68819c077dd11333e70771ca4a4b8834f6693062ac0fccdb9f45a29db3c1e9b5", 37],
+    "mortar-burning-ground.save.json": ["430a9b3a7ab7c3245c0c92dbe834924876bdd2930635c4aa975e0d2b072124e5", "25d0bf08886a87621ded239eb5e22256db34e8d1934234225d8f5331c3fd01d2", 240],
   }
   for (const [name, [stateHash, eventsHash, ticks]] of Object.entries(pins)) {
     const first = await playSandbox(name)
@@ -396,7 +397,7 @@ test("battles with a bomber and with burning ground resolve to the same hashes o
   }
 })
 
-test("in the mortar's sandbox the ground burns both the block and, standing in it, the block at its target; a walker behind goes round the patch", async () => {
+test("in the mortar's sandbox the ground burns both the block and, standing in it, the block in its rally area; a walker behind goes round the patch", async () => {
   const { run } = await playSandbox("mortar-burning-ground.save.json")
   const lit = run.events.filter((event) => event.kind === "ground.lit")
   assert.ok(lit.length >= 2)
