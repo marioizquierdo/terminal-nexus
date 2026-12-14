@@ -12,13 +12,11 @@ _Licence: structure and schemas Apache-2.0; names and fiction CC BY-SA 4.0._
 document, screen and new piece of code uses these. The routes are `skirmish` and `story`, the story files are in
 `stories/`; `campaign` and `challenge` routes are refused with what replaced them.
 
-Battle, Round, Mode, Skirmish, Story, Versus, Mission, Save file and Level are defined in the [glossary](glossary.md);
-**a mission exists only inside Story**. Said once more here, because this page decides them:
+Battle, round, mode, Skirmish, Story, Versus, mission, slot, controller, opponent and save file are in the
+[glossary](../../GLOSSARY.md); **a mission exists only inside Story**. Two words only Story uses:
 
 | Word | Means |
 | --- | --- |
-| **Slot** | One side of a battle, fixed by the map: its Commander and its **controller**, who plans it: `player:<name>` (a person), `script:<profile>`, later `agent:<profile>`; the setup screen shows them as `Player: marioiz`, `Scripted: agro`, `Agent: curious` |
-| **Opponent** | What plans the other side of a Skirmish: a script profile (`agro`, `defensive`, `steady`, `agro-rich`, in `players/scripts/`), each playing one of the scripts (`balanced`, `rush`, `turtle` and their variants) and driving a Commander Army |
 | **Endless stand** | A kind of mission: groups that grow until the Nexus falls, scored by how far the player got. It comes before a story's final battle |
 | **Technology** | A card a mission in Story grants and later missions keep: a building, an upgrade, a Nexus power. The story file stores it in a level's `unlocks` |
 
@@ -64,13 +62,13 @@ that stays open past its second round, and a few ways to set it up. New effects,
 
 The player picks a map, then a Commander and a controller for each of its slots, a goal and a few modifiers, and plays
 one battle of up to eight rounds. **A Skirmish battle is a battle** ([`battles.md`](../system-design/battles.md)): the player
-plans slot p1 on the Build Phase screen, the opponent's script plans slot p2 under the same rules, the two plans are
-revealed together, and the Battle Round plays them. It ends when a Nexus falls, or after the last round on the larger
+makes slot p1's build actions on the Build Phase screen, the opponent's script makes slot p2's under the same rules, both
+sides' build actions are revealed together, and the Battle Round plays them. It ends when a Nexus falls, or after the last round on the larger
 share of Nexus health kept.
 
-**Reading the opponent.** The two plans stay hidden while both sides build. As the Battle Round starts, what the enemy did
+**Reading the opponent.** Both sides' build actions stay hidden while they build. As the Battle Round starts, what the enemy did
 that Build Phase (its new buildings and upgrades, its Nexus power, its banner) is marked and said in a line; after the
-battle its base stands as it is, its new things marked, to be read before the next plan (Milestone 20's step of
+battle its base stands as it is, its new things marked, to be read before the next build actions (Milestone 20's step of
 that name). Guessing what the enemy chose, and answering it a round later, is the bet each round asks for.
 
 What exists already: the battle and its scripts, three Commanders (Vasse, Averno, Dob Hunter), two maps (the Crossing
@@ -176,7 +174,7 @@ words](../history/feedback/2026-11-11-game-modes.md)): a battle is too long for 
 
 - **The draft** — three cards weighted by rarity, gated by tier, with a pity offset — is the starting point for Story's
   technology choice between missions.
-- **Building actions** (upgrades, modes, orders), **the kept front** and **the battle banner** are battle mechanics and
+- **Building actions** (upgrades, modes, orders), **armies that stay on the battlefield between rounds** and **the battle banner** are battle mechanics and
   belong to every mode.
 - **The battle on the Build Phase screen** and its result: the Skirmish plays them (`src/cli/skirmish-play.ts`). The
   run's own code (`src/run/`, its draft popup, its summary, the army files' `run` field, `challenge?seed=<n>`,

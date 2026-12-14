@@ -7,7 +7,7 @@
 import { test } from "node:test"
 import { auraOf } from "../src/engine/abilities/index.ts"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { nextRound, startPulse, starterContext } from "../src/cli/starter.ts"
 import { commanderNews } from "../src/cli/skirmish-play.ts"
@@ -53,7 +53,7 @@ function toResult(side: BuildSide): void {
   assert.equal(pulse.phase(), "home")
 }
 
-/** The side panel's words, its lines joined, so a sentence the panel wrapped reads as one. */
+/** The info panel's words, its lines joined, so a sentence the panel wrapped reads as one. */
 function panelText(side: BuildSide): string {
   return screenText(side)
     .split("\n")

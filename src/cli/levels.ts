@@ -6,7 +6,7 @@
 // it returns as a scripting layer over a Skirmish. In the application shell because opening a round plays the
 // battle, which reaches the battle engine (`tests/architecture.test.ts`).
 
-import { STARTER_START_CURSOR } from "../build/catalog.ts"
+import { STARTER_START_CURSOR } from "../build/build-menu.ts"
 import { buildLayout } from "../build/layout.ts"
 import type { BuildContext, BuildState } from "../build/state.ts"
 import { createBuildState, withoutScene } from "../build/state.ts"

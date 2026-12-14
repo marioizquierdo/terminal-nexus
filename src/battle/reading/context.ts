@@ -37,7 +37,7 @@ export type RoundContext = Readonly<{
 export function roundContext(
   start: MatchState,
   sides: Readonly<Record<Side, ContentRegistry>>,
-  catalogs: Readonly<Record<Side, readonly ConstructItem[]>>,
+  buildMenus: Readonly<Record<Side, readonly ConstructItem[]>>,
 ): Readonly<{ context: RoundContext; step: (events: readonly DomainEvent[]) => void }> {
   const owners = new Map(start.entities.map((entity) => [entity.id, entity.player as Side] as const))
   const contents = new Map(start.entities.map((entity) => [entity.id, entity.contentId] as const))
@@ -48,7 +48,7 @@ export function roundContext(
   }
   const values: Record<Side, Map<string, number>> = { A: new Map(), B: new Map() }
   for (const side of ["A", "B"] as const) {
-    for (const item of catalogs[side]) {
+    for (const item of buildMenus[side]) {
       values[side].set(item.contentId, item.cost)
       if (item.spawns !== undefined) {
         const made = item.spawns.perWave * item.spawns.waves

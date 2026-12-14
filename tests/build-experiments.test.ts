@@ -7,7 +7,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_CATALOG } from "./starter-fixture.ts"
+import { STARTER_BUILD_MENU } from "./starter-fixture.ts"
 import { EXPERIMENT_FIELDS, defaultExperiments, experimentSpec, formatExperimentValue, stepExperiment } from "../src/build/experiments.ts"
 import type { Experiments } from "../src/build/experiments.ts"
 import type { ExperimentField } from "../src/build/experiments.ts"
@@ -298,7 +298,7 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   // click on the tile the cursor is on again places it.
   clickTile(byMouse, byMouse.build.state.cursor)
   assert.equal(byMouse.build.state.popup, "build")
-  clickPopupOption(byMouse, STARTER_CATALOG[0]?.hotkey ?? "1")
+  clickPopupOption(byMouse, STARTER_BUILD_MENU[0]?.hotkey ?? "1")
   clickTile(byMouse, byMouse.build.state.cursor)
 
   const script: readonly BuildCommand[] = [

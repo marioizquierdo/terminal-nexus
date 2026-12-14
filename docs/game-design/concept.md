@@ -25,7 +25,7 @@ The terminal is not a novelty wrapper. Fixed cells, symbols, ANSI color, keyboar
 
 1. **Nexus Pulse.** The round opens: each player's Nexus speaks to its Commander and deals a hand of Nexus powers.
 2. **Build Phase.** Both players study the same resolved battlefield and secretly commit construction, production state, and one Nexus upgrade choice: a power kept from that hand, which for now may be left unpicked. Planning is hidden, simultaneous and untimed: there are no turns.
-3. **Battle Round.** Plans reveal simultaneously. New buildings activate, workers choose jobs, producers spawn fixed recipes when resources and supply allow, and armies move and fight automatically for a fixed number of deterministic logical ticks. How fast the battle plays on screen is presentation only and is independent of that logical time. The code still calls this step `pulse`, the engine's word ([the glossary](glossary.md)).
+3. **Battle Round.** Plans reveal simultaneously. New buildings activate, workers choose jobs, producers spawn fixed recipes when resources and supply allow, and armies move and fight automatically for a fixed number of deterministic logical ticks. How fast the battle plays on screen is presentation only and is independent of that logical time. The code still calls this step `pulse`, the engine's word ([the glossary](../../GLOSSARY.md)).
 
 **No turns, and everything at once** (RULE — the owner, 2026-11-12: "in Terminal Nexus there are no turns: all players
 move simultaneously during the build phase"). Every player, a person, a script or a model, makes its build actions from
@@ -66,7 +66,7 @@ Three modes share that battle ([`game-modes.md`](game-modes.md)):
 - **A Commander Army is a bounded composition, not (necessarily) a deck.** The faction is the pool of everything it can field; an army brings a Commander, starting units and structures, a tech tree, upgrades, a small pool of Nexus powers, and a Special to one fight ([`commander-armies.md`](commander-armies.md)). A Commander's story grows that composition mission by mission. Whether it is a "deck of cards" is retracted as a claim, not decided either way.
 - **It plays at typing speed.** Every menu item shows its hotkey, every hotkey is also a click, and the whole game can be driven from a command stream — by a proficient player, by a mouse, or by an agent playtesting it.
 - **Faction identity is mechanical and symbolic.** Strategy, geometry, glyphs, motion, color, prose, portraits, and effects all express the same civilization.
-- **The simulation is deterministic (RULE — `tests/determinism.test.ts`).** A seed and complete committed plans reproduce the same outcome. Playback speed, animation frames, palette, and renderer never alter play.
+- **The simulation is deterministic (RULE — `tests/determinism.test.ts`).** A seed and complete committed build actions reproduce the same outcome. Playback speed, animation frames, palette, and renderer never alter play.
 - **The architecture invites creation.** First-party maps, armies, stories, effects, and themes use inspectable definitions that may become a future modding surface. This is deliberate and it is why the foundation is being built so carefully: the game is designed for a world where players extend games **with their own agents** — missions, Commander Armies, cards, short stories — which is also how this project builds itself. Content is data with small named vocabularies, and the setting under-specifies on purpose, so there is room to add (the lore's restraint rule, in [`lore.md`](lore.md)).
 
 ## The fantasy
@@ -84,8 +84,8 @@ See [`lore.md`](lore.md) for the universe and [`commander-armies.md`](commander-
 The player should be able to:
 
 - build an expressive settlement in a handful of decisions;
-- commit a plan without real-time mechanical pressure;
-- watch symbols turn that plan into a legible battle story;
+- commit build actions without real-time mechanical pressure;
+- watch symbols turn those build actions into a legible battle story;
 - understand why the battle unfolded as it did;
 - recover from losses and discover a different build;
 - finish a battle and immediately want one more.

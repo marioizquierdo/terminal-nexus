@@ -32,7 +32,7 @@ import {
   SPECS,
   summaryLines,
 } from "../measure/index.ts"
-import { loadSandbox, sandboxCatalog } from "../skirmish/sandboxes.ts"
+import { loadSandbox, sandboxBuildMenu } from "../skirmish/sandboxes.ts"
 
 const HELP = `measure: battles measured the same way before and after a rule changes (docs/system-design/measurement.md).
 
@@ -208,7 +208,7 @@ export async function main(args: readonly string[]): Promise<number> {
     return finish(mergeMeasurements(played, spec, Math.min(jobs, played.length)), options["out"])
   }
   const saves = await Promise.all(
-    sandboxCatalog().map((entry) => loadSandbox(entry.path)),
+    sandboxBuildMenu().map((entry) => loadSandbox(entry.path)),
   )
   const started = performance.now()
   const result = runSpec(spec, { saves, parts, progress: (line) => process.stderr.write(`${line}\n`) })

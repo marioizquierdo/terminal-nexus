@@ -27,7 +27,7 @@ engine takes the registry as an argument, so a mod could plug in; no loader and 
 The interfaces below are sketches. Names and shapes will change the first time real content touches
 them, and that is expected; the shape built today is `ContentDef` in `src/content/types.ts`.
 The content built so far is the bench rosters (Citizen, Ravel and Proving Grounds, used by the tests and
-the sandboxes) and the starter map's catalog; none of it is a Commander Army.
+the sandboxes) and the starter map's build menu; none of it is a Commander Army.
 **Do not build these interfaces before content needs them.**
 
 ```ts
@@ -106,9 +106,9 @@ spawns (see "Automatic production" in [`pulse.md`](pulse.md)).
 
 Upgrades, Nexus powers, Commanders, and Commander Armies follow the same pattern and are described in
 [`commander-armies.md`](../game-design/commander-armies.md). A **Commander Army** is the playable content boundary:
-the complete set of choices legally available to one player in one match — a Nexus and faction, a
+the complete set of choices legally available to one player in one battle — a Nexus and faction, a
 Commander, starting units and structures, blueprints and a tech tree, upgrades, Nexus powers, and
-Specials, bounded against its faction's pools (same document). The match, the Pulse, and every
+Specials, bounded against its faction's pools (same document). The battle, the Pulse, and every
 renderer see an army; none of them ever sees a faction.
 
 **An army is data, not code** (RULE — `armies/`, `src/armies/`, `tests/armies.test.ts`). The files, every

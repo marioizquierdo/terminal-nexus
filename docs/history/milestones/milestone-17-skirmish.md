@@ -218,7 +218,7 @@ documents, so the specs and the code say the same.
 - [x] **Sandboxes**: a Battle Round set by hand, with no Commander's plan and no Build Phase, is a *sandbox*, in
       `sandboxes/` (it was a testing save, in `skirmish-testing/`); the code, the documents and the skills say so.
 - [x] **`grid --from-tick`** in place of `--turn`: it was always a tick, and there are no turns.
-- [x] **A glossary** ([`glossary.md`](../../game-design/glossary.md)): every word the project made its own, one line
+- [x] **A glossary** ([`glossary.md`](../../../GLOSSARY.md)): every word the project made its own, one line
       each, with the page that holds its rules and the words we stopped using; the validator refuses the old ones.
 - [x] **One more path**: the tests play a sandbox by `playSandboxRound`, as every door does.
 - [x] **A player's eye**: an agent played Skirmishes through the command as a player would and said where the fun is

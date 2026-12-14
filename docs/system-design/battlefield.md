@@ -308,7 +308,7 @@ interface Placement {
 The battlefield's geometry fits in one sentence: **a unit stands two squares tall.** A terminal cell is about twice as tall
 as it is wide, and a tile is one cell. Cut every tile across its middle and the ground is a grid of squares, each a
 column wide and half a row tall, so every tile is two squares, one above the other. How far is far, what a reach
-covers, how long a walk takes, what touching means and why a squad fights wider than it fights deep all follow
+covers, how long a walk takes, what touching means and why an army group fights wider than it fights deep all follow
 from that. Six pictures below — the distances, the reaches, whole rows, the two walks and the rings — are drawn by
 the game's own code (`scripts/battlefield-pictures.ts`), and `tests/battlefield-pictures.test.ts` fails if one stops being what
 the game does; the rest are drawn by hand.
@@ -415,7 +415,7 @@ only a column at each end of each row.
 
 An even reach's last point reaches a new row, a single tile at its top and its bottom; an odd reach's last point
 only lengthens the rows it already has. Every reach the content and the Experiments offer is even, except 1, which
-means touching, and a reach the rules work out from them — the reach a unit turns to fight within, a worker's flight
+means touching, and a range the rules work out from them — the vision range a unit turns to fight within, a worker's flight
 from its attacker (the attacker's range and two more) — is rounded up to whole rows (`wholeRows`): a worker runs from
 a melee attacker within 4.
 
@@ -477,7 +477,7 @@ shot on a slant takes the walk's distance, so it is drawn a little slower than o
 
 ### 7.4 Formations: more fit side by side
 
-A tile holds one unit and tiles are tall, so a squad that looks square on screen is twice as wide in tiles as it is
+A tile holds one unit and tiles are tall, so an army group that looks square on screen is twice as wide in tiles as it is
 deep, and it meets twice as many enemies facing up or down as facing sideways:
 
 ```text
@@ -492,7 +492,7 @@ facing up and down      facing sideways
 ```
 
 A front that runs across the screen holds twice as many fighters as one as long running down it, so its fight goes
-about twice as fast. What stays the same whichever way a squad faces: it holds as many units for its area on
+about twice as fast. What stays the same whichever way an army group faces: it holds as many units for its area on
 screen; a gap the same size on screen lets troops through at the same rate — four columns wide, four abreast taking
 a row every two beats going down; two rows tall, two abreast taking a column every beat going across; and each unit
 crosses as much ground on screen per second either way. The Controls page says it in one sentence: units stand

@@ -38,7 +38,7 @@ function plainTerrain(width: number, height: number): MapTerrain {
 test("the viewport's size: the minimum viewport fits 80x24 and the maximum is reached at 104x28", () => {
   // The two rows of the battlefield page's own terminal-size table. The panel's divider is the battlefield's west side,
   // so the column it shares is the battlefield's: 80 columns show one tile more than the minimum; and there is no
-  // bottom bar (the notice is over the map), so the rows the floor kept for it are the battlefield's too: 20 rows at 24,
+  // bottom row (the notice is over the map), so the rows the floor kept for it are the battlefield's too: 20 rows at 24,
   // and the maximum's 24 rows at 28. 80 x 24 is the floor (the gate test below).
   assert.deepEqual(fitViewport({ columns: 80, rows: 24 }, STARTER_TERRAIN), {
     width: MIN_VIEWPORT.width + 1,
@@ -77,7 +77,7 @@ test("the resize gate: below 80x24 the screen gates; a small battlefield is neve
   assert.equal(isGated({ columns: 80, rows: 24 }, STARTER_TERRAIN), false)
   assert.equal(isGated({ columns: 79, rows: 24 }, STARTER_TERRAIN), true)
   assert.equal(isGated({ columns: 80, rows: 23 }, STARTER_TERRAIN), true)
-  // Measured against the floor's own 8 rows of chrome, not the 4 the frame takes with no bottom bar: 80 x 22 would
+  // Measured against the floor's own 8 rows of chrome, not the 4 the frame takes with no bottom row: 80 x 22 would
   // lay out 18 rows of battlefield, and is still below the floor.
   assert.equal(availableTiles({ columns: 80, rows: 22 }).height, MIN_VIEWPORT.height + 2)
   assert.equal(isGated({ columns: 80, rows: 22 }, STARTER_TERRAIN), true)

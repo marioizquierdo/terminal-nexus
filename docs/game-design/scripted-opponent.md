@@ -2,6 +2,9 @@
 
 _A working design for how a mission's opponent arrives and says what it means to do, and where a planner for missions and Skirmish could come from. GUIDANCE and IDEA throughout; nothing here is built beyond what "What is built" says. Mechanical definitions are Apache-2.0; the fiction is CC BY-SA 4.0._
 
+> **Words**: a mission's *group* is now called **reinforcements**, and "group" alone means an army group (the
+> [glossary](../../GLOSSARY.md)). This page keeps the old word until Story returns.
+
 ## 1. What the opponent must do
 
 A mission's opponent has to meet three requirements, and they are one design:
@@ -68,7 +71,7 @@ Not detailed on purpose. The direction: a mission's raids live beside its map as
 
 ## 4. The names
 
-The player reads **Battle Round** wherever the interface names the battle; a mission's cycle is a round to the player ("round 2 of 3", "Next round"). The code's `pulse` is the engine's word ([glossary](glossary.md)).
+The player reads **Battle Round** wherever the interface names the battle; a mission's cycle is a round to the player ("round 2 of 3", "Next round"). The code's `pulse` is the engine's word ([glossary](../../GLOSSARY.md)).
 
 ## 5. A sensible order — IDEA
 

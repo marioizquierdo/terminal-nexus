@@ -2,7 +2,7 @@
 
 _The battle is the battle a Skirmish plays: two Commander Armies on one map, a round at a time, each side planned blind
 by a script, a person or a model. How its rounds play, the brief a player reads and the build actions it answers with, the
-formation a player builds by, and what its numbers can and cannot say. The code is `src/battle/`, pure; a person plays it
+building layout a player builds by, and what its numbers can and cannot say. The code is `src/battle/`, pure; a person plays it
 as a Skirmish ([`game-modes.md`](../game-design/game-modes.md)), the `skirmish` command plays it headless
 ([`src/cli/skirmish.ts`](../../src/cli/skirmish.ts), whose opening comment is its manual), and how a test uses that
 is [`testing.md`](testing.md), verifying through the `skirmish` command._
@@ -23,7 +23,7 @@ sides A and B; a Skirmish calls them slots `p1` (west) and `p2` (east).
    room round a building that trains, rock, cost; the tech tree as the round opens). The two sides' build actions are blind to each
    other and revealed together; a building both sides put on the same ground is built by neither, and paid back.
 3. **The Battle Round**: each side's troops head for its rally point and hold it (`HOME_NEXUS`, `ENEMY_NEXUS` or a tile;
-   in front of its base when the plan names none), and the battle engine runs it, **each side on its own content** (`PulseContext.sides`): what one side's
+   in front of its base when its build actions name none), and the battle engine runs it, **each side on its own content** (`PulseContext.sides`): what one side's
    powers changed is that side's alone, though both may field troopers.
 4. **Between rounds**: survivors stay on the battlefield and regroup across their march line (`src/match/regroup.ts`), a Commander who fell is out by her own rule, credits carry over,
    and each side adds the curve's credits for the round and what its abilities earned (Dob's bounty).
@@ -44,8 +44,8 @@ map leans, and add to them when a battle teaches more):
 
 | Map | Good for testing | Bad for testing |
 | --- | --- | --- |
-| **The Crossing** | A long battle: the kept front, economy and scaling over eight rounds, area damage against a big army, a rally point held or pressed; most battles end on time, judged on damage | A quick answer (rounds run to the limit); whether a Nexus can be taken (one rarely falls); round-1 play |
-| **The Pocket** | Round 1 and 2 decisions, a rush and the answer to it, blind building on contested ground (the build ranges meet, so two sides often plan the same tile), a Nexus under fire: units meet at tick 1 and a Nexus falls in two to four rounds | Anything that needs room: formations (a block rarely fits the small build range and leaves credits unspent), the long game, movement round obstacles |
+| **The Crossing** | A long battle: armies kept between rounds, economy and scaling over eight rounds, area damage against a big army, a rally point held or pressed; most battles end on time, judged on damage | A quick answer (rounds run to the limit); whether a Nexus can be taken (one rarely falls); round-1 play |
+| **The Pocket** | Round 1 and 2 decisions, a rush and the answer to it, blind building on contested ground (the build ranges meet, so two sides often plan the same tile), a Nexus under fire: units meet at tick 1 and a Nexus falls in two to four rounds | Anything that needs room: building layouts (a block rarely fits the small build range and leaves credits unspent), the long game, movement round obstacles |
 
 **A side that is not its Commander's whole army** has a **roster** (RULE — `Roster`, `src/battle/types.ts`; `restrictedTo`, `src/battle/sides.ts`; `tests/battle.test.ts`): the building cards on its build menu and the Nexus powers in the pool its Pulse deals from, by id, and the Doctrines it keeps from the first round. Everything else its army could field is left out as if the army never had it; a building a listed power adds still joins the menu when the power is kept. The retired Challenge run played its player on one ([the retired design](../history/challenge-runs-design.md)), and a Skirmish's battle file may name one ([`game-modes.md`](../game-design/game-modes.md)); the opponent, and every battle the measurement commands play, has none and fields the whole army.
 
@@ -76,18 +76,18 @@ whatever the player wrote. A build file holds them for one round or many, each e
 
 `power` is the hand's card number (0 for none); `build` is in order, while credits last, each `at` one of `nexus`,
 `forward` (ahead of the furthest building, so a base pushed forward builds further forward), `back`, `north`,
-`south`, or an `x` and `y`; `formation`, which may be left out, is `block`, `apart` or `zones` (formations,
+`south`, or an `x` and `y`; `formation`, which may be left out, is the building layout: `block`, `apart` or `zones` (building layouts,
 below); `rally` (optional) is where the side's troops head this round, and hold: `"HOME_NEXUS"`, `"ENEMY_NEXUS"`, or a
 tile `{ "x", "y" }`. On a building, the building and a ring of one; on open ground, the 3 by 3 round the tile; on a
 Nexus, its footprint and a ring of one. Left out, or refused (off the battlefield, rock with nothing built, no open
 ground, no way there), the troops rally in front of the base: the Rally point start share of the way toward the enemy
 Nexus, 20% by default. A refusal is said in the side's report. An old `stance` or `banner` is read as a rally point,
 with a problem said. Each side's rally point is public in the next brief. What the rules refuse is said in the next brief, and a field it cannot
-read (a formation it does not know) is dropped with the problem said.
+read (a building layout it does not know) is dropped with the problem said.
 
 The brief also says, in a section of its own, that where a side builds decides how tight its army fights and what that
 wins and loses, and lists what the enemy's buildings can train with what those units do, an attack that hits an area
-said as one (a splash, burning ground, a burst, aiming at the thickest knot), so a player can weigh a formation
+said as one (a splash, burning ground, a burst, aiming at the thickest knot), so a player can weigh a building layout
 against the army it faces.
 
 **A player that reads words also gets the play strategies** ([`play-strategies.md`](../game-design/play-strategies.md)):
@@ -95,22 +95,22 @@ what battles have taught so far, as advice with its measurement, just before the
 when the brief is written (`playStrategies`, `src/cli/play-strategies.ts`), from its marker to its end, so an entry added there is
 in the next battle's brief; a script reads the brief's data, which carries none.
 
-## 4. How tight an army fights: formations
+## 4. How tight an army fights: building layouts
 
 Units come out on the roofs of the buildings that made them, so where a side builds decides how tight its army fights
-([the formations report](../history/reports/2026-10-20-formations.md): a block of Barracks meets the enemy about 3
-columns from its middle, set apart about 14). **The build actions' `formation` makes that a choice** (RULE — `src/battle/round.ts`,
+([the report on building layouts](../history/reports/2026-10-20-formations.md): a block of Barracks meets the enemy about 3
+columns from its middle, set apart about 14). **The build actions' building layout (`formation` in a build file) makes that a choice** (RULE — `src/battle/round.ts`,
 `tests/battle-formation.test.ts`). It places only the buildings that train units; a Turret or a Supply Depot goes where
 its own placement says. Every spot is still one the Build Phase allows (`legalityAt`), and both ends of the map play
 it as each other's mirror.
 
-| Formation | Where each building that trains units goes | What it is for |
+| Building layout | Where each building that trains units goes | What it is for |
 | --- | --- | --- |
-| `block` | touching another of the side's producers along a side (standing or placed this round), as near where the plan asks for the first of them as that allows; the first ever goes nearest there | the waves come off the roofs together and meet the enemy as one; an area attack catches many at once |
-| `apart` | as far from every other producer as it can, up to 10 (nearest tiles, a row counting two columns), and on a tie nearest where the plan asks for the first | the waves come out apart and reach the fight one after another; an area attack catches few |
-| `zones` | where its own placement says, a named place or a tile | no formation: how every plan placed before there were formations, and what a plan that names none still does |
+| `block` | touching another of the side's producers along a side (standing or placed this round), as near where the build actions ask for the first of them as that allows; the first ever goes nearest there | the waves come off the roofs together and meet the enemy as one; an area attack catches many at once |
+| `apart` | as far from every other producer as it can, up to 10 (nearest tiles, a row counting two columns), and on a tie nearest where the build actions ask for the first | the waves come out apart and reach the fight one after another; an area attack catches few |
+| `zones` | where its own placement says, a named place or a tile | no layout: how build actions placed every building before there were layouts, and what build actions that name none still do |
 
-**Where a formation is centred** is where the plan asks for its first building that trains units (its `at`, or its
+**Where a building layout is centred** is where the build actions ask for their first building that trains units (its `at`, or its
 `x` and `y`); the others' own places are not read. **When the shape will not fit** — a block hemmed in by rock or the
 edge of the build range, or no spot the full gap from the others — a block takes the nearest legal spot, touching or
 not, and `apart` the spot furthest from the others it can have: in the first round on the Crossing both shapes fit
@@ -119,31 +119,31 @@ centre toward the enemy while it has room behind it**: without that, a side set 
 each round than a block did (the building furthest forward moves `forward` with it), and block against apart
 measured how far forward a base stood as much as how tight its army fought.
 
-**The scripted players by a formation**: `balanced-block`, `rush-apart`, `turtle-block` and so on, each its script's
-own plan with the formation set: the balanced player's block grows from where its first producer goes (forward), the
-rush's forward, the turtle's behind its Nexus. A script's bare name names no formation, and plays exactly as it did
-before formations (`balanced-zones` plays the same battle). A script picks its producers from the brief's buildings
-that train units, so a new one (a bomber's nest, a mortar pit) is placed by its formation once it is in the army's
+**The scripted players by a building layout**: `balanced-block`, `rush-apart`, `turtle-block` and so on, each its
+script's own build actions with the building layout set: the balanced player's block grows from where its first producer goes (forward), the
+rush's forward, the turtle's behind its Nexus. A script's bare name names no building layout, and plays exactly as it
+did before building layouts (`balanced-zones` plays the same battle). A script picks its producers from the brief's buildings
+that train units, so a new one (a bomber's nest, a mortar pit) is placed by its building layout once it is in the army's
 menu.
 
-**The scripted players with area damage**: `rush-area`, `balanced-area`, `turtle-area`, each also by a formation
+**The scripted players with area damage**: `rush-area`, `balanced-area`, `turtle-area`, each also by a building layout
 (`rush-area-block`). The scripts value a building by what it trains, health times damage, which scores a unit that
 only bursts at nothing, so a bare script never buys a Battery (mortars) or a Fuse Shed (bombers). With `-area` it buys
 one first each round, or the building it needs standing so it opens next round, and spends the rest as its script
 would (`withArea`, `src/battle/players.ts`; the brief marks such a building `area`). It is how a battle measures area damage
 against a tight army ([the report](../history/reports/2026-10-21-area-damage.md)).
 
-**The record says it**: each side's round report carries the formation its plan named (`formation`), the round's
+**The record says it**: each side's round report carries the building layout its build actions named (`formation`), the round's
 lines say `built 3 (block)`, and a measurement names each side's player with it (`rush-block` against
-`rush-apart`), so a summary can say who won by formation ([`measurement.md`](measurement.md)).
+`rush-apart`), so a summary can say who won by building layout ([`measurement.md`](measurement.md)).
 
 **A battle side can be played from the Build Phase screen** (`src/cli/skirmish-play.ts`: a Skirmish): the
-plan's buildings at their exact anchors, the power picked, the buildings held (`hold`, Hold production), the actions
+build actions' buildings at their exact anchors, the power picked, the buildings held (`hold`, Hold production), the actions
 taken on its buildings (`actions`: `{x, y, action}`, taken after its buildings are placed, from the credits they leave,
 and said in its report; the `-upgrade` scripts buy them), and the
 rally point the player placed, left out when it is the default in front of the base. On the screen it stays placed
 into the next round, and a saved round keeps it; a build file names it for the rounds it covers, so one for every
-round goes under `"round": "*"`. `placementsOf` says where a scripted plan's buildings would
+round goes under `"round": "*"`. `placementsOf` says where a script's buildings would
 go, so the screen plays a scripted side through the Build Phase's own functions.
 
 ## 5. No turns, and model against model
@@ -157,13 +157,13 @@ them in first (a building on the same ground, above; no turns, in [`concept.md`]
 A cheap model plays a side well enough to put an army through its paces: each round, each model reads its brief and
 answers with its build actions, and the round plays both. The recipe, its cost and how to read what it shows are
 [`testing.md`](testing.md), verifying through the `skirmish` command, and the `skirmish` skill. A scripted or small-model player is not a good
-player: its games show what an army does in the hands of a plain plan, not balance.
+player: its games show what an army does in the hands of plain build actions, not balance.
 
 ## 6. What a battle measures, and what biases it
 
 - **No side wins by where it stands** (since 2026-10-19; before, one end of the map won nearly every mirror battle,
-  which end by the plan). Every tie the rules break goes by what the deciding unit faces, then a seeded draw
-  ([`pulse.md`](pulse.md), "No side wins by where it stands"), so the same Commander and plan win from either end
+  which end by the build actions). Every tie the rules break goes by what the deciding unit faces, then a seeded draw
+  ([`pulse.md`](pulse.md), "No side wins by where it stands"), so the same Commander and build actions win from either end
   about as often (`tests/fairness.test.ts`). A tally of Commanders (`skirmish --commanders`) still plays every pairing from both sides: the two ends are
   each other's mirror, but a seed's hand and draws are not.
 - **A battle that ends on time is judged on the Nexuses' health, then on damage**, which a stalemate decides by small
@@ -183,7 +183,7 @@ rules: a round plays the same whether or not it is read.
 
 **Public and private.** A round's report (`RoundReport`) has two halves, and the split is the brief's. `reading` is the
 Battle Round: fought in the open, every part of it public, both sides see all of it. `sides` (`SideReport`) is the Build
-Phase: a side's commander, credits, spent, earned, kept power, hand, built, actions, refused, rally point, formation and note,
+Phase: a side's commander, credits, spent, earned, kept power, hand, built, actions, refused, rally point, building layout and note,
 all its own, and no reading touches them. The brief says so in a line, and keeps to it as data: the other side's part of
 each round's `sides` reaches a brief without its credits, what it spent and earned, its hand, what the rules refused it
 and its note (`seenBy`, `src/battle/brief.ts`), and `reading` reaches it whole. The command's own round report, which a
@@ -241,7 +241,7 @@ battles a row; a record of that day, to be measured again rather than trusted af
 | `steady` | 10–8 | 8–10 | 6–12 | 8–10 |
 
 Reacting pays on the Pocket; on the Crossing steady pressure from round 3 still wins more, since a hold gives back the
-kept front, which no one round's trade shows.
+ground the armies kept, which no one round's trade shows.
 
-**The round's clashes** (`RoundReport.clashes`): the buildings both plans put on the same ground, built by neither and
+**The round's clashes** (`RoundReport.clashes`): the buildings both sides' build actions put on the same ground, built by neither and
 paid back. The next round opens on one line saying so, and on one line naming what the battle destroyed of the player's.

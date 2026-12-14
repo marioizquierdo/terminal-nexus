@@ -1,5 +1,5 @@
 // The Commander highlighted by her moments (step 8D): she appears at the Nexus with a ring and a line of her own, a
-// vignette opens beside where she falls, a dim glyph keeps her place while she is out, Explore Map on her shows her
+// vignette opens beside where she falls, a dim glyph keeps her place while she is out, the card on her shows her
 // portrait and lights a ring round her, the Nexus Pulse that restores her says so, and the Activity Logs record her
 // life. The owner, 2026-10-14: "the commander is just another unit ... So I suggest highlighting the commander in
 // different ways."

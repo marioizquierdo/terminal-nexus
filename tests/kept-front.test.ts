@@ -221,7 +221,7 @@ test("the Build Phase draws the units a planned building stands on walking out, 
   assert.ok(resolved !== null)
   const opened = withoutScene(skirmish.play.nextRound(planned.context, planned.state, resolved) as BuildContext)
   // One of the player's units set down by the Nexus, where a Turret may go, and a Turret planned on it.
-  const turret = opened.catalog.find((item) => item.label === "Turret")?.contentId as string
+  const turret = opened.buildMenu.find((item) => item.label === "Turret")?.contentId as string
   const unit = (opened.field ?? []).find((entity) => entity.player === "A" && entity.ordinal !== undefined && opened.registry.get(entity.contentId).layer === "units") as FieldEntity
   assert.ok(unit !== undefined)
   const nexus = nexusTile(opened) as Coord

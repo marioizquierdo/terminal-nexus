@@ -11,7 +11,7 @@ import type { PlaybackControl } from "../terminal/playback.ts"
 import type { ShownName } from "./all-settings.ts"
 
 /**
- * One building on the Build Phase menu, in catalog order (it has no group headings). `hotkey` addresses
+ * One building on the Build Phase menu, in build menu order (it has no group headings). `hotkey` addresses
  * the row's position in the **whole menu**: the first convention in docs/system-design/input.md is
  * that digits always address the list and never mean anything else, so should the menu grow groups
  * again — a faction's common structures and one Commander's own — one digit sequence runs through them.
@@ -59,7 +59,7 @@ export type BuildCommand =
    * the cursor is on it is Select (`select`) — compared by tile, never by screen position.
    */
   | Readonly<{ kind: "click-tile"; x: number; y: number }>
-  /** Arm building *n* of the catalog — its digit, or its row in the build popup. The cursor stays where it is when the
+  /** Arm building *n* of the build menu — its digit, or its row in the build popup. The cursor stays where it is when the
    *  building can go there, and otherwise moves to the nearest spot in the base that can take it. **While a building is
    *  armed it stays armed**: its own digit cancels it, exactly as Esc does, and another building's digit is refused
    *  until it is placed or cancelled. */

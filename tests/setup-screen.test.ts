@@ -221,7 +221,7 @@ test("spectating: with no player the card offers only Start next round, and the 
   const level = skirmishLevel(save, {}, { profiles: SHIPPED_PROFILES })
   const context: BuildContext = withoutScene(level.firstRound())
   assert.equal(context.spectating, true)
-  assert.equal(context.catalog.length, 0)
+  assert.equal(context.buildMenu.length, 0)
   assert.equal(context.nexusDraft.length, 0)
   const viewport = buildLayout({ columns: 80, rows: 24 }, context.terrain).viewport
   const session = new BuildSession({ context, cursor: nexusTile(context) ?? { x: 0, y: 0 }, viewport, startPulse: level.play.startPulse, nextRound: level.play.nextRound })

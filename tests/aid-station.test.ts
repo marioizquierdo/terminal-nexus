@@ -393,8 +393,8 @@ test("a heal's mark goes on the first open tile beside the mended unit: above, r
  *  row, after the buildings already there. */
 function withAidStation(): BuildContext {
   const context = testBase()
-  const hotkey = String(context.catalog.length + 1)
-  return { ...context, catalog: [...context.catalog, { hotkey, contentId: AID, label: CARD_TEXT[AID]?.title ?? AID, cost: 25 }] }
+  const hotkey = String(context.buildMenu.length + 1)
+  return { ...context, buildMenu: [...context.buildMenu, { hotkey, contentId: AID, label: CARD_TEXT[AID]?.title ?? AID, cost: 25 }] }
 }
 
 test("the Aid Station's card fits the panel whole — its subtitle on one line, its description never cut, its quick actions still on the panel — at 80x24 and 104x32, in ASCII and Unicode", () => {
@@ -403,7 +403,7 @@ test("the Aid Station's card fits the panel whole — its subtitle on one line, 
       const where = `${terminal.columns}x${terminal.rows}, ${pack}`
       const context = withAidStation()
       const side = buildSide({ context, terminal })
-      keys(side, context.catalog.at(-1)?.hotkey ?? "")
+      keys(side, context.buildMenu.at(-1)?.hotkey ?? "")
       const card = currentCard(side.context, side.build.state)
       assert.ok(card !== null && card.icon.kind === "entity" && card.icon.contentId === AID, `${where}: the Aid Station's card is not showing`)
       assert.equal(card.title, "Aid Station")

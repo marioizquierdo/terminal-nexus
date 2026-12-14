@@ -7,7 +7,7 @@
 // Another screen (the main menu) would get a sibling of this file with the same
 // shape: take steps, return frames.
 
-import { STARTER_START_CURSOR } from "../build/catalog.ts"
+import { STARTER_START_CURSOR } from "../build/build-menu.ts"
 import { isGated, visibleRange } from "../build/camera.ts"
 import type { BuildLayout } from "../build/layout.ts"
 import { buildLayout } from "../build/layout.ts"

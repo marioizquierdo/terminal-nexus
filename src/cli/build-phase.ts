@@ -10,7 +10,7 @@
 import { appearanceLengthMs, appearanceLine, appearing } from "../view/commander-moments.ts"
 import { MOUSE_REPORTING_OFF, MOUSE_REPORTING_ON } from "../title-menu/mouse.ts"
 import { BuildSession } from "../view/build-session.ts"
-import { STARTER_START_CURSOR } from "../build/catalog.ts"
+import { STARTER_START_CURSOR } from "../build/build-menu.ts"
 import { isGated, visibleRange } from "../build/camera.ts"
 import { buildLayout } from "../build/layout.ts"
 import type { BuildContext } from "../build/state.ts"

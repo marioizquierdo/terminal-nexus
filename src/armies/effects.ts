@@ -29,13 +29,13 @@ export type BuildingRow = Readonly<{ contentId: string; spawns?: BuildingSpawns 
 export type Callup = Readonly<{ unit: string; count: number }>
 
 /**
- * What a kept power can change for one side: the content its battles run on, its build menu (`catalog`, rows of the
+ * What a kept power can change for one side: the content its battles run on, its build menu (`build menu`, rows of the
  * caller's own type), and the units called up this round. `cards` is every building card the side could be offered,
  * and `row` makes a new menu row from one (`addBuilding`).
  */
 export type Loadout<Row extends BuildingRow> = Readonly<{
   registry: ContentRegistry
-  catalog: readonly Row[]
+  buildMenu: readonly Row[]
   callups: readonly Callup[]
   cards: readonly BuildingCard[]
   row: (card: BuildingCard, index: number) => Row
@@ -57,7 +57,7 @@ export type EffectSight = Readonly<{
 export type EffectKind<P> = Readonly<{
   shape: Shape<P>
   problems: (params: P, sight: EffectSight) => string[]
-  apply: <Row extends BuildingRow>(loadout: Loadout<Row>, params: P) => Partial<Pick<Loadout<Row>, "registry" | "catalog" | "callups">>
+  apply: <Row extends BuildingRow>(loadout: Loadout<Row>, params: P) => Partial<Pick<Loadout<Row>, "registry" | "buildMenu" | "callups">>
   lasts: boolean
   credits?: (params: P) => number
   /** The building card it adds to the build menu, by id, for one that adds one: what a level offering it can add. */
@@ -104,7 +104,7 @@ const addWaves: EffectKind<Readonly<{ building: string; waves: number }>> = {
   apply: (loadout, { building, waves }) => {
     const structure = loadout.cards.find((card) => card.id === building)?.structure
     return {
-      catalog: loadout.catalog.map((row) =>
+      buildMenu: loadout.buildMenu.map((row) =>
         row.contentId === structure && row.spawns !== undefined ? { ...row, spawns: { ...row.spawns, waves: row.spawns.waves + waves } } : row,
       ),
     }
@@ -126,7 +126,7 @@ const addPerWave: EffectKind<Readonly<{ building: string; perWave: number }>> = 
   apply: (loadout, { building, perWave }) => {
     const structure = loadout.cards.find((card) => card.id === building)?.structure
     return {
-      catalog: loadout.catalog.map((row) =>
+      buildMenu: loadout.buildMenu.map((row) =>
         row.contentId === structure && row.spawns !== undefined ? { ...row, spawns: { ...row.spawns, perWave: row.spawns.perWave + perWave } } : row,
       ),
     }
@@ -208,8 +208,8 @@ const addBuilding: EffectKind<Readonly<{ building: string }>> = {
   },
   apply: (loadout, { building }) => {
     const card = loadout.cards.find((candidate) => candidate.id === building)
-    if (card === undefined || loadout.catalog.some((row) => row.contentId === card.structure)) return {}
-    return { catalog: [...loadout.catalog, loadout.row(card, loadout.catalog.length)] }
+    if (card === undefined || loadout.buildMenu.some((row) => row.contentId === card.structure)) return {}
+    return { buildMenu: [...loadout.buildMenu, loadout.row(card, loadout.buildMenu.length)] }
   },
   lasts: true,
   adds: ({ building }) => building,

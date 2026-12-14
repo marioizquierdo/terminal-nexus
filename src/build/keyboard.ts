@@ -67,7 +67,7 @@ function listCommand(key: string, context: KeyboardContext): BuildCommand | null
 }
 
 export type KeyboardContext = Readonly<{
-  /** How many buildings the catalog has, so a digit past its end means nothing. */
+  /** How many buildings the build menu has, so a digit past its end means nothing. */
   itemCount: number
   /** Whether a building is armed. */
   armed: boolean
@@ -306,7 +306,7 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   const move = cursorMove(key, context)
   if (move !== null) return move
 
-  // Digits always arm the catalog's buildings, and never mean anything else on this screen. `0` is the tenth, not the
+  // Digits always arm the build menu's buildings, and never mean anything else on this screen. `0` is the tenth, not the
   // zeroth.
   const index = digitIndex(key)
   if (index !== null) return index < context.itemCount ? { kind: "arm", index } : null

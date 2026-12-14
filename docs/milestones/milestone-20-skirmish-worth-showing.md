@@ -27,8 +27,8 @@ Not started; the order is a first guess, and each step is played by an agent bef
 Carried from the Skirmish milestone's banner step when it closed (2026-11-13), where the placement was built as a
 prototype behind the Battle banner Experiment:
 
-- [ ] The owner plays the placement in a Skirmish and says whether it is comfortable and clear, or a stance row
-      replaces it (the plan already carries a stance: attack or hold).
+- [ ] The owner plays the placement in a Skirmish and says whether it is comfortable and clear, or a row choosing
+      `ENEMY_NEXUS` or `HOME_NEXUS` replaces it (the build actions already carry a rally point, either of those).
 - [x] **A banner** placed in the Build Phase, aggressive or defensive; by default on the enemy Nexus, aggressive.
       Aggressive elsewhere: the army goes there first, then on to the enemy Nexus. Defensive: it holds the line there.
       Battles carry it: a plan names a banner, and the brief says where each side's stood last round.
@@ -56,7 +56,7 @@ prototype behind the Battle banner Experiment:
 - [x] **Buildings cancelled between rounds** found and fixed.
 - [x] **The fourth round** ([his words](../history/feedback/2026-11-25-rally-point.md)): the regroup forms on the rally
       point facing the enemy; the troops always march to the rally point; fast forward; the key arrows; 30% start.
-- [ ] The battle scripts place a banner, so a kept front has an answer: a script whose front is beaten holds or falls
+- [ ] The battle scripts place a banner, so the ground an army keeps between rounds has an answer: a script whose front is beaten holds or falls
       back.
 - [ ] **Strategic, measured**: over seeds, a script that plants well beats the same script planting at the default, and
       rush and turtle reach each other's Nexus. A banner that never changes an outcome is decoration, and the step says so.
@@ -71,8 +71,8 @@ enemy plays new and how they're plotting to counter your build." The plans stay 
       seconds and said in one line: its new buildings and upgrades, its Nexus power, its banner and stance.
 - [ ] **After the battle**: in the next Build Phase the enemy's base stands as it is, its new things still marked until
       the player has looked, and the panel says in a line or two what changed on its side (built, lost, its army now).
-      Explore Map's card on any enemy structure says when it was built; `g` again jumps on to the enemy Nexus.
-- [ ] **During the battle**: pointing at a unit shows its card, as Explore Map does in the Build Phase. Playback stays
+      The card of any enemy structure says when it was built; `g` again jumps on to the enemy Nexus.
+- [ ] **During the battle**: pointing at a unit shows its card, as the cursor does in the Build Phase. Playback stays
       read-only.
 - [ ] Measured by eye: a playtest at 80 × 24 and at the largest size reads the reveal without pausing. A Nexus power
       of the `reveal` kind ([`commander-armies.md`](../game-design/commander-armies.md)) is checked against this view, so
@@ -86,8 +86,8 @@ four seeds and every pairing of Commanders, the script decided every battle and 
 `defensive` beat `agro` four to nothing. With the sides swapped, `steady` in the east won 22 of 24 the same way, so it is
 the scripts, not the west. A strict order, nothing that answers anything.
 
-- [ ] One script profile that reads what the player did (the brief a battle already writes) and answers it: a kept front,
-      a rush, a turtle, an army it is losing to, the counter to what it saw built. Measured against the existing scripts
+- [ ] One script profile that reads what the player did (the brief a battle already writes) and answers it: a forward rally
+      point, a rush, a turtle, an army it is losing to, the counter to what it saw built. Measured against the existing scripts
       over seeds, then offered as the default opponent if it is better.
 
 ### Step 20D — A battle that stays open, and one that ends
@@ -107,7 +107,7 @@ ground clashes with Dob's) meets Dob's rush with only the starting troops, and t
       1, 2 and 3 wins, and by how much; how gathered resource and the round's credits combine is settled here (the
       economy milestone's open half).
 - [ ] Two or three ways to keep a battle open, each behind an Experiment and measured over seeds (for example: the side
-      behind earns more, the Nexus fights back harder when hurt, the kept front gives ground). Mario plays the best and
+      behind earns more, the Nexus fights back harder when hurt, an army kept between rounds gives ground). Mario plays the best and
       picks; the question goes to the register with a recommendation.
 - [ ] The opponent's credits measured at a few shares, each script against the others, so the setup screen says plainly
       how much harder each share plays.

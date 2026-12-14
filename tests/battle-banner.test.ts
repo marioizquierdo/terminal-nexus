@@ -7,7 +7,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { bannerLines, bannerOrder, bannerSpot, currentBanner, defaultBanner, structureTilesAt } from "../src/build/banner.ts"
 import type { BuildCommand } from "../src/build/types.ts"
@@ -182,7 +182,7 @@ test("the march line goes round rock only: buildings planned across its way chan
   const before = bannerLines(round, state, tile).fromNexus
   assert.ok(before.length > 4, "no line to plan across")
   // A Barracks on every few tiles of the line's middle, each where the line runs.
-  const barracks = round.catalog.find((item) => item.label === "Barracks")
+  const barracks = round.buildMenu.find((item) => item.label === "Barracks")
   assert.ok(barracks !== undefined)
   const planned = before.slice(2, -2).filter((_, index) => index % 3 === 0).map((anchor, ordinal) => ({ ordinal, contentId: barracks.contentId, anchor }))
   const walled = { ...state, planned }

@@ -11,7 +11,7 @@ recommendation for whoever picks the work up; build none of it until a milestone
 
 The game log already has required contents ([`pulse.md`](pulse.md), determinism and replay): "schema, engine, and
 ruleset versions; content ids and hashes; map id and hash; tick rate; PRNG name and seed; armies; initial state;
-committed plans per Build Phase; ordered events per Pulse; final hashes; outcome; and any presentation markers,
+committed build actions per Build Phase; ordered events per Battle Round; final hashes; outcome; and any presentation markers,
 explicitly excluded from verification". It does not say what file holds that or what shape it takes. Every field
 below traces back to a clause in that sentence; this page adds no new commitment.
 
@@ -38,7 +38,7 @@ a highlight to watch back.
 type ReplayFile = Readonly<{
   /** This document's own schema, independent of MatchState's schemaVersion (see "The format's own version"). */
   replayFormatVersion: number
-  /** "sandbox": one implicit build phase, one Pulse. "match": the real thing. */
+  /** "sandbox": one implicit Build Phase, one Battle Round. "match": the real thing. */
   replayType: "sandbox" | "match"
   /** == ENGINE_VERSION at record time (src/engine/pulse/resolve.ts). */
   engineVersion: string
@@ -49,7 +49,7 @@ type ReplayFile = Readonly<{
   /** ISO 8601. Metadata for a human browsing saved replays. The battle engine never reads it. */
   recordedAt: string
   setup: ReplaySetup
-  /** Build and Pulse phases, strictly alternating, in play order. */
+  /** Build Phases and Battle Rounds, strictly alternating, in play order. */
   phases: readonly ReplayPhase[]
   /** Mirrors the last resolved Pulse's MatchState.outcome. null means still in progress (see "A partial file is a valid file"). */
   outcome: Outcome | null

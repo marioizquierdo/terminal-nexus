@@ -3,7 +3,7 @@
 // scaffolding (`tests/build-helpers.ts`).
 
 import { strict as assert } from "node:assert"
-import { STARTER_START_CURSOR } from "../src/build/catalog.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import type { BuildLayout } from "../src/build/layout.ts"
 import type { BuildSession } from "../src/view/build-session.ts"
 import type { BuildContext, BuildState } from "../src/build/state.ts"
@@ -182,7 +182,7 @@ export function placeholderContext(setup: TestSetup = {}): BuildContext {
   const incoming = opened.entities
     .filter((entity) => context.registry.get(entity.contentId).layer === "units")
     .map((entity) => ({ contentId: entity.contentId, anchor: entity.anchor, player: entity.player, tick: 0, intent: null }))
-  return { ...withoutScene(context), catalog: context.catalog.map(({ spawns: _spawns, ...item }) => item), incoming, field: [] }
+  return { ...withoutScene(context), buildMenu: context.buildMenu.map(({ spawns: _spawns, ...item }) => item), incoming, field: [] }
 }
 
 /** A session on the starter map, opening on the Nexus as the game does, playing the test battle for a setup (the

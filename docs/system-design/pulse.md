@@ -1,6 +1,6 @@
 # Terminal Nexus — the Pulse
 
-_How state changes: logical time, movement credit, tick order, determinism and replay, match structure, the economy and the events the simulation emits._
+_How state changes: logical time, movement credit, tick order, determinism and replay, battle structure, the economy and the events the simulation emits._
 
 ## 1. The Pulse
 
@@ -83,7 +83,7 @@ over entities can never decide an outcome:
    recipes exist so far (`src/engine/pulse/production.ts`, below); the yield waits for the worker economy. A
    mid-Pulse combat spawn (a spawner, a unit that splits on death) runs just ahead of it.
 3. **Perception.** Each actor scores and selects a target: the nearest; among equally near ones the one it
-   already holds, then the one with least health (a squad fires into the same enemy), then a seeded draw; a unit that
+   already holds, then the one with least health (an army group fires into the same enemy), then a seeded draw; a unit that
    aims at a crowd first takes the enemies with the most of their side round them (below). Then the tick's routes
    are built from who walks and who stands (section 1.6), and a unit that would walk chooses again by what it can
    reach: a melee unit the enemy nearest to walk to, any unit one it can reach at all. The march (section 1.6)
@@ -290,21 +290,21 @@ it is GUIDANCE and not built.
 
 ---
 
-### 1.5 A side's target — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
+### 1.5 A side's rally area — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
 
-A side may have a **target**: a rectangle of the map, kept in the state as `targets` and set only by the
+A side may have a **rally area** (the code calls it a `target`): a rectangle of the map, kept in the state as `targets` and set only by the
 trigger runner, never by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
 defined so it is predictable where your troops are moving"). Every unit of that side that moves and fights heads
 for it. On the way it turns on an enemy within its vision (6, six columns across and three rows up and
 down — 12 for a Commander who charges, content's `vision`, Averno's — or its own attack's range when longer, rounded up to whole rows; measured as range is) and fights it as
-every unit does. When nothing is in range it walks on, and at the target
-it stands. Units fill the target first, each toward the nearest free tile of it; one that cannot get in stands
-beside one that did, or beside its own building in the target, and claims no tile. **A side with no target heads for
+every unit does. When nothing is in range it walks on, and at the rally area
+it stands. Units fill the rally area first, each toward the nearest free tile of it; one that cannot get in stands
+beside one that did, or beside its own building in the rally area, and claims no tile. **A side with no rally area heads for
 the enemy's Nexus** (the owner, 2026-10-20: "It's just going to be going to the enemy nexus"): its fighting units
 turn on an enemy within the same vision on the way, a melee unit only on one it could walk to without a long detour (twice its vision), and
 otherwise keep walking to the Nexus; a unit that cannot strike a Nexus, or a map with none, still engages the nearest
 enemy wherever it is (`headsForNexus`, `src/engine/pulse/perception.ts`, `tests/heading.test.ts`). Workers that flee,
-healers and buildings never follow a target. `targets` is absent when no side has one, so such a state hashes as it
+healers and buildings never follow a rally area. `targets` is absent when no side has one, so such a state hashes as it
 always did. The named sandbox is `target-head-engage-stand`.
 
 ### 1.6 Routes — RULE — `src/engine/routing/`, `src/engine/pulse/routes.ts`, `tests/routing.test.ts`, `tests/route-saves.test.ts`
@@ -322,10 +322,10 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   ground. It is built from the state the tick began with and kept for that tick only.
 - **A route ends where an attack begins.** A unit's goal is every anchor from which its attack reaches its target —
   touching it for a melee unit, within range for a shot or a heal, measured as range is — or from which it stands
-  inside its side's target (`goalsNear`, `goalsInside`): the same tests the attacks step and the hold use, so the three
+  inside its side's rally area (`goalsNear`, `goalsInside`): the same tests the attacks step and the hold use, so the three
   never disagree. A unit with no attack heads for a tile beside its target.
 - **What stands still is a wall; what walks is not.** Who walks this tick is decided from the targets perception
-  chose (`purposeOf`): a unit whose attack does not reach its target yet, or heading for its side's target, or
+  chose (`purposeOf`): a unit whose attack does not reach its target yet, or heading for its side's rally area, or
   fleeing. Every other entity on a layer a body collides with — a building, a unit fighting, a unit at its side's
   target, a unit that cannot move — is a wall to that body's fields. So a crowd round one target spreads to the tiles
   still free round it, and a route goes round a fight rather than queuing behind it. A walker is no wall: it will
@@ -343,7 +343,7 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   enemy's, is never broken: a unit walled off by them walks as near as it can get, as above.
 - **Targeting knows what can be reached.** Once routes are built, a unit that would walk to its target chooses again:
   a melee unit fights the enemy nearest to walk to — by the walk to a tile beside it, then the one it holds, the
-  weakest, a draw — and, heading for its side's target, turns to what is within its vision by range and that it can
+  weakest, a draw — and, heading for its side's rally area, turns to what is within its vision by range and that it can
   walk to without a detour of more than twice its vision (a walk a little longer than vision is no reason to drop an
   enemy at the edge of it); any other unit keeps the nearest by range, shots reaching over rock, but passes over one it
   cannot get within range of for the nearest it can. When it can reach none of what it sees, and breaking a building
@@ -381,11 +381,11 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   behind a slower one swaps tiles with it (`march.made-way`), the slower stepping back onto its tile, so an army
   sorts itself on the march and a one-wide corridor never jams. The Commander is a regular troop: she leads nothing. A
   marcher more than 6 columns off the line from its side's own Nexus to its goal breaks a tie between equally good steps
-  toward the line. A flanker chooses first among the enemies within its reach that are not melee, the nearest it can
+  toward the line. A flanker chooses first among the enemies within its vision range that are not melee, the nearest it can
   walk to. **An army group that arrives at its rally point forms up there** (the owner, 2026-11-26): centre within 5
-  tiles, nobody engaged, each unit walks to its slot (`src/engine/pulse/formation.ts`) facing the enemy army group
-  nearest the rally point. **A fight within its alert range calls it** (`ALERT_RANGE`, 12; 2026-12-03): an enemy
-  striking the side within 12 tiles of any unit of the group, walkable round the rock, becomes the group's goal; with
+  tiles, none in combat, each unit walks to its slot (`src/engine/pulse/formation.ts`) facing the enemy army group
+  nearest the rally point. **An attack within its alert range calls it** (`ALERT_RANGE`, 12; 2026-12-03): an enemy
+  striking the side within 12 tiles of any unit of the army group, walkable round the rock, becomes the army group's goal; with
   none left it marches back.
 - **Slow ground** (`TerrainKind.stepWeight`): a step onto scrub costs twice its length, in credit and in a route, so
   a unit crosses it at half pace and a route goes round it when that is quicker. Credit is capped at the dearest step
@@ -411,26 +411,19 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
 What a tick's routes cost is measured in `tests/routing.test.ts`: twelve fields worked out over the whole starter
 map take a third of a frame at most, and a battle's stop far sooner ([`movement.md`](movement.md), the general path).
 
-## 2. Match structure
+## 2. Battle structure
 
 **A Nexus is a flag on a content definition**, never a content id the battle engine recognises (RULE —
 [`architecture.md`](architecture.md), invariants; `tests/ravel.test.ts`, `src/engine/pulse/victory.ts`): a victory
 condition keyed on the id `structure.citizen.nexus` broke the moment the second faction existed. Anything a
 faction calls its Nexus declares itself one, and the rules read the flag.
 
-A match alternates (RULE — `tests/skirmish-play.test.ts`, `tests/battle.test.ts`):
+A battle alternates a Build Phase and a Battle Round, the Battle Round being the ticks this document describes (RULE —
+`tests/skirmish-play.test.ts`, `tests/battle.test.ts`).
 
-- **Build Phase** — hidden, simultaneous, turn-based, untimed planning from the same public resolved
-  state;
-- **Battle Round** — simultaneous reveal, then a fixed number of deterministic ticks: the Pulse this
-  document describes.
-
-Each round opens with the **Nexus Pulse**, when the Nexus deals its Commander a hand of Nexus powers,
-one of which the player may keep during the Build Phase (a rule outside the battle engine, section 2.4). One
-Nexus Pulse, one Build Phase and one Battle Round, in that order, are a **round**, the unit the player
-counts. A match runs **as many rounds as it needs** — a mission is a sequence of rounds, not
+The Nexus Pulse and the kept power are rules outside the battle engine (section 2.4). A battle runs **as many rounds as it needs** — a mission is a sequence of rounds, not
 one, and a mission's triggers decide how many and what happens between them (see
-[`story.md`](../game-design/story.md)). A Battle Round may be scripted (no player plan; the player
+[`story.md`](../game-design/story.md)). A Battle Round may be scripted (no player build actions; the player
 watches) and it is still a Pulse: seeded, deterministic, replayed the same way.
 
 **The battle engine's victory condition never learns about a mission's goal.** A mission's objective is
@@ -475,12 +468,12 @@ are its own. A carried unit opens the next Pulse where the regroup left it. A pr
 wave its recipe's delay away, none come yet, nothing owed), and a producer carried into the next Pulse starts on the
 recipe that Pulse runs (RULE — `src/match/regroup.ts`, `src/match/opening.ts`, `tests/match.test.ts`,
 `tests/production.test.ts`). **Burning ground is put out between rounds** (RULE — `src/match/regroup.ts`,
-`tests/area-damage.test.ts`): the next Pulse opens with nothing burning.
+`tests/area-damage.test.ts`): the next Battle Round opens with nothing burning.
 
 **The Nexus mends between rounds** (RULE — the owner, 2026-10-21: "perhaps we add like a little bit of
 self-healing"; `ContentDef.mends`, `src/match/regroup.ts`, `tests/match.test.ts`). Between rounds a structure whose
 definition `mends` regains that much health, never past its full: the Citizen and the Ravel Nexus 40 of their
-400, so an early raid that hurt the Nexus is not a wound it carries all match. Nothing else mends between rounds; a
+400, so an early raid that hurt the Nexus is not a wound it carries all battle. Nothing else mends between rounds; a
 building or a unit stays as hurt as it was. How much a Nexus mends may differ by faction and be raised by a
 Nexus power, later.
 
@@ -518,7 +511,7 @@ a Commander may be given, proven on a test-only Commander who sits one round out
 
 What is built is that cadence, for the Commanders in `armies/`. A unit is a Commander by a content flag (`commander`) that only the rules between rounds read: the battle engine sees a unit like any other, so she fights and dies by the ordinary rules and nothing in a Pulse brings her back. When she falls, the round loop carries an absence beside the state (whose, which, the round she fell in, the round she is due); as that round begins, after the regroup and before its Build Phase, the Nexus sets her down on the free tile nearest her side's Nexus: a new body at full health. "May replicate" is taken as "does", as the story's third mission reads it ("the next restores her"); a side with no Nexus standing has nowhere to restore her, so her absence goes on until it has one. At a Pulse's end she regroups with her army, in the middle of her rank.
 
-A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within reach and stands with them (a side's target, above). Holding a post waits (posts, in the backlog).
+A battle sets each side's Commander down once, with her starting package (`src/battle/round-opening.ts`). How much she can take is her army's data (80 for Vasse). Her skill, By the Book, is an ability the battle engine keeps (above); its strength is an Experiment while it is tuned (**By the Book**). Where she goes is her side's: where a level names a target for the player's troops she heads there with them, fights what comes within reach and stands with them (a side's rally area, above). Holding a post waits (posts, in the backlog).
 
 ### 2.2 Structures
 
@@ -634,7 +627,7 @@ and `reveal` are designed and not built ([`commander-armies.md`](../game-design/
 
 ## 3. Economy
 
-**A match uses one resource** (RULE). Deposits and salvage both yield it. Supply is a separate shared
+**A battle uses one resource** (RULE). Deposits and salvage both yield it. Supply is a separate shared
 population cap, not a second currency. Nexus energy is a state readout, not something a player
 spends.
 
@@ -651,7 +644,7 @@ Depot 8 more). A unit takes its `supplyCost` places (1 when it says nothing; a p
 building whose next unit would take its side past its supply keeps the unit owed and waits, so once an army is full
 a new unit comes only as an old one falls. Units a mission or a Nexus power sets down are never held back, and count
 once they stand. A side whose buildings give none has no cap, so every sandbox from before supply resolves as it
-did. The Build Phase shows it on the credits line, `units 5/12`: the places the round starts with, of what the
+did. The Build Phase shows it in the top bar, `units 5/12`: the places the round starts with, of what the
 buildings give, a planned Supply Depot counted, since it stands when the Battle Round begins.
 
 **A building held this round sends no wave** (RULE — `src/match/opening.ts`, `tests/building-actions.test.ts`): a

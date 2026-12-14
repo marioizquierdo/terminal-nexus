@@ -251,7 +251,7 @@ function placementGif(
  * A menu row handing the keyboard to the map (the menu-to-map handoff): the screen
  * before `hand`, then every `stepMs` after it until nothing moves — the row's pressed flash, the menu
  * turning into a card, the focus arrow flying from the row's place on the menu to the cursor (a
- * see-through cursor from Explore Map's), and the cursor's blinks when it lands — each shown for
+ * see-through cursor from Explore Map's), and the cursor's blinks when it lands — each shown for (stale-ok: the old menu, see the cleanup queue)
  * `showMs`, so the GIF plays in slow motion and says so.
  */
 function handoffGif(name, { before, hand, expect, cols = 80, rows = 24, colors = "truecolor", theme = "dark", glyphPack = "ascii", stepMs = 20, showMs = 100 }) {
@@ -475,19 +475,19 @@ scriptedGif("build-hatchery-run", {
 
 scripted(
   "spike-minimum",
-  "80x24, the acceptance floor: the menu on the left - Explore Map, Nexus, the credits with the map's resource symbol, one list - a 49x18 window onto a 96x40 battlefield closed into its own rectangle, the map's own fence where the map ends, and one line of help at the bottom",
+  "80x24, the acceptance floor: the menu on the left - Explore Map, Nexus, the credits with the map's resource symbol, one list - a 49x18 window onto a 96x40 battlefield closed into its own rectangle, the map's own fence where the map ends, and one line of help at the bottom", // stale-ok: the old menu, see the cleanup queue
   { keys: PICK_FIRST_POWER, expect: "* 130" },
 )
 
 scripted(
   "build-focus-map",
-  "Tab moves the keyboard to the map in plain navigation: nothing armed, the cursor the one highlight on screen, and the menu still drawn beside the map, so a click can arm from it. The bottom line says what works here",
+  "Tab moves the keyboard to the map in plain navigation: nothing armed, the cursor the one highlight on screen, and the menu still drawn beside the map, so a click can arm from it. The bottom line says what works here", // stale-ok: the old menu, see the cleanup queue
   { keys: `${PICK_FIRST_POWER} Tab`, expect: "Arrows move the cursor" },
 )
 
 scripted(
   "build-info-panel",
-  "[e] Explore Map (which first steps the cursor off the Nexus onto clear ground), then Left back onto the Nexus: the row turns active - [e] Explore Map > - with a line under it, then the building's own glyphs, its name, what it is for and its numbers. x, e or Esc goes back",
+  "[e] Explore Map (which first steps the cursor off the Nexus onto clear ground), then Left back onto the Nexus: the row turns active - [e] Explore Map > - with a line under it, then the building's own glyphs, its name, what it is for and its numbers. x, e or Esc goes back", // stale-ok: the old menu, see the cleanup queue
   { keys: `${PICK_FIRST_POWER} e Left*3`, expect: "Citizen Nexus" },
 )
 
@@ -581,13 +581,13 @@ scripted(
 
 scripted(
   "build-menu-hint",
-  "The menu, one list: Explore Map, Nexus, the credits with the map's resource symbol in the cost column, the buildings, Start Battle Round last. With the Hatchery highlighted the bottom line says what it does and what it costs",
+  "The menu, one list: Explore Map, Nexus, the credits with the map's resource symbol in the cost column, the buildings, Start Battle Round last. With the Hatchery highlighted the bottom line says what it does and what it costs", // stale-ok: the old menu, see the cleanup queue
   { keys: `${PICK_FIRST_POWER} Down*2`, expect: "Hatchery - Spawns swarmers" },
 )
 
 scripted(
   "build-controls",
-  "Esc, then [c]: Controls and hotkeys, every key and click by where you are - the menu, the map, placing, Explore Map, popups, the mouse, the Battle Round. Up and Down scroll it; ? opens it from anywhere",
+  "Esc, then [c]: Controls and hotkeys, every key and click by where you are - the menu, the map, placing, Explore Map, popups, the mouse, the Battle Round. Up and Down scroll it; ? opens it from anywhere", // stale-ok: the old menu, see the cleanup queue
   { keys: `${PICK_FIRST_POWER} Esc c`, expect: "CONTROLS AND HOTKEYS" },
 )
 
@@ -602,11 +602,11 @@ handoffGif("build-focus-arrow", {
 
 handoffGif("build-focus-arrow-far", {
   // The cursor far from the menu (moved on the map, then the keyboard back on the menu with Tab):
-  // Explore Map sends a see-through copy of the cursor across most of the map to reach it.
+  // Explore Map sends a see-through copy of the cursor across most of the map to reach it. (stale-ok: the old menu, see the cleanup queue)
   // Unicode glyphs.
   before: `${PICK_FIRST_POWER} Tab S-Right*2 Down*5 Tab`,
   hand: "e",
-  expect: "[e] Explore Map",
+  expect: "[e] Explore Map", // stale-ok: the old menu, see the cleanup queue
   glyphPack: "unicode",
 })
 
@@ -635,7 +635,7 @@ scripted(
 
 scripted(
   "skirmish-spectating",
-  "Spectating: the same save with a script in p1 too - only Explore Map and Start next round, nothing to build",
+  "Spectating: the same save with a script in p1 too - only Explore Map and Start next round, nothing to build", // stale-ok: the old menu, see the cleanup queue
   { keys: "", expect: "[s] Start next round", load: "saves/crossing-round-4.save.json", slots: { p1: "script:defensive" } },
 )
 
@@ -705,7 +705,7 @@ scripted(
 
 scripted(
   "build-esc-back",
-  "The top bar's right end says what Esc does right now: back [esc] on the map (here Explore Map), menu [esc] on the menu, close [esc] over a popup - and a click on it is Esc",
+  "The top bar's right end says what Esc does right now: back [esc] on the map (here Explore Map), menu [esc] on the menu, close [esc] over a popup - and a click on it is Esc", // stale-ok: the old menu, see the cleanup queue
   { keys: "e", expect: "back [esc]" },
 )
 
@@ -713,7 +713,7 @@ scriptedGif("build-held-arrow", {
   // A tap, the terminal's repeat delay (150 ms here, inside the 200 ms hold window), then auto-repeats
   // 30 ms apart: a held key moves at the game's own pace, one tile every 60 ms, so every other repeat
   // moves nothing (Mario's third playtest round). Then Left, straight after: a hold of its own. Shift+Down:
-  // a jump of ten. (Explore Map, from the menu, first moves the cursor to clear ground by the Nexus.)
+  // a jump of ten. (Explore Map, from the menu, first moves the cursor to clear ground by the Nexus.) (stale-ok: the old menu, see the cleanup queue)
   keys: "e Right Right~150 Right~30*14 Left~30 Left~30*3 S-Down",
   expect: "27,20",
   delayMs: 450,
@@ -723,7 +723,7 @@ scriptedGif("build-explore-edge-click", {
   // Exploring, a click near an edge scrolls the view, further the nearer the edge: two columns in, a
   // long way; eight columns in, a little; in the middle, not at all.
   keys: `${PICK_FIRST_POWER} e click@76,10 click@70,10 click@55,10`,
-  expect: "[e] Explore Map",
+  expect: "[e] Explore Map", // stale-ok: the old menu, see the cleanup queue
   delayMs: 1200,
 })
 
@@ -794,8 +794,8 @@ const pickFirstPower = () => {
 
 live(
   "build-idle",
-  "The Build Phase opens on the menu, on the left: the keyboard on [e] Explore Map, [n] Nexus under it with its (1), the one pick still waiting, then the credits, and the bottom line saying what Explore Map is for. No cursor on the battlefield while the menu has the keyboard",
-  { waitForText: "Explore Map" },
+  "The Build Phase opens on the menu, on the left: the keyboard on [e] Explore Map, [n] Nexus under it with its (1), the one pick still waiting, then the credits, and the bottom line saying what Explore Map is for. No cursor on the battlefield while the menu has the keyboard", // stale-ok: the old menu, see the cleanup queue
+  { waitForText: "Explore Map" }, // stale-ok: the old menu, see the cleanup queue
 )
 
 live(
@@ -813,7 +813,7 @@ live(
       key("S-Right")
     },
     // The position readout is gone; every key above is sent before this wait, and the
-    // capture then waits for a still pane, so plain navigation's hint is enough.
+    // capture then waits for a still pane, so plain navigation's hint is enough. (stale-ok: the old menu, see the cleanup queue)
     waitForText: "Arrows move the cursor",
   },
 )

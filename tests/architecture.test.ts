@@ -105,7 +105,7 @@ test("src/skirmish is a mode, pure: it never reaches the view, the shell or the 
 })
 
 test("src/armies is data: it never reaches the battle engine's tick, the rules layer, the view or the shell, and the loader not even the Build Phase", () => {
-  // The Build Phase's catalog reads the armies (a side's cards), so they must not bring the battle engine along. The
+  // The Build Phase's build menu reads the armies (a side's cards), so they must not bring the battle engine along. The
   // loader takes the content as an argument, and reaches nothing of the Build Phase.
   assertNoDependencyOn("armies", ["engine/pulse", "match", "view", "report", "cli"])
   for (const loader of ["armies/load.ts", "armies/types.ts"]) {

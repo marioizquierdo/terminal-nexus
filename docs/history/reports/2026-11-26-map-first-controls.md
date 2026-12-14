@@ -12,7 +12,7 @@ cursor lives on the map, and the panel offers what can be done with the tile und
 
 ## The three ways to play
 
-This part is settled, and [`ui-patterns.md`](../system-design/ui-patterns.md) holds it as a rule ("Three ways to
+This part is settled, and [`ui-patterns.md`](../../system-design/ui-patterns.md) holds it as a rule ("Three ways to
 play"). Each way plays the whole game alone:
 
 1. **The mouse alone.** A click is how the mouse looks at something (it has no hover), and a click on an action does it.
@@ -66,7 +66,7 @@ Pulse; `s` Start Battle; `u` undo. Every hotkey still shows on screen where its 
 
 The first cut was played on 2026-12-04, and the owner kept the direction ("map-first is the way to go") and reshaped
 it. These are the patterns the second cut builds, each one a rule the cleanup writes into
-[`ui-patterns.md`](../system-design/ui-patterns.md) once it is kept:
+[`ui-patterns.md`](../../system-design/ui-patterns.md) once it is kept:
 
 1. **Exploring is the resting state.** The Build Phase opens on the map, the cursor on open ground beside the Nexus;
    moving the cursor is looking, and there is no mode to enter or leave. Everything else is a short trip from here and
@@ -163,8 +163,8 @@ not follow the usual rules for a change until a direction is chosen:
 
 **Then the cleanup, in its own pass**, once he says the flow is right:
 
-- The design documents: [`ui-patterns.md`](../system-design/ui-patterns.md) (the screen's regions, the focus, the map's
-  modes, the menu rows, the cards, the hand-offs, back and cancel) and [`input.md`](../system-design/input.md) (the
+- The design documents: [`ui-patterns.md`](../../system-design/ui-patterns.md) (the screen's regions, the focus, the map's
+  modes, the menu rows, the cards, the hand-offs, back and cancel) and [`input.md`](../../system-design/input.md) (the
   cursor and the focus) say the new flow, and every RULE they hold is true again.
 - The tests: the failing ones rewritten for the new flow, a test for each new rule, the old modes' tests removed.
 - Dead code removed (Explore Map's mode, the menu's rows that went), the glossary's words checked: the second cut uses
@@ -265,7 +265,7 @@ and the words and patterns written down, to review against the glossary he is wr
 panel hides only the opener and what the popup repeats, and a click on a panel row reads the row it lands on. The
 next sections are this round's proposals, not built.
 
-**The owner's notes on the pull request, 2026-12-05** ([the log](../history/feedback/2026-12-05-map-first-pr.md)):
+**The owner's notes on the pull request, 2026-12-05** ([the log](../feedback/2026-12-05-map-first-pr.md)):
 
 - [x] Enter on a tile always opens a popup: away from the base, the tile popup (Back to base, Enemy Nexus); `e` goes
   to the enemy's Nexus.
@@ -340,4 +340,4 @@ Words this proposal uses, each one thing; the cleanup checks them against the gl
 - **Rally point** — the banner Start Battle asks for, placed with the cursor.
 
 The patterns are the ten above under "The patterns"; the cleanup moves them into
-[`ui-patterns.md`](../system-design/ui-patterns.md).
+[`ui-patterns.md`](../../system-design/ui-patterns.md).

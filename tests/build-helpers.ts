@@ -246,20 +246,20 @@ export function panelRow(side: Pick<Side, "layout">, row: number): number {
   return side.layout.panelRow + row
 }
 
-/** One frame row's text across the side panel, from its first column to the divider. */
+/** One frame row's text across the info panel, from its first column to the divider. */
 export function panelLine(side: Pick<Side, "layout">, frame: ReadonlyCellFrame, row: number): string {
   const line = frameToText(frame).split("\n")[row] ?? ""
   return line.padEnd(side.layout.frame.width).slice(side.layout.panelColumn, side.layout.dividerColumn)
 }
 
-/** Every line of the side panel, top to bottom. */
+/** Every line of the info panel, top to bottom. */
 export function panelLines(side: Pick<Side, "layout">, frame: ReadonlyCellFrame): string[] {
   const rows: string[] = []
   for (let row = side.layout.panelRow; row <= side.layout.panelLastRow; row += 1) rows.push(panelLine(side, frame, row))
   return rows
 }
 
-/** The side panel's cells on one frame row, left to right. */
+/** The info panel's cells on one frame row, left to right. */
 export function panelCells(side: Pick<Side, "layout">, frame: ReadonlyCellFrame, row: number): Cell[] {
   const cells: Cell[] = []
   for (let x = side.layout.panelColumn; x < side.layout.dividerColumn; x += 1) cells.push(cellAt(frame, x, row))
