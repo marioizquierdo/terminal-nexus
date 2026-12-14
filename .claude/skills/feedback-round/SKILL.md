@@ -109,7 +109,7 @@ GitHub.
   artifact URL. The Artifact tool refuses until you have read the live version: read it, confirm nothing on the live
   page is missing from yours (a rebuild of the previous commit equals it apart from the build time), then publish.
 - Rewrite the pull request with the `pr-description` skill, against `main`, the whole change. Run its Demo steps
-  exactly as written, because a step like "Esc, then `s`" can be wrong from the map ("Esc, Esc, then `s`" there).
+  exactly as written, because a step written from memory can be wrong (Settings is Esc, then `o`).
 
 ## 6. Then wait, lightly
 

@@ -79,8 +79,8 @@ Without a playable page, the numbered steps go straight under **Demo** with the 
 
 **Decisions** — each open choice: the question in plain words, the default this PR picked, and how to
 flip it. In the Build Phase that is almost always an **Experiment** (below the player's own settings
-in the Settings popup: from the menu Esc opens the game menu and `s` is Settings; from the map Esc
-first goes back to the menu, so it is Esc, Esc, then `s`), so give the exact keys: "press `d` to jump to the Experiments, go down to Armed click
+in the Settings popup: Esc opens the game menu and `o` is Settings, so it is Esc, then `o`; `d` opens it at the
+Experiments), so give the exact keys: "press `d` to jump to the Experiments, go down to Armed click
 scrolls, press Right to flip it, and tell me which feels better." Mario asked to be asked this way.
 End the section with the export line, so his answer comes back as data rather than a description:
 "When it feels right, press `e` in Settings (**Export settings**) — it is copied to your clipboard and

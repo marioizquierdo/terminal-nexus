@@ -77,7 +77,7 @@ test("a popup's shadow is a dim shade, visible on the dark theme's near-black gr
 
 test("a setting row is its name, and its value between < and > at the right — nothing else", () => {
   const side = buildSide()
-  keys(side, ESC, "s")
+  keys(side, ESC, "o")
   const popup = placed(side)
   const lines = screenText(side).split("\n")
   const settingRows = popup.rows.flatMap((row) => (row.spec.kind === "setting" ? [{ row: row.row, label: row.spec.label }] : []))
@@ -91,7 +91,7 @@ test("a setting row is its name, and its value between < and > at the right — 
 
 test("the title says where the highlight is in the list, (k/N), and follows it", () => {
   const side = buildSide()
-  keys(side, ESC, "s")
+  keys(side, ESC, "o")
   const count = SETTINGS_ROWS.length
   assert.equal(count, PLAYER_FIELDS.length + EXPERIMENT_FIELDS.length + 1, "every setting, every experiment, and Export")
   assert.match(screenText(side), new RegExp(`SETTINGS \\(1/${count}\\)`))
@@ -110,7 +110,7 @@ test("the title says where the highlight is in the list, (k/N), and follows it",
 
 test("Export settings is the scrolling list's last row: no fixed rows, no 'more' lines, and e still exports", () => {
   const side = buildSide()
-  keys(side, ESC, "s")
+  keys(side, ESC, "o")
   const spec = popupSpec(side.context, side.build.state)
   assert.ok(spec !== null && spec.scroll !== undefined)
   const last = spec.rows[spec.scroll.to - 1]
@@ -121,11 +121,11 @@ test("Export settings is the scrolling list's last row: no fixed rows, no 'more'
   keys(side, "e")
   assert.equal(side.build.state.popup, "export")
   const byEnter = buildSide()
-  keys(byEnter, ESC, "s", END, ENTER)
+  keys(byEnter, ESC, "o", END, ENTER)
   assert.equal(byEnter.build.state.popup, "export")
   // Highlighted, it is drawn as the keyboard's bar and what it is for is written underneath.
   const shown = buildSide()
-  keys(shown, ESC, "s", END)
+  keys(shown, ESC, "o", END)
   const row = placed(shown).rows.find((entry) => entry.spec.kind === "option")
   assert.ok(row !== undefined && row.spec.kind === "option" && row.spec.highlighted === true)
   assert.ok(screenText(shown).includes("Shows every setting and experiment as"))
@@ -135,7 +135,7 @@ test("Export settings is the scrolling list's last row: no fixed rows, no 'more'
 test("under the list, a line across the popup, then what the highlighted row is for", () => {
   for (const pack of ["ascii", "unicode"] as const) {
     const side = buildSide()
-    keys(side, ESC, "s")
+    keys(side, ESC, "o")
     const popup = placed(side)
     const ruleAt = popup.rows.findIndex((row) => row.spec.kind === "rule")
     assert.ok(ruleAt > 0, "no line under the list")
@@ -191,7 +191,7 @@ test("closing Settings with a restart setting changed raises the message once; E
     return
   }
   const side = buildSide()
-  keys(side, ESC, "s")
+  keys(side, ESC, "o")
   side.build.dispatch({ kind: "experiment-adjust", field: field.field, step: 1 })
   assert.match(side.build.state.status.text, /applies after a restart/)
   assert.equal(side.build.state.popup, "settings", "no message while Settings is open")
@@ -333,7 +333,7 @@ test("a list that overflows has a scroll bar in the popup's right border, drawn 
   let bars = 0
   let thumbs = 0
   let tracks = 0
-  for (const open of [[ESC, "s"], ["?"]]) {
+  for (const open of [[ESC, "o"], ["?"]]) {
     for (const size of SIZES) {
       for (const pack of ["ascii", "unicode"] as const) {
         const side = buildSide({ terminal: size })
@@ -432,7 +432,7 @@ test("a click on the scroll bar's upper half scrolls up, on its lower half down;
   assert.deepEqual(side.build.state, before)
   // The wheel still walks the highlight one row at a time.
   const wheel = buildSide()
-  keys(wheel, ESC, "s")
+  keys(wheel, ESC, "o")
   clickCell(wheel, placed(wheel).box.left + 3, placed(wheel).box.top + 3, MOUSE_WHEEL_DOWN)
   assert.equal(wheel.build.state.popupHighlight, settingRow("colors"))
 })
@@ -503,7 +503,7 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
     ["1"],
     ["n"],
     [ESC],
-    [ESC, "s"], // Settings over the game menu: back one level, not everything closed
+    [ESC, "o"], // Settings over the game menu: back one level, not everything closed
     ["d", "e"], // the export over Settings
     ["n", "1", "p"],
     ["n", "1", "p", "s"],
@@ -531,7 +531,7 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
   }
 })
 
-test("no popup carries [esc] in its border, and its corner is no click target", () => {
+test("no popup carries [esc] in its border, and its title bar's one click target is its [x]", () => {
   const openings: readonly (readonly string[])[] = [["n"], [ESC], ["d"], ["d", "e"]]
   for (const steps of openings) {
     const side = buildSide()
@@ -539,9 +539,10 @@ test("no popup carries [esc] in its border, and its corner is no click target", 
     const popup = placed(side)
     const top = (screenText(side).split("\n")[popup.box.top] ?? "").slice(popup.box.left, popup.box.right + 1)
     assert.doesNotMatch(top, /\[esc\]/, JSON.stringify(steps))
-    // And its corner is not a click target: a click there is inside the popup and does nothing.
+    assert.match(top, /\[x\]/, JSON.stringify(steps))
+    // The rest of its border is no click target: a click on its left corner is inside the popup and does nothing.
     const before = side.build.state
-    clickCell(side, popup.box.right - 3, popup.box.top)
+    clickCell(side, popup.box.left + 1, popup.box.top)
     assert.deepEqual(side.build.state, before, `${JSON.stringify(steps)}: a click on the popup's corner did something`)
   }
   // The message popup too.
@@ -565,4 +566,20 @@ test("the Nexus Pulse popup says when a Commander who sits rounds out is back, a
   assert.equal(out(2, 4), "Vasse is out for the battle.")
   // Due back and still out: the Nexus had nowhere to set her down.
   assert.equal(out(3, 2), "Vasse is out; nowhere to return to.")
+})
+
+test("a dim row stays dim when highlighted: Build outside the base is drawn on a muted bar, inside it on the bright one", () => {
+  // The owner, 2026-12-14: "When you're out of range, it should show build, and it should not work".
+  const roleOfBuild = (cursor: { x: number; y: number }): string | undefined => {
+    const side = buildSide({ cursor })
+    keys(side, ENTER)
+    assert.equal(side.build.state.popup, "tile")
+    const lines = screenText(side).split("\n")
+    const row = lines.findIndex((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("[b] Build"))
+    assert.ok(row > 0, "the tile popup has no [b] Build")
+    const column = (lines[row] as string).indexOf("Build", side.layout.panelColumn + side.layout.panelLimit)
+    return cellAt(compose(side), column, row).style.fgRole
+  }
+  assert.equal(roleOfBuild({ x: 50, y: 20 }), "chrome.muted")
+  assert.notEqual(roleOfBuild({ x: 18, y: 13 }), "chrome.muted")
 })

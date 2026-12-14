@@ -104,7 +104,7 @@ function noteText(side: BuildSide): string {
 // --- The game menu's row ----------------------------------------------------------------------------
 
 test("the game menu has [a] Activity logs between Controls and Save game, saying what it is for", () => {
-  assert.deepEqual(GAME_MENU_ROWS, ["settings", "controls", "activity", "save", "replay", "restart", "quit"])
+  assert.deepEqual(GAME_MENU_ROWS, ["start", "settings", "controls", "activity", "save", "replay", "restart", "quit"])
   const side = session()
   keys(side, ESC)
   const text = screenText(side)
@@ -476,7 +476,7 @@ test("a refusal records why, and its tile; every command records the notice's an
 
 test("popups opening and settings changing are recorded — not a popup coming back into view", () => {
   const side = session()
-  keys(side, ESC, "s", RIGHT, ESC, ESC, "d", RIGHT)
+  keys(side, ESC, "o", RIGHT, ESC, ESC, "d", RIGHT)
   const opens = side.activity.entries().filter((entry) => entry.event === "popup.open").map((entry) => entry.props["popup"])
   assert.deepEqual(opens, ["game-menu", "settings", "settings"])
   const changes = side.activity.entries().filter((entry) => entry.event === "setting.change").map((entry) => entry.props)
@@ -546,7 +546,7 @@ test("every entry a scripted run records passes the schema", () => {
     [`${ESC}[1;2C`, 1500],
     [DOWN, 3000],
   ])
-  keys(side, ESC, ESC, "s", RIGHT, ESC, "c", ESC, "a", RIGHT, "e", ESC, ESC, ESC, "d", LEFT, "e", ESC, ESC, "s", "s")
+  keys(side, ESC, ESC, "o", RIGHT, ESC, "c", ESC, "a", RIGHT, "e", ESC, ESC, ESC, "d", LEFT, "e", ESC, ESC, "s", "s")
   const home = (side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.homeMs ?? 0) + 100
   side.build.advance(0)
   side.build.advance(home)
@@ -567,7 +567,7 @@ test("what the reducer does never depends on what was logged", () => {
   const silentLog = activityLog()
   silentLog.log = (() => {}) as typeof silentLog.log
   const silent = buildSide({ activity: silentLog, startPulse })
-  const script = ["n", "1", "1", ENTER, "3", RIGHT, ENTER, "u", "e", ESC, TAB, RIGHT, "2", ENTER, ESC, "s", RIGHT, ESC, ESC, "d", LEFT, ESC, "s", "s"]
+  const script = ["n", "1", "1", ENTER, "3", RIGHT, ENTER, "u", "e", ESC, TAB, RIGHT, "2", ENTER, ESC, "o", RIGHT, ESC, ESC, "d", LEFT, ESC, "s", "s"]
   const comparable = (state: BuildState) => ({ ...state })
   for (const key of script) {
     keys(recording, key)

@@ -68,14 +68,15 @@ function screen(side: SettingsSide): string {
 
 // --- The game menu -----------------------------------------------------------------------------------
 
-test("Esc on the map, q anywhere, and the top bar's menu [esc] all open the game menu: Settings, Controls, Activity logs, Restart, Quit", () => {
+test("Esc on the map, q anywhere, and the top bar's menu [esc] all open the game menu: Start Battle, Settings, Controls, Activity logs, Restart, Quit", () => {
   for (const open of [[ESC], ["q"]]) {
     const side = session()
     keys(side, ...open)
     assert.equal(side.build.state.popup, "game-menu")
     const text = screen(side)
     assert.match(text, /MENU/)
-    assert.match(text, /\[s\] Settings/)
+    assert.match(text, /\[s\] Start Battle/)
+    assert.match(text, /\[o\] Settings/)
     assert.match(text, /\[c\] Controls and hotkeys/)
     assert.match(text, /\[r\] Restart/)
     assert.match(text, /\[q\] Quit/)
@@ -120,7 +121,7 @@ test("leaving always goes through the game menu: its q, Enter on Quit, or a clic
 
 test("[s] opens Settings at the player's settings; Esc goes back to the game menu, then to the game", () => {
   const side = session()
-  keys(side, ESC, "s")
+  keys(side, ESC, "o")
   assert.equal(side.build.state.popup, "settings")
   assert.equal(side.build.state.popupHighlight, settingRow("theme"))
   assert.deepEqual(side.build.state.popupUnder.map((level) => level.popup), ["game-menu"])
@@ -148,7 +149,7 @@ test("[s] opens Settings at the player's settings; Esc goes back to the game men
 
 test("a player setting changes at once, is handed to the live loop to save, and survives a restart", () => {
   const side = session()
-  keys(side, ESC, "s", RIGHT)
+  keys(side, ESC, "o", RIGHT)
   assert.equal(side.build.state.settings.theme, "light")
   assert.deepEqual(side.saved, [{ ...DEFAULT_SETTINGS, theme: "light" }])
   assert.equal(side.build.state.status.text, "Background: light.")
@@ -178,11 +179,11 @@ test("a player setting changes at once, is handed to the live loop to save, and 
 test("every player setting's value box is a click target, the same as Left and Right", () => {
   for (const spec of PLAYER_FIELDS) {
     const byKey = session()
-    keys(byKey, ESC, "s")
+    keys(byKey, ESC, "o")
     goToPopupRow(byKey, settingRow(spec.field))
     keys(byKey, RIGHT)
     const byClick = session()
-    keys(byClick, ESC, "s")
+    keys(byClick, ESC, "o")
     const row = placed(byClick).rows.find((entry) => entry.spec.kind === "setting" && entry.spec.label === spec.label)
     assert.ok(row !== undefined, `${spec.label} is not on screen`)
     clickCell(byClick, settingColumns(placed(byClick)).valueTo, row.row)
@@ -199,7 +200,7 @@ test("[e] shows the export in a popup, hands the same text to the adapter, and E
   goToExperiment(side, "holdWindowMs")
   keys(side, RIGHT) // a longer hold window
   const hold = stepExperiment(defaultExperiments(), "holdWindowMs", 1).flags.holdWindowMs
-  keys(side, "q", "s", "e")
+  keys(side, "q", "o", "e")
   assert.equal(side.build.state.popup, "export")
   assert.equal(side.exports.length, 1)
   assert.equal(side.exports[0], exportText(side.context, side.build.state))
@@ -224,10 +225,10 @@ test("[e] shows the export in a popup, hands the same text to the adapter, and E
   assert.equal(side.build.state.popup, null)
   // The Export row by Enter, and by a click, does the same.
   const byEnter = session()
-  keys(byEnter, ESC, "s", END, ENTER) // End goes to the last row: Export
+  keys(byEnter, ESC, "o", END, ENTER) // End goes to the last row: Export
   assert.equal(byEnter.build.state.popup, "export")
   const byClick = session()
-  keys(byClick, ESC, "s", END) // the list's last row, in view
+  keys(byClick, ESC, "o", END) // the list's last row, in view
   clickPopupOption(byClick, "e")
   assert.equal(byClick.build.state.popup, "export")
   assert.equal(byClick.exports.length, 1)
@@ -535,13 +536,13 @@ test("the settings flow by keys, by clicks, and from a driver script is the same
   // Open the game menu, open Settings, set the background to light, go to the experiments and turn the
   // next round to begin on its own, then export.
   const byKeyboard = session()
-  keys(byKeyboard, ESC, "s", RIGHT, ESC, ESC, "d")
+  keys(byKeyboard, ESC, "o", RIGHT, ESC, ESC, "d")
   goToExperiment(byKeyboard, "nextRound")
   keys(byKeyboard, RIGHT, "e")
 
   const byMouse = session()
   clickEscLabel(byMouse)
-  clickPopupOption(byMouse, "s")
+  clickPopupOption(byMouse, "o")
   const background = placed(byMouse).rows.find((entry) => entry.spec.kind === "setting" && entry.spec.label === "Background")
   assert.ok(background !== undefined)
   clickCell(byMouse, settingColumns(placed(byMouse)).valueTo, background.row)
@@ -634,7 +635,7 @@ test("the live screen saves a changed setting through the store and hands an exp
     exporter: { destination: { settings: "Sent to the test.", activity: "Logs sent to the test." }, export: (text) => void exported.push(text) },
   })
   await new Promise((resolve) => setTimeout(resolve, 30))
-  for (const key of ["q", "s", RIGHT, "e"]) stdin.emit("data", Buffer.from(key))
+  for (const key of ["q", "o", RIGHT, "e"]) stdin.emit("data", Buffer.from(key))
   await new Promise((resolve) => setTimeout(resolve, 30))
   assert.deepEqual(saves, [{ ...DEFAULT_SETTINGS, colors: "monochrome", theme: "light" }])
   assert.equal(exported.length, 1)

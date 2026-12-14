@@ -17,7 +17,7 @@ import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { CARD_TEXT, cardTextFor } from "../content/cards.ts"
 import type { CardText } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { anchorKey, buildRange, buildingActions, carriedStats, fittedContentOf, nearBase, nexusUnder, openGroundNear, buildingAtTile } from "./state.ts"
+import { anchorKey, buildRange, buildingAtTile, carriedStats, fittedContentOf, isOpenGround, nearBase, nexusUnder, tileActions } from "./state.ts"
 import type { BuildingSpawns } from "../armies/types.ts"
 import { baseContentId, fittingsOf, refitted } from "../content/index.ts"
 import { constructionRadiusOf } from "./territory.ts"
@@ -54,18 +54,10 @@ export type Card = Readonly<{
  *  what it says now (a price, `on`, `undo`), dim when taking it now is refused. */
 export type CardAction = Readonly<{ hotkey: string; label: string; value?: string; dim?: true; command: BuildCommand }>
 
-/** Map-first's quick actions: what can be done where the cursor is, the first being what Enter does there. */
-const START_ACTION: CardAction = { hotkey: "s", label: "Start Battle", command: { kind: "open-battle-round" } }
-/** Watching two scripts (`BuildContext.spectating`): nothing to build and no power to pick, so Start is the one action. */
-const WATCH_START_ACTION: CardAction = { hotkey: "s", label: "Start next round", command: { kind: "open-battle-round" } }
+/** Quick actions: what can be done with the thing under the cursor, the same rows Select's popup holds. Start Battle is
+ *  no card's: it is the button at the bottom of the info panel, always there (the owner, 2026-12-14). */
 const BUILD_ACTION: CardAction = { hotkey: "b", label: "Build", command: { kind: "open-build" } }
 const NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus Pulse", command: { kind: "open-nexus-powers" } }
-/** On ground: the cursor goes to the Nexus and its Pulse opens. */
-const GO_NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus", command: { kind: "open-nexus-powers" } }
-/** On ground outside the base: the cursor goes back into it. */
-const BASE_ACTION: CardAction = { hotkey: "g", label: "Back to base", command: { kind: "go-base" } }
-/** Enter on a tile with nothing to build: the tile popup, where to go from here (Back to base, Enemy Nexus). */
-const GO_ACTION: CardAction = { hotkey: "enter", label: "Go to...", command: { kind: "select" } }
 const withActions = (card: Card, actions: readonly CardAction[]): Card => ({ ...card, actions })
 
 /** A thing's words, or — for content nobody has written a card for yet — its short name and nothing
@@ -91,24 +83,24 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
       { hotkey: "esc", label: "Cancel", command: { kind: "cancel" } },
     ])
   }
+  // Watching, moving the rally point, or with the build actions handed in, nothing on the map can be changed: no card
+  // offers anything.
+  const still = state.committed || state.popup === "rally-point" || context.spectating === true
   const building = buildingAtTile(context, state.planned, state.cursor)
   if (building !== null) {
-    const own = buildingActions(context, state, building).map(({ hotkey, label, value, refusal }): CardAction => ({
-      hotkey,
-      label,
-      ...(value === undefined ? {} : { value }),
-      ...(refusal === undefined ? {} : { dim: true as const }),
-      command: { kind: "building-action", key: hotkey },
-    }))
-    // Map-first: the top action is Enter's — the Nexus Pulse on the Nexus, the building's actions beside it elsewhere.
+    // The Nexus: its Pulse. A building of the player's: its actions, Delete among them while it is planned.
     const nexus = nexusUnder(context, state.planned, state.cursor)
-    const actions: CardAction[] = state.committed
+    const actions: CardAction[] = still
       ? []
-      : state.popup === "rally-point"
-        ? [startAction(context)]
-        : nexus
-        ? context.spectating === true ? [WATCH_START_ACTION] : [NEXUS_ACTION, START_ACTION]
-        : [{ hotkey: "enter", label: "Actions", command: { kind: "select" } }, ...own]
+      : nexus
+        ? [NEXUS_ACTION]
+        : tileActions(context, state).map(({ hotkey, label, value, refusal, command }): CardAction => ({
+            hotkey,
+            label,
+            ...(value === undefined ? {} : { value }),
+            ...(refusal === undefined ? {} : { dim: true as const }),
+            command,
+          }))
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
     const entity = entityCard(context, fittedContentOf(context, state, building), state)
     // A building holding its wave says so where its wave is written.
@@ -118,31 +110,17 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
     if (building.planned) return rangeSays(card, nextRound)
     return linkedHere(context, state, building) ? card : rangeSays(card, cutOff)
   }
-  // Anything else — a unit, rock, ground outside the base — offers Enter's tile popup first (where to go from here).
-  // A unit's card has its numbers to show, so it offers Enter's alone.
-  const elsewhere = (card: Card, unit = false): Card =>
-    state.committed ? card
-    : state.popup === "rally-point" ? withActions(card, [startAction(context)])
-    : context.spectating === true ? withActions(card, [WATCH_START_ACTION])
-    : withActions(card, unit ? [GO_ACTION] : [GO_ACTION, BASE_ACTION, START_ACTION])
+  // A unit of either side, what the next round brings, rock: nothing to do with them yet; the card is all there is.
   const field = (context.field ?? []).find((entity) => covers(context, entity, state.cursor))
-  if (field !== undefined) return elsewhere(fieldCard(context, field, state), true)
+  if (field !== undefined) return fieldCard(context, field, state)
   const incoming = (context.incoming ?? []).find((entity) => covers(context, entity, state.cursor))
-  if (incoming !== undefined) return elsewhere(incomingCard(context, incoming, state), true)
+  if (incoming !== undefined) return incomingCard(context, incoming, state)
   const ground = groundCard(context, state.cursor)
-  const open = openGroundNear(context, state.planned, state.cursor, 0).x === state.cursor.x && openGroundNear(context, state.planned, state.cursor, 0).y === state.cursor.y
-  // Open ground inside the base: Build (Enter's), the Nexus, Start Battle.
-  if (!open || !nearBase(context, state, state.cursor)) return elsewhere(ground)
-  if (state.committed) return ground
-  if (state.popup === "rally-point") return withActions(ground, [startAction(context)])
-  return withActions(ground, context.spectating === true ? [WATCH_START_ACTION] : [BUILD_ACTION, GO_NEXUS_ACTION, START_ACTION])
+  if (still || !isOpenGround(context, state)) return ground
+  // Open ground: Build — dim outside the build range, where taking it says why.
+  return withActions(ground, [nearBase(context, state, state.cursor) ? BUILD_ACTION : { ...BUILD_ACTION, dim: true }])
 }
 
-/** While the cursor is the rally point the one quick action is Start — placing it where it stands and starting the round,
- *  as `s` does there: every other key waits, so the card offers nothing else to click. */
-function startAction(context: BuildContext): CardAction {
-  return context.spectating === true ? WATCH_START_ACTION : START_ACTION
-}
 
 /**
  * A standing building's row for the survivors home on its roof (a wave that never walked off, or a survivor that

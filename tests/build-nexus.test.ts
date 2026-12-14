@@ -116,9 +116,12 @@ test("the popup picks by Up/Down and Enter too, closes, and lists the pick as ac
   assert.match(text, /ACTIVE/)
   assert.match(text, new RegExp(picked))
   assert.match(text, /\[esc\]/)
-  // With nothing left to pick, the highlight opens on the popup's first row, Start Battle, and Enter presses it.
+  // With nothing left to pick, the popup has no row to press: Enter only says so, and Back closes it.
   build.handleData("\r", layout)
-  assert.equal(build.state.popup, "rally-point")
+  assert.equal(build.state.popup, "nexus-powers")
+  assert.equal(build.state.status.text, "No Nexus power waiting.")
+  build.handleData("x", layout)
+  assert.equal(build.state.popup, null)
 })
 
 test("an open popup draws no placement ghost behind it, and refuses edits sent by a driver", () => {
@@ -329,14 +332,14 @@ function clickPopupCloseBytes(side: BuildSide): string {
   assert.equal(escLabel(side.build.state), "close [esc]")
   return clickBytes(MOUSE_LEFT, hint.from + 1, hint.row + 1)
 }
-/** The click bytes for the card's quick action that starts with `label` — `[n] Nexus`, `[s] Start Battle`. */
+/** The click bytes for the panel's button that starts with `label` — a quick action, or `[s] Start Battle` at its foot. */
 function clickCardRowBytes(side: BuildSide, label: string): string {
   const { layout } = side
-  const row = screenText(side)
-    .split("\n")
-    .findIndex((line) => line.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).startsWith(label))
-  assert.ok(row > 0, `the card has no ${label}`)
-  return clickBytes(MOUSE_LEFT, layout.panelColumn + 5, row + 1)
+  const lines = screenText(side).split("\n")
+  const row = lines.findIndex((line) => line.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trimStart().startsWith(label))
+  assert.ok(row > 0, `the panel has no ${label}`)
+  const column = (lines[row] as string).indexOf(label, layout.panelColumn)
+  return clickBytes(MOUSE_LEFT, column + 2, row + 1)
 }
 
 test("mouse: inside a popup a click picks or closes; outside it, a click closes it and moves the cursor there", () => {
@@ -388,7 +391,7 @@ test("a Nexus power is picked only in its own popup, or with none open: every ot
   assert.equal(bare.build.state.nexusPick, 0)
 })
 
-test("while the rally point is placed, a click on the map moves it, the card offers only Start, and Back goes back", () => {
+test("while the rally point is placed, a click on the map moves it, the panel offers only Start Battle, and Back goes back", () => {
   const side = session()
   side.build.dispatch({ kind: "pick-nexus", index: 0 })
   const before = side.build.state
@@ -399,9 +402,9 @@ test("while the rally point is placed, a click on the map moves it, the card off
   side.build.handleData(clickBytes(MOUSE_LEFT, cell.x + 1, cell.y + 1), side.layout)
   assert.equal(side.build.state.popup, "rally-point", "a click on the map stopped placing it")
   assert.deepEqual(side.build.state.cursor, tile)
-  // Every other key waits while the rally point is placed, so the card has nothing else to click.
+  // Every other key waits while the rally point is placed, so the panel has nothing else to click.
   const { layout } = side
-  const card = screenText(side).split("\n").map((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trimEnd())
+  const card = screenText(side).split("\n").map((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim())
   assert.deepEqual(card.filter((row) => /^\[[a-z]+\] /.test(row)), ["[s] Start Battle"])
   side.build.handleData(ESC, side.layout)
   assert.equal(side.build.state.popup, null)
@@ -409,7 +412,7 @@ test("while the rally point is placed, a click on the map moves it, the card off
   assert.deepEqual([side.build.state.cursor, side.build.state.camera], [before.cursor, before.camera])
 })
 
-test("mouse: the rally point is placed and the round starts by a click on the Start row, or a second click on its tile", () => {
+test("mouse: the rally point is placed and the round starts by a click on the Start Battle button, or a second click on its tile", () => {
   const yes = session()
   yes.build.dispatch({ kind: "pick-nexus", index: 0 })
   yes.build.handleData("p", yes.layout)
@@ -459,8 +462,8 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   byKeyboard.build.handleData("\r", byKeyboard.layout)
 
   const byMouse = session()
-  // The screen opens with the keyboard on the menu, so one click on Nexus opens it.
-  byMouse.build.handleData(clickCardRowBytes(byMouse, "[n] Nexus"), byMouse.layout)
+  // The Nexus powers open by their shortcut, which both players share; a pick is a click in the popup.
+  byMouse.build.handleData("n", byMouse.layout)
   byMouse.build.handleData(clickPopupBytes(byMouse, (c) => c.kind === "pick-nexus" && c.index === 0), byMouse.layout)
   // Digits are the hotkey path both players share; the rest is clicks.
   byMouse.build.handleData("1", byMouse.layout)

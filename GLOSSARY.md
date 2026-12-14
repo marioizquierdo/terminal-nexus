@@ -192,16 +192,17 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **hovered**, **pressed**, **armed** — what the pointer is over; a button held down; a building being placed, which
   holds the keyboard. _Avoid_: placing (as a mode).
 - **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, the round, credits and supply,
-  and what Esc does; the panel that always shows one card; the battlefield, at rest when nothing is armed or open (it
+  and what Esc does; the panel that always shows one card, over the Start Battle button; the battlefield, at rest when nothing is armed or open (it
   has no modes); a command's answer, typed over the map's top-left corner for a few seconds. _Avoid_: side panel, bottom
   line, bottom bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as
   where the keyboard is).
 - **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
   description, numbers), and a button at its bottom; Enter takes the first.
-- **popup** — a one-shape overlay, ending with `[s] Start Battle` and `[x] Close`. A **context popup** opens beside the
-  cursor with a tile's choices (the **build popup**, the **building popup**, the **tile popup**); a **modal popup**
-  opens in the middle; the **game menu** is the modal popup Esc opens; a **message** has nothing to choose.
-  **Highlight** is a popup's chosen row, and only that.
+- **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start Battle
+  row. A **context popup** opens beside the cursor with exactly its card's quick actions (the **build popup**, the
+  **building popup**, the **tile popup**); a **modal popup** opens in the middle; the **game menu** is the modal popup
+  Esc opens, Start Battle its first row; a **message** has nothing to choose. **Highlight** is a popup's chosen row,
+  and only that.
 - **title menu** — the first screen.
 - **build menu** — the buildings that can be placed this round (`buildMenu` in the code). For now it opens in the build
   popup beside the cursor, an experiment that may move back to the info panel. _Avoid_: catalog, construct menu.

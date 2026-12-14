@@ -453,13 +453,13 @@ test("removal sparks under reduced motion are a still mark", () => {
 test("the build actions are identical with the placement effects played or reduced, the removal's sparks included", () => {
   // Reduced motion on — the player's own setting, the fourth in Settings — then the same Barracks placed
   // and undone.
-  const reduced = placed("n 1 Esc s Down*3 Right Esc Esc 1 Space")
+  const reduced = placed("n 1 Esc o Down*3 Right Esc Esc 1 Space")
   const plain = placed()
   assert.equal(reduced.state.settings.reducedMotion, true)
   assert.deepEqual(reduced.state.planned, plain.state.planned)
   assert.equal(reduced.state.cursor.x, plain.state.cursor.x)
   assert.equal(reduced.state.cursor.y, plain.state.cursor.y)
-  const reducedUndone = placed("n 1 Esc s Down*3 Right Esc Esc 1 Space u")
+  const reducedUndone = placed("n 1 Esc o Down*3 Right Esc Esc 1 Space u")
   const plainUndone = placed(`${PLACE_BARRACKS} u`)
   assert.deepEqual(reducedUndone.state.planned, plainUndone.state.planned)
 })

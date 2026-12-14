@@ -285,7 +285,7 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   // By mouse there is no `d`: the top bar's "menu [esc]", then the game menu's [s] Settings.
   const byMouse = buildSide()
   clickEscLabel(byMouse)
-  clickPopupOption(byMouse, "s")
+  clickPopupOption(byMouse, "o")
   clickValue(byMouse, "holdWindowMs", "right")
   clickValue(byMouse, "holdWindowMs", "right")
   clickValue(byMouse, "popupPulseMs", "left")
@@ -294,9 +294,11 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   clickEscLabel(byMouse)
   assert.equal(byMouse.build.state.popup, "game-menu")
   clickPopupOption(byMouse, "r")
-  // A click on the tile the cursor is on selects it: the build popup, where a click on the Barracks arms it; a
-  // click on the tile the cursor is on again places it.
+  // A click on the tile the cursor is on selects it: the tile popup, whose [b] Build opens the build popup, where
+  // a click on the Barracks arms it; a click on the tile the cursor is on again places it.
   clickTile(byMouse, byMouse.build.state.cursor)
+  assert.equal(byMouse.build.state.popup, "tile")
+  clickPopupOption(byMouse, "b")
   assert.equal(byMouse.build.state.popup, "build")
   clickPopupOption(byMouse, STARTER_BUILD_MENU[0]?.hotkey ?? "1")
   clickTile(byMouse, byMouse.build.state.cursor)

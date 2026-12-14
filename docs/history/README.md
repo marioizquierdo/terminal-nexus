@@ -134,6 +134,7 @@ _The dated record of the project, oldest first; never required reading. The pull
 | 2026-12-03 | Army groups (the pull request after the rally point's): the half-speed rule within an army group, an army group forming up on arrival at its rally point, the alert range that calls an army group to a fight within 12 tiles, and the regroup that steps a fighting army back and forms each army group where it stands, facing its nearest enemy group | [feedback](feedback/2026-11-25-rally-point.md), [report](reports/2026-11-27-army-groups.md) |
 | 2026-12-04 | One glossary: `GLOSSARY.md` at the root, in every agent's context, half the old size, each word with the words to avoid; the design pages' word tables keep only what it does not say; a `domain-modeling` skill settles new words | [retired words](retired-words.md) |
 | 2026-12-05 | The map-first pull request's notes: Enter on a tile always opens a popup (the tile popup away from the base: Back to base, Enemy Nexus), Back closes at once on the key's press, an arrow read late no longer opens the game menu, a tap at a list's end comes round | [feedback](feedback/2026-12-05-map-first-pr.md) |
+| 2026-12-14 | The popups hold the card's actions: a popup beside the cursor holds exactly the card's quick actions (`[b] Build` on open ground, dim outside the base), no Close or Go-to rows and an `[x]` in every title bar; Start Battle is a button at the foot of the info panel and the game menu's first row, Settings moved to `[o]` | [feedback](feedback/2026-12-14-popups.md) |
 
 ## Where the detail is
 

@@ -685,7 +685,7 @@ export class BuildSession {
   }
 
   /** The label a key's press shows under: Enter and Space are `enter`, Esc is `esc`, the other back keys press
-   *  `[x] Close`, anything else itself. */
+   *  `x` (a popup's `[x]`), anything else itself. */
   private static keyLabel(key: string): string {
     if (key === "\r" || key === "\n" || key === " ") return "enter"
     if (key === "\u001b") return "esc"

@@ -18,6 +18,10 @@ type Bar = Readonly<{ role: StyleRole; bold: boolean; underline: boolean }>
 /** The **highlight bar**: the row is hovered — the cursor is on it — drawn in reverse video, in one role. */
 export const HIGHLIGHT_BAR: Bar = { role: "chrome.title", bold: false, underline: false }
 
+/** The **button look**: a standing button, Start Battle at the bottom of the info panel — filled in the popups' frame
+ *  colour, bold, so it reads as a thing to press and never as a hovered row. */
+export const BUTTON_LOOK: Bar = { role: "chrome.frame", bold: true, underline: false }
+
 /** The **press look**: a button while its key or the mouse button is down on it — the bar in the hotkey's colour, bold
  *  and underlined, stronger than the highlight at every tier, monochrome included. The cursor's blink borrows it. */
 export const PRESSED_LOOK: Bar = { role: "chrome.hotkey", bold: true, underline: true }

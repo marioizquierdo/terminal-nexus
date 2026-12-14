@@ -6,9 +6,9 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { escLabel } from "../src/build/layout.ts"
-import { popupSpec } from "../src/build/popup.ts"
+import { closeMarkAt, popupSpec } from "../src/build/popup.ts"
 import type { BuildState } from "../src/build/state.ts"
-import { BACKSPACE, ESC, buildSide, clickEscLabel, keys, noticeText, rightClickMap, screenText } from "./build-helpers.ts"
+import { BACKSPACE, ENTER, ESC, buildSide, clickCell, clickEscLabel, keys, noticeText, placed, rightClickMap, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
 const DELETE = "\u001b[3~"
@@ -62,7 +62,7 @@ test("x x x from anywhere lands on the map at rest, and stays", () => {
     ["placing, armed from the build popup", ["b", "1"], 1],
     ["the build popup", ["b"], 1],
     ["the game menu", [ESC], 1],
-    ["Settings over the game menu", [ESC, "s"], 2],
+    ["Settings over the game menu", [ESC, "o"], 2],
     ["the export over Settings", ["d", "e"], 2],
     ["the Controls page", ["?"], 1],
     ["the Nexus powers", ["n"], 1],
@@ -90,7 +90,7 @@ test("Esc walks back one level at a time: a popup, then the map, then the game m
   assert.equal(side.build.state.popup, "game-menu")
   const text = screenText(side)
   assert.match(text, /MENU/)
-  assert.match(text, /\[s\] Settings/)
+  assert.match(text, /\[o\] Settings/)
   assert.match(text, /\[q\] Quit/)
   keys(side, ESC)
   assert.equal(side.build.state.popup, null, "Esc on the game menu goes back to the game")
@@ -122,7 +122,7 @@ test("a right click walks back as x does, and never opens a menu", () => {
   keys(side, "1")
   rightClickMap(side)
   assert.ok(atRest(side.build.state))
-  keys(side, ESC, "s")
+  keys(side, ESC, "o")
   rightClickMap(side)
   assert.equal(side.build.state.popup, "game-menu", "a right click in Settings did not go back one popup")
   rightClickMap(side)
@@ -158,7 +158,7 @@ test("x and Backspace close every popup as Esc does, back to the one it was open
     [["n"], null],
     [["b"], null],
     [[ESC], null],
-    [[ESC, "s"], "game-menu"],
+    [[ESC, "o"], "game-menu"],
     [[ESC, "c"], "game-menu"],
     [[ESC, "a"], "game-menu"],
     [["d", "e"], "settings"],
@@ -175,7 +175,7 @@ test("x and Backspace close every popup as Esc does, back to the one it was open
   }
 })
 
-test("a popup beside the cursor ends with [x] Close, its one row that goes back; the game menu, the export and Controls have none", () => {
+test("no popup has a row that only goes back: every popup carries [x] in its title bar, and a click on it goes back as Esc does", () => {
   const optionsOf = (begin: readonly string[]) => {
     const side = buildSide()
     keys(side, ...begin)
@@ -183,24 +183,25 @@ test("a popup beside the cursor ends with [x] Close, its one row that goes back;
     assert.ok(spec !== null, `${JSON.stringify(begin)} opened nothing`)
     return spec.rows.flatMap((row) => (row.kind === "option" ? [row] : []))
   }
-  // Activity logs joined Settings, Controls, Restart and Quit; then Save game; then Watch last battle.
-  assert.deepEqual(optionsOf([ESC]).map((option) => option.hotkey), ["s", "c", "a", "v", "w", "r", "q"])
+  // Start Battle leads the game menu; then Settings, Controls, Activity logs, Save game, Watch last battle.
+  assert.deepEqual(optionsOf([ESC]).map((option) => option.hotkey), ["s", "o", "c", "a", "v", "w", "r", "q"])
   for (const begin of [["d", "e"], ["?"]]) assert.deepEqual(optionsOf(begin), [], JSON.stringify(begin))
   // The export is its text, to its last row.
   const exported = buildSide()
   keys(exported, "d", "e")
   const spec = popupSpec(exported.context, exported.build.state)
   assert.equal(spec?.scroll?.to, spec?.rows.length, "the text is not the export's last rows")
-  // Beside the cursor, the last row is Close, which sends what Esc sends, for the mouse; every other row does something.
   const goesBack = (option: { command: { kind: string } }): boolean => ["cancel", "back"].includes(option.command.kind)
-  for (const begin of [["n"], ["b"]]) {
-    const options = optionsOf(begin)
-    const last = options[options.length - 1]
-    assert.deepEqual([last?.hotkey, last?.label, last?.command], ["x", "Close", { kind: "cancel" }], JSON.stringify(begin))
-    assert.deepEqual(options.slice(0, -1).filter(goesBack), [], `${JSON.stringify(begin)}: a row besides Close only goes back`)
-  }
-  // The modal popups go back by Back and the top bar's label alone.
-  for (const begin of [[ESC], [ESC, "s"], [ESC, "a"]]) {
+  for (const begin of [["n"], ["b"], [ENTER], [ESC], [ESC, "o"], [ESC, "a"], ["?"]]) {
     for (const option of optionsOf(begin)) assert.ok(!goesBack(option), `${JSON.stringify(begin)}: [${option.hotkey}] only goes back`)
+    // The [x] in the title bar: drawn, and a click on it is Esc.
+    const byEsc = buildSide()
+    keys(byEsc, ...begin, ESC)
+    const side = buildSide()
+    keys(side, ...begin)
+    const mark = closeMarkAt(placed(side))
+    assert.equal(screenText(side).split("\n")[mark.row]?.slice(mark.from, mark.to + 1), "[x]", `${JSON.stringify(begin)}: no [x] in the title bar`)
+    clickCell(side, mark.from + 1, mark.row)
+    assert.deepEqual(side.build.state, byEsc.build.state, `${JSON.stringify(begin)}: a click on [x] and Esc differ`)
   }
 })

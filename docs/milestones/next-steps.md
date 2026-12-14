@@ -12,7 +12,7 @@ A new ask replaces an old one or waits its turn. Asks retired on 2026-11-12, and
 
 - **Play, about ten minutes: the Skirmish session** (the milestone's own test). `./bin/terminal-nexus.ts`, `1`
   Skirmish, `1` New game: pick a map, a Commander and who plays each side (`Scripted: agro`, `defensive`, `steady`), `s`
-  to start. Play a round or two, then Esc, Esc, `v` to Save game. Quit, start again, `1`, `2` Load game, open your save
+  to start. Play a round or two, then Esc, `v` to Save game. Quit, start again, `1`, `2` Load game, open your save
   and carry on; or change p1 to a script (`1` on its row) and watch both scripts play. Press `!` wherever something
   confuses you: the note saves that very moment. Every game is also recorded on its own now: Load game lists it as
   `recent` with its time, and a Round row opens any round it reached. Then ask me to play your save on with scripts on

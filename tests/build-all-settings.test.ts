@@ -111,7 +111,7 @@ test("Settings lists its rows section by section: Display, Keyboard navigation, 
 test("on screen: each section under its heading, a blank line before each, and Up/Down never land on either", () => {
   for (const size of [MINIMUM, MAXIMUM]) {
     const side = buildSide({ terminal: size })
-    keys(side, ESC, "s")
+    keys(side, ESC, "o")
     // Walk the whole list: every step is one row, every highlighted row is a setting or Export, and each
     // heading is drawn once, in order, with a blank line above all but the first.
     const headings: string[] = []
@@ -140,7 +140,7 @@ test("on screen: each section under its heading, a blank line before each, and U
   }
   // Export stands apart: a blank line above it and no heading.
   const side = buildSide()
-  keys(side, ESC, "s", END)
+  keys(side, ESC, "o", END)
   const rows = placed(side).rows
   const exportAt = rows.findIndex((entry) => entry.spec.kind === "option" && entry.spec.hotkey === "e")
   assert.equal(rows[exportAt - 1]?.spec.kind, "blank")

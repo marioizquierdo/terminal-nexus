@@ -41,7 +41,7 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, buildingAtTile, tileActions, tileGoRows } from "./state.ts"
+import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, buildingAtTile, tileActions } from "./state.ts"
 import { currentCard } from "./card.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
@@ -225,7 +225,7 @@ function settingsSpec(state: BuildState): PopupSpec {
   }
 }
 
-/** The game menu: Settings, Controls and hotkeys, Activity logs, Save game, Watch last battle, Restart, Quit. Every row is an option, and the
+/** The game menu: Start Battle, Settings, Controls and hotkeys, Activity logs, Save game, Watch last battle, Restart, Quit. Every row is an option, and the
  *  highlight is `GAME_MENU_ROWS`'s index. Save game is dimmed where nothing can be saved, its description saying why. No row
  *  goes back to the game: Esc, `x`, the top bar's `close [esc]` and a click outside do, as for every popup. */
 function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
@@ -235,9 +235,20 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
     title: "MENU",
     rows: [
       { kind: "blank" },
+      // First, and the row the menu opens on: with the arrows, Enter and Esc alone the Battle Round is Esc, Enter (the
+      // owner, 2026-12-14: Start Battle "in the ESC menu ... will at least keep the rule"). `s` here as on the map.
       {
         kind: "option",
-        hotkey: "s",
+        hotkey: START_KEY,
+        label: startLabel(context),
+        command: { kind: "open-battle-round" },
+        highlighted: on("start"),
+        description: startSays(context, state),
+        ...(state.committed || context.battleOver !== undefined ? { muted: true } : {}),
+      },
+      {
+        kind: "option",
+        hotkey: "o",
         label: "Settings",
         command: { kind: "open-settings", section: "settings" },
         highlighted: on("settings"),
@@ -295,6 +306,19 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
       },
     ],
   }
+}
+
+/** Start Battle's words, on its button at the bottom of the info panel and its row in the game menu: watching two
+ *  scripts, it starts the next round at once. */
+export function startLabel(context: Pick<BuildContext, "spectating">): string {
+  return context.spectating === true ? "Start next round" : "Start Battle"
+}
+
+/** What the game menu's Start Battle row says under its name. */
+function startSays(context: BuildContext, state: BuildState): string {
+  if (context.battleOver !== undefined) return "The battle is over."
+  if (state.committed) return "The Battle Round is playing."
+  return context.spectating === true ? "Both scripts' build actions, revealed and played." : "The rally point, then the Battle Round"
 }
 
 /** The export: where the text also went, then the text itself — a list of its lines with a highlight
@@ -536,18 +560,6 @@ function commanderRows(context: BuildContext): PopupRow[] {
   return rows.length === 0 ? [] : [{ kind: "heading", text: "COMMANDER" }, ...rows, { kind: "blank" }]
 }
 
-/** The last two rows of every popup beside the cursor, under its line: Start Battle, then Close. `first` is
- *  Start Battle's place among the popup's options. */
-/** The tile popup's places to go, each under the key that goes there from the map too. */
-const BASE_ROW = { hotkey: "g", label: "Back to base", command: { kind: "go-base" } } as const
-const ENEMY_ROW = { hotkey: "e", label: "Enemy Nexus", command: { kind: "go-enemy-nexus" } } as const
-
-function closingRows(state: BuildState, first: number): PopupRow[] {
-  return [
-    { kind: "option", hotkey: START_KEY, label: "Start Battle", command: { kind: "open-battle-round" }, highlighted: state.popupHighlight === first },
-    { kind: "option", hotkey: "x", label: "Close", command: { kind: "cancel" }, highlighted: state.popupHighlight === first + 1 },
-  ]
-}
 
 /** The popup the state has open, as data, or `null`. */
 export function popupSpec(context: BuildContext, state: BuildState): PopupSpec | null {
@@ -576,8 +588,6 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       } else {
         rows.push({ kind: "heading", text: "PICK" }, { kind: "text", text: "Nothing waiting.", muted: true })
       }
-      // Map-first: below a line, Start Battle and Close, as in every popup beside the cursor.
-      rows.push({ kind: "blank" }, ...closingRows(state, powers.pending.length))
       rows.push({ kind: "blank" }, { kind: "heading", text: "ACTIVE" })
       if (powers.active.length === 0) rows.push({ kind: "text", text: "None yet.", muted: true })
       for (const option of powers.active) {
@@ -611,7 +621,7 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     case "building-actions": {
       const building = buildingAtTile(context, state.planned, state.cursor)
       const name = building === null ? "Building" : displayName(context, building.contentId)
-      // Its own actions first; Delete, the one that undoes, below the line with Start Battle and Close.
+      // Its own actions first; Delete, the one that undoes, below the line. The card's quick actions, the same rows.
       const actions = tileActions(context, state)
       const own = actions.filter((row) => row.command.kind !== "remove")
       const extra = actions.filter((row) => row.command.kind === "remove")
@@ -633,30 +643,29 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
           ...own.map((row, index) => option(row, index)),
           ...(own.length > 0 ? [{ kind: "rule" } as PopupRow] : []),
           ...extra.map((row, index) => option(row, own.length + index)),
-          ...closingRows(state, actions.length),
         ],
       }
     }
     case "tile": {
-      // A tile with nothing to build on it: where the cursor can go from here, then Start Battle and Close. The title
-      // is the card's, so the popup says which tile it is about.
-      const go = tileGoRows(context)
+      // Open ground: the card's quick actions — Build — under the card's title, so the popup says which tile it is
+      // about. Out of the build range Build is dim, and taking it says why.
+      const actions = currentCard(context, state)?.actions ?? []
       return {
         title: currentCard(context, state)?.title ?? "Here",
         dock: "cursor",
         near: state.cursor,
         width: 30,
-        rows: [
-          ...go.map(
-            (where, index): PopupRow => ({
-              kind: "option",
-              ...(where === "base" ? BASE_ROW : ENEMY_ROW),
-              highlighted: state.popupHighlight === index,
-            }),
-          ),
-          { kind: "rule" },
-          ...closingRows(state, go.length),
-        ],
+        rows: actions.map(
+          (action, index): PopupRow => ({
+            kind: "option",
+            hotkey: action.hotkey,
+            label: action.label,
+            command: action.command,
+            highlighted: state.popupHighlight === index,
+            ...(action.value === undefined ? {} : { tag: action.value }),
+            ...(action.dim === true ? { muted: true } : {}),
+          }),
+        ),
       }
     }
     case "build": {
@@ -678,8 +687,6 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
               ...(item.cost > left || missingFor(context, item).length > 0 ? { muted: true } : {}),
             }),
           ),
-          { kind: "rule" },
-          ...closingRows(state, context.buildMenu.length),
         ],
       }
     }
@@ -861,9 +868,18 @@ function scrollBarCommand(placed: PlacedPopup, row: number): BuildCommand | null
   return below >= window.count ? null : scroll.select(below)
 }
 
+/** Where a popup's close mark sits: `[x]` in its top border, near the right corner — the columns it covers. A click on
+ *  it, or a column either side, is Back, as `x` is (the owner, 2026-12-14: "there should be an X on the top of the
+ *  pop-up. All pop-ups will have that"). */
+export function closeMarkAt(placed: Pick<PlacedPopup, "box">): Readonly<{ row: number; from: number; to: number }> {
+  return { row: placed.box.top, from: placed.box.right - 4, to: placed.box.right - 2 }
+}
+
 export function popupHitAt(placed: PlacedPopup, column: number, row: number): PopupHit {
   const { box, scrollBar: bar } = placed
   if (column < box.left || column > box.right || row < box.top || row > box.bottom) return { kind: "outside" }
+  const close = closeMarkAt(placed)
+  if (row === close.row && column >= close.from - 1 && column <= close.to + 1) return { kind: "command", command: { kind: "cancel" } }
   if (bar !== null && column === bar.column && row >= bar.top && row <= bar.bottom) {
     const command = scrollBarCommand(placed, row)
     return command === null ? { kind: "none" } : { kind: "command", command }
