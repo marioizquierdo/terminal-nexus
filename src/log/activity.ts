@@ -254,7 +254,7 @@ export const ACTIVITY_EVENTS = {
   },
   "unit.state": {
     defaultLevel: "debug",
-    description: "A unit changed movement state in the Battle Round just ended: march (walking for its side's goal, or nothing to fight), battle (turned to an enemy) or retreat (running from one). Read back from the round once it ends (src/report/move-states.ts), every side's units, a line each change.",
+    description: "A unit changed movement state in the Battle Round just ended: marching (walking for its side's goal, or nothing to fight), in-combat (turned to an enemy) or retreating (running from one). Read back from the round once it ends (src/report/move-states.ts), every side's units, a line each change.",
     props: {
       round: { type: "number", description: "Which Battle Round." },
       second: { type: "number", description: "When in the round it changed, in seconds from its start, to a tenth." },

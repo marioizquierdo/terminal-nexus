@@ -61,7 +61,7 @@ import { controlsLineCount, rallyPointLine } from "./help.ts"
 import type {
   BuildCommand,
   CommanderAbsence,
-  ConstructItem,
+  BuildMenuItem,
   FieldEntity,
   IncomingEntity,
   MapEdgeStyle,
@@ -82,7 +82,7 @@ import { bannerSpot, capitalised, currentBanner, defaultBanner, enemyNexusTile }
 export type BuildContext = Readonly<{
   terrain: MapTerrain
   registry: ContentRegistry
-  buildMenu: readonly ConstructItem[]
+  buildMenu: readonly BuildMenuItem[]
   standing: readonly StandingStructure[]
   /** The Build Phase's starting allotment. Build Phase only *spends* it; the worker economy
    *  (a later milestone) is what eventually earns it. */
@@ -320,7 +320,7 @@ export type BuildState = Readonly<{
   committed: boolean
   /** Which Pulse of the mission this Build Phase is planning — "Battle Round 1" — from the context's
    *  round (the mission's loop counts it up), 1 without one. */
-  pulseNumber: number
+  roundNumber: number
   /**
    * The Experiments (every setting on the experiment tier, `src/build/all-settings.ts`). State
    * rather than context because they change while the screen is open; the input path reads keyboard
@@ -453,7 +453,7 @@ export function createBuildState(
     nexusPick: null,
     bonusAllotment: 0,
     committed: false,
-    pulseNumber: context.round?.number ?? 1,
+    roundNumber: context.round?.number ?? 1,
     experiments,
     settings,
     startCursor: cursor,
@@ -646,7 +646,7 @@ export function shortName(context: BuildContext, contentId: string): string {
 
 /** The menu's row for a content id, or `undefined` for content the menu does not sell (the standing
  *  structures). The one build menu lookup by content. */
-export function buildMenuItem(context: Pick<BuildContext, "buildMenu">, contentId: string): ConstructItem | undefined {
+export function buildMenuItem(context: Pick<BuildContext, "buildMenu">, contentId: string): BuildMenuItem | undefined {
   return context.buildMenu.find((row) => row.contentId === baseContentId(contentId))
 }
 
@@ -661,7 +661,7 @@ export function displayName(context: BuildContext, contentId: string): string {
  * none when it can. What stands is what stood as the Build Phase opened — a building planned this round unlocks
  * what it leads to next round, once it stands — so a row is locked or open for the whole phase.
  */
-export function missingFor(context: Pick<BuildContext, "standing">, item: ConstructItem): string[] {
+export function missingFor(context: Pick<BuildContext, "standing">, item: BuildMenuItem): string[] {
   const standing = new Set(context.standing.map((structure) => baseContentId(structure.contentId)))
   return (item.needs ?? []).filter((contentId) => !standing.has(contentId))
 }
@@ -1040,7 +1040,7 @@ export function armingSpot(
  * once disagreed about the budget).
  */
 export type ArmedPreview = Readonly<{
-  item: ConstructItem
+  item: BuildMenuItem
   footprint: readonly Coord[]
   anchor: Coord
   /** Why Enter would be refused here, or `null` when it would place. */
@@ -1215,7 +1215,7 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
     return {
       ...closePopups(disarm(state)),
       committed: true,
-      status: status(`Battle Round ${state.pulseNumber}: both scripts' build actions revealed.`, "success"),
+      status: status(`Battle Round ${state.roundNumber}: both scripts' build actions revealed.`, "success"),
     }
   }
   const refused = refuseWhileArmed(context, state)

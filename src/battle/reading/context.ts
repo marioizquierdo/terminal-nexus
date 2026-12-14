@@ -4,7 +4,7 @@
 
 import type { ContentDef, ContentRegistry } from "../../content/index.ts"
 import { baseContentId } from "../../content/index.ts"
-import type { ConstructItem } from "../../build/types.ts"
+import type { BuildMenuItem } from "../../build/types.ts"
 import type { DomainEvent } from "../../engine/events/types.ts"
 import type { Coord } from "../../engine/geometry/types.ts"
 import type { MatchState } from "../../engine/state/types.ts"
@@ -37,7 +37,7 @@ export type RoundContext = Readonly<{
 export function roundContext(
   start: MatchState,
   sides: Readonly<Record<Side, ContentRegistry>>,
-  buildMenus: Readonly<Record<Side, readonly ConstructItem[]>>,
+  buildMenus: Readonly<Record<Side, readonly BuildMenuItem[]>>,
 ): Readonly<{ context: RoundContext; step: (events: readonly DomainEvent[]) => void }> {
   const owners = new Map(start.entities.map((entity) => [entity.id, entity.player as Side] as const))
   const contents = new Map(start.entities.map((entity) => [entity.id, entity.contentId] as const))

@@ -5,7 +5,7 @@
 import { creditsOf } from "../armies/index.ts"
 import type { BuildingCard, Offer } from "../armies/types.ts"
 import { CARD_TEXT } from "../content/cards.ts"
-import type { ConstructItem, NexusPowerOption } from "./types.ts"
+import type { BuildMenuItem, NexusPowerOption } from "./types.ts"
 
 /** Where the Build Phase's cursor opens when the round names no Nexus to open on: the starter map's Nexus, its centre
  *  tile (`saves/starter.save.json`; a test holds the two together). */
@@ -17,14 +17,14 @@ export const STARTER_START_CURSOR = { x: 18, y: 10 } as const
  * label is the building's card title, so a building says the same about itself wherever it is named
  * (`src/content/cards.ts`). A building that makes units carries what it spawns, as its army's card says.
  */
-export function constructMenu(offer: Pick<Offer, "buildings" | "addable">): ConstructItem[] {
+export function constructMenu(offer: Pick<Offer, "buildings" | "addable">): BuildMenuItem[] {
   const cards = [...offer.buildings, ...offer.addable]
   return offer.buildings.map((card, index) => constructItem(card, index, cards))
 }
 
 /** A building card as the build menu's row number `index` (from 0): its digit, its structure, its card
  *  title, its cost, what it spawns, and the structures it needs standing (its `requires`, found among `cards`). */
-export function constructItem(card: BuildingCard, index: number, cards: readonly BuildingCard[] = []): ConstructItem {
+export function constructItem(card: BuildingCard, index: number, cards: readonly BuildingCard[] = []): BuildMenuItem {
   const needs = (card.requires ?? []).flatMap((id) => cards.find((other) => other.id === id)?.structure ?? [])
   return {
     hotkey: String(index + 1),

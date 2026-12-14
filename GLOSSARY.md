@@ -272,10 +272,9 @@ Say which job every time.
 
 ## Code names to rename
 
-The code still uses older names for these; a rename pull request is queued. Until it lands, read them as the glossary's
-word: `banner` (rally point), `target` (rally area), `structure` (building), `match` (battle), `pulseNumber` (round), side A and B (`p1` and `p2`), `MoveState`'s
-`march`, `battle`, `retreat` (marching, in combat, retreating), *reach* (range), `ConstructItem` (a build menu
-item).
+The code still uses older names for these; renames land one pull request at a time. Until each lands, read them as
+the glossary's word: `banner` (rally point), `target` (rally area), `structure` (building), `match` (battle), side A and
+B (`p1` and `p2`).
 
 ## Changing this page
 

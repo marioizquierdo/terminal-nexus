@@ -11,7 +11,7 @@
 // Pure: a reading is a function of the round's states and events. It reads the record and never feeds the rules.
 
 import type { ContentRegistry } from "../../content/index.ts"
-import type { ConstructItem } from "../../build/types.ts"
+import type { BuildMenuItem } from "../../build/types.ts"
 import type { DomainEvent } from "../../engine/events/types.ts"
 import type { MatchState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
@@ -60,7 +60,7 @@ export type RoundReader = Readonly<{ step: (state: MatchState, events: readonly 
 export function roundReader(
   start: MatchState,
   sides: Readonly<Record<Side, ContentRegistry>>,
-  buildMenus: Readonly<Record<Side, readonly ConstructItem[]>>,
+  buildMenus: Readonly<Record<Side, readonly BuildMenuItem[]>>,
 ): RoundReader {
   const { context, step } = roundContext(start, sides, buildMenus)
   const army = readArmy(context, start)

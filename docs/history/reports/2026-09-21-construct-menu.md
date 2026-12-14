@@ -125,7 +125,7 @@ line is something a player needs while deciding where to build — and the panel
 they are actually doing something. The diagnostics that are still genuinely wanted (the scroll margin
 Mario has not finished judging) moved to the footer row that was already diagnostics.
 
-Under it: `ConstructItem` grew a group, a cost and a one-line authored effect; `legalityAt` grew
+Under it: `BuildMenuItem` grew a group, a cost and a one-line authored effect; `legalityAt` grew
 affordability and a tile; `constructLines` is the grouped row geometry that the composer draws from
 and the mouse adapter hit-tests against, replacing the flat `menuIndexAt` arithmetic that stops being
 true the moment a heading sits between two rows.

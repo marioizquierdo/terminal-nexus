@@ -204,7 +204,7 @@ test("opening round 2 is exactly the screen a player reaches by playing round 1 
   const opened = routed.frames[0]!
   assert.equal(frameToAnsi(opened.frame, "truecolor", "dark"), frameToAnsi(reached.frame, "truecolor", "dark"))
   assert.equal(routed.context.allotment, walked.context.allotment)
-  assert.equal(opened.state.pulseNumber, 2)
+  assert.equal(opened.state.roundNumber, 2)
 })
 
 test("the scripted playtest opens a battle at a round, and refuses a title menu route", () => {

@@ -156,8 +156,8 @@ the combat.
 
 The owner, 2026-10-27: "we should explain and implement this as states: march (exploring and walking), in battle or
 retreating." A unit is always in one of three, worked out every tick from what it sees (`MoveState`,
-`src/engine/pulse/march.ts`, which still names them `march`, `battle` and `retreat`; idle and forming up are not yet
-states of their own):
+`src/engine/pulse/march.ts`: `marching`, `in-combat` and `retreating`; idle and forming up are not yet states of
+their own):
 
 | State | When | What it does |
 | --- | --- | --- |
