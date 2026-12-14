@@ -132,19 +132,19 @@ test("a unit is marching, in battle or retreating, worked out from what it chose
   const worker = body("unit.citizen.worker", "A", 10)
   const area = { x: 30, y: 2, width: 4, height: 4 }
   // Walking for its side's target, or for a Nexus beyond its vision: marching.
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "area", area } }, null), "march")
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: nexus, approach: { kind: "touch", steps: 1 } } }, nexus), "march")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "area", area } }, null), "marching")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: nexus, approach: { kind: "touch", steps: 1 } } }, nexus), "marching")
   // Stepping off its roof first, holding at its target or with nothing to do: marching, too.
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "ground", toward: { x: 30, y: 4 } } }, null), "march")
-  assert.equal(moveStateOf(trooper, { kind: "stand" }, null), "march")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "ground", toward: { x: 30, y: 4 } } }, null), "marching")
+  assert.equal(moveStateOf(trooper, { kind: "stand" }, null), "marching")
   // Walking to an enemy, or standing to strike one: in battle.
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: enemy, approach: { kind: "touch", steps: 1 } } }, enemy), "battle")
-  assert.equal(moveStateOf(trooper, { kind: "stand" }, enemy), "battle")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: enemy, approach: { kind: "touch", steps: 1 } } }, enemy), "in-combat")
+  assert.equal(moveStateOf(trooper, { kind: "stand" }, enemy), "in-combat")
   // The Nexus once it is within its vision is an enemy to fight.
   const near = body("structure.bench.nexus", "B", 14)
-  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: near, approach: { kind: "touch", steps: 1 } } }, near), "battle")
+  assert.equal(moveStateOf(trooper, { kind: "walk", goal: { kind: "unit", target: near, approach: { kind: "touch", steps: 1 } } }, near), "in-combat")
   // Running from a threat: retreating.
-  assert.equal(moveStateOf(worker, { kind: "flee", threat: enemy }, enemy), "retreat")
+  assert.equal(moveStateOf(worker, { kind: "flee", threat: enemy }, enemy), "retreating")
 })
 
 // --- Half speed ------------------------------------------------------------------------------------------------------

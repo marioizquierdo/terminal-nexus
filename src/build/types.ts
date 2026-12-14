@@ -16,7 +16,7 @@ import type { ShownName } from "./all-settings.ts"
  * that digits always address the list and never mean anything else, so should the menu grow groups
  * again — a faction's common structures and one Commander's own — one digit sequence runs through them.
  */
-export type ConstructItem = Readonly<{
+export type BuildMenuItem = Readonly<{
   hotkey: string
   contentId: string
   label: string

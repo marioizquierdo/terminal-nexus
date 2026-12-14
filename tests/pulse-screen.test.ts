@@ -502,7 +502,7 @@ test("once the result stands there is nothing to pause: Space and a click on the
   assert.equal(spaced.build.pulse!.paused, false)
   spaced.build.handleData(" ", spaced.layout)
   assert.equal(spaced.build.pulse, null, "Space did not go on to the next round")
-  assert.equal(spaced.build.state.pulseNumber, 2)
+  assert.equal(spaced.build.state.roundNumber, 2)
 
   const clicked = victorious()
   atHome(clicked)

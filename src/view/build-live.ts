@@ -528,7 +528,7 @@ export class BuildAnimation {
 
     // The Commander's appearance: timed from the first frame of the round's Build Phase, and drawn every frame until
     // it — her line included — has run.
-    if (this.seenRound?.round !== state.pulseNumber) this.seenRound = { round: state.pulseNumber, at: now }
+    if (this.seenRound?.round !== state.roundNumber) this.seenRound = { round: state.roundNumber, at: now }
     const roundMs = now - this.seenRound.at
     let roundElapsed: Readonly<{ elapsedMs: number }> | undefined
     if (options.appearsForMs !== undefined && roundMs < options.appearsForMs) {

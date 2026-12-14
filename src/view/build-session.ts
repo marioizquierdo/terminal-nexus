@@ -479,10 +479,10 @@ export class BuildSession {
       const was = before?.dialog ?? null
       const shown = after.dialog === null || after.dialog === was ? undefined : scene[after.dialog.line]
       if (after.dialog !== null && shown !== undefined) {
-        this.log.log("dialog.line", { round: after.pulseNumber, line: after.dialog.line + 1, of: scene.length, speaker: shown.speaker ?? "game" })
+        this.log.log("dialog.line", { round: after.roundNumber, line: after.dialog.line + 1, of: scene.length, speaker: shown.speaker ?? "game" })
       }
       if (before !== null && was !== null && after.dialog === null && was.line < scene.length - 1) {
-        this.log.log("dialog.skip", { round: before.pulseNumber, line: was.line + 1, of: scene.length })
+        this.log.log("dialog.skip", { round: before.roundNumber, line: was.line + 1, of: scene.length })
       }
     } catch {
       // A log that could break the game would not be worth having.
@@ -541,7 +541,7 @@ export class BuildSession {
         const inView = at !== null && at.x >= range.firstX && at.x <= range.lastX && at.y >= range.firstY && at.y <= range.lastY
         this.log.log("voice.line", {
           speaker: presenter.speakerName ?? "",
-          round: this.buildState.pulseNumber,
+          round: this.buildState.roundNumber,
           second: Math.round(line.startMs / 100) / 10,
           moment: line.moment,
           line: line.text,
@@ -568,9 +568,9 @@ export class BuildSession {
         this.log.log("commander.fell", { name: commanderName(fell.contentId), round: fell.fellInRound, back: of === undefined || fell.returnsInRound <= of ? fell.returnsInRound : 0 })
       }
       const trained = trainedIn(presenter.resolved)
-      if (trained.buildings > 0) this.log.log("pulse.trained", { round: this.buildState.pulseNumber, ...trained })
+      if (trained.buildings > 0) this.log.log("pulse.trained", { round: this.buildState.roundNumber, ...trained })
       const { timeline } = presenter.resolved
-      for (const change of moveStateChanges(timeline)) this.log.log("unit.state", moveStateEntry(change, this.buildState.pulseNumber, timeline.ticksPerSecond))
+      for (const change of moveStateChanges(timeline)) this.log.log("unit.state", moveStateEntry(change, this.buildState.roundNumber, timeline.ticksPerSecond))
     } catch {
       // Never let a log line stop a Pulse.
     }
@@ -631,7 +631,7 @@ export class BuildSession {
     if (answer.context !== undefined) this.context = answer.context
     this.buildState = applyBuildCommand(this.context, this.buildState, { kind: "save-result", ok: answer.ok, text: answer.text })
     try {
-      this.log.log("game.save", { name, saved: answer.ok, answer: answer.text, round: this.buildState.pulseNumber })
+      this.log.log("game.save", { name, saved: answer.ok, answer: answer.text, round: this.buildState.roundNumber })
     } catch {
       // A log that could break the game would not be worth having.
     }
@@ -820,7 +820,7 @@ export class BuildSession {
     })
     this.resultLogged = false
     this.voiced = new Set()
-    this.log.log("pulse.start", { round: this.buildState.pulseNumber, buildings: this.buildState.planned.length })
+    this.log.log("pulse.start", { round: this.buildState.roundNumber, buildings: this.buildState.planned.length })
     this.recordRound("battle")
     // Started by a key that arrived at a known time: the Pulse is at zero from that moment.
     if (this.now !== undefined) this.presenter.advance(this.now)

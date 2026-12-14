@@ -1,5 +1,5 @@
-// The three movement states, read back from a resolved Pulse: when each unit went from marching to battle, from
-// battle to retreat, and back (docs/system-design/movement.md, "Three states").
+// The three movement states, read back from a resolved Pulse: when each unit went from marching to in combat, from
+// in combat to retreating, and back (docs/system-design/movement.md, "Three states").
 //
 // The battle engine decides a unit's state every tick (`moveStateOf`, src/engine/pulse/march.ts) and keeps no record of it: a state
 // is worked out from the unit's purpose and its target, and storing it, or emitting an event each time it changes,
@@ -7,16 +7,16 @@
 // made here, after the fact, from what the Pulse did keep — every tick's settled state and its events — by the same
 // rule, and nothing here can reach a tick's resolution:
 //
-// - **retreat**: the unit fled this tick (a `behavior.flee` event).
-// - **battle**: it has a target (`targetOrdinal`, set by this tick's perception) and is not a worker that flees, and
+// - **retreating**: the unit fled this tick (a `behavior.flee` event).
+// - **in-combat**: it has a target (`targetOrdinal`, set by this tick's perception) and is not a worker that flees, and
 //   that target is not the enemy's Nexus while it is still beyond the unit's vision — a unit walking on the
 //   Nexus it cannot see yet is marching for its side's goal (`marchesOn`).
-// - **march**: anything else: walking for its side's goal, standing with nothing to fight, or making way for an ally
+// - **marching**: anything else: walking for its side's goal, standing with nothing to fight, or making way for an ally
 //   of higher priority (a `march.made-way` event).
 //
 // Distances are taken where the tick began (the state before it), as the battle engine takes them when it decides. One
 // moment reads differently from the battle engine's: a unit stepping off a roof its building tells it to leave is marching
-// there by the battle engine's word and in battle by this one's, for the few ticks the step takes, when it already has a
+// there by the battle engine's word and in combat by this one's, for the few ticks the step takes, when it already has a
 // target. A test holds the vision rule here to the battle engine's (`tests/move-states.test.ts`).
 
 import type { ContentRegistry } from "../content/index.ts"
@@ -28,7 +28,7 @@ import type { Coord } from "../engine/geometry/types.ts"
 import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
 
 /** What a unit is doing, in a word: the battle engine's `MoveState`. */
-export type MoveStateName = "march" | "battle" | "retreat"
+export type MoveStateName = "marching" | "in-combat" | "retreating"
 
 /** A unit changing state: the tick it changed on, who, where it stood, and from what to what. */
 export type MoveStateChange = Readonly<{
@@ -51,7 +51,7 @@ export function visionRange(definition: ContentDef): number {
 }
 
 /** Whether this entity is a unit whose state is worth a line: one that walks. A turret has a state by the battle engine's
- *  word too, battle whenever it has a target, but it never moves, so it is left out. */
+ *  word too, in combat whenever it has a target, but it never moves, so it is left out. */
 function hasState(definition: ContentDef): boolean {
   return definition.layer !== "obstacles" && definition.movementRate !== undefined && definition.behavior !== "static"
 }
@@ -65,23 +65,23 @@ function stateOf(
   fled: ReadonlySet<number>,
   madeWay: ReadonlySet<number>,
 ): MoveStateName {
-  if (fled.has(entity.ordinal)) return "retreat"
-  if (madeWay.has(entity.ordinal)) return "march"
-  if (entity.targetOrdinal === null || definition.behavior === "flee") return "march"
+  if (fled.has(entity.ordinal)) return "retreating"
+  if (madeWay.has(entity.ordinal)) return "marching"
+  if (entity.targetOrdinal === null || definition.behavior === "flee") return "marching"
   const target = start.get(entity.targetOrdinal)
-  if (target === undefined) return "march"
+  if (target === undefined) return "marching"
   const targetDef = registry.get(target.contentId)
   if (targetDef.nexus === true && target.player !== entity.player) {
     const from = start.get(entity.ordinal) ?? entity
     const seen = footprintWithin(from.anchor, definition.footprint, target.anchor, targetDef.footprint, visionRange(definition))
-    if (!seen) return "march"
+    if (!seen) return "marching"
   }
-  return "battle"
+  return "in-combat"
 }
 
 /**
  * Every unit's state changes over a resolved Pulse, in tick order and, within a tick, in ordinal order. A unit is
- * taken to start on the march: one that comes into the battle already fighting is listed going from march to battle
+ * taken to start on the march: one that comes into the battle already fighting is listed going from marching to in combat
  * on the tick it first appears. Pure: the same states and events give the same list, on any runtime.
  */
 export function moveStateChanges(
@@ -111,7 +111,7 @@ export function moveStateChanges(
       const definition = pulse.registry.get(entity.contentId)
       if (!hasState(definition)) continue
       const state = stateOf(entity, definition, start, pulse.registry, fled, madeWay)
-      const was = last.get(entity.ordinal) ?? "march"
+      const was = last.get(entity.ordinal) ?? "marching"
       last.set(entity.ordinal, state)
       if (state === was) continue
       changes.push({
