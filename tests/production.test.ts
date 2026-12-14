@@ -2,7 +2,7 @@
 // "Automatic production") — every unit of a wave on the same tick, side by side round the building, the first
 // wave a fixed delay into the Pulse and the rest a fixed gap apart. The battle engine's half — the schedule, the cap,
 // where a wave stands, that a crowded building never spawns fewer, and that nothing without a recipe changes by
-// a byte — and the match's half: a Barracks the player placed spawns, its survivors come home to it, and the
+// a byte — and the half between rounds: a Barracks the player placed spawns, its survivors come home to it, and the
 // counters start each Pulse afresh. Played on the starter map (`saves/starter.save.json`), against a raid of runners.
 
 import { test } from "node:test"
@@ -13,15 +13,15 @@ import { FIXTURE_REGISTRY, withProduction } from "../src/content/index.ts"
 import { hasRoom, supplyCostOf, supplyOf } from "../src/content/supply.ts"
 import type { ProductionRecipe } from "../src/content/index.ts"
 import { footprintRing, tilesOf } from "../src/engine/geometry/coords.ts"
-import { openingState, regroup, spawnRecipe, spawningRegistry } from "../src/match/index.ts"
-import type { Force, StructurePlacement } from "../src/match/index.ts"
+import { openingState, regroup, spawnRecipe, spawningRegistry } from "../src/between-rounds/index.ts"
+import type { Force, StructurePlacement } from "../src/between-rounds/index.ts"
 import { ARMIES } from "../src/armies/index.ts"
 import type { BuildingSpawns } from "../src/armies/index.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
 import type { PulseRun } from "../src/engine/pulse/index.ts"
 import { TICKS_PER_SECOND } from "../src/engine/state/types.ts"
 import { hashState, serializeState } from "../src/engine/state/serialize.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 
 const BARRACKS = "structure.citizen.barracks"
 const HATCHERY = "structure.bench.hatchery"
@@ -197,7 +197,7 @@ const ROUND_TICKS = 360
 
 /** Round `pulse` on the starter map: the base and the armies in round 1, what the last round left after that, and
  *  `build actions`'s buildings newly placed. */
-function round(pulse: number, carried: MatchState | null, buildActions: readonly StructurePlacement[] = [], registry = battleRegistry) {
+function round(pulse: number, carried: BattlefieldState | null, buildActions: readonly StructurePlacement[] = [], registry = battleRegistry) {
   const initialState = openingState({
     terrain,
     registry,
@@ -205,7 +205,7 @@ function round(pulse: number, carried: MatchState | null, buildActions: readonly
     setup: { seed: 7, pulseTicks: ROUND_TICKS, forces: pulse === 1 ? FORCES : [] },
     ...(carried === null ? {} : { carried }),
   })
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const run = resolvePulse({ initialState, registry, pulseTicks: ROUND_TICKS, seed: 7, watch: (state) => states.push(state) })
   return { events: run.events, states, final: run.finalState }
 }
@@ -275,7 +275,7 @@ test("supply: an army fields no more than its buildings give, and a wave past it
     { contentId: HATCHERY, anchor: { x: 24, y: 13 } },
   ]
   const run = round(1, null, placed)
-  const unitsAt = (state: MatchState): number =>
+  const unitsAt = (state: BattlefieldState): number =>
     supplyOf(state.entities.filter((entity) => entity.player === "A").map((entity) => battleRegistry.get(entity.contentId))).used
   for (const state of run.states) assert.ok(unitsAt(state) <= 12, `the army took ${unitsAt(state)} places at tick ${state.tick}`)
   const trained = trainedEvents(run.events).map((event) => event.tick)

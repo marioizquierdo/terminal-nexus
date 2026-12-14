@@ -2,22 +2,22 @@
 // 2026-11-25): where the player's troops head when the Battle Round starts, and hold; the banner is the flag drawn
 // there. (The code keeps the word banner for both.)
 //
-// Everything here is read from the context and the build actions, never from the match: the spot under a tile in a player's
+// Everything here is read from the context and the build actions, never from the battle: the spot under a tile in a player's
 // words ("the enemy Nexus", "ground near resources"), whether troops could get there, the march line drawn to it, and
 // the order the Battle Round is handed (`bannerOrder`). The area, the refusal and the route are the rules layer's own
-// (`src/match/rally.ts`), read here on the Build Phase's map — the structures standing, the build actions' and the field's —
+// (`src/between-rounds/rally.ts`), read here on the Build Phase's map — the structures standing, the build actions' and the field's —
 // so the preview and the round agree: it cannot see only what the round refuses of the build actions, or what the enemy
 // builds that round.
 
 import { footprintCentre, tileDistance, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import { rallyArea, rallyRefusal, rallyRoute } from "../match/rally.ts"
-import type { RallyGround, RallyRefusal, RallyStructure } from "../match/rally.ts"
+import { rallyArea, rallyRefusal, rallyRoute } from "../between-rounds/rally.ts"
+import type { RallyGround, RallyRefusal, RallyStructure } from "../between-rounds/rally.ts"
 import { cardTextFor } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
 import type { BannerStance } from "./types.ts"
 
-/** An area of the battlefield, as the match layer's target is: its north-west tile, width and height. */
+/** An area of the battlefield, as the target of the rules between rounds is: its north-west tile, width and height. */
 export type BannerArea = Readonly<{ x: number; y: number; width: number; height: number }>
 
 /** The banner as the screen reads it: where it stands, what it stands on in words, its stance, and whether it is the

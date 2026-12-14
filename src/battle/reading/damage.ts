@@ -3,7 +3,7 @@
 // of that its own side dealt — and what it dealt to the enemy: to units, to buildings and to the Nexus. Public.
 
 import type { DomainEvent } from "../../engine/events/types.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
 import type { RoundContext } from "./context.ts"
 import type { Tracker } from "./index.ts"
@@ -20,7 +20,7 @@ export function readDamage(context: RoundContext): Tracker<Readonly<Record<Side,
   const own: Record<Side, number> = { A: 0, B: 0 }
   const dealt: Record<Side, { units: number; buildings: number; nexus: number }> = { A: { units: 0, buildings: 0, nexus: 0 }, B: { units: 0, buildings: 0, nexus: 0 } }
   return {
-    step(_state: MatchState, events: readonly DomainEvent[]) {
+    step(_state: BattlefieldState, events: readonly DomainEvent[]) {
       for (const event of events) {
         if (event.kind !== "damage.applied") continue
         const victim = context.owner(event.entity)

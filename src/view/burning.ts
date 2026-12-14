@@ -1,5 +1,5 @@
 // Burning ground, as the Battle Round draws it (the owner, 2026-10-21: "a large area that is set on fire ...
-// drawn in its own style"). The rule is the battle engine's (`MatchState.burning`, `BurningGround`); this is only its
+// drawn in its own style"). The rule is the battle engine's (`BattlefieldState.burning`, `BurningGround`); this is only its
 // picture, worked out in two steps:
 //
 //   - `fireAt` — which tiles burn at one presentation instant, and how each is lit: a pure function of the state of
@@ -78,7 +78,7 @@ export function patchTiles(patch: Pick<BurningGround, "centre" | "radius">): Coo
 }
 
 export type FireInput = Readonly<{
-  /** The state's burning ground, at the tick shown (`MatchState.burning`). */
+  /** The state's burning ground, at the tick shown (`BattlefieldState.burning`). */
   burning: readonly BurningGround[] | undefined
   /** The tick shown. */
   tick: number

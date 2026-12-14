@@ -72,7 +72,7 @@ import type { Coord } from "../engine/geometry/types.ts"
 import type { BuildState } from "../build/state.ts"
 import type { FieldEntity } from "../build/types.ts"
 import { CONTEXT_POPUPS } from "../build/types.ts"
-import { REGROUP_TICKS } from "../match/types.ts"
+import { REGROUP_TICKS } from "../between-rounds/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 import type { Tuning } from "../build/tuning.ts"
 import { TUNING } from "../build/tuning.ts"
@@ -204,7 +204,7 @@ export const ROOM_MS = 6000
 
 /**
  * **The room clock**: when each building of the build actions were first drawn, so the units it stands on walk out from under it
- * from that moment (`makeRoom`, `src/match/make-room.ts`; the view works out the walks from the build actions). A placement
+ * from that moment (`makeRoom`, `src/between-rounds/make-room.ts`; the view works out the walks from the build actions). A placement
  * undone and placed again starts again. Presentation only, like the regroup's clock; the live loop keeps one, a scripted
  * playtest its own on the script's clock. Under reduced motion, none: the units stand where they end.
  */
@@ -226,7 +226,7 @@ export class RoomClock {
 }
 
 /** How long the survivors' regroup plays as a Build Phase opens: its ticks, at the Battle Round's own pace — 10 seconds
- *  (`REGROUP_TICKS`, `src/match/regroup.ts`). */
+ *  (`REGROUP_TICKS`, `src/between-rounds/regroup.ts`). */
 export const REGROUP_MS = (REGROUP_TICKS * 1000) / TICKS_PER_SECOND
 
 /** Whether any of `field` walks as the round opens. */

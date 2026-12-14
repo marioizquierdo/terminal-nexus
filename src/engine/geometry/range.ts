@@ -48,7 +48,7 @@ export function wholeRows(range: number): number {
  * ring of the battlefield's own distance, wider than tall in tiles and round on screen. Distance 0 is the tile itself, 1
  * the tiles either side, 2 the tiles two columns either side and the ones straight above and below. Searched
  * outward ring by ring, so whatever is set down round a point comes out round on screen (`nearestFit`,
- * `src/match/placement.ts`).
+ * `src/between-rounds/placement.ts`).
  */
 export function ringOffsets(distance: number): Coord[] {
   const rows = rowsWithin(distance)

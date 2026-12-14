@@ -10,7 +10,7 @@ import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import type { BattleState, Side } from "../src/battle/index.ts"
 import { SIDES, armyOf, beginBattle, loadoutOf, playRound, restoredOf, roundOpening } from "../src/battle/index.ts"
 import { newSkirmishLevel, positionOf } from "../src/cli/skirmish-play.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 
 const NONE = { build: [], stance: "attack" } as const
 
@@ -22,7 +22,7 @@ const contentOf = (battle: BattleState) => ({
 type Seen = readonly [string, string, number, number]
 
 /** What stands in a state that is not an obstacle, as comparable rows: player, content, y, x. */
-function unitsOf(state: MatchState, battle: BattleState, skip: ReadonlySet<string> = new Set()): Seen[] {
+function unitsOf(state: BattlefieldState, battle: BattleState, skip: ReadonlySet<string> = new Set()): Seen[] {
   const content = contentOf(battle)
   return state.entities
     .filter((entity) => !skip.has(entity.id) && content[entity.player as Side].get(entity.contentId).layer !== "obstacles")
@@ -38,8 +38,8 @@ function incomingOf(context: BuildContext): Seen[] {
 }
 
 /** The first state `playRound` hands its watcher for a battle played on empty build actions. */
-function firstWatched(battle: BattleState): MatchState {
-  let first: MatchState | null = null
+function firstWatched(battle: BattleState): BattlefieldState {
+  let first: BattlefieldState | null = null
   playRound(battle, { A: NONE, B: NONE }, (state) => {
     first ??= state
   })

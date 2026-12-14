@@ -28,7 +28,7 @@ import type { ContentDef, ContentRegistry } from "../content/index.ts"
 import { footprintBox, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import type { RegroupPath, RegroupStep, StructurePlacement } from "./types.ts"
 
 /** How long a displaced unit takes over each step of its way out, in ticks at 12 a second: four steps a second. */
@@ -36,7 +36,7 @@ export const ROOM_STEP_TICKS = 3
 
 export type RoomResult = Readonly<{
   /** The state with every displaced unit where it went; nothing else changes. */
-  state: MatchState
+  state: BattlefieldState
   /** One per unit that moved, by ordinal: where it stood, each step (by tick, from the moment the building went down)
    *  and where it ends. */
   paths: readonly RegroupPath[]
@@ -47,7 +47,7 @@ export type RoomResult = Readonly<{
  * Deterministic: the same state and buildings give the same walks on every machine.
  */
 export function makeRoom(
-  state: MatchState,
+  state: BattlefieldState,
   structures: readonly StructurePlacement[],
   registry: ContentRegistry,
   sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>,

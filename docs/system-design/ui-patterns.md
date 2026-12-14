@@ -624,7 +624,7 @@ round's default, and the cursor glides there. No panel opens.
   Backspace or a right click goes back with nothing changed; the top bar says `back [esc]`. The troops hold it.
 - **On a building** its glyphs hide the flag, so the whole building takes the rally point's look, its glyphs kept.
 - **One line** runs to it from the player's Nexus, in the player's colour, round rock only and straight through every
-  building, the player's and the enemy's, standing or planned (`src/match/rally.ts`, shared with the Battle Round's
+  building, the player's and the enemy's, standing or planned (`src/between-rounds/rally.ts`, shared with the Battle Round's
   arrows).
 - The rally point carries to the next round until moved. (RULE — `tests/battle-banner.test.ts`, `tests/build-start.test.ts`)
 

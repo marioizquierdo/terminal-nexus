@@ -17,7 +17,7 @@
 // Every one is a pure function of what the screen already has — the context, a Battle Round's frame — and of a
 // presentation clock the live loop hands in. Still frames (tests, the scripted playtest's Build Phase) show each
 // finished: she stands where she is, her line said. Nothing here is a rule: when she falls and when she is back are
-// the match layer's (`src/match/commander.ts`).
+// the rules between rounds' (`src/between-rounds/commander.ts`).
 
 import { ARMIES } from "../armies/index.ts"
 import type { BarkMoment } from "../armies/barks.ts"

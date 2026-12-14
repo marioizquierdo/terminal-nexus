@@ -1,5 +1,5 @@
 // Burning ground (pulse.md, the attacks and the tick order): a patch with a place, a size and a lifetime, kept in the
-// state (`MatchState.burning`), lit by a landing hit of an attack that `burn`s (`attacks.ts`) and hurting by the
+// state (`BattlefieldState.burning`), lit by a landing hit of an attack that `burn`s (`attacks.ts`) and hurting by the
 // engine's own clock, here, after the attacks and the abilities' ticks and before the deaths settle. The owner,
 // 2026-10-21, on the Citizen mortar: "set the ground on fire ... when the units walk through it, they all take damage".
 //
@@ -8,7 +8,7 @@
 // building. Every patch's victims are added up and the damage applied at once, in ordinal order, as a splash's are, so
 // two patches that overlap are one hit and neither is applied first. A kill is the shooter's, named by its id whether
 // it still stands or not; a kill by fire is no blow, so it gives no killer's pause. Routes weigh the ground while it
-// burns (`TickRoutes.weightsOf`); the regroup between rounds puts it out (`src/match/regroup.ts`).
+// burns (`TickRoutes.weightsOf`); the regroup between rounds puts it out (`src/between-rounds/regroup.ts`).
 
 import type { Coord, EntityLayer } from "../geometry/types.ts"
 import { footprintWithin } from "../geometry/coords.ts"

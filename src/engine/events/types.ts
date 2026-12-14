@@ -234,7 +234,7 @@ export type DomainEvent =
         targetOrdinal?: number
         /** A number it changed: what a lucky hit dealt. */
         amount?: number
-        /** Credits its side earned, to spend from its next Build Phase (`src/match/earnings.ts`). */
+        /** Credits its side earned, to spend from its next Build Phase (`src/between-rounds/earnings.ts`). */
         credits?: number
       }>)
   | (Base &

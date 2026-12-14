@@ -12,11 +12,11 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { ENTITY_LAYERS, OccupancyIndex, tileDistance, maskFrom, rowsWithin, tilesWithin } from "../src/engine/geometry/index.ts"
 import type { Coord, Footprint, MapTerrain } from "../src/engine/geometry/index.ts"
-import { nearestFit } from "../src/match/index.ts"
+import { nearestFit } from "../src/between-rounds/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import { TICKS_PER_SECOND } from "../src/engine/state/types.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 
 /** The design document the pictures are in, from the repository's root. */
 export const BATTLEFIELD_DESIGN = fileURLToPath(new URL("../docs/system-design/battlefield.md", import.meta.url))
@@ -123,7 +123,7 @@ function rings(): string {
 type Walk = readonly Readonly<{ tick: number; from: Coord; to: Coord }>[]
 
 /** Open ground, 30 by 20, one walker standing on `from`, and its side's target the one tile `to`. */
-function openGround(from: Coord, to: Coord): MatchState {
+function openGround(from: Coord, to: Coord): BattlefieldState {
   const rows = Array.from({ length: from.y + 1 }, (_, y) => (y === from.y ? `${" ".repeat(from.x)}w` : ""))
   return openBattle(
     {

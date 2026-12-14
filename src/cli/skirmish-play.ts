@@ -38,8 +38,8 @@ import { tilesOf } from "../engine/geometry/coords.ts"
 import type { BattleState, Player, RoundReport, Side, BuildActions } from "../battle/index.ts"
 import { nameOf } from "../battle/reading/lines.ts"
 import { SIDES, armyOf, briefOf, battleTerrain, defaultRallyTile, handOf, loadoutOf, mapOf, beginBattle, nexusOf, placementsOf, restoredOf, roundOpening, standingOf } from "../battle/index.ts"
-import type { RegroupResult } from "../match/index.ts"
-import { centreTile, standDown } from "../match/index.ts"
+import type { RegroupResult } from "../between-rounds/index.ts"
+import { centreTile, standDown } from "../between-rounds/index.ts"
 import { spawnEvents } from "../engine/pulse/index.ts"
 import type { Profiles, SaveFile, SaveSetup, Slot } from "../skirmish/save.ts"
 import { controllerKind, battleOf, battleSetupOf, newSetup, saveOf, SLOTS } from "../skirmish/save.ts"
@@ -47,7 +47,7 @@ import { isPlayer, playNext } from "../skirmish/play.ts"
 import { spectating } from "../skirmish/setup.ts"
 import { skirmishRoute } from "./route.ts"
 import { BATTLE_OVER_REFUSAL, commanderNameOf, endedLine, mapNameOf, openingLines, outcomeFor, reasonWords, spectatorReason } from "../skirmish/words.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { resultOf } from "../view/ending.ts"
 import type { MissionEnding, MissionRound, ResolvedPulse } from "../view/pulse-live.ts"
 import { outcomeOf } from "../view/pulse-live.ts"
@@ -57,7 +57,7 @@ import { constructItem } from "../build/build-menu.ts"
 import type { Loadout, PowerCard } from "../armies/index.ts"
 import { applyEffect } from "../armies/index.ts"
 import { commanderName } from "../content/cards.ts"
-import type { Restoration } from "../match/index.ts"
+import type { Restoration } from "../between-rounds/index.ts"
 import { timelineOf } from "./timeline.ts"
 
 /** What the next Build Phase's first line says of the player's Commander — restored beside the Nexus by the Nexus
@@ -426,7 +426,7 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
       // The round as the command line plays it (`playNext`): p1's build actions from this Build Phase when a person plays it, every
       // scripted slot its profile's build actions, the modifiers and the credits shares as the setup has them.
       const buildActions = isPlayer(setup, "p1") ? { p1: buildActionsOf(context, state) } : {}
-      const states: MatchState[] = []
+      const states: BattlefieldState[] = []
       const events: DomainEvent[] = []
       let content: Readonly<{ registry: ContentRegistry; sides: Readonly<Record<Side, ContentRegistry>> }> | null = null
       const played = playNext(setup, battle, buildActions, options.profiles, (battleState, tickEvents, registry, sides) => {
@@ -435,8 +435,8 @@ export function skirmishPlay(options: SkirmishOptions = {}): LevelPlay {
         content ??= { registry, sides }
       })
       const { registry, sides } = content as unknown as NonNullable<typeof content>
-      const start = states[0] as MatchState
-      const final = states[states.length - 1] as MatchState
+      const start = states[0] as BattlefieldState
+      const final = states[states.length - 1] as BattlefieldState
       const timeline = timelineOf(
         { id: `skirmish-${setup.seed}-round-${battle.round}`, name: `Skirmish, seed ${setup.seed}` },
         states,

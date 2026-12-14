@@ -31,8 +31,7 @@ Map, slot, controller, script profile, setup, save file, sandbox and goal are in
 A map fixes how many sides a battle has (two today). A controller `player` is a person at the screen or through a
 build file (`player:<name>` names them). The settings text travels beside a setup.
 
-The code's word for the two-sided battle stays *battle* (as the engine's word for a battle is *match*); a person reads
-*Skirmish*.
+The code's word for the two-sided battle is *battle*; a person reads *Skirmish*.
 
 ## 2. How the pieces compose
 
@@ -236,8 +235,8 @@ What the game builds around a unit, and what the unit does without it:
 | **Own Nexus** | The side's march has no guide line (the band) and its units march from where they stand. A Nexus is only a building here; it is placed like one. | `src/engine/pulse/march.ts` |
 | **Enemy Nexus** | Units engage the nearest enemy. With no enemy at all they stand, and the round ends on its ticks, a draw. | `src/engine/pulse/perception.ts` |
 | **Commander** | A Commander is a regular troop. A Commander's content id (`unit.citizen.vasse`) is placed like any unit and fights with its own attack and abilities; nothing else needs her on the battlefield. | `src/engine/pulse/abilities.ts` reads `commander` for abilities only |
-| **Credits** | A bounty or a salvage drop is noted as an event with its credits; the rules between rounds add them up. The engine never reads credits, so a sandbox earns none and loses nothing. | `src/engine/abilities/`, `src/match/earnings.ts` |
-| **Round number, Nexus Pulse, hand, cards** | The engine has none: the round count, the hand and the cards are the match layer's and the Build Phase's. A sandbox is one round with no hand dealt. | `src/match/` |
+| **Credits** | A bounty or a salvage drop is noted as an event with its credits; the rules between rounds add them up. The engine never reads credits, so a sandbox earns none and loses nothing. | `src/engine/abilities/`, `src/between-rounds/earnings.ts` |
+| **Round number, Nexus Pulse, hand, cards** | The engine has none: the round count, the hand and the cards are the game's and the Build Phase's. A sandbox is one round with no hand dealt. | `src/between-rounds/` |
 | **Lane** | The battlefield has none. What the engine calls a lane (`march.ts`) is a side's guide line, absent without a Nexus. | `src/engine/pulse/march.ts` |
 | **A building's wave** | **A building in a Battle Round sandbox does what its army's card says** (decided by Mario, [his words](../history/feedback/2026-11-14-cleanup.md): "if you are testing a building, you are placing it in there in battle mode, and the sandbox has enough resources, then the buildings will start doing its thing"). Every placed building whose content id has a card with `spawns` in the armies is given the card's wave, the first one `firstWave` seconds in and its units leaving along their route, as a battle gives it (`src/skirmish/opening/training.ts`); a Barracks trains its four troopers, the bench Hatchery its three swarmers in place of its own spawner. Nothing is checked about resources: a wave costs no credits in a battle, so a sandbox always has enough. A building with no such card trains nothing. A recipe the caller already gave a building (`measure layouts`) is kept, never doubled. A sandbox that uses a building as ground (a wall, a thing to break) places the bench's Practice Barracks (`structure.bench.barracks`), the same body with no card. | `src/skirmish/opening/training.ts`, called by `openBattle` before the entities are made, so every door gets it |
 | **A fitted building** (an upgrade or mode, `structure.x+fitting`) | Not placed: only the loader's registry resolves one, and a sandbox's is the fixture registry. | `src/content/fitted.ts` |

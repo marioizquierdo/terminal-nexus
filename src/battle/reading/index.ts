@@ -13,7 +13,7 @@
 import type { ContentRegistry } from "../../content/index.ts"
 import type { BuildMenuItem } from "../../build/types.ts"
 import type { DomainEvent } from "../../engine/events/types.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
 import type { AdvanceReading } from "./advance.ts"
 import { readAdvance } from "./advance.ts"
@@ -40,7 +40,7 @@ export { nameOf, namedCounts, readingLines, roundReadingLines, scoreLine } from 
 export { dealtOf, lostCount, lostOf } from "./totals.ts"
 
 /** One reading as a round plays: shown each tick's state and events, it gives its value at the end. */
-export type Tracker<T> = Readonly<{ step: (state: MatchState, events: readonly DomainEvent[]) => void; done: (end: MatchState) => T }>
+export type Tracker<T> = Readonly<{ step: (state: BattlefieldState, events: readonly DomainEvent[]) => void; done: (end: BattlefieldState) => T }>
 
 /** What one side's Battle Round said. */
 export type SideReading = Readonly<{
@@ -54,11 +54,11 @@ export type SideReading = Readonly<{
 export type RoundReading = Readonly<{ engagements: readonly Engagement[]; sides: Readonly<Record<Side, SideReading>> }>
 
 /** A reader a round is played through: shown each state and its events, it gives the reading at the end. */
-export type RoundReader = Readonly<{ step: (state: MatchState, events: readonly DomainEvent[]) => void; reading: (end: MatchState) => RoundReading }>
+export type RoundReader = Readonly<{ step: (state: BattlefieldState, events: readonly DomainEvent[]) => void; reading: (end: BattlefieldState) => RoundReading }>
 
 /** **A round's reader**, from the round's opening, each side's content and each side's build menu (what things cost). */
 export function roundReader(
-  start: MatchState,
+  start: BattlefieldState,
   sides: Readonly<Record<Side, ContentRegistry>>,
   buildMenus: Readonly<Record<Side, readonly BuildMenuItem[]>>,
 ): RoundReader {

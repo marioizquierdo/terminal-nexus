@@ -14,7 +14,7 @@ import { ARMIES } from "../../armies/index.ts"
 import type { BuildingSpawns } from "../../armies/index.ts"
 import { defaultValue } from "../../build/all-settings.ts"
 import type { ContentRegistry } from "../../content/index.ts"
-import { spawningRegistry } from "../../match/index.ts"
+import { spawningRegistry } from "../../between-rounds/index.ts"
 import { TICKS_PER_SECOND } from "../../engine/state/types.ts"
 import type { BattleOpening } from "./types.ts"
 

@@ -103,7 +103,7 @@ system that survives monochrome. A pack may only draw from a curated single-widt
 
 **Faction visual identity lives in the glyph family and the effect language; ownership keeps the
 colour** (RULE — `tests/content.test.ts`, which holds that art is authored lower case so ownership can
-flip its case, and `tests/effects.test.ts`). A mirror match stays legible, and monochrome stays whole.
+flip its case, and `tests/effects.test.ts`). A mirror battle stays legible, and monochrome stays whole.
 
 **The style attributes beyond roles** are each a role and a number, so "never a colour" stays literally
 true. Each resolves in one place for every renderer.
@@ -187,7 +187,7 @@ popup, the notice and the card's reveal are chrome, drawn last in the `chrome` b
 rules' own tiles (*A tile is one column*).
 
 **Burning ground is drawn on its own ground, under what stands on it** (RULE — `tests/burning-ground.test.ts`). A
-patch a mortar's shell sets alight (`MatchState.burning`) is every tile within its radius of its centre by the battlefield's
+patch a mortar's shell sets alight (`BattlefieldState.burning`) is every tile within its radius of its centre by the battlefield's
 own test (`tilesWithin`, which is the battle engine's `withinArea`), so the patch drawn and the patch that burns cannot
 disagree, and it is drawn in the state of the tick shown, from the tick it was lit to its last. It has four roles of its own, red and
 yellow (the owner, 2026-10-21: "that red seems too intense ... red and yellow, more transparent and use flashing

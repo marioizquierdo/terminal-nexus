@@ -2,7 +2,7 @@
 // runs on the fight rather than beside it"): every enemy that dies within its radius of the bearer, while the bearer
 // stands, earns the bearer's side `credits` to spend from its next Build Phase — `structureCredits` for a building.
 // The battle engine only notes it (`ability.triggered`, with the credits); the rules between rounds add the credits up
-// (`src/match/earnings.ts`), so a bounty is an economy that runs on the Battle Round itself.
+// (`src/between-rounds/earnings.ts`), so a bounty is an economy that runs on the Battle Round itself.
 
 import type { Shape } from "../../content/shape.ts"
 import { literal, positiveWholeNumber, record, text, wholeNumber } from "../../content/shape.ts"

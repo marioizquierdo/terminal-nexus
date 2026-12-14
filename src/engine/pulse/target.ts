@@ -16,7 +16,7 @@
 //   leaving them pressing on each other.
 //
 // Read from the state the tick began with, like every phase before the moves settle; the battle engine never
-// changes a target (`MatchState.targets`). The nearest tile is nearest by the battlefield's own distance (`tileDistance`:
+// changes a target (`BattlefieldState.targets`). The nearest tile is nearest by the battlefield's own distance (`tileDistance`:
 // a row counts two columns), and "beside" is touching along a side (`stepsBetween`); integers, reading and
 // ordinal order: nothing here can make two runs differ.
 

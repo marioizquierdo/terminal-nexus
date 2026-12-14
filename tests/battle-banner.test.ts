@@ -14,13 +14,13 @@ import type { BuildCommand } from "../src/build/types.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import { starterContext } from "../src/cli/starter.ts"
 import { startPulse } from "../src/cli/starter.ts"
-import { withRallyTarget } from "../src/match/index.ts"
+import { withRallyTarget } from "../src/between-rounds/index.ts"
 import { playRound } from "../src/battle/index.ts"
 import { battleOf } from "../src/skirmish/save.ts"
 import type { SaveFile } from "../src/skirmish/save.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import starterSave from "../saves/starter.save.json" with { type: "json" }
-import type { RallyOrder } from "../src/match/index.ts"
+import type { RallyOrder } from "../src/between-rounds/index.ts"
 import { noticeText, buildSide, clickPanelRow, clickTile, compose, keys, panelRowWith, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 import { popupSpec } from "../src/build/popup.ts"
@@ -259,16 +259,16 @@ test("the rally point's notice is its two actions, or why not, and fits the 80-c
   assert.equal(chromeGlyph("unicode", "banner"), "⚑")
 })
 
-// --- The match: the banner drives the battle ----------------------------------------------------------
+// --- The battle: the banner drives the battle ----------------------------------------------------------
 
 /** The starter map's first Battle Round, nothing built, side A's rally point the 3 x 3 round `tile` or the default:
  *  every state of it, and the last. */
 function starterPulse(tile?: Readonly<{ x: number; y: number }>) {
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   playRound(battleOf(starterSave as unknown as SaveFile), { A: { build: [], ...(tile === undefined ? {} : { rally: tile }) }, B: { build: [] } }, (state) => {
     states.push(state)
   })
-  return { states, final: states[states.length - 1] as MatchState }
+  return { states, final: states[states.length - 1] as BattlefieldState }
 }
 
 const NORTH_EAST: RallyOrder = { side: "A", area: { x: 29, y: 6, width: 3, height: 3 }, name: "ground near the wall" }

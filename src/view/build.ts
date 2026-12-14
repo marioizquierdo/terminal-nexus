@@ -143,7 +143,7 @@ export type BuildCompositionInput = Readonly<{
   /**
    * **The room clock**: for each building of the build actions whose units may still be walking out from under it, its ordinal
    * and how long ago it was first drawn (`RoomClock`, `src/view/build-live.ts`). A unit a building stands on is drawn
-   * along its way out (`makeRoom`, `src/match/make-room.ts`) at that instant. Absent — every still frame, reduced motion
+   * along its way out (`makeRoom`, `src/between-rounds/make-room.ts`) at that instant. Absent — every still frame, reduced motion
    * — each stands where its walk ends.
    */
   room?: readonly Readonly<{ ordinal: number; elapsedMs: number }>[]

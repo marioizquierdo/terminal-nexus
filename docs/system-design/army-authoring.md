@@ -173,7 +173,7 @@ the battle engine's side of it is in [`pulse.md`](pulse.md), tick order):
 | Kind | Numbers | Hook |
 | --- | --- | --- |
 | `aura` | `name`, `radius`, `damageTakenPercent` (a guard, below 100) or `damageDealtPercent` (a boost, above 100) | `damageModifiers` |
-| `bounty` | `name`, `radius`, `credits`, `structureCredits` | `death`: notes the credits; the rules between rounds add them to its side's next Build Phase (`src/match/earnings.ts`) |
+| `bounty` | `name`, `radius`, `credits`, `structureCredits` | `death`: notes the credits; the rules between rounds add them to its side's next Build Phase (`src/between-rounds/earnings.ts`) |
 | `loadedDice` | `name`, `chanceIn`, `times` | `hitDealt`, rolling the battle's own seeded stream |
 | `shove` | `name`, `tiles`, `everyTicks` | `tick`: pushes each enemy touching the bearer `tiles` away, by the battle engine's rule for a unit that did not walk (the bench bulwark's; [`pulse.md`](pulse.md), routes) |
 

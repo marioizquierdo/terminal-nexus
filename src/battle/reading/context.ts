@@ -7,7 +7,7 @@ import { baseContentId } from "../../content/index.ts"
 import type { BuildMenuItem } from "../../build/types.ts"
 import type { DomainEvent } from "../../engine/events/types.ts"
 import type { Coord } from "../../engine/geometry/types.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
 
 /** A count of things by content id, how many in all, and what they cost in credits. */
@@ -35,7 +35,7 @@ export type RoundContext = Readonly<{
 
 /** The context a round is read in, and the step that keeps it current: call `step` with each tick before the readings. */
 export function roundContext(
-  start: MatchState,
+  start: BattlefieldState,
   sides: Readonly<Record<Side, ContentRegistry>>,
   buildMenus: Readonly<Record<Side, readonly BuildMenuItem[]>>,
 ): Readonly<{ context: RoundContext; step: (events: readonly DomainEvent[]) => void }> {

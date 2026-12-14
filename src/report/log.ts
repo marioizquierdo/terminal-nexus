@@ -8,7 +8,7 @@
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import { formatCoordinate, formatLine, formatScore } from "./format.ts"
 import type { LogLine } from "./format.ts"
 import { includesLevel } from "./levels.ts"
@@ -25,7 +25,7 @@ export type ReportInput = Readonly<{
   pulseTicks: number
   registry: ContentRegistry
   events: readonly DomainEvent[]
-  finalState: MatchState
+  finalState: BattlefieldState
   stateHash: string
   eventsHash: string
 }>

@@ -4,7 +4,7 @@
 // unit where it stood, a roof included, and a building planned on it moves it.
 //
 // Survivors once came home to their building's roof between rounds (Recall); since 2026-10-26 they stay on the battlefield and
-// regroup (src/match/regroup.ts, tests/regroup.test.ts), and the tests of the walk home went with it. The file keeps
+// regroup (src/between-rounds/regroup.ts, tests/regroup.test.ts), and the tests of the walk home went with it. The file keeps
 // its name while the design documents cite it.
 
 import { testBase } from "./starter-fixture.ts"
@@ -14,8 +14,8 @@ import { FIXTURE_REGISTRY, withProduction } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { tilesOf } from "../src/engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
-import { openingState, standDown } from "../src/match/index.ts"
-import type { Force, StructurePlacement } from "../src/match/index.ts"
+import { openingState, standDown } from "../src/between-rounds/index.ts"
+import type { Force, StructurePlacement } from "../src/between-rounds/index.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
 import { OccupancyIndex } from "../src/engine/geometry/occupancy.ts"
 import { makingWay } from "../src/engine/pulse/make-way.ts"
@@ -28,7 +28,7 @@ import { starterContext } from "../src/cli/starter.ts"
 import { cellAt } from "../src/view/frame.ts"
 import type { Side } from "./build-helpers.ts"
 import { buildSide, compose, keys, screenText } from "./build-helpers.ts"
-import type { EntityState, MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 
 const NEXUS = "structure.citizen.nexus"
 const ENEMY_NEXUS = "structure.ravel.nexus"
@@ -42,7 +42,7 @@ const registry = withProduction(FIXTURE_REGISTRY, { [BARRACKS]: RECIPE })
 const WIDTH = 40
 const OPEN: MapTerrain = { width: WIDTH, height: 24, tiles: Array.from({ length: WIDTH * 24 }, () => "terrain.plain" as TerrainId) }
 
-function open(structures: readonly StructurePlacement[], forces: readonly Force[], content: ContentRegistry = registry): MatchState {
+function open(structures: readonly StructurePlacement[], forces: readonly Force[], content: ContentRegistry = registry): BattlefieldState {
   return openingState({ terrain: OPEN, registry: content, structures, setup: { seed: 7, pulseTicks: 240, forces } })
 }
 
@@ -51,11 +51,11 @@ const footprintOf = (entity: EntityState) => registry.get(entity.contentId).foot
 const isBuilding = (entity: EntityState): boolean => registry.get(entity.contentId).layer === "obstacles"
 const tilesOfEntity = (entity: EntityState): Coord[] => tilesOf(entity.anchor, footprintOf(entity))
 const roofOf = (building: EntityState): Set<string> => new Set(tilesOfEntity(building).map(key))
-const find = (state: MatchState, contentId: string, player: PlayerId = "A"): EntityState[] =>
+const find = (state: BattlefieldState, contentId: string, player: PlayerId = "A"): EntityState[] =>
   state.entities.filter((entity) => entity.contentId === contentId && entity.player === player)
 
 /** Two units never on one tile, two buildings never; a unit on a building only on its own side's. */
-function assertHomeIsLegal(state: MatchState, label: string): void {
+function assertHomeIsLegal(state: BattlefieldState, label: string): void {
   const buildings = new Map<string, PlayerId>()
   for (const building of state.entities.filter(isBuilding)) {
     for (const tile of tilesOfEntity(building)) {
@@ -75,7 +75,7 @@ function assertHomeIsLegal(state: MatchState, label: string): void {
 }
 
 /** `state` with each unit of `ordinals` remembering `home` and, in turn, the tiles of `homeAts`. */
-function trainedBy(state: MatchState, ordinals: readonly number[], home: number, homeAts: readonly Coord[]): MatchState {
+function trainedBy(state: BattlefieldState, ordinals: readonly number[], home: number, homeAts: readonly Coord[]): BattlefieldState {
   return {
     ...state,
     entities: state.entities.map((entity) => {
@@ -121,7 +121,7 @@ test("the next round opens with a unit where it stood, on its own building's roo
   const roofTiles = tilesOfEntity(barracks)
   const trained = trainedBy(before, find(before, TROOPER).map((unit) => unit.ordinal), barracks.ordinal, roofTiles)
   const onRoof = new Set(find(trained, TROOPER).slice(0, 2).map((unit) => unit.ordinal))
-  const back: MatchState = { ...trained, entities: trained.entities.map((entity) => (onRoof.has(entity.ordinal) ? { ...entity, anchor: entity.homeAt as Coord } : entity)) }
+  const back: BattlefieldState = { ...trained, entities: trained.entities.map((entity) => (onRoof.has(entity.ordinal) ? { ...entity, anchor: entity.homeAt as Coord } : entity)) }
   const next = openingState({ terrain: OPEN, registry, structures: [], carried: back, setup: { seed: 7, pulseTicks: 240, forces: [] } })
   for (const unit of find(back, TROOPER)) {
     const opened = next.entities.find((entity) => entity.ordinal === unit.ordinal) as EntityState
@@ -150,7 +150,7 @@ test("a wave owed onto a roof full of standing allies comes out within a few tic
   const barracks = find(before, BARRACKS)[0] as EntityState
   const roofTiles = tilesOfEntity(barracks)
   const recalled = standDown(trainedBy(before, find(before, TROOPER).map((unit) => unit.ordinal), barracks.ordinal, roofTiles), registry).state
-  const carried: MatchState = {
+  const carried: BattlefieldState = {
     ...recalled,
     entities: recalled.entities.map((entity) => (entity.contentId === TROOPER ? { ...entity, anchor: entity.homeAt as Coord } : entity)),
   }

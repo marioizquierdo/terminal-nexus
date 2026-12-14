@@ -131,7 +131,7 @@ function resolveDeaths(context: TickContext, dying: readonly Actor[]): void {
     // of this one entity) instead of O(N) — the saving a chain detonation with several simultaneous
     // deaths actually collects. Sorted by ordinal because that is the order the old scan of
     // `context.actors` always produced, and the index's insertion order can drift from it as
-    // targets change hands over a match; the sort is what keeps this loop's order — and so its
+    // targets change hands over a battle; the sort is what keeps this loop's order — and so its
     // events — identical to before regardless of that history.
     const observers = [...(context.targetObservers.get(actor.ordinal) ?? [])].sort(
       (a, b) => a.ordinal - b.ordinal,

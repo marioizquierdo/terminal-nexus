@@ -14,10 +14,10 @@ import { starterContext } from "../src/cli/starter.ts"
 import { testBase } from "./starter-fixture.ts"
 import { keepPower } from "../src/cli/skirmish-play.ts"
 import { timelineOf } from "../src/cli/timeline.ts"
-import { fallen, openingState, regroup, standDown } from "../src/match/index.ts"
-import type { Force } from "../src/match/index.ts"
+import { fallen, openingState, regroup, standDown } from "../src/between-rounds/index.ts"
+import type { Force } from "../src/between-rounds/index.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import type { RoundVerdict } from "../src/view/pulse-live.ts"
 import type { ReadonlyCellFrame } from "../src/view/frame.ts"
 import type { ResolvedPulse } from "../src/view/pulse-live.ts"
@@ -118,7 +118,7 @@ export function testPlay(setup: TestSetup = {}): Pick<LevelPlay, "startPulse" | 
         setup: { seed: SEED, pulseTicks: ROUND_TICKS, forces: round === 1 ? forcesOf(setup) : [] },
         ...(context.carried == null ? {} : { carried: context.carried }),
       })
-      const states: MatchState[] = []
+      const states: BattlefieldState[] = []
       const run = resolvePulse({ initialState, registry, pulseTicks: ROUND_TICKS, seed: SEED, watch: (each) => states.push(each) })
       const final = run.finalState
       const fell = !final.entities.some((entity) => entity.player === "A" && registry.get(entity.contentId).nexus === true)

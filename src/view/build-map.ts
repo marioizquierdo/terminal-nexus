@@ -31,8 +31,8 @@ import type { BuildCompositionInput } from "./build.ts"
 import { HIGHLIGHT_BAR } from "./build-rows.ts"
 import { drawBuildRange, drawRange } from "./build-areas.ts"
 import { drawTroopsPost } from "./troops-post.ts"
-import { regroupAt } from "../match/types.ts"
-import { makeRoom } from "../match/make-room.ts"
+import { regroupAt } from "../between-rounds/types.ts"
+import { makeRoom } from "../between-rounds/make-room.ts"
 import type { FieldEntity } from "../build/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 
@@ -155,7 +155,7 @@ export function drawMapTiles(cells: BandCell[], input: BuildCompositionInput, pa
 
 /**
  * Where each survivor on the field is drawn this frame: walking out from under a building the build actions put on it, along its
- * way out while the room clock says it is walking (`makeRoom`, `src/match/make-room.ts`; worked out here from the round's
+ * way out while the room clock says it is walking (`makeRoom`, `src/between-rounds/make-room.ts`; worked out here from the round's
  * state and the build actions, as the opening will work it out), else where that walk ends; otherwise, while the regroup plays as
  * the round opens, where its regroup has it; otherwise where it stands.
  */

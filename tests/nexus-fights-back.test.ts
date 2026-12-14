@@ -1,6 +1,6 @@
 // The Nexus fights back (the owner, 2026-10-21: "the Nexus have a single attack that deals enough damage to kill a
 // trooper"): one shot every three seconds at a unit within a marksman's range, never at a building, and a trooper or a
-// runner falls to it where it stands. Its mending between rounds is the regroup's, tested in tests/match.test.ts.
+// runner falls to it where it stands. Its mending between rounds is the regroup's, tested in tests/between-rounds.test.ts.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"

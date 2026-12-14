@@ -28,7 +28,7 @@ import type { Coord } from "../src/engine/geometry/types.ts"
 import { DEFAULT_SETTINGS } from "../src/settings/types.ts"
 import { ACTIVITY_FILTERS, filteredEntries } from "../src/log/activity.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { EntityState, MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 import type { BuildSession } from "../src/view/build-session.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import type { ReadonlyCellFrame } from "../src/view/frame.ts"
@@ -54,8 +54,8 @@ const entity = (ordinal: number, player: PlayerId, contentId: string, anchor: Co
 
 /** States for ticks 0 to `last`, each holding the cast that is still standing at it (`gone`: ordinal -> the tick it
  *  went). Only `tick` and `entities` are read by the voice. */
-function statesOf(cast: readonly EntityState[], gone: ReadonlyMap<number, number>, last: number): MatchState[] {
-  return Array.from({ length: last + 1 }, (_, tick) => ({ tick, entities: cast.filter((each) => (gone.get(each.ordinal) ?? Number.POSITIVE_INFINITY) > tick) }) as unknown as MatchState)
+function statesOf(cast: readonly EntityState[], gone: ReadonlyMap<number, number>, last: number): BattlefieldState[] {
+  return Array.from({ length: last + 1 }, (_, tick) => ({ tick, entities: cast.filter((each) => (gone.get(each.ordinal) ?? Number.POSITIVE_INFINITY) > tick) }) as unknown as BattlefieldState)
 }
 
 /** A round on the game's content: her Nexus, Vasse, a trooper beside her and one far off, a Barracks, a raider. */

@@ -2,15 +2,15 @@
 // from its build actions (`BuildActions.rally`) on the battlefield as the round opens. A tile, the side's own Nexus or the
 // enemy's; absent or off the battlefield, the default in front of the side's base, the same tile the Skirmish screen starts the
 // rally point on, so the `skirmish` command and the screen play one default. The area, the refusal and the route are
-// the rules layer's (`src/match/rally.ts`); this is where a battle's build actions meets them.
+// the rules layer's (`src/between-rounds/rally.ts`); this is where a battle's build actions meets them.
 
 import { defaultValue } from "../build/all-settings.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
-import type { MatchState, TargetArea } from "../engine/state/types.ts"
-import { isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../match/rally.ts"
-import type { RallyRefusal, RallySpot, RallyStructure } from "../match/rally.ts"
+import type { BattlefieldState, TargetArea } from "../engine/state/types.ts"
+import { isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../between-rounds/rally.ts"
+import type { RallyRefusal, RallySpot, RallyStructure } from "../between-rounds/rally.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleMap } from "./maps.ts"
 import { armyOf } from "./sides.ts"
@@ -89,7 +89,7 @@ const REFUSALS: Readonly<Record<RallyRefusal, string>> = {
  */
 export function rallyOf(
   battle: Pick<BattleState, "setup" | "sides">,
-  opened: MatchState,
+  opened: BattlefieldState,
   side: Side,
   buildActions: Pick<BuildActions, "rally">,
   content: Readonly<Record<Side, ContentRegistry>>,

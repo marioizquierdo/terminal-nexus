@@ -1,17 +1,16 @@
-// The match layer's data — what a Battle Round starts from.
+// The data of the rules between rounds — what a Battle Round starts from.
 //
-// `src/match/` is the rules layer *around* the tick engine (the "rules runtime" of architecture.md):
-// it builds the state a Pulse starts from out of what the Build Phase committed, and it does what
-// pulse.md says happens when a Pulse ends. It sits beside `src/engine/pulse` and never inside its
+// `src/between-rounds/` is the rules layer *around* the tick engine (the "rules runtime" of architecture.md):
+// it builds the state a Battle Round starts from out of what the Build Phase committed, and it does what
+// pulse.md says happens when a round ends. It sits beside `src/engine/pulse` and never inside its
 // tick — nothing here is called by `stepTick`, so no existing hash can move — and it is deterministic
 // the way the battle engine is: no clock, no unseeded randomness, no terminal, nothing from the view.
 
 import type { Coord } from "../engine/geometry/types.ts"
-import type { MatchState, PlayerId } from "../engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 
-/** A structure standing on the battlefield when the Pulse starts: the player's own standing buildings and the
- *  ones the Build Phase committed, which "reveal together and become operational" at Pulse start
- *  (pulse.md), and a scripted side's own build actions (a mission's `commitPlan`). */
+/** A structure standing on the battlefield when the Pulse starts: each side's standing buildings and the ones its
+ *  build actions add, which "reveal together and become operational" at Pulse start (pulse.md). */
 export type StructurePlacement = Readonly<{
   contentId: string
   /** Whose it is; the player's own, side A, when absent. */
@@ -33,12 +32,7 @@ export type Force = Readonly<{
   units: readonly string[]
 }>
 
-/**
- * What a Pulse needs besides the build actions: who is on the battlefield and how long it may last. **Placeholder
- * content** — the Build Phase's starting force and raid, in the same standing as its placeholder
- * Nexus powers. In a mission the trigger runner (`mission.ts`) supplies PERIMETER's raid instead of
- * the static raid.
- */
+/** What a Pulse needs besides the build actions: who arrives on the battlefield and how long it may last. */
 export type PulseSetup = Readonly<{
   /** The gameplay seed: one PCG32 stream, the battle engine's only randomness (pulse.md). */
   seed: number
@@ -77,7 +71,7 @@ export type RegroupPath = Readonly<{
 export type RegroupResult = Readonly<{
   /** The state the next Build Phase and Battle Round start from: survivors where the regroup leaves them, transient
    *  fields reset, the clock, outcome, cooling tiles and fire cleared. */
-  state: MatchState
+  state: BattlefieldState
   /** One per survivor, in ordinal order: what the Build Phase plays. */
   paths: readonly RegroupPath[]
   /** How long the regroup lasts, in ticks. */
