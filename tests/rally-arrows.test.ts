@@ -15,7 +15,7 @@ import type { DomainEvent } from "../src/engine/events/types.ts"
 import { tileDistance, tileIndex, tilesOf } from "../src/engine/geometry/coords.ts"
 import { wallsOf } from "../src/engine/routing/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { MatchState } from "../src/engine/state/types.ts"
+import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { PulsePresenter } from "../src/view/pulse-live.ts"
 import type { PulseFrame } from "../src/view/pulse-scene.ts"
 import { drawRallyMarks } from "../src/view/pulse-scene.ts"
@@ -43,7 +43,7 @@ function roundWith(rally: BuildActions["rally"]): Round {
   const state: BattleState = beginBattle({ map: "crossing", seed: 1, rounds: 3, pulseTicks: 360, commanders: { A: "vasse", B: "vasse" } })
   const A: BuildActions = { power: 0, build: [{ building: "barracks", at: "forward" }, { building: "barracks", at: "forward" }], ...(rally === undefined ? {} : { rally }) }
   const B: BuildActions = { power: 0, build: [] }
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const events: DomainEvent[] = []
   let registry: ContentRegistry | null = null
   playRound(state, { A, B }, (battle, happened, sideA) => {
@@ -58,7 +58,7 @@ function roundWith(rally: BuildActions["rally"]): Round {
 }
 
 function presenterOf(timeline: PulseTimeline): PulsePresenter {
-  const last = timeline.states[timeline.states.length - 1] as MatchState
+  const last = timeline.states[timeline.states.length - 1] as BattlefieldState
   return new PulsePresenter({ timeline, regroup: { state: last, paths: [], ticks: 0 }, nexus: null })
 }
 
@@ -75,12 +75,12 @@ const flags = (marks: readonly RallyMark[] | undefined, player: "A" | "B"): Rall
 
 /** The build actions the presenter makes for `timeline`, made again here: when each side's arrows arrive. */
 function planOf(timeline: PulseTimeline): RallyPlan {
-  return rallyPlan(timeline.states[0] as MatchState, timeline.registry, { count: TUNING.rallyArrowsCount, stopMs: Number.POSITIVE_INFINITY })
+  return rallyPlan(timeline.states[0] as BattlefieldState, timeline.registry, { count: TUNING.rallyArrowsCount, stopMs: Number.POSITIVE_INFINITY })
 }
 
 test("the player's route runs from beside its Nexus to the rally point", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
-  const opening = timeline.states[0] as MatchState
+  const opening = timeline.states[0] as BattlefieldState
   const route = rallyRoute(opening, timeline.registry, "A")
   assert.ok(route !== null, "no route for side A")
   const last = route.path[route.path.length - 1]
@@ -95,7 +95,7 @@ test("the player's route runs from beside its Nexus to the rally point", { timeo
 
 test("the route goes straight through buildings, round impassable terrain only", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
-  const opening = timeline.states[0] as MatchState
+  const opening = timeline.states[0] as BattlefieldState
   const { registry, terrain } = timeline
   const route = rallyRoute(opening, registry, "A")
   assert.ok(route !== null)
@@ -204,7 +204,7 @@ test("nothing is drawn on a tile something stands on: no arrow, no flag, no rest
 test("a side released before the run shows nothing; the other side still runs", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
   const buildActions = planOf(timeline)
-  const rallyAreas = (timeline.states[0] as MatchState).rallyAreas
+  const rallyAreas = (timeline.states[0] as BattlefieldState).rallyAreas
   assert.ok(rallyAreas?.B !== undefined)
   const withoutA = { B: rallyAreas.B }
   for (let timeMs = 0; timeMs < 15_000; timeMs += 100) assert.equal(rallyMarksAt(buildActions, timeMs, withoutA, false).filter((mark) => mark.player === "A").length, 0)
@@ -231,7 +231,7 @@ test("the marks are a pure function of time, and drawing them changes no state",
   const { timeline } = roundWith(FLANK)
   const hashes = timeline.states.map((state) => hashState(state))
   const buildActions = planOf(timeline)
-  const rallyAreas = (timeline.states[0] as MatchState).rallyAreas
+  const rallyAreas = (timeline.states[0] as BattlefieldState).rallyAreas
   const forward = [AT + 700, AT + 2700, AT + 300, AT + 700].map((timeMs) => rallyMarksAt(buildActions, timeMs, rallyAreas, false))
   assert.deepEqual(forward[0], forward[3])
   const presenter = presenterOf(timeline)

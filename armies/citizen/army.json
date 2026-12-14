@@ -116,7 +116,7 @@
           "label": "Production line",
           "cost": 15,
           "effects": [{"addPerWave": {"building": "barracks", "perWave": 1}}],
-          "notes": "One more trooper a wave, this Barracks's alone and kept for the match. Fifteen credits for a trooper a round, where a Barracks's own troopers cost ten each (forty for four): half again the price, paid for a wave that needs no new ground, no build range and no second building to guard. A first guess, to measure."
+          "notes": "One more trooper a wave, this Barracks's alone and kept for the battle. Fifteen credits for a trooper a round, where a Barracks's own troopers cost ten each (forty for four): half again the price, paid for a wave that needs no new ground, no build range and no second building to guard. A first guess, to measure."
         }
       ],
       "notes": "Four troopers in one wave a round, the owner's numbers (2026-10-05: 'Barraks could spawn 4 troops per round and that's is for now'). secondsBetween is unused while there is one wave; it is here for the day a Nexus power gives the Barracks a second and third wave."

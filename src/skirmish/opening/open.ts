@@ -9,7 +9,7 @@ import { footprintCentre, tilesOf } from "../../engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../../engine/geometry/types.ts"
 import { TERRAIN } from "../../engine/geometry/types.ts"
 import { gameplayRng } from "../../engine/rng/pcg32.ts"
-import type { EntityState, MatchState, PlayerId, RallyArea } from "../../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId, RallyArea } from "../../engine/state/types.ts"
 import { PLAYERS, SCHEMA_VERSION, TICKS_PER_SECOND } from "../../engine/state/types.ts"
 import { presetDimensions } from "./presets.ts"
 import { trainingRegistry } from "./training.ts"
@@ -73,7 +73,7 @@ function checkOverlay(
 export type OpenedBattle = Readonly<{
   opening: BattleOpening
   registry: ContentRegistry
-  state: MatchState
+  state: BattlefieldState
 }>
 
 export function openBattle(
@@ -263,7 +263,7 @@ export function openBattle(
   if (!Number.isInteger(seed)) fail(opening, `seed must be an integer, received ${seed}`)
 
   const rallyAreas = rallyAreasOf(opening, terrain)
-  const state: MatchState = {
+  const state: BattlefieldState = {
     schemaVersion: SCHEMA_VERSION,
     tick: 0,
     ticksPerSecond: TICKS_PER_SECOND,
@@ -283,7 +283,7 @@ export function openBattle(
 
 /** A map's rally areas, checked: a side's is a rectangle of whole tiles on the battlefield, on ground its units can
  *  stand on. `undefined` when the map gives none. */
-function rallyAreasOf(opening: BattleOpening, terrain: MapTerrain): MatchState["rallyAreas"] {
+function rallyAreasOf(opening: BattleOpening, terrain: MapTerrain): BattlefieldState["rallyAreas"] {
   const given = opening.rallyAreas
   if (given === undefined) return undefined
   const rallyAreas: Partial<Record<PlayerId, RallyArea>> = {}

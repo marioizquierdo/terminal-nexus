@@ -313,7 +313,7 @@ export const ALL_SETTINGS = {
    *  owner's "the last 3 seconds". */
   endWarnMs: { tier: "tuned", default: 3000 },
   /** How long after the fight stops the result shows; the owner's settings export (once the pause before the walk home,
-   *  which is gone: the survivors regroup in the Build Phase, `src/match/regroup.ts`). */
+   *  which is gone: the survivors regroup in the Build Phase, `src/between-rounds/regroup.ts`). */
   endWalkPauseMs: { tier: "tuned", default: 500 },
 
   // --- The mission's loop ------------------------------------------------------------------

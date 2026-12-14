@@ -1,14 +1,14 @@
 import type { MapTerrain, TerrainId } from "../geometry/types.ts"
 import { isTerrainId } from "../geometry/types.ts"
 import { canonicalJson, hashOf } from "./canonical.ts"
-import type { MatchState } from "./types.ts"
+import type { BattlefieldState } from "./types.ts"
 import { SCHEMA_VERSION } from "./types.ts"
 
-export function serializeState(state: MatchState): string {
+export function serializeState(state: BattlefieldState): string {
   return canonicalJson(state)
 }
 
-export function hashState(state: MatchState): string {
+export function hashState(state: BattlefieldState): string {
   return hashOf(state)
 }
 
@@ -16,7 +16,7 @@ export function hashState(state: MatchState): string {
  * `parse(serialize(state))` must hash identically — one of the determinism checks (testing.md).
  * The parse is defensive rather than trusting: a state read back from disk is untrusted input.
  */
-export function parseState(text: string): MatchState {
+export function parseState(text: string): BattlefieldState {
   const parsed: unknown = JSON.parse(text)
   if (typeof parsed !== "object" || parsed === null) throw new Error("state is not an object")
   const record = parsed as Record<string, unknown>
@@ -46,11 +46,11 @@ export function parseState(text: string): MatchState {
   if (record["measure"] !== undefined) {
     throw new Error("state carries a measure, but every state measures the battlefield by the one rule, a row counting two columns, and carries none")
   }
-  return { ...(parsed as MatchState), terrain }
+  return { ...(parsed as BattlefieldState), terrain }
 }
 
 /** A side's rally area as a state holds it: a rectangle of whole tiles on the battlefield, for side A or B — and the
- *  record absent rather than empty when no side has one (`MatchState.rallyAreas`). */
+ *  record absent rather than empty when no side has one (`BattlefieldState.rallyAreas`). */
 function checkRallyAreas(rallyAreas: unknown, terrain: MapTerrain): void {
   if (typeof rallyAreas !== "object" || rallyAreas === null || Array.isArray(rallyAreas)) throw new Error("state rallyAreas is not an object")
   const sides = Object.keys(rallyAreas)

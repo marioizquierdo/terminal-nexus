@@ -36,10 +36,10 @@ a highlight to watch back.
 
 ```ts
 type ReplayFile = Readonly<{
-  /** This document's own schema, independent of MatchState's schemaVersion (see "The format's own version"). */
+  /** This document's own schema, independent of BattlefieldState's schemaVersion (see "The format's own version"). */
   replayFormatVersion: number
-  /** "sandbox": one implicit Build Phase, one Battle Round. "match": the real thing. */
-  replayType: "sandbox" | "match"
+  /** "sandbox": one implicit Build Phase, one Battle Round. "battle": the real thing. */
+  replayType: "sandbox" | "battle"
   /** == ENGINE_VERSION at record time (src/engine/pulse/resolve.ts). */
   engineVersion: string
   /** == contentLockOf(registry) at record time. */
@@ -51,7 +51,7 @@ type ReplayFile = Readonly<{
   setup: ReplaySetup
   /** Build Phases and Battle Rounds, strictly alternating, in play order. */
   phases: readonly ReplayPhase[]
-  /** Mirrors the last resolved Pulse's MatchState.outcome. null means still in progress (see "A partial file is a valid file"). */
+  /** Mirrors the last resolved Pulse's BattlefieldState.outcome. null means still in progress (see "A partial file is a valid file"). */
   outcome: Outcome | null
 }>
 ```
@@ -100,19 +100,19 @@ type ReplayPhase =
       seed: number
       ticksPerSecond: number
       pulseTicks: number
-      initialState: MatchState               // this Pulse's starting state, always present
-      finalState: MatchState                 // always present, at every level
+      initialState: BattlefieldState               // this Pulse's starting state, always present
+      finalState: BattlefieldState                 // always present, at every level
       events: readonly (DomainEvent | EngagementDetected)[]   // filtered by logLevel
       /** TRACE only. Full per-tick snapshots, for exact scrubbing without re-simulating:
        *  the thing rewind and fast-forward want "for free" once they exist. */
-      ticksRecorded?: readonly MatchState[]
+      ticksRecorded?: readonly BattlefieldState[]
       stateHash: string                      // always present: the FULL stream's hash
       eventsHash: string                     // always present: the FULL stream's hash
     }>
 ```
 
 A "sandbox" replay has exactly one `build` phase (the sandbox's static placements, standing in
-for a real Build Phase) followed by exactly one `pulse` phase. A "match" replay is the general case:
+for a real Build Phase) followed by exactly one `pulse` phase. A "battle" replay is the general case:
 `build`, `pulse`, `build`, `pulse`, … until the last Pulse's `finalState.outcome` is non-null. Each
 `build` and `pulse` pair is one round, and `roundNumber` counts rounds.
 
@@ -121,7 +121,7 @@ for a real Build Phase) followed by exactly one `pulse` phase. A "match" replay 
 A Battle Round's **live headless report** already has five log levels: a human or an agent
 watching one run scroll by right now. A stored file asks a different question wearing the same five
 names: how much of a Pulse's story is worth **paying to store**, permanently, in a file that might hold
-a whole match. Reusing the live report's table unchanged would be wrong: its `INFO` already includes
+a whole battle. Reusing the live report's table unchanged would be wrong: its `INFO` already includes
 "every attack that landed", which is exactly the volume a stored file should not carry by default.
 
 So: same five names, same cumulative-threshold mechanism (`src/report/levels.ts`'s `LogLevel`,
@@ -230,9 +230,9 @@ that were supposed to prove it never would.
 ### A partial file is a valid file
 
 A "sandbox" replay's single Pulse may end on the tick limit with `outcome: null`: a draw is not
-corruption, and neither is a `.replay.json` written mid-match, before its last `build`/`pulse` pair has
-happened. `ReplayFile.outcome` mirrors `MatchState.outcome` exactly for this reason: `null` means "not
-decided yet", the meaning it already carries on every in-flight `MatchState`. Nothing reading this
+corruption, and neither is a `.replay.json` written mid-battle, before its last `build`/`pulse` pair has
+happened. `ReplayFile.outcome` mirrors `BattlefieldState.outcome` exactly for this reason: `null` means "not
+decided yet", the meaning it already carries on every in-flight `BattlefieldState`. Nothing reading this
 format may assume the last entry in `phases` is a finished game.
 
 ### One canonical event encoding, two containers
@@ -246,7 +246,7 @@ second way to write down what an event *is*.
 
 ### The format's own version
 
-`MatchState.schemaVersion` versions *state shape*; `replayFormatVersion` versions *this file's own
+`BattlefieldState.schemaVersion` versions *state shape*; `replayFormatVersion` versions *this file's own
 shape*: adding a phase kind, changing what a level includes. They change independently and neither
 should be read as a sign about the other; conflating them would make an unrelated engine change look
 like a file-format break, or the reverse.

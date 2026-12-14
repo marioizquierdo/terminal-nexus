@@ -25,7 +25,7 @@ import type { DomainEvent } from "../engine/events/types.ts"
 import { footprintWithin } from "../engine/geometry/coords.ts"
 import { wholeRows } from "../engine/geometry/range.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
 
 /** What a unit is doing, in a word: the battle engine's `MoveState`. */
 export type MoveStateName = "marching" | "in-combat" | "retreating"
@@ -85,7 +85,7 @@ function stateOf(
  * on the tick it first appears. Pure: the same states and events give the same list, on any runtime.
  */
 export function moveStateChanges(
-  pulse: Readonly<{ states: readonly MatchState[]; events: readonly DomainEvent[]; registry: ContentRegistry }>,
+  pulse: Readonly<{ states: readonly BattlefieldState[]; events: readonly DomainEvent[]; registry: ContentRegistry }>,
 ): MoveStateChange[] {
   const fledAt = new Map<number, Set<number>>()
   const madeWayAt = new Map<number, Set<number>>()

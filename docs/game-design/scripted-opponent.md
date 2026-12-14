@@ -75,7 +75,7 @@ The player reads **Battle Round** wherever the interface names the battle; a mis
 
 ## 5. A sensible order — IDEA
 
-1. **`hold` and "advance to a region"** (Q69) — the smallest engine change that makes an intention something the battle engine keeps rather than a coincidence. "Advance to a region" is built for a whole side (its rally area, its named sandbox `target-head-engage-stand`); a group's plan step would be that rule for one group, and `hold` waits with posts.
+1. **`hold` and "advance to a region"** (Q69) — the smallest engine change that makes an intention something the battle engine keeps rather than a coincidence. "Advance to a region" is built for a whole side (its rally area, its named sandbox `rally-head-engage-stand`); a group's plan step would be that rule for one group, and `hold` waits with posts.
 2. **Derived intentions** from the plan, and drawing the plan's later steps on the map (its first target is drawn already).
 3. **A defender's wiped-out units ending a round early** — decided by Mario after playing the first mission's rounds: they do not; only the Nexus falling, or a mission's own condition, loses ([`pulse.md`](../system-design/pulse.md), the victory rule). Built.
 4. **The planner** — only once two missions exist to plan for (PERIMETER and RIGHT OF SALVAGE), so the vocabulary is judged on two real uses before anything generates plans in it.

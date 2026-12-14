@@ -25,7 +25,7 @@ sides A and B; a Skirmish calls them slots `p1` (west) and `p2` (east).
 3. **The Battle Round**: each side's troops head for its rally point and hold it (`HOME_NEXUS`, `ENEMY_NEXUS` or a tile;
    in front of its base when its build actions name none), and the battle engine runs it, **each side on its own content** (`PulseContext.sides`): what one side's
    powers changed is that side's alone, though both may field troopers.
-4. **Between rounds**: survivors stay on the battlefield and regroup across their march line (`src/match/regroup.ts`), a Commander who fell is out by her own rule, credits carry over,
+4. **Between rounds**: survivors stay on the battlefield and regroup across their march line (`src/between-rounds/regroup.ts`), a Commander who fell is out by her own rule, credits carry over,
    and each side adds the curve's credits for the round and what its abilities earned (Dob's bounty).
 
 **A round opens in one function** (`roundOpening`, `src/battle/round-opening.ts`): the Commanders due back set down, the

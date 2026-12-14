@@ -4,7 +4,7 @@
 // sides.
 
 import type { DomainEvent } from "../../engine/events/types.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
 import type { Composition, RoundContext } from "./context.ts"
 import type { Tracker } from "./index.ts"
@@ -18,8 +18,8 @@ export type ArmyReading = Readonly<{
   abilities: Readonly<Record<string, number>>
 }>
 
-export function readArmy(context: RoundContext, start: MatchState): Tracker<Readonly<Record<Side, ArmyReading>>> {
-  const unitsOf = (state: MatchState, side: Side): string[] =>
+export function readArmy(context: RoundContext, start: BattlefieldState): Tracker<Readonly<Record<Side, ArmyReading>>> {
+  const unitsOf = (state: BattlefieldState, side: Side): string[] =>
     state.entities.filter((entity) => entity.player === side && context.isUnit(entity.id)).map((entity) => entity.contentId)
   const opened = { A: unitsOf(start, "A"), B: unitsOf(start, "B") }
   const lost: Record<Side, string[]> = { A: [], B: [] }
@@ -27,7 +27,7 @@ export function readArmy(context: RoundContext, start: MatchState): Tracker<Read
   const fell: Record<Side, boolean> = { A: false, B: false }
   const abilities: Record<Side, Record<string, number>> = { A: {}, B: {} }
   return {
-    step(_state: MatchState, events: readonly DomainEvent[]) {
+    step(_state: BattlefieldState, events: readonly DomainEvent[]) {
       for (const event of events) {
         if (event.kind === "entity.spawned") trained[event.player as Side].push(event.contentId)
         if (event.kind === "entity.died") {
@@ -40,7 +40,7 @@ export function readArmy(context: RoundContext, start: MatchState): Tracker<Read
         }
       }
     },
-    done(end: MatchState) {
+    done(end: BattlefieldState) {
       const side = (which: Side): ArmyReading => ({
         start: context.composition(which, opened[which]),
         end: context.composition(which, unitsOf(end, which)),

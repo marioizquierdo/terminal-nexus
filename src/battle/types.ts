@@ -5,11 +5,11 @@
 // Everything here is plain data, serializable as JSON, so a battle can be saved after any round, build actions can come from a
 // script, a file or a language model, and the same setup and build actions resolve the same battle on every machine.
 
-import type { RallySpot } from "../match/rally.ts"
-export type { RallyPlace, RallySpot, RallyTile } from "../match/rally.ts"
-export { RALLY_PLACES } from "../match/rally.ts"
-import type { Absence } from "../match/commander.ts"
-import type { MatchState, PlayerId } from "../engine/state/types.ts"
+import type { RallySpot } from "../between-rounds/rally.ts"
+export type { RallyPlace, RallySpot, RallyTile } from "../between-rounds/rally.ts"
+export { RALLY_PLACES } from "../between-rounds/rally.ts"
+import type { Absence } from "../between-rounds/commander.ts"
+import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import type { BattleMap } from "./maps.ts"
 import type { RoundReading } from "./reading/index.ts"
 
@@ -45,7 +45,7 @@ export type BattleSetup = Readonly<{
 }>
 
 /** **A battle's Battle Round: 30 seconds**, 360 ticks at 12 a second (the owner, 2026-10-26: "Shorter rounds: 30
- *  seconds"), with the front kept between rounds (`src/match/regroup.ts`). What a battle plays when it is not told
+ *  seconds"), with the front kept between rounds (`src/between-rounds/regroup.ts`). What a battle plays when it is not told
  *  otherwise, a Skirmish's and the measure spec's battles. */
 export const BATTLE_ROUND_TICKS = 360
 
@@ -104,7 +104,7 @@ export type BuildActions = Readonly<{
   actions?: readonly BuildingOrder[]
   /**
    * **The rally point**: where the side's troops head this round, and hold — a tile, or a place named for the side,
-   * its own Nexus (`HOME_NEXUS`) or the enemy's (`ENEMY_NEXUS`) (`RallySpot`, `src/match/rally.ts`). The area is the
+   * its own Nexus (`HOME_NEXUS`) or the enemy's (`ENEMY_NEXUS`) (`RallySpot`, `src/between-rounds/rally.ts`). The area is the
    * structure standing on the tile and a ring of one, or the 3 × 3 round it; a Nexus's footprint and a ring of one.
    * Absent: the default, in front of the side's base (`defaultRallyTile`, `rally.ts`); refused (off the battlefield,
    * rock with nothing built, no ground, no way there) the default too, and the refusal said in the side's report.
@@ -185,7 +185,7 @@ export type BattleResult = Readonly<{
 export type BattleState = Readonly<{
   setup: BattleSetup
   round: number
-  carried: MatchState | null
+  carried: BattlefieldState | null
   sides: Readonly<Record<Side, SideState>>
   history: readonly RoundReport[]
   result: BattleResult | null

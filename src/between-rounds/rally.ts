@@ -15,7 +15,7 @@ import type { Coord, Direction, Footprint, MapTerrain } from "../engine/geometry
 import { TERRAIN } from "../engine/geometry/types.ts"
 import { DistanceField, UNREACHABLE, goalsInside, goalsNear, groundFor, rankSteps, wallsOf, weightsFor } from "../engine/routing/index.ts"
 import type { RankedStep } from "../engine/routing/index.ts"
-import type { MatchState, PlayerId, RallyArea } from "../engine/state/types.ts"
+import type { BattlefieldState, PlayerId, RallyArea } from "../engine/state/types.ts"
 
 /**
  * **Where a side's build actions send its troops**: a tile of the battlefield, or a place named for the side that makes them — its own
@@ -41,7 +41,7 @@ export type RallyStructure = Readonly<{ anchor: Coord; footprint: Footprint }>
 export type RallyGround = Readonly<{ terrain: MapTerrain; structures: readonly RallyStructure[] }>
 
 /** The ground of a battlefield: its terrain and its structures (the obstacles layer), each on its own side's content. */
-export function rallyGroundOf(state: MatchState, registryOf: (player: PlayerId) => ContentRegistry): RallyGround {
+export function rallyGroundOf(state: BattlefieldState, registryOf: (player: PlayerId) => ContentRegistry): RallyGround {
   const structures: RallyStructure[] = []
   for (const entity of state.entities) {
     const definition = registryOf(entity.player).get(entity.contentId)

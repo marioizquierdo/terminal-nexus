@@ -61,7 +61,7 @@ const goalKey = (goal: RouteGoal): string =>
 const BREACH_WEIGHT = 8
 
 /**
- * What a step onto burning ground weighs, times the ground under it, while it burns (`MatchState.burning`): four steps
+ * What a step onto burning ground weighs, times the ground under it, while it burns (`BattlefieldState.burning`): four steps
  * of its ground, so a walker goes round a patch of fire when the way round is less than four times as long, and walks
  * through it when it is not. Only a route weighs it; a step through fire takes as long as one beside it.
  */

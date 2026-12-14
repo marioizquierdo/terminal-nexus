@@ -23,7 +23,7 @@ about something no other session will is a verifier's job, never the suite's.
 | The question | The layer | A unit test | A verifier |
 | --- | --- | --- | --- |
 | Does a rule of the Battle Round hold (a hit, a death, a step, an ability, an effect on state)? | the battle engine | a state written in the test (`defineOpening`, `openBattle`) or a sandbox, run with `resolvePulse` or `playSandboxRound`, asserted on events and state | a sandbox played by `skirmish --load <sandbox> --play-to next --show 0,end --log-level info` |
-| Is the opening of a round built right (the regroup, a banner, a Commander's return, training)? | the rules between rounds | `src/match/` called directly | `skirmish --load <save> --play-to next --show 0` |
+| Is the opening of a round built right (the regroup, a rally point, a Commander's return, training)? | the rules between rounds | `src/between-rounds/` called directly | `skirmish --load <save> --play-to next --show 0` |
 | Does the game play right over rounds (credits, the hand, build actions, who wins)? | the game | `src/battle/` or `src/skirmish/` called directly, or the `skirmish` command with a build file | the `skirmish` command, a save and build files or scripts, one battle or many seeds |
 | Did a change move the balance? | the game, many battles | none: a pin of a measured number only where a rule depends on it | the `measure` command, before and after ([`measurement.md`](measurement.md)) |
 | Does a screen read and respond right? | the doors | the screen's frame from a stand-in terminal, keys as bytes | the scripted playtest, its text and pictures read |
@@ -129,7 +129,7 @@ sandbox named for what it shows (`melee-kill`, `worker-flight`, `hauler-two-tile
 shapes and the rest of `sandboxes/`). Every sandbox reads as a save, every problem at once, loads with an id that matches
 its name and gives each side that fights somewhere to go; every unit and building the content holds stands alone in a
 slice and runs without failing. The rules between rounds (openings, the regroup, the Commander's return) are held by
-`tests/match.test.ts`, `tests/regroup.test.ts` and `tests/commander.test.ts`; routing's own parts are tested alone on small
+`tests/between-rounds.test.ts`, `tests/regroup.test.ts` and `tests/commander.test.ts`; routing's own parts are tested alone on small
 battlefields and mazes, against a plain search (`tests/routing.test.ts`).
 
 ### Structured-cell snapshots across backends
@@ -231,7 +231,7 @@ A prefix naming a document section (`engine-3.3-markers`) is retired and no test
 A passing test is not proof of how something feels, and a screen that is correct can still read badly.
 Only a person can judge recognition (does a letter read as a soldier), emotional impact, comprehension
 of what a screen is asking, strategy, and whether they want to watch again; and only Mario can judge a
-timing, a look or whether a feature should exist: whether the banner feels strategic, whether a screen reads, whether a
+timing, a look or whether a feature should exist: whether the rally point feels strategic, whether a screen reads, whether a
 battle is fun. Those judgements are kept apart from automated results: a settings export or playtest note is feedback to
 settle, never a test result, and no automated check stands in for it. Numbers and testers reach everything else
 first, so Mario's time goes only where they cannot. The scripted playtest returns every screen as text and pictures so a
@@ -240,7 +240,7 @@ change can be seen before it is claimed.
 ## What earlier rounds learned
 
 - **Set a battle up as the game sets it up.** A rule once seemed to cut blocked time by nine tenths: its units had
-  stopped trying, on maps that gave no side a target.
+  stopped trying, on maps that gave no side a rally area.
 - **Check a battlefield before trusting it.** A battlefield drawn as mirrors gave one end 27 battles to 7: a Nexus placed by its
   corner. Play it from both ends.
 - **Vary the opening and play enough.** One layout turns on tie draws alone; both ends and a dozen seeds before a few
@@ -251,7 +251,7 @@ change can be seen before it is claimed.
 
 ## Balance metrics
 
-Once there is content to balance, the numbers to watch are win rate, match length, resource flow,
+Once there is content to balance, the numbers to watch are win rate, battle length, resource flow,
 worker uptime, production contention, supply stalls, unit survival, building lifetime, salvage
 recovery, territory coverage, upgrade selection, commander uptime, Nexus damage timing and comeback
 frequency. Statistics diagnose; they do not define fun.

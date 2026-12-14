@@ -42,7 +42,7 @@ import { TERRAIN } from "../engine/geometry/types.ts"
 import { accrueCredit, stepCost } from "../engine/pulse/movement.ts"
 import type { DistanceField } from "../engine/routing/index.ts"
 import { DistanceField as Field, UNREACHABLE, addWall, bodyKey, goalsNear, groundFor, wallsOf } from "../engine/routing/index.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import type { ArmyGroup, Body } from "../engine/pulse/army-groups.ts"
 import { armyGroupsOf, centreMiddle, nearestEnemyGroup } from "../engine/pulse/army-groups.ts"
 import type { Line } from "../engine/pulse/formation.ts"
@@ -63,7 +63,7 @@ const SLOT_RADIUS = 24
 
 type Definitions = (entity: EntityState) => ContentDef
 
-function definitionsOf(state: MatchState, registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>): Definitions {
+function definitionsOf(state: BattlefieldState, registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>): Definitions {
   const definitions = new Map<number, ContentDef>()
   for (const entity of state.entities) definitions.set(entity.ordinal, (sides?.[entity.player] ?? registry).get(entity.contentId))
   return (entity) => definitions.get(entity.ordinal) as ContentDef
@@ -72,7 +72,7 @@ function definitionsOf(state: MatchState, registry: ContentRegistry, sides?: Rea
 /** The state between rounds with every survivor at `anchors` (or where it stands), facing as `facing` says: every
  *  entity's transient fields fresh (a producer's waves start afresh, nobody holds a target), a structure that `mends`
  *  mended, the clock, the outcome, the cooling tiles and the fire cleared. The gameplay stream carries on. */
-function settled(state: MatchState, definitionOf: Definitions, anchors: ReadonlyMap<number, Coord>, facing: ReadonlyMap<number, Direction> = new Map()): MatchState {
+function settled(state: BattlefieldState, definitionOf: Definitions, anchors: ReadonlyMap<number, Coord>, facing: ReadonlyMap<number, Direction> = new Map()): BattlefieldState {
   const entities: EntityState[] = state.entities.map((entity) => {
     const definition = definitionOf(entity)
     return {
@@ -89,10 +89,10 @@ function settled(state: MatchState, definitionOf: Definitions, anchors: Readonly
 
 /**
  * **The round's end, settled where everyone stands**: the regroup's first frame — every survivor where the fight left
- * it, what the regroup resets reset — as a regroup in which nobody walks (`ticks` 0). What a match that is over keeps:
+ * it, what the regroup resets reset — as a regroup in which nobody walks (`ticks` 0). What a battle that is over keeps:
  * nothing regroups after its last round.
  */
-export function standDown(state: MatchState, registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>): RegroupResult {
+export function standDown(state: BattlefieldState, registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>): RegroupResult {
   const definitionOf = definitionsOf(state, registry, sides)
   const paths: RegroupPath[] = state.entities
     .filter((entity) => definitionOf(entity).layer !== "obstacles")
@@ -103,7 +103,7 @@ export function standDown(state: MatchState, registry: ContentRegistry, sides?: 
 /** The army groups at the round's end, every survivor and building where it stands (`armyGroupsOf`). */
 type Groups = readonly ArmyGroup<Body & { entity: EntityState }>[]
 
-function groupsOf(state: MatchState, definitionOf: Definitions, at?: ReadonlyMap<number, Coord>): Groups {
+function groupsOf(state: BattlefieldState, definitionOf: Definitions, at?: ReadonlyMap<number, Coord>): Groups {
   return armyGroupsOf(state.entities.map((entity) => ({ ordinal: entity.ordinal, player: entity.player, anchor: at?.get(entity.ordinal) ?? entity.anchor, definition: definitionOf(entity), entity })))
 }
 
@@ -148,7 +148,7 @@ function stepOrder(line: Line | null): readonly Direction[] {
  * **The regroup.** Every survivor's walk between two Battle Rounds and the state it leaves; see the head of this file.
  * Deterministic: the same state and content give the same walks and the same state, on every machine.
  */
-export function regroup(state: MatchState, registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>): RegroupResult {
+export function regroup(state: BattlefieldState, registry: ContentRegistry, sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>): RegroupResult {
   const definitionOf = definitionsOf(state, registry, sides)
   const terrain = state.terrain
   const key = (tile: Coord): number => tile.y * terrain.width + tile.x

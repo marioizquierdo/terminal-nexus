@@ -1,16 +1,16 @@
 // **The rally point** on the Build Phase (the challenge runs, step 11G; the owner's idea, 2026-10-31, named on
 // 2026-11-25): where the player's troops head when the Battle Round starts, and hold. Its flag on screen is the banner.
 //
-// Everything here is read from the context and the build actions, never from the match: the spot under a tile in a
+// Everything here is read from the context and the build actions, never from the battle: the spot under a tile in a
 // player's words ("the enemy Nexus", "ground near resources"), whether troops could get there, and the march line drawn
-// to it. The area, the refusal and the route are the rules layer's own (`src/match/rally.ts`), read here on the Build
+// to it. The area, the refusal and the route are the rules layer's own (`src/between-rounds/rally.ts`), read here on the Build
 // Phase's map (the structures standing, planned and on the field), so the preview and the round agree: it cannot see
 // only what the round refuses of the build actions, or what the enemy builds that round.
 
 import { footprintCentre, tileDistance, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import { rallyArea, rallyRefusal, rallyRoute } from "../match/rally.ts"
-import type { RallyGround, RallyRefusal, RallyStructure } from "../match/rally.ts"
+import { rallyArea, rallyRefusal, rallyRoute } from "../between-rounds/rally.ts"
+import type { RallyGround, RallyRefusal, RallyStructure } from "../between-rounds/rally.ts"
 import { cardTextFor } from "../content/cards.ts"
 import type { RallyArea } from "../engine/state/types.ts"
 import type { BuildContext, BuildState } from "./state.ts"

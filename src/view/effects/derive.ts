@@ -12,7 +12,7 @@ import type { ContentRegistry } from "../../content/index.ts"
 import type { DomainEvent } from "../../engine/events/types.ts"
 import { footprintExtent, inBounds, tilesOf } from "../../engine/geometry/coords.ts"
 import type { Coord, Footprint } from "../../engine/geometry/types.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import { deathExtraTicks } from "./recipes.ts"
 import type { EffectFamily, EffectInstance } from "./types.ts"
 
@@ -42,7 +42,7 @@ const NEXUS_PERIOD_MS = 1200
 const NEXUS_CRITICAL = 0.35
 
 export type EffectSource = Readonly<{
-  states: readonly MatchState[]
+  states: readonly BattlefieldState[]
   events: readonly DomainEvent[]
   registry: ContentRegistry
   ticksPerSecond: number
@@ -60,7 +60,7 @@ function familyFor(contentId: string): EffectFamily {
  * the middle of its bottom row. Open is plain ground on the battlefield that nothing stands on: a glyph on a unit would
  * be dropped (the corruption law), and rock and a deposit are information too. `null` when every side is taken.
  */
-export function mendTile(state: MatchState, registry: ContentRegistry, anchor: Coord, footprint: Footprint): Coord | null {
+export function mendTile(state: BattlefieldState, registry: ContentRegistry, anchor: Coord, footprint: Footprint): Coord | null {
   const { width, height } = footprintExtent(footprint)
   const middleX = anchor.x + Math.floor((width - 1) / 2)
   const middleY = anchor.y + Math.floor((height - 1) / 2)
@@ -118,7 +118,7 @@ export function deriveEffects(source: EffectSource): EffectInstance[] {
   // Where everything stood, per tick, so a cue can be given coordinates.
   const anchors = new Map<number, Map<number, Coord>>()
   const contentOf = new Map<number, string>()
-  const stateAt = new Map<number, MatchState>()
+  const stateAt = new Map<number, BattlefieldState>()
   source.states.forEach((state) => {
     const byOrdinal = new Map<number, Coord>()
     for (const entity of state.entities) {

@@ -8,7 +8,7 @@
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
-import type { MatchState, PlayerId } from "../engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import type { ActiveEffect } from "./effects/index.ts"
 import { EffectTimeline, buildFlightHoldTicks, deriveEffects, flightHoldTicks } from "./effects/index.ts"
 import type { GlyphPack } from "./theme.ts"
@@ -26,7 +26,7 @@ export type PulseTimeline = Readonly<{
   terrain: MapTerrain
   registry: ContentRegistry
   /** `states[t]` is the state settled at the end of tick `t`; `states[0]` is the opening state. */
-  states: readonly MatchState[]
+  states: readonly BattlefieldState[]
   events: readonly DomainEvent[]
   stateHash: string
   eventsHash: string
@@ -65,7 +65,7 @@ const STEP_LANDS_AT = 0.5
  */
 export type PulseSample = Readonly<{
   tick: number
-  state: MatchState
+  state: BattlefieldState
   /** Where each entity is drawn — interpolated, and never known to the simulation. */
   positions: ReadonlyMap<number, Coord>
   heldCorpses: readonly HeldCorpse[]

@@ -451,7 +451,7 @@ current name. History keeps the words it was written with. The [glossary](GLOSSA
 Everything a person reads — pull requests, commit messages, chat replies, any document written for
 Mario rather than for the next agent — says **what the thing is**, not where it is filed.
 
-- Bad: "per the engine document's section on match structure, proceeding under the recommendation
+- Bad: "per the engine document's section on battle structure, proceeding under the recommendation
   for the open question about the Nexus Pulse."
 - Good: "the Nexus offers the player a small choice of upgrades each round; nobody has designed what
   those are yet."

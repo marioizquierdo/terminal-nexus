@@ -35,14 +35,14 @@ import {
   wholeRows,
 } from "../src/engine/geometry/index.ts"
 import type { Coord, Direction, Footprint, MapTerrain } from "../src/engine/geometry/index.ts"
-import { regroup } from "../src/match/index.ts"
+import { regroup } from "../src/between-rounds/index.ts"
 import { contextFor, resolvePulse, stepCost, stepTick } from "../src/engine/pulse/index.ts"
 import { fleeTrigger } from "../src/engine/pulse/perception.ts"
 import { visionOf, followsRally } from "../src/engine/pulse/rally-area.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import { hashState, parseState, serializeState } from "../src/engine/state/serialize.ts"
-import type { MatchState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
+import type { BattlefieldState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
 import { loadSandbox, sandboxFiles } from "./helpers.ts"
 
 const ONE: Footprint = [{ x: 0, y: 0 }]
@@ -217,13 +217,13 @@ function block(placed: readonly Placed[]): PlacementBlock {
   return { rows: rows.map((row) => row.join("")), legend }
 }
 
-/** An open battlefield, 50 by 30, with each side placed as given, each side's target where `rallyAreas` says, and rock on
+/** An open battlefield, 50 by 30, with each side placed as given, each side's rally area where `rallyAreas` says, and rock on
  *  every tile `rocks` names; the content is `registry`'s. */
 function field(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
   rallyAreas: Readonly<Partial<Record<PlayerId, RallyArea>>> = {},
   { rocks = [], registry = FIXTURE_REGISTRY }: Readonly<{ rocks?: readonly Coord[]; registry?: ContentRegistry }> = {},
-): MatchState {
+): BattlefieldState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
     const placed = sides[side]
@@ -246,9 +246,9 @@ function field(
 
 /** A state resolved tick by tick for at most `ticks`, on `registry`'s content: every state after the first, and every
  *  event, in order. */
-function play(state: MatchState, ticks: number, registry: ContentRegistry = FIXTURE_REGISTRY): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
+function play(state: BattlefieldState, ticks: number, registry: ContentRegistry = FIXTURE_REGISTRY): Readonly<{ states: BattlefieldState[]; events: DomainEvent[] }> {
   const context = contextFor(state, registry, ticks)
-  const states: MatchState[] = []
+  const states: BattlefieldState[] = []
   const events: DomainEvent[] = []
   let at = state
   while (at.outcome === null && at.tick < ticks) {
@@ -260,12 +260,12 @@ function play(state: MatchState, ticks: number, registry: ContentRegistry = FIXT
   return { states, events }
 }
 
-/** A one-tile target at `tile`. */
-const targetAt = (tile: Coord): RallyArea => ({ x: tile.x, y: tile.y, width: 1, height: 1 })
+/** A one-tile rally area at `tile`. */
+const rallyAt = (tile: Coord): RallyArea => ({ x: tile.x, y: tile.y, width: 1, height: 1 })
 
-/** The ticks a lone unit stepped on, walking from 5,2 to its side's target at `to`. */
+/** The ticks a lone unit stepped on, walking from 5,2 to its side's rally area at `to`. */
 function walk(unit: string, to: Coord): number[] {
-  const { events } = play(field({ A: [[5, 2, unit]] }, { A: targetAt(to) }), 400)
+  const { events } = play(field({ A: [[5, 2, unit]] }, { A: rallyAt(to) }), 400)
   return events.filter((event) => event.kind === "entity.moved").map((event) => event.tick)
 }
 
@@ -293,13 +293,13 @@ test("a trooper walks eleven rows down in the time it walks twenty-two columns a
   const rate = FIXTURE_REGISTRY.get(TROOPER).movementRate
   assert.ok(rate !== undefined)
   const costs = (to: Coord): Set<number> =>
-    new Set(play(field({ A: [[5, 2, TROOPER]] }, { A: targetAt(to) }), 120).events.flatMap((event) => (event.kind === "move.intended" ? [event.cost] : [])))
+    new Set(play(field({ A: [[5, 2, TROOPER]] }, { A: rallyAt(to) }), 120).events.flatMap((event) => (event.kind === "move.intended" ? [event.cost] : [])))
   assert.deepEqual([...costs({ x: 5, y: 13 })], [stepCost(rate, "s")])
   assert.deepEqual([...costs({ x: 27, y: 2 })], [stepCost(rate, "e")])
   assert.deepEqual([stepCost(rate, "s"), stepCost(rate, "e"), stepCost(rate)], [80, 40, 80])
 })
 
-/** Every content that walks, as a unit that heads for its side's target: a worker that flees and a healer follow
+/** Every content that walks, as a unit that heads for its side's rally area: a worker that flees and a healer follow
  *  none, so here they are told to advance, with their own rate, footprint and layer. */
 const WALKERS: ContentRegistry = createRegistry(
   FIXTURE_REGISTRY.ids().map((id) => {
@@ -309,9 +309,9 @@ const WALKERS: ContentRegistry = createRegistry(
 )
 
 test("every unit that walks crosses twenty-four columns in exactly the time it walks twelve rows down: a step across takes its beat, a step down two", () => {
-  // Alone on open ground, each walks to its side's target, once twenty-four columns straight across and once twelve
+  // Alone on open ground, each walks to its side's rally area, once twenty-four columns straight across and once twelve
   // rows straight down: as far by the rule, and as far on screen. A placement block sets a unit down by its centre
-  // tile; each target lies straight along the way from the footprint's edge.
+  // tile; each rally area lies straight along the way from the footprint's edge.
   const beats = new Map<string, number>()
   for (const id of WALKERS.ids()) {
     const definition = WALKERS.get(id)
@@ -321,7 +321,7 @@ test("every unit that walks crosses twenty-four columns in exactly the time it w
     const centre = footprintCentre(definition.footprint)
     const anchor = { x: 5 - centre.x, y: 2 - centre.y }
     const steps = (to: Coord): number[] =>
-      play(field({ A: [[5, 2, id]] }, { A: targetAt(to) }, { registry: WALKERS }), 400, WALKERS)
+      play(field({ A: [[5, 2, id]] }, { A: rallyAt(to) }, { registry: WALKERS }), 400, WALKERS)
         .events.filter((event) => event.kind === "entity.moved")
         .map((event) => event.tick)
     const across = steps({ x: anchor.x + width - 1 + 24, y: anchor.y })
@@ -339,19 +339,19 @@ test("every unit that walks crosses twenty-four columns in exactly the time it w
   assert.deepEqual([TROOPER, RAIDER, "unit.citizen.colossus"].map((id) => beats.get(id)), [4, 5, 15])
 })
 
-test("two raiders, one nine rows above their target and one eighteen columns beside it, come a third of the way in on the same tick", () => {
-  // Their side's target is one tile on open ground; nothing stands in either's way and nothing shoots. Both start
+test("two raiders, one nine rows above their rally area and one eighteen columns beside it, come a third of the way in on the same tick", () => {
+  // Their side's rally area is one tile on open ground; nothing stands in either's way and nothing shoots. Both start
   // eighteen away by the rule — nine rows of two columns, eighteen columns — and each is timed by where it stands
-  // tick by tick, from its footprint's nearest tile to the target.
-  const target = { x: 30, y: 20 }
-  const start = field({ B: [[30, 11, RAIDER], [11, 20, RAIDER]] }, { B: targetAt(target) })
+  // tick by tick, from its footprint's nearest tile to the rally area.
+  const rally = { x: 30, y: 20 }
+  const start = field({ B: [[30, 11, RAIDER], [11, 20, RAIDER]] }, { B: rallyAt(rally) })
   const footprint = FIXTURE_REGISTRY.get(RAIDER).footprint
   const [above, beside] = start.entities.map((entity) => entity.ordinal)
   assert.ok(above !== undefined && beside !== undefined)
-  const distance = (state: MatchState, ordinal: number): number => {
+  const distance = (state: BattlefieldState, ordinal: number): number => {
     const raider = state.entities.find((entity) => entity.ordinal === ordinal)
     assert.ok(raider !== undefined, `raider ${ordinal} is gone`)
-    return footprintDistance(raider.anchor, footprint, target, ONE)
+    return footprintDistance(raider.anchor, footprint, rally, ONE)
   }
   assert.deepEqual([distance(start, above), distance(start, beside)], [18, 18])
   const { states } = play(start, 200)
@@ -441,7 +441,7 @@ test("a blast of 1 catches what touches it, straight above as beside, and nothin
   // who kills it on the first tick, one straight above it, and one two columns off on its other side.
   assert.equal(FIXTURE_REGISTRY.get(RUNNER).detonation?.radius, 1)
   const start = field({ A: [[9, 10, TROOPER], [10, 9, TROOPER], [12, 10, TROOPER]], B: [[10, 10, RUNNER]] })
-  const state: MatchState = { ...start, entities: start.entities.map((entity) => (entity.contentId === RUNNER ? { ...entity, hp: 1 } : entity)) }
+  const state: BattlefieldState = { ...start, entities: start.entities.map((entity) => (entity.contentId === RUNNER ? { ...entity, hp: 1 } : entity)) }
   const blast = play(state, 1).events.find((event) => event.kind === "entity.detonated")
   assert.ok(blast?.kind === "entity.detonated" && blast.tick === 1, "the runner did not go off on the first tick")
   const at = (id: string): string => {
@@ -455,8 +455,8 @@ test("waiting never banks a sprint across: credit saved for a step down buys one
   // A trooper that stood long enough to save up for a step down, a row's worth of credit, then walks across.
   const rate = FIXTURE_REGISTRY.get(TROOPER).movementRate
   assert.ok(rate !== undefined)
-  const saved = field({ A: [[5, 2, TROOPER]] }, { A: targetAt({ x: 27, y: 2 }) })
-  const rich: MatchState = { ...saved, entities: saved.entities.map((entity) => ({ ...entity, moveCredit: stepCost(rate, "s") })) }
+  const saved = field({ A: [[5, 2, TROOPER]] }, { A: rallyAt({ x: 27, y: 2 }) })
+  const rich: BattlefieldState = { ...saved, entities: saved.entities.map((entity) => ({ ...entity, moveCredit: stepCost(rate, "s") })) }
   const moved = play(rich, 40)
     .events.filter((event) => event.kind === "entity.moved")
     .map((event) => event.tick)
@@ -476,7 +476,7 @@ test("losing a claim on a step down banks no sprint: the step across taken inste
   // Saved by standing: the trooper holds a step down's credit, and the hogrider stands one step from the tile.
   const near = field({ A: [[20, 10, TROOPER], [21, 11, HOG]], B: [[16, 12, NEXUS]] })
   const credit = (contentId: string): number => (contentId === TROOPER ? stepCost(rate, "s") : contentId === HOG ? stepCost(hogRate, "e") : 0)
-  const saved: MatchState = { ...near, entities: near.entities.map((entity) => ({ ...entity, moveCredit: credit(entity.contentId) })) }
+  const saved: BattlefieldState = { ...near, entities: near.entities.map((entity) => ({ ...entity, moveCredit: credit(entity.contentId) })) }
   // Saved on its own: the trooper waits two beats for its step down, and the hogrider walks in along the row and
   // takes the tile on that very tick.
   const waited = field({ A: [[20, 10, TROOPER], [24, 11, HOG]], B: [[16, 12, NEXUS]] })
@@ -507,7 +507,7 @@ test("every battle on file keeps every unit's credit between none and its deares
   for (const name of sandboxFiles()) {
     const opening = await loadSandbox(name)
     const loaded = openBattle(opening, { registry: FIXTURE_REGISTRY, seed: opening.seed })
-    let state: MatchState = loaded.state
+    let state: BattlefieldState = loaded.state
     const context = contextFor(state, loaded.registry, opening.pulseTicks)
     while (state.outcome === null && state.tick < opening.pulseTicks) {
       state = stepTick(state, context).state
@@ -561,7 +561,7 @@ test("every range the content and the Experiments offer is a whole number of row
       "detonation trigger": definition.detonation?.triggerRange,
       "aura radius": auraOf(definition)?.radius,
       "construction radius": definition.constructionRadius,
-      // Worked out from those: the range a unit heading for its side's target turns to fight within, and how near
+      // Worked out from those: the range a unit heading for its side's rally area turns to fight within, and how near
       // an attacker may come before a worker runs from it.
       "engage range": followsRally(definition) ? visionOf(definition) : undefined,
       "flight trigger": definition.attack === undefined ? undefined : fleeTrigger(definition),

@@ -340,19 +340,19 @@ export type StandingStructure = Readonly<{
  * Something on the map the player did not build and does not own build actions for: a unit of
  * either side that survived the last round, or a scripted side's structure. Drawn in its side's colour,
  * read by the card under the cursor; a structure blocks a placement, a unit steps aside for one when the Pulse
- * starts (`src/match/opening.ts`).
+ * starts (`src/between-rounds/opening.ts`).
  */
 export type FieldEntity = Readonly<{
   contentId: string
   /** Where it stands: where the next round finds it, what placement reads. */
   anchor: Coord
   /** Its ordinal in the state the round carries (`BuildContext.carried`), when it has one: how the view finds the walk a
-   *  building planned on it makes it take (`makeRoom`, `src/match/make-room.ts`). */
+   *  building planned on it makes it take (`makeRoom`, `src/between-rounds/make-room.ts`). */
   ordinal?: number
   player: "A" | "B"
   hp: number
   /** The walk that brought it there, when the survivors regrouped as the round ended (a battle's, a run's:
-   *  `src/match/regroup.ts`): where it stood when the last Battle Round ended, and each step, by the tick of the regroup
+   *  `src/between-rounds/regroup.ts`): where it stood when the last Battle Round ended, and each step, by the tick of the regroup
    *  it lands on (12 a second). The Build Phase plays it over its first seconds; nothing reads it but the picture. */
   walk?: FieldWalk
 }>
@@ -376,7 +376,7 @@ export type IncomingEntity = Readonly<{
 
 /**
  * A Commander who fell and sits a round out: whose, which, the round she fell in and the round the Nexus
- * restores her at the start of (the rule is the match layer's, `src/match/commander.ts`). Plain data, so
+ * restores her at the start of (the rule is one of the rules between rounds, `src/between-rounds/commander.ts`). Plain data, so
  * the Build Phase can say she is absent without reaching the rules.
  */
 export type CommanderAbsence = Readonly<{

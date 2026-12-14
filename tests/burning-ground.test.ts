@@ -1,6 +1,6 @@
 // Burning ground, as the Battle Round draws it (src/view/burning.ts): the patch a mortar's shell leaves is drawn on the
 // rule's own tiles, under what stands there, flickering by cosmetic randomness only, held by reduced motion, dying down
-// before it ends and gone once it has. Every state here is built by hand — a `MatchState` with `burning` set — so the
+// before it ends and gone once it has. Every state here is built by hand — a `BattlefieldState` with `burning` set — so the
 // picture is tested apart from the rule that lights it.
 
 import { test } from "node:test"
@@ -12,7 +12,7 @@ import { withinArea } from "../src/engine/pulse/shared.ts"
 import type { Actor } from "../src/engine/pulse/shared.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import { TICKS_PER_SECOND } from "../src/engine/state/types.ts"
-import type { BurningGround, MatchState } from "../src/engine/state/types.ts"
+import type { BurningGround, BattlefieldState } from "../src/engine/state/types.ts"
 import { FIRE, FIRE_FILLS, FIRE_GLYPHS, fireAt, patchTiles } from "../src/view/burning.ts"
 import { DEFAULT_PRESENTATION, cellAt, createView, frameToText, offendingGlyph, resolveCell } from "../src/view/index.ts"
 import type { PulseTimeline, ReadonlyCellFrame } from "../src/view/index.ts"
@@ -40,7 +40,7 @@ function patch(centre: Coord, radius: number, untilTick = 60, startedTick = 0): 
 async function timelineWith(burningAt: (tick: number) => readonly BurningGround[], ticks = 120): Promise<PulseTimeline> {
   const opening = await loadSandbox("melee-kill.save.json")
   const loaded = openBattle(opening, { registry: FIXTURE_REGISTRY, seed: opening.seed })
-  const states: MatchState[] = Array.from({ length: ticks + 1 }, (_, tick) => {
+  const states: BattlefieldState[] = Array.from({ length: ticks + 1 }, (_, tick) => {
     const burning = burningAt(tick)
     return burning.length === 0 ? { ...loaded.state, tick } : { ...loaded.state, tick, burning }
   })

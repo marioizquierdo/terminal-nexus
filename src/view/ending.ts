@@ -21,7 +21,7 @@
 // hit, its health very low, a lost Pulse — brief and faint.
 //
 // **Nobody walks home any more** (the owner, 2026-10-26: "no more sending troops back to their origin base anywhere"):
-// the survivors stand where the fight left them, and regroup as the next Build Phase opens (`src/match/regroup.ts`,
+// the survivors stand where the fight left them, and regroup as the next Build Phase opens (`src/between-rounds/regroup.ts`,
 // played by the Build Phase's view). Nothing in this file can change a state, an event or a hash.
 
 import type { Tuning } from "../build/tuning.ts"

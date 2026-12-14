@@ -6,8 +6,8 @@ import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import type { BuildActions, BuildEntry, BattleState, RoundReport, Side } from "../battle/index.ts"
 import { actionsFor, briefOf, playRound, scriptedPlayer } from "../battle/index.ts"
-import type { RegroupResult } from "../match/index.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { RegroupResult } from "../between-rounds/index.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import type { Profiles, SaveSetup, Slot } from "./save.ts"
 import { controllerKind, battleSetupOf, IDLE_SCRIPT, scriptPlayed, SIDE_OF, SLOTS } from "./save.ts"
 import { BATTLE_OVER_REFUSAL } from "./words.ts"
@@ -40,14 +40,14 @@ export type Played = Readonly<{
   /** The build actions each slot played: a player's as given, a script's as it made them. */
   actions: Readonly<Record<Slot, BuildActions>>
   events: readonly DomainEvent[]
-  final: MatchState | null
+  final: BattlefieldState | null
   registry: ContentRegistry | null
   /** The survivors' walk back as the next Build Phase opens; `null` once the battle is over. */
   regroup: RegroupResult | null
 }>
 
 /** What a screen watches of a round as it plays: every tick's state and events, and the content each side drew on. */
-export type RoundWatch = (battle: MatchState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void
+export type RoundWatch = (battle: BattlefieldState, events: readonly DomainEvent[], registry: ContentRegistry, sides: Readonly<Record<Side, ContentRegistry>>) => void
 
 /**
  * **The next round of a Skirmish**: the battle brought up to the setup (who build actions each slot, the modifiers and the credits
@@ -59,7 +59,7 @@ export function playNext(setup: SaveSetup, state: BattleState, given: Readonly<P
   const current: BattleState = { ...state, setup: { ...battleSetupOf(setup, profiles), ...(state.setup.rosters === undefined ? {} : { rosters: state.setup.rosters }) } }
   const actionsFor = (slot: Slot): BuildActions => (isPlayer(setup, slot) ? (given[slot] ?? NO_ACTIONS) : scriptBuildActions(setup, current, slot, profiles))
   const events: DomainEvent[] = []
-  let final: MatchState | null = null
+  let final: BattlefieldState | null = null
   let registry: ContentRegistry | null = null
   const actions = { p1: actionsFor("p1"), p2: actionsFor("p2") }
   const played = playRound(current, { A: actions.p1, B: actions.p2 }, (battle, happened, drawn, sides) => {

@@ -37,7 +37,7 @@ import { commanderName } from "../content/cards.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { footprintWithin, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import { buildFlightHoldTicks, flightHoldTicks } from "./effects/derive.ts"
 import { cosmeticHash } from "./effects/random.ts"
 import type { EffectInstance } from "./effects/types.ts"
@@ -98,7 +98,7 @@ export const CUTS_IN: ReadonlySet<BarkMoment> = new Set<BarkMoment>(["falls", "r
 
 /** What the voice reads of a resolved round: its states and events, the content it ran on, its tick rate. */
 export type VoiceTimeline = Readonly<{
-  states: readonly MatchState[]
+  states: readonly BattlefieldState[]
   events: readonly DomainEvent[]
   registry: ContentRegistry
   ticksPerSecond: number
@@ -413,7 +413,7 @@ const LABEL_SLIDE = { most: 16, step: 2 } as const
 export function labelPlace(
   text: string,
   her: Coord,
-  over: readonly MatchState[],
+  over: readonly BattlefieldState[],
   registry: ContentRegistry,
   terrain: Readonly<{ width: number; height: number; tiles: readonly string[] }>,
   within: Readonly<{ firstX: number; lastX: number; firstY: number; lastY: number }> = {

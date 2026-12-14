@@ -18,7 +18,7 @@ import type { DomainEvent } from "../src/engine/events/types.ts"
 import { contextFor, resolvePulse, stepTick } from "../src/engine/pulse/index.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { MatchState, PlayerId } from "../src/engine/state/types.ts"
+import type { BattlefieldState, PlayerId } from "../src/engine/state/types.ts"
 import { placementRun } from "../src/view/placement.ts"
 import { COLOR_DEPTHS, DEFAULT_PRESENTATION, EFFECT_RECIPES, MEND_GLYPH, STYLE_ROLES, cellAt, mendTile } from "../src/view/index.ts"
 import type { EffectContext, EffectInstance, EffectRecipe } from "../src/view/index.ts"
@@ -75,7 +75,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
 const FAR_NEXUS: Placed = [16, 8, "structure.ravel.nexus"]
 
 /** A small battlefield with each side placed as given, resolved tick by tick for `ticks`: every event, and every state. */
-function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number): { events: DomainEvent[]; states: MatchState[] } {
+function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number): { events: DomainEvent[]; states: BattlefieldState[] } {
   const opening: BattleOpening = {
     id: "aid-station-edges",
     name: "aid station edges",
@@ -89,7 +89,7 @@ function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number
   const loaded = openBattle(opening, { registry: REGISTRY })
   const context = contextFor(loaded.state, REGISTRY, ticks)
   const events: DomainEvent[] = []
-  const states: MatchState[] = [loaded.state]
+  const states: BattlefieldState[] = [loaded.state]
   let state = loaded.state
   while (state.outcome === null && state.tick < ticks) {
     const result = stepTick(state, context)
@@ -102,7 +102,7 @@ function run(sides: Readonly<Record<PlayerId, readonly Placed[]>>, ticks: number
 
 type Heal = Extract<DomainEvent, { kind: "heal.applied" }>
 const healsOf = (events: readonly DomainEvent[]): Heal[] => events.filter((event): event is Heal => event.kind === "heal.applied")
-const at = (state: MatchState | undefined, x: number, y: number) => state?.entities.find((entity) => entity.anchor.x === x && entity.anchor.y === y)
+const at = (state: BattlefieldState | undefined, x: number, y: number) => state?.entities.find((entity) => entity.anchor.x === x && entity.anchor.y === y)
 
 // --- The content ---------------------------------------------------------------------------------------
 
@@ -257,7 +257,7 @@ test("the bench medic, the one healer before buildings could heal, heals exactly
 // Pinned again when the Nexus came to fight back: its shots are among the battle's.
 // Pinned again when a unit came to keep the target it holds until it falls, or goes 30 ticks unable to strike it
 // (commitment), the healer to keep its patient while it is wounded, and a building to take only what its attack reaches.
-// Its state's hash pinned again when every map came to give each side that fights a goal: the raid now has a target
+// Its state's hash pinned again when every map came to give each side that fights a goal: the raid now has a rally area
 // of its own, where the station's side stands, carried in the state; its events are the same battle's.
 // Pinned again when a building in a sandbox came to train as its card says: the sandbox's Barracks became the bench's Practice Barracks, which trains nothing, so the battle is the same one under another content id.
 // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.

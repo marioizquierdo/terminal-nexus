@@ -4,7 +4,7 @@
 
 import type { DomainEvent } from "../../engine/events/types.ts"
 import type { Coord } from "../../engine/geometry/types.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
 import type { Composition, RoundContext } from "./context.ts"
 import type { Tracker } from "./index.ts"
@@ -21,11 +21,11 @@ export type BuildingsReading = Readonly<{
   nexus: Readonly<{ before: number; after: number; most: number }>
 }>
 
-export function readBuildings(context: RoundContext, start: MatchState): Tracker<Readonly<Record<Side, BuildingsReading>>> {
+export function readBuildings(context: RoundContext, start: BattlefieldState): Tracker<Readonly<Record<Side, BuildingsReading>>> {
   const lost: Record<Side, Record<string, number>> = { A: {}, B: {} }
-  const nexusOf = (state: MatchState, side: Side) => state.entities.find((entity) => entity.player === side && context.sides[side].get(entity.contentId).nexus === true)
+  const nexusOf = (state: BattlefieldState, side: Side) => state.entities.find((entity) => entity.player === side && context.sides[side].get(entity.contentId).nexus === true)
   return {
-    step(_state: MatchState, events: readonly DomainEvent[]) {
+    step(_state: BattlefieldState, events: readonly DomainEvent[]) {
       for (const event of events) {
         if (event.kind !== "structure.destroyed") continue
         const key = `${event.contentId} by ${event.killer === null ? "nothing" : (context.content(event.killer) ?? event.killer)}`
@@ -33,7 +33,7 @@ export function readBuildings(context: RoundContext, start: MatchState): Tracker
         lost[side][key] = (lost[side][key] ?? 0) + 1
       }
     },
-    done(end: MatchState) {
+    done(end: BattlefieldState) {
       const side = (which: Side): BuildingsReading => {
         const standing = end.entities.filter((entity) => entity.player === which && !context.isUnit(entity.id))
         const damaged = standing.flatMap((entity) => {

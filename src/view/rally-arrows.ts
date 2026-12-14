@@ -12,18 +12,18 @@
 // presentation time: the route is walked once per round from the opening state (`rallyPlan`), and what shows at an
 // instant (`rallyMarksAt`) reads only those build actions, the time and the state's own rally areas at that tick — so a side whose
 // rally area is released (an aggressive rally point reached) shows nothing from that tick on, and nothing at all when it
-// was released before the run. Nothing here reaches the state: a match resolves the same with it deleted.
+// was released before the run. Nothing here reaches the state: a battle resolves the same with it deleted.
 //
 // **The route goes round impassable terrain only** (the owner: "the line just needs to go skip buildings, because
 // usually what's going to happen is when the units get there, they're not going to work around. They're going to
-// destroy the building"): the rules layer's route walk (`rallyRoute`, `src/match/rally.ts`), the same the Build
+// destroy the building"): the rules layer's route walk (`rallyRoute`, `src/between-rounds/rally.ts`), the same the Build
 // Phase's march line walks, from the side's Nexus to its rally area.
 
 import { inBounds } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
-import { alongRoute, rallyRoute as routeTo } from "../match/rally.ts"
+import { alongRoute, rallyRoute as routeTo } from "../between-rounds/rally.ts"
 import type { ContentRegistry } from "../content/index.ts"
-import type { MatchState, PlayerId, RallyArea } from "../engine/state/types.ts"
+import type { BattlefieldState, PlayerId, RallyArea } from "../engine/state/types.ts"
 import { LOOK_AHEAD } from "./build-map.ts"
 
 /** How long an arrow takes to go one column's distance along the route (a row is two): about thirty columns a second,
@@ -65,7 +65,7 @@ export const sameArea = (a: RallyArea | undefined, b: RallyArea): boolean =>
 
 /** The route of `player`'s troops to their rally area in `opening`, or `null` with no rally area, no Nexus or no way there.
  *  Round impassable terrain only: every building, either side's, standing or not, is passed straight through. */
-export function rallyRoute(opening: MatchState, registry: ContentRegistry, player: PlayerId): RallyRoute | null {
+export function rallyRoute(opening: BattlefieldState, registry: ContentRegistry, player: PlayerId): RallyRoute | null {
   const area = opening.rallyAreas?.[player]
   if (area === undefined) return null
   const { terrain } = opening
@@ -79,7 +79,7 @@ export function rallyRoute(opening: MatchState, registry: ContentRegistry, playe
 }
 
 /** Both sides' routes, from the round's opening state, with the count the tuned value gives. */
-export function rallyPlan(opening: MatchState, registry: ContentRegistry, pace: Readonly<{ count: number; stopMs: number }>): RallyPlan {
+export function rallyPlan(opening: BattlefieldState, registry: ContentRegistry, pace: Readonly<{ count: number; stopMs: number }>): RallyPlan {
   const routes: Partial<Record<PlayerId, RallyRoute>> = {}
   for (const player of ["A", "B"] as const) {
     const route = rallyRoute(opening, registry, player)
@@ -145,7 +145,7 @@ function runArrows(route: RallyRoute, count: number, localMs: number, reducedMot
  * the one its route was walked to (released, or changed by the level) shows nothing; nothing at all once the shooting
  * stops. Pure: the same build actions, time, rally areas and motion give the same marks.
  */
-export function rallyMarksAt(buildActions: RallyPlan, timeMs: number, rallyAreas: MatchState["rallyAreas"], reducedMotion: boolean): RallyMark[] {
+export function rallyMarksAt(buildActions: RallyPlan, timeMs: number, rallyAreas: BattlefieldState["rallyAreas"], reducedMotion: boolean): RallyMark[] {
   const localMs = timeMs
   if (localMs < 0 || timeMs >= buildActions.stopMs || buildActions.count <= 0) return []
   const marks: RallyMark[] = []

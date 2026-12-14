@@ -11,7 +11,7 @@ import { baseContentId, fittedId, fittingsOf } from "../content/fitted.ts"
 import { stepListIndex } from "../terminal/list-keys.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
-import type { MatchState } from "../engine/state/types.ts"
+import type { BattlefieldState } from "../engine/state/types.ts"
 import type { BuildingActionCard, BuildingCard, PowerCard, Schedule } from "../armies/types.ts"
 import { ORDERS, actionKey, fittingsWith, modeIn, modeSet } from "../armies/actions.ts"
 import { lasts as effectLasts } from "../armies/effects.ts"
@@ -141,9 +141,6 @@ export type BuildContext = Readonly<{
   round?: Readonly<{
     number: number
     of: number
-    /** Where the round's match stands in the mode that plays it, when the mode says — a mode's own stage, as the retired runs said "battle 2 of
-     *  3" — said in the top bar before the round. Absent: a story mission's round, which needs no more. */
-    stage?: string
   }>
   /**
    * What the mode playing this round keeps between its rounds — a Skirmish's setup and the battle in
@@ -155,7 +152,7 @@ export type BuildContext = Readonly<{
    * The resolved state the last round left, after the regroup — what the next Pulse starts from, handed back
    * to the shell untouched (the reducer never reads it). `null` or absent for a first round.
    */
-  carried?: MatchState | null
+  carried?: BattlefieldState | null
   /** What else is on the map: survivors of both sides, and a scripted side's structures. */
   field?: readonly FieldEntity[]
   /** The Commanders sitting this round out, and when each is back — handed on to the next round by the
@@ -624,7 +621,7 @@ function claimedTiles(
 ): Map<string, string> {
   const claimed = new Map<string, string>()
   // Every building on the map, a scripted side's included: it blocks a placement like the player's own. A unit, the
-  // player's or the enemy's, walks out from under a new building as the Pulse starts (`makeRoom`, `src/match/make-room.ts`),
+  // player's or the enemy's, walks out from under a new building as the Pulse starts (`makeRoom`, `src/between-rounds/make-room.ts`),
   // so it claims nothing here.
   for (const { contentId, anchor } of buildingsOn(context, planned)) {
     for (const tile of tilesOf(anchor, context.registry.get(contentId).footprint)) claimed.set(`${tile.x},${tile.y}`, contentId)
@@ -734,7 +731,7 @@ export function fittedContentOf(context: BuildContext, state: Pick<BuildState, "
 }
 
 /** Every building of the player's whose content this Build Phase changes — an upgrade bought on it, its mode switched
- *  — and the content id it starts the Battle Round with: what the opening gives it (`refits`, `src/match/opening.ts`). */
+ *  — and the content id it starts the Battle Round with: what the opening gives it (`refits`, `src/between-rounds/opening.ts`). */
 export function refitsOf(context: BuildContext, state: Pick<BuildState, "fitted" | "planned">): Readonly<{ anchor: Coord; contentId: string }>[] {
   const keys = new Set(state.fitted.map((taken) => taken.anchor))
   return [...context.standing, ...state.planned].flatMap((structure) => {
@@ -2130,7 +2127,7 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
     return {
       ...state,
       fitted: [...state.fitted, { anchor: key, action: action.id }],
-      status: status(`${name}: ${action.label}, ${action.cost ?? 0} spent. It keeps it for the rest of the match.`),
+      status: status(`${name}: ${action.label}, ${action.cost ?? 0} spent. It keeps it for the rest of the battle.`),
     }
   }
   // A mode: in place of whatever mode of its set was switched to this Build Phase — and nothing at all for the mode

@@ -1,5 +1,5 @@
-// The match layer. The opening state a Pulse starts from, and the rules at the other
-// end of it (the regroup, src/match/regroup.ts). Both are deterministic rules-layer code beside the battle engine, so the
+// The rules between rounds. The opening state a Pulse starts from, and the rules at the other
+// end of it (the regroup, src/between-rounds/regroup.ts). Both are deterministic rules-layer code beside the battle engine, so the
 // tests are the battle engine's kind: exact states, exact hashes, no screen.
 
 import { test } from "node:test"
@@ -8,13 +8,13 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { ContentRegistry } from "../src/content/index.ts"
 import { tileDistance, tilesOf } from "../src/engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../src/engine/geometry/types.ts"
-import { PulseSetupError, centreTile, openingState, regroup } from "../src/match/index.ts"
-import type { Force, PulseSetup, StructurePlacement } from "../src/match/index.ts"
+import { PulseSetupError, centreTile, openingState, regroup } from "../src/between-rounds/index.ts"
+import type { Force, PulseSetup, StructurePlacement } from "../src/between-rounds/index.ts"
 import { gameplayRng } from "../src/engine/rng/pcg32.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { BattleOpening } from "../src/skirmish/opening/index.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
-import type { EntityState, MatchState } from "../src/engine/state/types.ts"
+import type { EntityState, BattlefieldState } from "../src/engine/state/types.ts"
 
 const NEXUS = "structure.citizen.nexus"
 const BARRACKS = "structure.citizen.barracks"
@@ -47,20 +47,20 @@ function open(
   forces: readonly Force[],
   terrain: MapTerrain = OPEN,
   registry: ContentRegistry = FIXTURE_REGISTRY,
-): MatchState {
+): BattlefieldState {
   return openingState({ terrain, registry, structures, setup: setupOf(forces) })
 }
 
 const definitionOf = (entity: EntityState) => FIXTURE_REGISTRY.get(entity.contentId)
 
 /** Every tile an entity covers, keyed, for overlap checks. */
-function tileKeys(state: MatchState, only?: (entity: EntityState) => boolean): string[] {
+function tileKeys(state: BattlefieldState, only?: (entity: EntityState) => boolean): string[] {
   return state.entities
     .filter((entity) => only === undefined || only(entity))
     .flatMap((entity) => tilesOf(entity.anchor, definitionOf(entity).footprint).map((tile) => `${tile.x},${tile.y}`))
 }
 
-function assertNoTileShared(state: MatchState, label: string): void {
+function assertNoTileShared(state: BattlefieldState, label: string): void {
   const keys = tileKeys(state)
   assert.equal(new Set(keys).size, keys.length, `${label}: two entities cover one tile`)
 }
@@ -315,7 +315,7 @@ test("a setup the loader would refuse is refused, by name", () => {
 
 /** A Pulse's aftermath, drawn by hand: the player's Nexus at (6,10), troopers far out east, a raid
  *  survivor further still. */
-function afterwards(extra: readonly StructurePlacement[] = []): MatchState {
+function afterwards(extra: readonly StructurePlacement[] = []): BattlefieldState {
   return open(
     [{ contentId: NEXUS, anchor: { x: 6, y: 10 } }, ...extra],
     [
@@ -327,7 +327,7 @@ function afterwards(extra: readonly StructurePlacement[] = []): MatchState {
 
 test("the regroup between rounds resets what a Pulse leaves running and clears the Pulse's own bookkeeping", () => {
   const before = afterwards([{ contentId: HATCHERY, anchor: { x: 20, y: 3 } }])
-  const worn: MatchState = {
+  const worn: BattlefieldState = {
     ...before,
     tick: 173,
     outcome: { winner: "A", reason: "annihilation", tick: 173 },
@@ -373,11 +373,11 @@ test("the Nexus mends between rounds: what it lost, up to its mending, never pas
   assert.equal(nexus.mends, 40)
   assert.equal(FIXTURE_REGISTRY.get("structure.ravel.nexus").mends, nexus.mends)
   const before = afterwards([{ contentId: HATCHERY, anchor: { x: 20, y: 3 } }])
-  const hurt = (nexusHp: number): MatchState => ({
+  const hurt = (nexusHp: number): BattlefieldState => ({
     ...before,
     entities: before.entities.map((entity) => ({ ...entity, hp: entity.contentId === NEXUS ? nexusHp : Math.max(1, entity.hp - 5) })),
   })
-  const hpAfter = (state: MatchState, contentId: string): number | undefined =>
+  const hpAfter = (state: BattlefieldState, contentId: string): number | undefined =>
     regroup(state, FIXTURE_REGISTRY).state.entities.find((entity) => entity.contentId === contentId)?.hp
   assert.equal(hpAfter(hurt(100), NEXUS), 140)
   assert.equal(hpAfter(hurt(390), NEXUS), nexus.maxHp, "it mended past full")

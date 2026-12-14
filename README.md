@@ -157,7 +157,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the toolchain, testing and how work is 
 │   ├── milestones/            What is next: milestones, open questions, backlog
 │   ├── history/               What happened: timeline, reports, feedback, the visual record
 │   └── claude-web.md          Setting up Claude Code on the web
-├── src/                   engine (the battle engine), match and mission (the rules between rounds),
+├── src/                   engine (the battle engine), between-rounds (the rules between rounds),
 │                          battle and skirmish (the game), content, armies, report, log, measure,
 │                          terminal, view, build (the Build Phase), title-menu, cli, settings, web
 ├── tests/                 The test suite; Node's runner and Bun both run it

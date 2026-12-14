@@ -4,15 +4,15 @@
 
 import type { DomainEvent } from "../../engine/events/types.ts"
 import { tileDistance } from "../../engine/geometry/coords.ts"
-import type { MatchState } from "../../engine/state/types.ts"
+import type { BattlefieldState } from "../../engine/state/types.ts"
 import type { Side } from "../types.ts"
 import type { RoundContext } from "./context.ts"
 import type { Tracker } from "./index.ts"
 
 export type AdvanceReading = Readonly<{ start: number | null; end: number | null; closest: number | null }>
 
-export function readAdvance(context: RoundContext, start: MatchState): Tracker<Readonly<Record<Side, AdvanceReading>>> {
-  const position = (state: MatchState, side: Side): number | null => {
+export function readAdvance(context: RoundContext, start: BattlefieldState): Tracker<Readonly<Record<Side, AdvanceReading>>> {
+  const position = (state: BattlefieldState, side: Side): number | null => {
     const shares = state.entities
       .filter((entity) => entity.player === side && context.isUnit(entity.id))
       .map((entity) => context.toward(side, entity.anchor))
@@ -22,7 +22,7 @@ export function readAdvance(context: RoundContext, start: MatchState): Tracker<R
   const opened = { A: position(start, "A"), B: position(start, "B") }
   const closest: Record<Side, number | null> = { A: null, B: null }
   return {
-    step(state: MatchState, _events: readonly DomainEvent[]) {
+    step(state: BattlefieldState, _events: readonly DomainEvent[]) {
       for (const side of ["A", "B"] as const) {
         const nexus = context.nexus[side]
         if (nexus === undefined) continue
@@ -33,7 +33,7 @@ export function readAdvance(context: RoundContext, start: MatchState): Tracker<R
         }
       }
     },
-    done(end: MatchState) {
+    done(end: BattlefieldState) {
       return {
         A: { start: opened.A, end: position(end, "A"), closest: closest.A },
         B: { start: opened.B, end: position(end, "B"), closest: closest.B },

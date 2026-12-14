@@ -9,14 +9,14 @@ export type MapSpec = Readonly<{ preset: MapPreset }> | Readonly<{ width: number
  *
  * Deliberately an object with one required field rather than a bare content-id string: everything a
  * sandbox will eventually want to vary per placed entity — starting damage now, and later whatever
- * a Build Phase or a mid-match Pulse needs to carry forward — belongs here, and a bare string would
+ * a Build Phase or a mid-battle Pulse needs to carry forward — belongs here, and a bare string would
  * have to be widened into this shape the first time any of it arrived.
  */
 export type PlacementEntry = Readonly<{
   content: string
   /**
    * Starting health, when this entity does not begin the Pulse intact. Defaults to the definition's
-   * `maxHp`. A sandbox that opens mid-match — the third Pulse of a game, say — needs some units
+   * `maxHp`. A sandbox that opens mid-battle — the third Pulse of a game, say — needs some units
    * already hurt, and the alternative is a fixture that has to spend ticks damaging them first.
    *
    * The symbol is what carries the difference: `t` and `T` can both be troopers and differ only in

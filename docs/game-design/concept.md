@@ -21,7 +21,7 @@ The terminal is not a novelty wrapper. Fixed cells, symbols, ANSI color, keyboar
 
 ## How a battle works
 
-**RULE.** A battle (the engine says *match*) is a sequence of rounds, each in three parts in this order, and these are their names everywhere — in the interface and the writing:
+**RULE.** A battle is a sequence of rounds, each in three parts in this order, and these are their names everywhere — in the interface and the writing:
 
 1. **Nexus Pulse.** The round opens: each player's Nexus speaks to its Commander and deals a hand of Nexus powers.
 2. **Build Phase.** Both players study the same resolved battlefield and secretly commit construction, production state, and one Nexus upgrade choice: a power kept from that hand, which for now may be left unpicked. Planning is hidden, simultaneous and untimed: there are no turns.

@@ -6,8 +6,8 @@
 // base; a layout it does not name is none, each building where its placement says. What the round then refuses (a
 // building it cannot afford, a card number past the hand, a rally point on rock) is the round's to say (`playRound`).
 
-import { RALLY_PLACES } from "../match/rally.ts"
-import type { RallyPlace, RallySpot } from "../match/rally.ts"
+import { RALLY_PLACES } from "../between-rounds/rally.ts"
+import type { RallyPlace, RallySpot } from "../between-rounds/rally.ts"
 import type { BuildingOrder, BuildingLayout, Placement, BuildActions, Zone } from "./types.ts"
 import { BUILDING_LAYOUTS, ZONES } from "./types.ts"
 

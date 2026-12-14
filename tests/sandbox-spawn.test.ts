@@ -5,13 +5,13 @@
 // the moment it exists: this test loops over the registry, so a unit that breaks in a sandbox fails the suite.
 //
 // Why no dependency needs a mock (each is a case here, and the page says how it is handled):
-//   rally point    the rules between rounds set a side's rally area from it (`src/match/rally.ts`); the battle engine reads `rallyAreas`, and a side
+//   rally point    the rules between rounds set a side's rally area from it (`src/between-rounds/rally.ts`); the battle engine reads `rallyAreas`, and a side
 //                  with none heads for the enemy Nexus, else engages the nearest enemy
 //   Nexus          its march line starts at its Nexus, and a side with none marches from where it stands
 //   enemy Nexus    a side with none engages the nearest enemy
 //   Commander      a Commander is a regular troop; `Body.commander` is read by abilities only
 //   credits        an ability `note`s them as an event; the rules between rounds add them up, the battle engine never reads them
-//   round, lane    the battle engine has neither: a round is the match layer's count, and the battlefield has no lanes
+//   round, lane    the battle engine has neither: a round is counted between rounds, and the battlefield has no lanes
 //   Pulse          a sandbox's state starts the battle engine directly
 
 import { test } from "node:test"

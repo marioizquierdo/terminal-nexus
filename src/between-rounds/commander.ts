@@ -27,7 +27,7 @@ import type { DomainEvent } from "../engine/events/types.ts"
 import { OccupancyIndex, maskFrom } from "../engine/geometry/occupancy.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { ENTITY_LAYERS } from "../engine/geometry/types.ts"
-import type { EntityState, MatchState, PlayerId } from "../engine/state/types.ts"
+import type { EntityState, BattlefieldState, PlayerId } from "../engine/state/types.ts"
 import { centreTile, enemyNexusMiddle, nearestFit } from "./placement.ts"
 
 /** How many whole rounds the Commander `contentId` sits out after the Battle Round she falls in: her
@@ -68,12 +68,12 @@ export function fallen(events: readonly DomainEvent[], registry: ContentRegistry
  * Commander whose absence is over set down beside her side's Nexus, and the absences that go on.
  */
 export function restoreCommanders(
-  state: MatchState,
+  state: BattlefieldState,
   absent: readonly Absence[],
   round: number,
   registry: ContentRegistry,
   sides?: Readonly<Partial<Record<PlayerId, ContentRegistry>>>,
-): Readonly<{ state: MatchState; absent: Absence[]; restored: Restoration[] }> {
+): Readonly<{ state: BattlefieldState; absent: Absence[]; restored: Restoration[] }> {
   /** The content `player`'s things are defined by: its side's own in a battle (`PulseContext.sides`), else `registry`. */
   const contentFor = (player: PlayerId): ContentRegistry => sides?.[player] ?? registry
   const due = absent.filter((absence) => absence.returnsInRound <= round)

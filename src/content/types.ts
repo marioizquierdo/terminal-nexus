@@ -151,7 +151,7 @@ export type ContentDef = Readonly<{
   /**
    * This unit is its side's Commander (pulse.md): a persistent frontline unit that, when it falls, is
    * absent for the rest of that round's Pulse and the `roundsOut` whole rounds after it, and is then restored
-   * beside its side's Nexus. Only the rules between rounds read it (`src/match/commander.ts`); the
+   * beside its side's Nexus. Only the rules between rounds read it (`src/between-rounds/commander.ts`); the
    * engine sees a unit like any other, so a Commander's death is never the victory condition.
    */
   commander?: true
@@ -163,7 +163,7 @@ export type ContentDef = Readonly<{
    */
   roundsOut?: number
   /**
-   * How near an enemy must come before this unit turns from its side's target to fight it (`vision`,
+   * How near an enemy must come before this unit turns from its side's rally area to fight it (`vision`,
    * `src/engine/pulse/rally-area.ts`), when it is not the shared one: Averno's charge, a Commander who leaves the line for
    * what comes at it. Measured as range is; undefined for every other unit, which keeps the shared range.
    */
