@@ -26,7 +26,7 @@ import {
 } from "../src/build/mouse.ts"
 import { BuildSession } from "../src/view/build-session.ts"
 import type { BuildSessionOptions } from "../src/view/build-session.ts"
-import { anchorForCursor, applyBuildCommand, createBuildState, legalityAt, nexusTile, remaining, spent } from "../src/build/state.ts"
+import { OUTSIDE_BASE, anchorForCursor, applyBuildCommand, createBuildState, legalityAt, nexusTile, remaining, spent } from "../src/build/state.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import { enemyNexusTile } from "../src/build/banner.ts"
 import { cardText } from "../src/build/card.ts"
@@ -729,40 +729,40 @@ test("a refusal's message clears once the cursor leaves the tile it was about", 
   assert.equal(build.state.status.text, "", "an answer outlived the next command, which said nothing")
 })
 
-test("Enter on a tile away from the base opens the tile popup: Back to base, Enemy Nexus, Start Battle, Close", () => {
-  // The owner, 2026-12-05: "When pressing enter on a tile, I want to see the modal opening. If I am far from build
-  // area, the option should be go to base and go to enemy nexus".
+test("Enter on open ground opens the tile popup with the card's one action, [b] Build: dim and refused away from the base", () => {
+  // The owner, 2026-12-14: "When you're out of range, it should show build, and it should not work".
   const context = testBase()
   const enemy = enemyNexusTile(context)
   assert.ok(enemy !== null)
   const layout = buildLayout(MINIMUM, context.terrain)
   const far = { x: 50, y: 20 }
-  const open = (): BuildSession => {
-    const build = readyBuildSession({ context, cursor: far, viewport: layout.viewport })
+  const open = (cursor: { x: number; y: number }): BuildSession => {
+    const build = readyBuildSession({ context, cursor, viewport: layout.viewport })
     build.handleData(ENTER, layout)
     return build
   }
-  const build = open()
+  const options = (build: BuildSession) =>
+    (popupSpec(context, build.state)?.rows ?? []).flatMap((row) => (row.kind === "option" ? [[`[${row.hotkey}] ${row.label}`, row.muted === true]] : []))
+  // Away from the base: Build, dim; taking it says why and closes the popup, the cursor where it was.
+  const build = open(far)
   assert.equal(build.state.popup, "tile")
   assert.deepEqual(build.state.cursor, far, "Enter moved the cursor")
-  const spec = popupSpec(context, build.state)
-  const options = (spec?.rows ?? []).flatMap((row) => (row.kind === "option" ? [`[${row.hotkey}] ${row.label}`] : []))
-  assert.deepEqual(options, ["[g] Back to base", "[e] Enemy Nexus", "[s] Start Battle", "[x] Close"])
-  assert.equal(spec?.dock, "cursor", "the tile popup sits beside the cursor")
-  // Its first row is Enter's: Back to base, the popup closed.
+  assert.deepEqual(options(build), [["[b] Build", true]])
+  assert.equal(popupSpec(context, build.state)?.dock, "cursor", "the tile popup sits beside the cursor")
   build.handleData(ENTER, layout)
   assert.equal(build.state.popup, null)
-  assert.notDeepEqual(build.state.cursor, far)
-  // `e`, in it or on the map, goes onto the enemy's Nexus.
-  const toEnemy = open()
-  toEnemy.handleData("e", layout)
-  assert.equal(toEnemy.state.popup, null)
-  assert.deepEqual(toEnemy.state.cursor, enemy)
+  assert.equal(build.state.status.text, OUTSIDE_BASE)
+  assert.deepEqual(build.state.cursor, far)
+  // In the base: Build, lit; taking it opens the build popup there.
+  const home = open({ x: 18, y: 13 })
+  assert.deepEqual(options(home), [["[b] Build", false]])
+  home.handleData("b", layout)
+  assert.equal(home.state.popup, "build")
+  // `e` on the map goes onto the enemy's Nexus; a popup holds only the card's actions, so Back closes it first.
   const fromMap = readyBuildSession({ context, cursor: far, viewport: layout.viewport })
   fromMap.handleData("e", layout)
   assert.deepEqual(fromMap.state.cursor, enemy)
-  // Back closes it where it is.
-  const back = open()
+  const back = open(far)
   back.handleData("x", layout)
   assert.equal(back.state.popup, null)
   assert.deepEqual(back.state.cursor, far)

@@ -17,9 +17,10 @@ import { entityGlyph, playerRole, terrainGlyph } from "./theme.ts"
 import type { GlyphPack } from "./theme.ts"
 import { placementLook, placementSchedule } from "./placement.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { rightAlign, drawHighlightBar, rowParts, PRESSED_LOOK } from "./build-rows.ts"
+import { rightAlign, drawHighlightBar, rowParts, PRESSED_LOOK, BUTTON_LOOK } from "./build-rows.ts"
 import { isPressed } from "./pressed.ts"
-import { popupSpec } from "../build/popup.ts"
+import { startLabel } from "../build/popup.ts"
+import { START_KEY } from "../build/layout.ts"
 import type { BuildCommand } from "../build/types.ts"
 import { CONTEXT_POPUPS } from "../build/types.ts"
 
@@ -149,8 +150,12 @@ function drawCardBody(
   const band = BANDS.chrome
   const column = layout.panelColumn
   const limit = layout.panelLimit
-  // Map-first: the whole panel is the card's, to its last row.
-  const floor = layout.panelLastRow
+  // The card has the panel down to the row above a blank one over the Start Battle button, its last row. Its quick
+  // actions keep their rows at the bottom of that: the words above give way first on a short panel.
+  const start = drawStartButton(cells, input, actionRows)
+  const bottom = start === null ? layout.panelLastRow : start - 2
+  const actions = (card.actions ?? []).filter((_, index) => !inOpenPopup(input, card, index))
+  const floor = actions.length === 0 ? bottom : bottom - actions.length - 1
 
   const icon = drawCardIcon(cells, input, top, card.icon, pack, look)
   const textColumn = column + icon.width + 2
@@ -170,7 +175,7 @@ function drawCardBody(
   // a guard.
   const description = wrapWords(card.description, limit)
   for (const line of description) {
-    if (row > floor) return
+    if (row > floor) break
     text(cells, band, column, row, look.typed(line), "chrome.value", { limit })
     row += 1
   }
@@ -186,7 +191,7 @@ function drawCardBody(
   // plain sentence.
   let name = skill.name.length // how much of the name is still to draw, should it ever wrap
   for (const line of skill.lines) {
-    if (row > floor) return
+    if (row > floor) break
     const typed = look.typed(line)
     const strong = Math.max(0, Math.min(name, line.length))
     text(cells, band, column, row, typed.slice(0, strong), "chrome.title", { bold: true, limit })
@@ -208,16 +213,16 @@ function drawCardBody(
   // Map-first: the quick actions last, under the numbers, a blank row before them — what can be done here, the first
   // what Enter does. Rows that do not fit are simply below the panel (no scrolling yet). While a popup beside the
   // cursor is open the panel leaves out what moved into it: one place on screen for each action.
-  const actions = (card.actions ?? []).filter((_, index) => !inOpenPopup(input, card, index))
-  if (actions.length > 0) row += 1
+  if (actions.length > 0) row = Math.min(row, floor + 1) + 1
   for (const [index, action] of actions.entries()) {
-    if (row > floor) return
+    if (row > bottom) return
     actionRows?.push({ row, command: action.command })
     const key = `[${action.hotkey}]`
     const said = action.value ?? ""
     const words = action.dim === true ? "chrome.muted" : "chrome.value"
-    // Pressed while its key or its click is down — the first row is Enter's too — with the popups' own look.
-    const pressed = input.state.popup === null && isPressed(input, action.command, action.hotkey, index === 0)
+    // Pressed while its key or its click is down — while a building is armed, its first row, Place, is Enter's too —
+    // with the popups' own look.
+    const pressed = input.state.popup === null && isPressed(input, action.command, action.hotkey, index === 0 && input.state.armed !== null)
     const part = rowParts(cells, row, pressed ? PRESSED_LOOK : null)
     if (pressed) drawHighlightBar(cells, column, row, limit, PRESSED_LOOK)
     part(column, key, "chrome.hotkey", { bold: true, limit })
@@ -227,17 +232,32 @@ function drawCardBody(
   }
 }
 
-/** Whether a card's quick action is held by the popup the cursor opened: the first (Enter's, which opened it), and
- *  any whose command is one of the popup's rows. Actions the popup does not offer (`[n] Nexus` beside Build) stay. */
-function inOpenPopup(input: BuildCompositionInput, card: Card, index: number): boolean {
+/** Whether a card's quick action is held by the popup the cursor opened: all of them, since Select's popup holds
+ *  exactly the card's quick actions (one place on screen for each action). The Nexus Pulse holds the Nexus's one. */
+function inOpenPopup(input: BuildCompositionInput, _card: Card, _index: number): boolean {
   const { popup } = input.state
-  if (popup === null || (!CONTEXT_POPUPS.has(popup) && popup !== "nexus-powers")) return false
-  if (index === 0) return true
-  const action = card.actions?.[index]
-  const spec = popupSpec(input.context, input.state)
-  if (action === undefined || spec === null) return false
-  const said = JSON.stringify(action.command)
-  return spec.rows.some((row) => row.kind === "option" && JSON.stringify(row.command) === said)
+  return popup !== null && (CONTEXT_POPUPS.has(popup) || popup === "nexus-powers")
+}
+
+/**
+ * **Start Battle**, the button at the bottom of the info panel (the owner, 2026-12-14: "the start action always on the
+ * menu on the left, at the bottom ... with a larger button, and that is the general button to start the battle"): the
+ * panel's whole width on its last row, `[s] Start Battle` centred on a bar, drawn pressed while `s` or the mouse
+ * button is down on it. A click on it is `s`. Not drawn once the build actions are handed in. Its row, or `null`.
+ */
+function drawStartButton(cells: BandCell[], input: BuildCompositionInput, actionRows?: { row: number; command: BuildCommand }[]): number | null {
+  const { context, state, layout } = input
+  if (state.committed) return null
+  const row = layout.panelLastRow
+  const command: BuildCommand = { kind: "open-battle-round" }
+  actionRows?.push({ row, command })
+  const label = `[${START_KEY}] ${startLabel(context)}`
+  const pressed = state.popup === null && isPressed(input, command, START_KEY)
+  const bar = pressed ? PRESSED_LOOK : BUTTON_LOOK
+  drawHighlightBar(cells, layout.panelColumn, row, layout.panelLimit, bar)
+  const part = rowParts(cells, row, bar)
+  part(layout.panelColumn + Math.max(0, Math.floor((layout.panelLimit - label.length) / 2)), label, "chrome.title", { bold: true, limit: layout.panelLimit })
+  return row
 }
 
 /**

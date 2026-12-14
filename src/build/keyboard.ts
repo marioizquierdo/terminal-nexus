@@ -12,7 +12,8 @@ import type { PlaybackControl } from "../terminal/playback.ts"
 import { START_KEY } from "./layout.ts"
 import { DEFAULT_MOVE_TUNING, pressTiles } from "./motion.ts"
 import type { PopupRow, PopupSpec } from "./popup.ts"
-import type {BuildCommand, Popup} from "./types.ts"
+import type { BuildCommand, Popup } from "./types.ts"
+import { CONTEXT_POPUPS } from "./types.ts"
 
 export { cursorKeyOf } from "../terminal/list-keys.ts"
 export type { CursorKey } from "../terminal/list-keys.ts"
@@ -51,7 +52,7 @@ function sideways(key: string): -1 | 0 | 1 {
  * Up/Down in a list — the menu, or any popup's — as the command it is, or `null`: a plain arrow's rows
  * (one, or the input path's motion rules — `KeyboardContext.listRows`: taps counted, a hold on the
  * game's cadence), and the fast move — Shift, Option, PageUp/PageDown, Home/End — as a jump to that
- * end. A tap at a popup's end comes round to the other (Close is one Up from the top); a held key stops at the end. The keys are the title menu's too
+ * end. A tap at a popup's end comes round to the other (its last row is one Up from the top); a held key stops at the end. The keys are the title menu's too
  * (`src/terminal/list-keys.ts`). A held key's repeat that came before its cadence allows a move is no rows,
  * and no command: Up and Down mean nothing else here, so `null` is exactly "nothing".
  */
@@ -222,6 +223,9 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   const rows = spec?.rows ?? []
   const option = rows.find((row) => row.kind === "option" && row.hotkey === key)
   if (option?.kind === "option") return option.command
+  // `s` starts a round from the popups a tile or the Nexus opens, as from the map: a popup holds only the card's
+  // actions, so Start Battle is not among its rows (the owner, 2026-12-14), and its shortcut still works.
+  if (key === START_KEY && (CONTEXT_POPUPS.has(popup) || popup === "nexus-powers")) return { kind: "open-battle-round" }
   // `q` opens the game menu from any popup without a `[q]` row of its own (the game menu's is Quit).
   if (key === "q") return popup === "game-menu" ? null : { kind: "open-game-menu" }
   const choices = rows.filter((row) => row.kind === "option" || row.kind === "setting").length

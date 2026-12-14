@@ -111,7 +111,7 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "n", text: "go to the Nexus Pulse" },
         { keys: "g", text: "back to base" },
         { keys: "e", text: "the enemy Nexus" },
-        { keys: "s", text: "Start Battle Round (or p)" },
+        { keys: "s", text: "Start Battle (or p)" },
         { keys: "u", text: "undo the last building" },
         { keys: "z c v f", text: "a building's actions" },
         { keys: "bksp/delete/x", text: "back; stops at the map" },
@@ -156,6 +156,7 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "a row's key", text: "press that row" },
         { keys: "left/right", text: "change a setting" },
         { keys: "esc/x", text: "go back, or close" },
+        { keys: "click [x]", text: "close; or click outside" },
       ],
     },
     {

@@ -124,7 +124,7 @@ test("the rally point cannot go where troops cannot: rock is refused in the noti
   assert.equal(side.build.state.status.text, "Rock: no troops can stand there.")
 })
 
-test("keys, clicks, the card's Start row and a driver place the same rally point and start the round", () => {
+test("keys, clicks, the Start Battle button and a driver place the same rally point and start the round", () => {
   const byKeys = bannerSide()
   keys(byKeys, "s", RIGHT, RIGHT, RIGHT, ENTER)
   const tile = byKeys.build.state.banner?.tile as Coord

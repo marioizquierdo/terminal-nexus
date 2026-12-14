@@ -27,15 +27,16 @@ import {
   placed,
   timed,
 } from "./build-helpers.ts"
+import { STARTER_BUILD_MENU } from "./starter-fixture.ts"
 
 test("a tap at a list of choices' end comes round, a page that scrolls stops, and the fast move jumps to an end", () => {
   // The owner, 2026-12-05: "Pressing up from the top option on the modal should go to the bottom (cycle), so it is
   // easy to always find the close option."
   const choices: readonly (readonly [string, readonly string[], number])[] = [
-    // name, how to open it, its last row. Three dealt, War Chest beside them, then Start Battle and Close, which every
-    // popup beside the cursor ends with.
-    ["the Nexus Pulse", ["n"], 5],
-    ["the build popup", ["b"], 5],
+    // name, how to open it, its last row. Three dealt and War Chest beside them; the build menu's buildings. A popup
+    // holds only its choices: no Start Battle or Close row.
+    ["the Nexus Pulse", ["n"], 3],
+    ["the build popup", ["b"], STARTER_BUILD_MENU.length - 1],
     ["the game menu", [ESC], GAME_MENU_ROWS.length - 1],
   ]
   for (const [name, open, last] of choices) {
@@ -53,11 +54,11 @@ test("a tap at a list of choices' end comes round, a page that scrolls stops, an
     keys(side, HOME)
     assert.equal(side.build.state.popupHighlight, 0, `${name}: Home`)
   }
-  // The popup beside the cursor: Up from its first row is Close, its last.
+  // The popup beside the cursor: Up from its first row is its last building, the Supply Depot.
   const build = buildSide()
   keys(build, "b", UP)
-  const close = placed(build).spec.rows.find((row) => row.kind === "option" && row.highlighted === true)
-  assert.equal(close?.kind === "option" ? close.label : undefined, "Close")
+  const last = placed(build).spec.rows.find((row) => row.kind === "option" && row.highlighted === true)
+  assert.equal(last?.kind === "option" ? last.label : undefined, "Supply Depot")
   // A page that scrolls stops at its ends: the Controls page.
   const page = buildSide()
   keys(page, "?", UP)
@@ -66,7 +67,7 @@ test("a tap at a list of choices' end comes round, a page that scrolls stops, an
   assert.equal(page.build.state.popupHighlight, controlsLineCount() - 1, "the Controls page: Down on the last line stays")
   // Settings walks its rows in their drawn order, and scrolls: from the first setting, Up stays; End is Export.
   const settings = buildSide()
-  keys(settings, ESC, "s")
+  keys(settings, ESC, "o")
   assert.equal(settings.build.state.popupHighlight, 0)
   keys(settings, UP)
   assert.equal(settings.build.state.popupHighlight, 0, "Up on the first setting came round to Export")
@@ -110,7 +111,7 @@ test("Up or Down in a list moves exactly as the map cursor does — a tap one ro
   // cadence (every other repeat).
   assert.equal(tiles(DOWN), 1 + 1 + 1 + 1 + 3, "the taps or the hold moved by other rules than counting and the cadence")
   assert.equal(tiles(UP), tiles(DOWN))
-  for (const [name, open] of [["Settings", [ESC, "s"]], ["the Controls page", ["?"]]] as const) {
+  for (const [name, open] of [["Settings", [ESC, "o"]], ["the Controls page", ["?"]]] as const) {
     for (const [key, from, word] of [[DOWN, HOME, "Down"], [UP, END, "Up"]] as const) {
       const list = buildSide()
       keys(list, ...open, from)
@@ -124,7 +125,7 @@ test("Up or Down in a list moves exactly as the map cursor does — a tap one ro
   }
   // A tap is one row, so Up and Down reach every row.
   const tap = buildSide()
-  keys(tap, ESC, "s")
+  keys(tap, ESC, "o")
   const start = tap.build.state.popupHighlight
   timed(tap, [[DOWN, 5_000]])
   assert.equal(tap.build.state.popupHighlight, start + 1, "a timed tap moved more than one row")
@@ -137,7 +138,7 @@ test("a held key runs to the list's end and stays there; only a tap comes round"
   const held = buildSide()
   keys(held, "b")
   timed(held, [[DOWN, 10_000], ...Array.from({ length: 40 }, (_, index) => [DOWN, 10_180 + index * 30] as const)])
-  assert.equal(held.build.state.popupHighlight, 5, "a held Down came round")
+  assert.equal(held.build.state.popupHighlight, STARTER_BUILD_MENU.length - 1, "a held Down came round")
   // Let go, and a fresh tap comes round to the top.
   timed(held, [[DOWN, 20_000]])
   assert.equal(held.build.state.popupHighlight, 0)

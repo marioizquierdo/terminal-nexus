@@ -1,15 +1,16 @@
-// `[s] Start Battle` and the rally point it hands the keyboard to (as the owner shaped them over his playtests): a
-// quick action on every ground card and the last row but one of every popup beside the cursor, pressed by `s`, by
-// Select on its row or by a click; it makes the cursor the rally point, and Enter, Space, `s`, the card's Start row or
-// a second click on its tile place it and start the round, while Esc, `x` and Backspace go back. Driven through the
-// real session with the shell's `startPulse`, so "starts the Pulse" means a Pulse on screen.
+// `[s] Start Battle` and the rally point it hands the keyboard to (as the owner shaped them over his playtests): the
+// button at the foot of the info panel, always there (the owner, 2026-12-14: "it needs to be in the screen all the
+// time"), and the game menu's first row, so Esc, Enter starts a round from the keyboard; no other popup has it. Pressed
+// by `s`, by a click on the button or by Select on the menu row, it makes the cursor the rally point, and Enter, Space,
+// `s`, the button or a second click on its tile place it and start the round, while Esc, `x` and Backspace go back.
+// Driven through the real session with the shell's `startPulse`, so "starts the Pulse" means a Pulse on screen.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { RALLY_POINT_LINE } from "../src/build/help.ts"
 import { cellForTile } from "../src/build/layout.ts"
 import { cellAt } from "../src/view/frame.ts"
-import { BACKSPACE, ESC, noticeText } from "./build-helpers.ts"
+import { BACKSPACE, ENTER, ESC, compose, noticeText } from "./build-helpers.ts"
 import { MINIMUM, click, frameOf, newSession, screenText, warChest } from "./pulse-helpers.ts"
 
 type Session = ReturnType<typeof newSession>
@@ -21,12 +22,12 @@ function ready(size = MINIMUM): Session {
   return session
 }
 
-/** The frame row the card's `[s] Start Battle` is on, or -1. */
+/** The frame row the panel's `[s] Start Battle` button is on, or -1. */
 function startRow(session: Session): number {
   const { layout } = session
   return screenText(session)
     .split("\n")
-    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).startsWith("[s] Start Battle"))
+    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim() === "[s] Start Battle")
 }
 
 /** Makes the cursor the rally point the quickest way: `s`. */
@@ -36,26 +37,41 @@ function placing(session: Session): Session {
   return session
 }
 
-test("Start Battle is on every ground card and at the foot of every popup beside the cursor, and never dim", () => {
+test("Start Battle is the button at the foot of the panel, under every card and every popup, never dim; no popup but the game menu has it", () => {
   // The owner, round 5: "Nexus Powers should be optional for now, it's easier for testing if I can just start
   // a round." A power still waiting holds nothing back.
   const waiting = newSession()
   const row = startRow(waiting)
-  assert.ok(row > 0, "the ground card has no Start Battle")
-  assert.notEqual(cellAt(frameOf(waiting), waiting.layout.panelColumn + 4, row).style.dim, true, "the row looks refused with a pick waiting")
-  for (const popup of ["n", "b"]) {
+  assert.equal(row, waiting.layout.panelLastRow, "the Start Battle button is not the panel's last row")
+  const label = (screenText(waiting).split("\n")[row] ?? "").indexOf("[s]")
+  assert.notEqual(cellAt(frameOf(waiting), label + 4, row).style.dim, true, "the button looks refused with a pick waiting")
+  for (const popup of ["n", "b", ESC]) {
     const side = ready()
     side.build.handleData(popup, side.layout)
-    assert.match(screenText(side), /\[s\] Start Battle[^]*\[x\] Close/, `${popup}'s popup does not end with Start Battle, then Close`)
+    assert.equal(startRow(side), side.layout.panelLastRow, `${JSON.stringify(popup)}: the button went away under its popup`)
+    const inPopup = screenText(side).split("\n").filter((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("Start Battle"))
+    assert.equal(inPopup.length, popup === ESC ? 1 : 0, `${JSON.stringify(popup)}: Start Battle in the popup`)
+    assert.doesNotMatch(screenText(side), /Close/, `${JSON.stringify(popup)}: a Close row`)
   }
+  // Held down, the button is drawn pressed.
+  const held = ready()
+  const at = (screenText(held).split("\n")[startRow(held)] ?? "").indexOf("[s]")
+  const up = cellAt(frameOf(held), at + 4, startRow(held)).style
+  held.build.handleData(`\u001b[<0;${at + 5};${startRow(held) + 1}M`, held.layout)
+  const pressed = held.build.pressedLook(undefined)
+  assert.deepEqual(pressed?.command, { kind: "open-battle-round" }, "a mouse button held on it does not press it")
+  const down = compose(held, { pressed: { command: pressed.command, label: pressed.label } })
+  assert.notDeepEqual(cellAt(down, at + 4, startRow(held)).style, up, "a mouse button held on it does not look pressed")
 })
 
-test("s, p, a click on the card's row and the popups' Start row all make the cursor the rally point, with a pick waiting or made", () => {
+test("s, p, Esc then Enter or s, and a click on the button all make the cursor the rally point, with a pick waiting or made", () => {
   const presses: readonly (readonly [string, (session: Session) => void])[] = [
     ["s", (session) => session.build.handleData("s", session.layout)],
     ["p", (session) => session.build.handleData("p", session.layout)],
-    ["a click on the card's row", (session) => click(session, session.layout.panelColumn + 3, startRow(session))],
-    ["a click at the row's far end", (session) => click(session, session.layout.panelColumn + session.layout.panelLimit - 1, startRow(session))],
+    ["a click on the button's label", (session) => click(session, session.layout.panelColumn + Math.floor(session.layout.panelLimit / 2), startRow(session))],
+    ["a click at the button's far end", (session) => click(session, session.layout.panelColumn + session.layout.panelLimit - 1, startRow(session))],
+    ["Esc, Enter: the game menu's first row", (session) => [ESC, ENTER].forEach((key) => session.build.handleData(key, session.layout))],
+    ["Esc, s", (session) => [ESC, "s"].forEach((key) => session.build.handleData(key, session.layout))],
     ["s in the Nexus popup", (session) => ["n", "s"].forEach((key) => session.build.handleData(key, session.layout))],
     ["s in the build popup", (session) => ["b", "s"].forEach((key) => session.build.handleData(key, session.layout))],
   ]
@@ -111,7 +127,7 @@ test("Enter, Space and s place the rally point and start the Pulse; Esc, x and B
   }
 })
 
-test("a click on the map points the rally point there, a second click on it starts; so does a click on the card's Start row", () => {
+test("a click on the map points the rally point there, a second click on it starts; so does a click on the Start Battle button", () => {
   const moved = placing(ready())
   const was = moved.build.state.cursor
   const tile = { x: was.x + 2, y: was.y + 1 }
@@ -125,16 +141,17 @@ test("a click on the map points the rally point there, a second click on it star
   assert.ok(moved.build.pulse !== null)
 
   const byRow = placing(ready())
-  click(byRow, byRow.layout.panelColumn + 3, startRow(byRow))
+  click(byRow, byRow.layout.panelColumn + Math.floor(byRow.layout.panelLimit / 2), startRow(byRow))
   assert.equal(byRow.build.state.committed, true)
   assert.ok(byRow.build.pulse !== null)
 })
 
-test("s is still Settings inside the game menu, and pressing Start during a Pulse only says it is committed", () => {
+test("in the game menu s is Start Battle and o is Settings, and pressing Start during a Pulse only says it is committed", () => {
   const menu = ready()
   menu.build.handleData(ESC, menu.layout) // at rest, Esc opens the game menu
   assert.equal(menu.build.state.popup, "game-menu")
-  menu.build.handleData("s", menu.layout)
+  assert.equal(menu.build.state.popupHighlight, 0, "the game menu does not open on Start Battle")
+  menu.build.handleData("o", menu.layout)
   assert.equal(menu.build.state.popup, "settings")
 
   const playing = placing(ready())

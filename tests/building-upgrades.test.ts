@@ -237,6 +237,8 @@ test("a mode switched on the screen stays switched the round after, and switchin
     { hotkey: "c", label: "Heavy rounds", value: "10" },
     { hotkey: "v", label: "Nearest first", value: "on" },
     { hotkey: "b", label: "Units first" },
+    // Placed this round, so it can still be taken back: the card holds what its popup does.
+    { hotkey: "d", label: "Delete" },
   ])
   const before = remaining(side.build.round, side.build.state)
   keys(side, "v")
@@ -245,7 +247,7 @@ test("a mode switched on the screen stays switched the round after, and switchin
   assert.equal(side.build.state.status.text, "Turret set to Units first. It stays so until switched again.")
   assert.equal(remaining(side.build.round, side.build.state), before)
   card = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(actionRows(card).slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }])
+  assert.deepEqual(actionRows(card).slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }, { hotkey: "d", label: "Delete" }])
   // Back and forth again is where it began, and nothing is recorded; then Units first for the round.
   keys(side, "v")
   assert.deepEqual(side.build.state.fitted, [])

@@ -37,21 +37,22 @@ test("an unknown key name fails loudly instead of becoming some other key", () =
   assert.throws(() => parseKeyScript("Down Dwn"), /unknown key "Dwn"/)
 })
 
-test("Select three times build actions a building — the build popup, the first building armed, placed — and again", () => {
-  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*3 Enter*3") })
-  assert.equal(run.frames.length, 7, "the opening screen plus one frame per key")
+test("Select four times build actions a building — the tile popup, the build popup, the first building armed, placed — and again", () => {
+  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*4 Enter*4") })
+  assert.equal(run.frames.length, 9, "the opening screen plus one frame per key")
   const states = run.frames.map((frame) => frame.state)
-  // Enter on open ground opens the build popup; Enter in it arms its highlighted building (the first); Enter on the
-  // map places what is armed, and the cursor steps on to fresh ground for the next.
+  // Enter on open ground opens the tile popup, whose one row is Build; Enter on it opens the build popup; Enter in it
+  // arms its highlighted building (the first); Enter on the map places what is armed, and the cursor steps on to fresh
+  // ground for the next.
   assert.deepEqual(
     states.map((state) => state.popup ?? (state.armed === null ? "map" : "placing")),
-    ["map", "build", "placing", "map", "build", "placing", "map"],
+    ["map", "tile", "build", "placing", "map", "tile", "build", "placing", "map"],
   )
   assert.deepEqual(
     states.map((state) => state.planned.length),
-    [0, 0, 0, 1, 1, 1, 2],
+    [0, 0, 0, 0, 1, 1, 1, 1, 2],
   )
-  const final = frameToText(run.frames[6]!.frame)
+  const final = frameToText(run.frames[8]!.frame)
   assert.match(final, /Barracks placed \(credits: 20\) - \[u\] undo/)
   assert.match(final, /\* 20 /)
   assert.equal(run.ended, null)

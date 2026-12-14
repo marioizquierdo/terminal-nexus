@@ -517,7 +517,7 @@ scripted(
 
 scripted(
   "build-exit-question",
-  "Esc on the menu opens the game menu: [s] Settings, [c] Controls and hotkeys, [r] Restart, [q] Quit - no Back row: Esc, x or a click outside closes it. A stray q opens it too rather than losing a plan; menu [esc] at the right of the top bar is the click. x on the menu never opens it",
+  "Esc on the map opens the game menu: [s] Start Battle, [o] Settings, [c] Controls and hotkeys, [r] Restart, [q] Quit - no Back row: Esc, x or a click outside closes it. A stray q opens it too rather than losing a plan; menu [esc] at the right of the top bar is the click. x on the menu never opens it",
   { keys: `${PICK_FIRST_POWER} Esc`, expect: "Controls and hotkeys" },
 )
 
@@ -648,13 +648,13 @@ scripted(
 // The mission shots (`mission-round-1` and the rest) were taken on PERIMETER, which left the game when Story stopped
 // (2026-11-26); a Skirmish's are above.
 
-// Settings (Mario, 2026-09-28): the game menu's [s] — the player's own settings first, then the
+// Settings (Mario, 2026-09-28): the game menu's [o] — the player's own settings first, then the
 // Experiments, which [d] opens straight at.
 
 scripted(
   "build-settings",
   "Settings from the game menu: sections with a blank line before each - Display (the player's own, saved), then Keyboard navigation, Effects and the mission (Experiments, not saved) - and Export settings apart at the end. The title says where the highlight is in the list, the right border is the list's scroll bar, and what the highlighted row is for is written under a line below it",
-  { keys: "Esc s", expect: "DISPLAY - saved" },
+  { keys: "Esc o", expect: "DISPLAY - saved" },
 )
 
 scripted(

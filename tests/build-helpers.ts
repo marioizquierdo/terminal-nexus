@@ -163,7 +163,7 @@ export function panelRowWith(side: Side, prefix: string): number {
   const { layout } = side
   return screenText(side)
     .split("\n")
-    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).startsWith(prefix))
+    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trimStart().startsWith(prefix))
 }
 
 /** A right click on the map, somewhere in the middle of the view. */

@@ -87,7 +87,9 @@ test("a building's card: its glyphs, its title and subtitle, its description, it
     // Its quick actions are the two that placing has, and nothing of the rest of the game.
     assert.match(card, /^\[enter\] Place *$/m)
     assert.match(card, /^\[esc\] Cancel *$/m)
-    assert.doesNotMatch(card, /\[\d\]|\[n\]|\[s\]|\[b\] Build/)
+    // Only the Start Battle button below them, which the panel always ends on.
+    assert.match(lines[lines.length - 1] as string, /^ *\[s\] Start Battle *$/)
+    assert.doesNotMatch(lines.slice(0, -1).join("\n"), /\[\d\]|\[n\]|\[s\]|\[b\] Build/)
     assert.doesNotMatch(card, /undo|remove|bksp/)
   }
 })

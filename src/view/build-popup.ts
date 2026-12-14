@@ -2,7 +2,7 @@
 // battlefield.
 
 import { CONTROLS_KEYS_WIDTH } from "../build/help.ts"
-import { popupSpec, placePopup, settingColumns } from "../build/popup.ts"
+import { closeMarkAt, popupSpec, placePopup, settingColumns } from "../build/popup.ts"
 import type { Popup } from "../build/types.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
 import { BANDS } from "./frame.ts"
@@ -176,12 +176,14 @@ export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack:
       else put(cells, band, x, y, " ", "chrome.frame")
     }
   }
-  // The title sits in the top border, drawn in reverse so it reads as part of it.
+  // The title sits in the top border, drawn in reverse so it reads as part of it; the close mark, `[x]`, at its right.
+  const close = closeMarkAt(placed)
   text(cells, band, box.left + 2, box.top, ` ${spec.title} `, "chrome.title", {
     bold: true,
     inverse: true,
-    limit: box.right - box.left - 3,
+    limit: Math.max(0, close.from - 1 - (box.left + 2)),
   })
+  text(cells, band, close.from - 1, box.top, " [x] ", "chrome.hotkey", { bold: true, inverse: true, limit: close.to + 2 - close.from })
   // The scroll bar, in the right border beside the list: an up symbol, then the track — the plain border
   // itself — with a textured thumb where the part in view sits, then a down symbol, all inverse, so they
   // read as the border (Mario: "keep the same background as the regular border, but add different
@@ -225,7 +227,10 @@ export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack:
           break
         }
         const pressed = isPressed(input, entry.command, entry.hotkey, entry.highlighted === true)
-        const bar = pressed ? PRESSED_LOOK : entry.highlighted === true ? HIGHLIGHT_BAR : null
+        // A dim row stays dim when highlighted: its bar is the muted colour, so a refused choice (Build outside the
+        // base) never looks like one that works (the owner, 2026-12-14: "it should show build, and it should not work").
+        const lit = entry.muted === true ? { ...HIGHLIGHT_BAR, role: "chrome.muted" as const } : HIGHLIGHT_BAR
+        const bar = pressed ? PRESSED_LOOK : entry.highlighted === true ? lit : null
         if (bar !== null) drawHighlightBar(cells, textColumn, row, textLimit, bar)
         const part = rowParts(cells, row, bar)
         const hotkey = `[${entry.hotkey}]`
