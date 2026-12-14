@@ -204,9 +204,9 @@ test("nothing is drawn on a tile something stands on: no arrow, no flag, no rest
 test("a side released before the run shows nothing; the other side still runs", { timeout: 60_000 }, () => {
   const { timeline } = roundWith(FLANK)
   const buildActions = planOf(timeline)
-  const targets = (timeline.states[0] as MatchState).targets
-  assert.ok(targets?.B !== undefined)
-  const withoutA = { B: targets.B }
+  const rallyAreas = (timeline.states[0] as MatchState).rallyAreas
+  assert.ok(rallyAreas?.B !== undefined)
+  const withoutA = { B: rallyAreas.B }
   for (let timeMs = 0; timeMs < 15_000; timeMs += 100) assert.equal(rallyMarksAt(buildActions, timeMs, withoutA, false).filter((mark) => mark.player === "A").length, 0)
   assert.ok(arrows(rallyMarksAt(buildActions, AT + 100, withoutA, false), "B").length > 0, "the enemy's arrows stopped with the player's release")
 })
@@ -231,8 +231,8 @@ test("the marks are a pure function of time, and drawing them changes no state",
   const { timeline } = roundWith(FLANK)
   const hashes = timeline.states.map((state) => hashState(state))
   const buildActions = planOf(timeline)
-  const targets = (timeline.states[0] as MatchState).targets
-  const forward = [AT + 700, AT + 2700, AT + 300, AT + 700].map((timeMs) => rallyMarksAt(buildActions, timeMs, targets, false))
+  const rallyAreas = (timeline.states[0] as MatchState).rallyAreas
+  const forward = [AT + 700, AT + 2700, AT + 300, AT + 700].map((timeMs) => rallyMarksAt(buildActions, timeMs, rallyAreas, false))
   assert.deepEqual(forward[0], forward[3])
   const presenter = presenterOf(timeline)
   for (let timeMs = 0; timeMs < 12_000; timeMs += 250) frameAt(presenter, timeMs)

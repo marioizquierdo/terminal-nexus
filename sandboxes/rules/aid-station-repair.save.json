@@ -50,7 +50,7 @@
         "b": {"content":"structure.bench.barracks","hp":60},
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":8,"y":3,"width":3,"height":1}
+      "rallyArea": {"x":8,"y":3,"width":3,"height":1}
     },
     "p2": {
       "at": {"x":9,"y":3},
@@ -68,7 +68,7 @@
         "t": {"content":"unit.citizen.trooper"},
         "n": {"content":"structure.ravel.nexus"}
       },
-      "target": {"x":4,"y":3,"width":5,"height":6}
+      "rallyArea": {"x":4,"y":3,"width":5,"height":6}
     }
   }
 }

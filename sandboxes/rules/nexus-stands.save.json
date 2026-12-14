@@ -44,7 +44,7 @@
         "n": {"content":"structure.bench.nexus"},
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":16,"y":4,"width":3,"height":3}
+      "rallyArea": {"x":16,"y":4,"width":3,"height":3}
     },
     "p2": {
       "at": {"x":17,"y":4},

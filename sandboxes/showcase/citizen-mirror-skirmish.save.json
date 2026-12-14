@@ -54,7 +54,7 @@
         "r": {"content":"unit.citizen.marksman"},
         "w": {"content":"unit.citizen.worker"}
       },
-      "target": {"x":21,"y":1,"width":1,"height":10}
+      "rallyArea": {"x":21,"y":1,"width":1,"height":10}
     },
     "p2": {
       "at": {"x":21,"y":1},
@@ -75,7 +75,7 @@
         "r": {"content":"unit.citizen.marksman"},
         "w": {"content":"unit.citizen.worker"}
       },
-      "target": {"x":2,"y":1,"width":1,"height":10}
+      "rallyArea": {"x":2,"y":1,"width":1,"height":10}
     }
   }
 }

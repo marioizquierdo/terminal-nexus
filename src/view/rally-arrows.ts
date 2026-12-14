@@ -10,7 +10,7 @@
 // `pulse-scene.ts`), on open plain ground only, never over a glyph that stands (the corruption law); a flag whose tile
 // something stands on is not drawn at all. Everything here is a pure function of the resolved Pulse and the
 // presentation time: the route is walked once per round from the opening state (`rallyPlan`), and what shows at an
-// instant (`rallyMarksAt`) reads only those build actions, the time and the state's own targets at that tick — so a side whose
+// instant (`rallyMarksAt`) reads only those build actions, the time and the state's own rallyAreas at that tick — so a side whose
 // target is released (an aggressive rally point reached) shows nothing from that tick on, and nothing at all when it
 // was released before the run. Nothing here reaches the state: a match resolves the same with it deleted.
 //
@@ -23,7 +23,7 @@ import { inBounds } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { alongRoute, rallyRoute as routeTo } from "../match/rally.ts"
 import type { ContentRegistry } from "../content/index.ts"
-import type { MatchState, PlayerId, TargetArea } from "../engine/state/types.ts"
+import type { MatchState, PlayerId, RallyArea } from "../engine/state/types.ts"
 import { LOOK_AHEAD } from "./build-map.ts"
 
 /** How long an arrow takes to go one column's distance along the route (a row is two): about thirty columns a second,
@@ -44,7 +44,7 @@ export const FLAG_MS = 1000
 
 /** One side's route: where its troops head, the tiles from beside its Nexus to there, how far along each tile is by
  *  the battlefield's own distance, and the tile the flag is drawn on (the area's middle: the rally point's own tile). */
-export type RallyRoute = Readonly<{ player: PlayerId; area: TargetArea; path: readonly Coord[]; along: readonly number[]; flag: Coord }>
+export type RallyRoute = Readonly<{ player: PlayerId; area: RallyArea; path: readonly Coord[]; along: readonly number[]; flag: Coord }>
 
 /** What the round shows of each side's route, worked out once: the routes, how many arrows run, and when the shooting
  *  stops. The run starts at 0: the round's presentation clock (`PulsePresenter.elapsedMs`), which starts as Enter
@@ -60,13 +60,13 @@ export type RallyPlan = Readonly<{
 export type RallyMark = Readonly<{ kind: "arrow"; tile: Coord; dx: number; dy: number; player: PlayerId }> | Readonly<{ kind: "flag"; tile: Coord; player: PlayerId }>
 
 /** Whether two areas are the same: the side still heads where the route was walked to. */
-export const sameArea = (a: TargetArea | undefined, b: TargetArea): boolean =>
+export const sameArea = (a: RallyArea | undefined, b: RallyArea): boolean =>
   a !== undefined && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 
 /** The route of `player`'s troops to their target in `opening`, or `null` with no target, no Nexus or no way there.
  *  Round impassable terrain only: every building, either side's, standing or not, is passed straight through. */
 export function rallyRoute(opening: MatchState, registry: ContentRegistry, player: PlayerId): RallyRoute | null {
-  const area = opening.targets?.[player]
+  const area = opening.rallyAreas?.[player]
   if (area === undefined) return null
   const { terrain } = opening
   const nexus = opening.entities.find((entity) => entity.player === player && registry.get(entity.contentId).nexus === true)
@@ -139,19 +139,19 @@ function runArrows(route: RallyRoute, count: number, localMs: number, reducedMot
 }
 
 /**
- * What shows of the rally points `timeMs` into the round's presentation, given the targets the state holds at that
+ * What shows of the rally points `timeMs` into the round's presentation, given the rallyAreas the state holds at that
  * instant: from 0, each side's `build actions.count` arrows run along its route, both sides at once, each in its side's colour;
  * as a side's last arrow arrives its flag shows, for `FLAG_MS`, and then nothing more. A side whose target is no longer
  * the one its route was walked to (released, or changed by the level) shows nothing; nothing at all once the shooting
- * stops. Pure: the same build actions, time, targets and motion give the same marks.
+ * stops. Pure: the same build actions, time, rallyAreas and motion give the same marks.
  */
-export function rallyMarksAt(buildActions: RallyPlan, timeMs: number, targets: MatchState["targets"], reducedMotion: boolean): RallyMark[] {
+export function rallyMarksAt(buildActions: RallyPlan, timeMs: number, rallyAreas: MatchState["rallyAreas"], reducedMotion: boolean): RallyMark[] {
   const localMs = timeMs
   if (localMs < 0 || timeMs >= buildActions.stopMs || buildActions.count <= 0) return []
   const marks: RallyMark[] = []
   for (const player of ["A", "B"] as const) {
     const route = buildActions.routes[player]
-    if (route === undefined || !sameArea(targets?.[player], route.area)) continue
+    if (route === undefined || !sameArea(rallyAreas?.[player], route.area)) continue
     const arrives = runLengthMs(route, buildActions.count, reducedMotion)
     if (localMs < arrives) marks.push(...runArrows(route, buildActions.count, localMs, reducedMotion))
     else if (localMs < arrives + FLAG_MS) marks.push({ kind: "flag", tile: route.flag, player })

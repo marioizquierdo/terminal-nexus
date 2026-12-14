@@ -17,11 +17,11 @@ import { ROW_DISTANCE, tilesOf } from "../geometry/coords.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import type { Area, Ground, Approach, Seed } from "../routing/index.ts"
 import { addWall, bodyKey, canStand, DistanceField, patchesOf, goalsInside, goalsNear, groundFor, rankSteps, UNREACHABLE, wallsOf, weightsFor } from "../routing/index.ts"
-import type { BurningGround, TargetArea } from "../state/types.ts"
+import type { BurningGround, RallyArea } from "../state/types.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, onRoof, ownSideLayers, sideLayerOf, within } from "./shared.ts"
 import { fleeTrigger } from "./perception.ts"
-import { followsTarget, insideArea, targetFor } from "./target.ts"
+import { followsRally, insideArea, rallyAreaFor } from "./rally-area.ts"
 import { burnsOn, onPatch } from "./burning.ts"
 import { goalTile, makingWay } from "./make-way.ts"
 import { armyGroupsFor } from "./army-groups.ts"
@@ -31,7 +31,7 @@ import { armyGroupsFor } from "./army-groups.ts"
  *  off its side's roofs, `toward` being where it is going after. */
 export type RouteGoal =
   | Readonly<{ kind: "unit"; target: Actor; approach: Approach }>
-  | Readonly<{ kind: "area"; area: TargetArea }>
+  | Readonly<{ kind: "area"; area: RallyArea }>
   | Readonly<{ kind: "ground"; toward: Coord }>
   /** A slot in its army group's formation, once the group has arrived at its rally point (`army-groups.ts`). */
   | Readonly<{ kind: "slot"; anchor: Coord }>
@@ -454,14 +454,14 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
   if (rate === undefined || actor.definition.behavior === "static" || actor.pendingDead) return { kind: "stand" }
   if (target === null) {
     // No enemy within range: a fighting unit of a side with a target heads for it, and stands once it is inside
-    // (`target.ts`). Anything else with nothing to go for holds, as it always has.
+    // (`rally-area.ts`). Anything else with nothing to go for holds, as it always has.
     // A fight within its army group's alert range calls the whole group to it, away from its rally point (F346).
-    const alert = followsTarget(actor.definition) ? armyGroupsFor(context).alertArea(actor) : null
+    const alert = followsRally(actor.definition) ? armyGroupsFor(context).alertArea(actor) : null
     if (alert !== null) {
       if (insideArea(actor, alert)) return { kind: "stand" }
       return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "area", area: alert } })
     }
-    const area = targetFor(context, actor)
+    const area = rallyAreaFor(context, actor)
     if (area === null) return { kind: "stand" }
     // Its army group has arrived at the rally point: it forms up, walking to its slot and standing on it.
     const slot = armyGroupsFor(context).slotOf(actor)

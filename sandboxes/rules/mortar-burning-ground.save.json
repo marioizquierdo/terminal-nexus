@@ -44,7 +44,7 @@
       "legend": {
         "u": {"content":"unit.citizen.mortar"}
       },
-      "target": {"x":0,"y":0,"width":3,"height":3}
+      "rallyArea": {"x":0,"y":0,"width":3,"height":3}
     },
     "p2": {
       "at": {"x":22,"y":6},
@@ -55,7 +55,7 @@
       "legend": {
         "t": {"content":"unit.citizen.trooper"}
       },
-      "target": {"x":0,"y":6,"width":3,"height":2}
+      "rallyArea": {"x":0,"y":6,"width":3,"height":2}
     }
   }
 }

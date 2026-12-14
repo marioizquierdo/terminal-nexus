@@ -7,7 +7,7 @@ import { directionOf, ROW_DISTANCE } from "../geometry/coords.ts"
 import { wholeRows } from "../geometry/range.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { distanceBetween, drawAmong, inAttackRange, isMobile, setTarget, within } from "./shared.ts"
-import { visionOf, followsTarget, targetFor } from "./target.ts"
+import { visionOf, followsRally, rallyAreaFor } from "./rally-area.ts"
 import { purposeOf, approachOf, TickRoutes } from "./routes.ts"
 import { UNREACHABLE } from "../routing/index.ts"
 import { burnsOn } from "./burning.ts"
@@ -207,9 +207,9 @@ function freshChoice(context: TickContext, actor: Actor, released: number | null
     candidates = eligibleTargets(actor, woundedAlliesOf(context, actor))
   } else if (actor.definition.behavior === "flee") {
     candidates = hostilesOf(context, actor).filter((other) => other.definition.attack !== undefined)
-  } else if (targetFor(context, actor) !== null) {
+  } else if (rallyAreaFor(context, actor) !== null) {
     // A unit whose side has a target fights only what has come within its vision range, measured as range is;
-    // with nothing there it heads for the target instead (`target.ts`, `intents.ts`).
+    // with nothing there it heads for the target instead (`rally-area.ts`, `intents.ts`).
     const vision = visionOf(actor.definition)
     candidates = eligibleTargets(actor, hostilesOf(context, actor).filter((other) => within(actor, other, vision)))
   } else {
@@ -406,7 +406,7 @@ function chooseByRoute(context: TickContext, routes: TickRoutes, choice: Choice)
     if (actor.definition.attack?.kind !== "melee") return reachable.includes(selection.target) ? selection : selectTarget(context, actor, reachable)
     return nearestToWalk(context, routes, actor, reachable)
   }
-  const heading = targetFor(context, actor) === null && headsForNexus(actor, candidates)
+  const heading = rallyAreaFor(context, actor) === null && headsForNexus(actor, candidates)
   // A unit that aims at a crowd keeps the crowd it chose, as a shot keeps the nearest: by range, passing over one it
   // cannot reach for the thickest it can.
   if (actor.definition.attack?.kind !== "melee" || actor.definition.aim === "crowd") {
@@ -433,7 +433,7 @@ function chooseByRoute(context: TickContext, routes: TickRoutes, choice: Choice)
   // within its sight by range, so a walk longer than its sight is no reason to drop one at the edge of it (the unit
   // would drop it and take it up again every few ticks as the walk crossed the line). Only a walk more than
   // twice its sight, a way round a wall, is not worth leaving the march for (`detourLimit`).
-  if (targetFor(context, actor) !== null && best > detourLimit(actor)) return null
+  if (rallyAreaFor(context, actor) !== null && best > detourLimit(actor)) return null
   // Heading for the enemy's Nexus, likewise, the Nexus aside: what it could not walk to without a detour is passed
   // over for the Nexus.
   if (heading && best > detourLimit(actor) && !nearest.some((candidate) => candidate.definition.nexus === true)) {
@@ -511,12 +511,12 @@ function breach(routes: TickRoutes, actor: Actor, target: Actor): Choice["select
 }
 
 /**
- * Whether `actor`, among `hostiles`, heads for the enemy's Nexus: a fighting unit (`followsTarget`) whose side
+ * Whether `actor`, among `hostiles`, heads for the enemy's Nexus: a fighting unit (`followsRally`) whose side
  * has no target, with an enemy Nexus it can strike. The owner, 2026-10-20, on where a side goes when its level names
  * nowhere: "It's just going to be going to the enemy nexus."
  */
 export function headsForNexus(actor: Actor, hostiles: readonly Actor[]): boolean {
-  return followsTarget(actor.definition) && eligibleTargets(actor, hostiles.filter((other) => other.definition.nexus === true)).length > 0
+  return followsRally(actor.definition) && eligibleTargets(actor, hostiles.filter((other) => other.definition.nexus === true)).length > 0
 }
 
 /**

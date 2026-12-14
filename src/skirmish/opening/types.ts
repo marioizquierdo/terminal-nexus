@@ -1,5 +1,5 @@
 import type { Coord, TerrainId } from "../../engine/geometry/types.ts"
-import type { PlayerId, TargetArea } from "../../engine/state/types.ts"
+import type { PlayerId, RallyArea } from "../../engine/state/types.ts"
 import type { MapPreset } from "./presets.ts"
 
 export type MapSpec = Readonly<{ preset: MapPreset }> | Readonly<{ width: number; height: number }>
@@ -81,7 +81,7 @@ export type BattleOpening = Readonly<{
    * so the rule has a sandbox of its own. Absent for a side that engages the nearest enemy wherever it is,
    * as every side did before targets.
    */
-  targets?: Readonly<Partial<Record<PlayerId, TargetArea>>>
+  rallyAreas?: Readonly<Partial<Record<PlayerId, RallyArea>>>
 }>
 
 /**

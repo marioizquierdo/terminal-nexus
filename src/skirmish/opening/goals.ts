@@ -4,8 +4,8 @@
 // refused one (`tests/sandboxes.test.ts`), so no battlefield written by hand leaves a side without one.
 
 import type { ContentRegistry } from "../../content/index.ts"
-import type { MatchState, PlayerId, TargetArea } from "../../engine/state/types.ts"
-import { followsTarget } from "../../engine/pulse/target.ts"
+import type { MatchState, PlayerId, RallyArea } from "../../engine/state/types.ts"
+import { followsRally } from "../../engine/pulse/rally-area.ts"
 
 /** The sides of `state` that field a unit that follows a target, yet have no target and no enemy Nexus. */
 export function sidesWithoutGoal(state: MatchState, registry: ContentRegistry): PlayerId[] {
@@ -15,9 +15,9 @@ export function sidesWithoutGoal(state: MatchState, registry: ContentRegistry): 
     const fights = state.entities.some((entity) => {
       if (entity.player !== side) return false
       const definition = registry.get(entity.contentId)
-      return followsTarget(definition) && definition.attack !== undefined
+      return followsRally(definition) && definition.attack !== undefined
     })
-    if (!fights || state.targets?.[side] !== undefined) continue
+    if (!fights || state.rallyAreas?.[side] !== undefined) continue
     const nexus = state.entities.some((entity) => entity.player === enemy && registry.get(entity.contentId).nexus === true)
     if (!nexus) missing.push(side)
   }
@@ -25,7 +25,7 @@ export function sidesWithoutGoal(state: MatchState, registry: ContentRegistry): 
 }
 
 /** The rectangle round every entity `player` starts with: a goal for the other side, where the enemy stands. */
-export function areaRound(state: MatchState, registry: ContentRegistry, player: PlayerId): TargetArea | null {
+export function areaRound(state: MatchState, registry: ContentRegistry, player: PlayerId): RallyArea | null {
   const tiles = state.entities
     .filter((entity) => entity.player === player)
     .flatMap((entity) => registry.get(entity.contentId).footprint.map((offset) => ({ x: entity.anchor.x + offset.x, y: entity.anchor.y + offset.y })))

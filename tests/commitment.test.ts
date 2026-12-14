@@ -9,10 +9,10 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import { COMMIT_TICKS } from "../src/engine/pulse/perception.ts"
-import { visionOf } from "../src/engine/pulse/target.ts"
+import { visionOf } from "../src/engine/pulse/rally-area.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
-import type { EntityState, MatchState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { EntityState, MatchState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
 import { hashState } from "../src/engine/state/serialize.ts"
 
 type Placed = readonly [x: number, y: number, content: string]
@@ -41,7 +41,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
 /** A 24 x 12 battlefield, `rock` tiles raised, each side placed as given, and A's target if given. */
 function load(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
-  options: Readonly<{ rock?: readonly (readonly [number, number])[]; target?: TargetArea; ticks?: number }> = {},
+  options: Readonly<{ rock?: readonly (readonly [number, number])[]; target?: RallyArea; ticks?: number }> = {},
 ): MatchState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
@@ -60,7 +60,7 @@ function load(
     terrain,
     terrainLegend: { ".": "terrain.plain", "#": "terrain.rock" },
     placements,
-    ...(options.target === undefined ? {} : { targets: { A: options.target } }),
+    ...(options.target === undefined ? {} : { rallyAreas: { A: options.target } }),
   }
   return openBattle(opening, { registry: FIXTURE_REGISTRY }).state
 }
@@ -267,7 +267,7 @@ test("an enemy within sight whose walk is longer than the sight is turned on at 
   // rock between that makes the walk round it 10: longer than the sight of 6. It used to be passed over (the walk
   // beyond sight) until the march brought the walk under 6, and then taken up; now it is the unit's from the first tick
   // and never dropped on the way.
-  const target: TargetArea = { x: 22, y: 5, width: 2, height: 2 }
+  const target: RallyArea = { x: 22, y: 5, width: 2, height: 2 }
   const start = load({ A: [[4, 5, TROOPER]], B: [[8, 5, MARKSMAN]] }, { rock: [[6, 4], [6, 5], [6, 6]], target, ticks: 60 })
   const enemy = byContent(start, MARKSMAN, "B")
   const me = byContent(start, TROOPER, "A")

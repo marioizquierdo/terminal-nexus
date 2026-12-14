@@ -23,7 +23,7 @@ export const RALLY_POINT_LINE = "[arrows] Set Rally Point. [enter] Start battle.
 
 /**
  * **The rally point's notice**: the two actions — or, where troops could not stand or get, why not, and
- * nothing more: Enter does nothing there (`bannerPlace`). No spot is named.
+ * nothing more: Enter does nothing there (`placeRallyPoint`). No spot is named.
  */
 export function rallyPointLine(spot: Readonly<{ refusal: string | null }>): string {
   return spot.refusal ?? RALLY_POINT_LINE

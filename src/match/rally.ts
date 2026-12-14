@@ -1,11 +1,11 @@
 // **The rally point** — the rules layer's half of it (the owner, 2026-11-26: "instead of defensive, the script places the
 // banner at the home nexus. Instead of offensive, they place the banner on the enemy nexus"): where a side's troops head
 // for a Battle Round, and hold. The battle engine already sends a side's fighting units to a target area and has them
-// stand there (`src/engine/pulse/target.ts`), so a rally point needs no engine change: its area is the side's target
+// stand there (`src/engine/pulse/rally-area.ts`), so a rally point needs no engine change: its area is the side's target
 // for the whole round. Nothing releases it mid-round (the owner settled the Rally point Experiment on hold).
 //
 // One area, one refusal and one route, read by everyone who needs them: the round (`src/battle/round.ts`) and a
-// mission's banner (`mission.ts`) on the battlefield as it opens; the Build Phase's preview (`src/build/banner.ts`) on
+// mission's banner (`mission.ts`) on the battlefield as it opens; the Build Phase's preview (`src/build/rally-point.ts`) on
 // its own map; and the Battle Round's arrows (`src/view/rally-arrows.ts`). Each hands in the ground as it sees it —
 // the terrain and the structures standing on it — so the same spot reads the same everywhere.
 
@@ -15,7 +15,7 @@ import type { Coord, Direction, Footprint, MapTerrain } from "../engine/geometry
 import { TERRAIN } from "../engine/geometry/types.ts"
 import { DistanceField, UNREACHABLE, goalsInside, goalsNear, groundFor, rankSteps, wallsOf, weightsFor } from "../engine/routing/index.ts"
 import type { RankedStep } from "../engine/routing/index.ts"
-import type { MatchState, PlayerId, TargetArea } from "../engine/state/types.ts"
+import type { MatchState, PlayerId, RallyArea } from "../engine/state/types.ts"
 
 /**
  * **Where a side's build actions send its troops**: a tile of the battlefield, or a place named for the side that makes them — its own
@@ -56,11 +56,11 @@ const covers = (structure: RallyStructure, tile: Coord): boolean => tilesOf(stru
 export const structureOn = (ground: RallyGround, tile: Coord): RallyStructure | undefined => ground.structures.find((structure) => covers(structure, tile))
 
 /** A structure's footprint and a ring of one round it, clipped to the battlefield. */
-export function ringedArea(terrain: Pick<MapTerrain, "width" | "height">, structure: RallyStructure): TargetArea {
+export function ringedArea(terrain: Pick<MapTerrain, "width" | "height">, structure: RallyStructure): RallyArea {
   return ringed(terrain, footprintBox(structure.anchor, structure.footprint))
 }
 
-function ringed(terrain: Pick<MapTerrain, "width" | "height">, box: Readonly<{ left: number; right: number; top: number; bottom: number }>): TargetArea {
+function ringed(terrain: Pick<MapTerrain, "width" | "height">, box: Readonly<{ left: number; right: number; top: number; bottom: number }>): RallyArea {
   const left = Math.max(0, box.left - 1)
   const top = Math.max(0, box.top - 1)
   const right = Math.min(terrain.width - 1, box.right + 1)
@@ -73,7 +73,7 @@ function ringed(terrain: Pick<MapTerrain, "width" | "height">, box: Readonly<{ l
  * (either side's) and a ring of one tile round it, so they gather at its walls; or the 3 × 3 round the tile; clipped to
  * the battlefield.
  */
-export function rallyArea(ground: RallyGround, tile: Coord): TargetArea {
+export function rallyArea(ground: RallyGround, tile: Coord): RallyArea {
   const structure = structureOn(ground, tile)
   return structure === undefined ? ringed(ground.terrain, { left: tile.x, right: tile.x, top: tile.y, bottom: tile.y }) : ringedArea(ground.terrain, structure)
 }
@@ -122,7 +122,7 @@ const ONE_TILE: readonly Coord[] = [{ x: 0, y: 0 }]
  * battle engine's march: that is walked by every unit at once, round each other and the buildings. Empty when there is
  * no way there.
  */
-export function rallyRoute(terrain: MapTerrain, from: RallyStructure, area: TargetArea): Coord[] {
+export function rallyRoute(terrain: MapTerrain, from: RallyStructure, area: RallyArea): Coord[] {
   const ground = groundFor(wallsOf(terrain, "impassable", []), ONE_TILE)
   const field = new DistanceField(ground, goalsInside(ground, ONE_TILE, area), weightsFor(terrain, ONE_TILE, "impassable") ?? undefined)
   const start = goalsNear(ground, ONE_TILE, from.anchor, from.footprint, { kind: "touch", steps: 1 })
@@ -148,14 +148,4 @@ export function alongRoute(path: readonly Coord[]): number[] {
   const along: number[] = path.length === 0 ? [] : [0]
   for (let index = 1; index < path.length; index += 1) along.push((along[index - 1] as number) + tileDistance(path[index - 1] as Coord, path[index] as Coord))
   return along
-}
-
-/** A rally point as the round hands it to a mission: the side, its area, and what the screen calls it. Its troops head
- *  there from tick 0 and hold it. */
-export type RallyOrder = Readonly<{ side: PlayerId; area: TargetArea; name: string }>
-
-/** The sides' targets with the rally point's side sent to its area. `targets` as it is with no rally point. */
-export function withRallyTarget(targets: MatchState["targets"], rally: RallyOrder | undefined): MatchState["targets"] {
-  if (rally === undefined) return targets
-  return { ...(targets ?? {}), [rally.side]: rally.area }
 }

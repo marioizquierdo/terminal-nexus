@@ -32,12 +32,12 @@ import { footprintBox, tilesOf } from "../geometry/coords.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import type { Ground, RankedStep } from "../routing/index.ts"
 import { DistanceField, UNREACHABLE } from "../routing/index.ts"
-import type { PlayerId, TargetArea } from "../state/types.ts"
+import type { PlayerId, RallyArea } from "../state/types.ts"
 import type { Purpose } from "./routes.ts"
 import { purposeOf } from "./routes.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { onRoof, resolveTarget, within } from "./shared.ts"
-import { visionOf } from "./target.ts"
+import { visionOf } from "./rally-area.ts"
 import type { ArmyGroup } from "./army-groups.ts"
 import { armyGroupsFor } from "./army-groups.ts"
 
@@ -49,7 +49,7 @@ export type MoveState = "marching" | "in-combat" | "retreating"
 export const BAND = 6
 
 /** Where a side marches: its target, or the enemy's Nexus. */
-type MarchGoal = Readonly<{ kind: "area"; area: TargetArea }> | Readonly<{ kind: "nexus"; nexus: Actor }>
+type MarchGoal = Readonly<{ kind: "area"; area: RallyArea }> | Readonly<{ kind: "nexus"; nexus: Actor }>
 
 /** One side's march this tick. */
 type SideMarch = {
@@ -185,7 +185,7 @@ export function marchOf(context: TickContext): March {
 
 /** One side's march goal and guide line, or `null` when it has nowhere to march to. */
 function sideMarchOf(context: TickContext, player: PlayerId): SideMarch | null {
-  const area = context.targets[player]
+  const area = context.rallyAreas[player]
   const nexus = area === undefined ? context.actors.find((other) => other.player !== player && !other.pendingDead && other.definition.nexus === true) : undefined
   const goal: MarchGoal | null = area !== undefined ? { kind: "area", area } : nexus !== undefined ? { kind: "nexus", nexus } : null
   if (goal === null) return null

@@ -391,7 +391,7 @@ test("a march with its sides' names swapped is the same march: nothing favours A
   const swapped: BattleOpening = {
     ...opening,
     placements: { A: opening.placements.B ?? { rows: [], legend: {} }, B: opening.placements.A ?? { rows: [], legend: {} } },
-    targets: { ...(opening.targets?.B === undefined ? {} : { A: opening.targets.B }), ...(opening.targets?.A === undefined ? {} : { B: opening.targets.A }) },
+    rallyAreas: { ...(opening.rallyAreas?.B === undefined ? {} : { A: opening.rallyAreas.B }), ...(opening.rallyAreas?.A === undefined ? {} : { B: opening.rallyAreas.A }) },
   }
   const once = await play("march-lines")
   const twice = await play("march-lines", undefined, swapped)

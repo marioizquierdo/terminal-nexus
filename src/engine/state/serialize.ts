@@ -41,7 +41,7 @@ export function parseState(text: string): MatchState {
   if (terrain.tiles.length !== terrain.width * terrain.height) {
     throw new Error("serialized terrain tile count does not match its dimensions")
   }
-  if (record["targets"] !== undefined) checkTargets(record["targets"], terrain)
+  if (record["rallyAreas"] !== undefined) checkRallyAreas(record["rallyAreas"], terrain)
   // A state from a build that measured the battlefield another way names its measure: refused, never played by this rule.
   if (record["measure"] !== undefined) {
     throw new Error("state carries a measure, but every state measures the battlefield by the one rule, a row counting two columns, and carries none")
@@ -50,14 +50,14 @@ export function parseState(text: string): MatchState {
 }
 
 /** A side's target as a state holds it: a rectangle of whole tiles on the battlefield, for side A or B — and the
- *  record absent rather than empty when no side has one (`MatchState.targets`). */
-function checkTargets(targets: unknown, terrain: MapTerrain): void {
-  if (typeof targets !== "object" || targets === null || Array.isArray(targets)) throw new Error("state targets is not an object")
-  const sides = Object.keys(targets)
-  if (sides.length === 0) throw new Error("state targets is empty: a state with no target has none")
+ *  record absent rather than empty when no side has one (`MatchState.rallyAreas`). */
+function checkRallyAreas(rallyAreas: unknown, terrain: MapTerrain): void {
+  if (typeof rallyAreas !== "object" || rallyAreas === null || Array.isArray(rallyAreas)) throw new Error("state rallyAreas is not an object")
+  const sides = Object.keys(rallyAreas)
+  if (sides.length === 0) throw new Error("state rallyAreas is empty: a state with no target has none")
   for (const side of sides) {
-    if (side !== "A" && side !== "B") throw new Error(`state targets names the unknown side ${side}`)
-    const area = (targets as Record<string, unknown>)[side]
+    if (side !== "A" && side !== "B") throw new Error(`state rallyAreas names the unknown side ${side}`)
+    const area = (rallyAreas as Record<string, unknown>)[side]
     if (typeof area !== "object" || area === null) throw new Error(`state target for ${side} is not an area`)
     const { x, y, width, height } = area as Record<string, unknown>
     const whole = [x, y, width, height].every((value) => typeof value === "number" && Number.isInteger(value))

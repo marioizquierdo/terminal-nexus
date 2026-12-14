@@ -43,7 +43,7 @@
       "legend": {
         "s": {"content":"unit.bench.skyraider"}
       },
-      "target": {"x":4,"y":4,"width":1,"height":2}
+      "rallyArea": {"x":4,"y":4,"width":1,"height":2}
     },
     "p2": {
       "at": {"x":4,"y":4},
@@ -55,7 +55,7 @@
         "g": {"content":"unit.bench.grunt"},
         "f": {"content":"unit.bench.flaktrooper"}
       },
-      "target": {"x":18,"y":5,"width":1,"height":1}
+      "rallyArea": {"x":18,"y":5,"width":1,"height":1}
     }
   }
 }

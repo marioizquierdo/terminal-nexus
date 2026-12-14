@@ -135,7 +135,7 @@ function openGround(from: Coord, to: Coord): MatchState {
       terrain: Array.from({ length: 20 }, () => ".".repeat(30)),
       terrainLegend: { ".": "terrain.plain" },
       placements: { A: { rows, legend: { w: { content: WALKER } } } },
-      targets: { A: { x: to.x, y: to.y, width: 1, height: 1 } },
+      rallyAreas: { A: { x: to.x, y: to.y, width: 1, height: 1 } },
     },
     { registry: FIXTURE_REGISTRY },
   ).state

@@ -8,7 +8,7 @@
 // page can open a sandbox without the battle.
 
 import type { Coord, TerrainId } from "../engine/geometry/types.ts"
-import type { PlayerId, TargetArea } from "../engine/state/types.ts"
+import type { PlayerId, RallyArea } from "../engine/state/types.ts"
 import { BATTLE_MAPS } from "../battle/maps.ts"
 import { isObject, isWhole } from "../content/shape.ts"
 import type { BattleOpening, PlacementBlock, PlacementEntry } from "./opening/types.ts"
@@ -22,13 +22,13 @@ export const MAP_LEGEND: Readonly<Record<string, TerrainId>> = { ".": "terrain.p
  *
  * `rows` are one character per tile, north to south, from `at` (the battlefield's north-west corner unless given); a space is
  * nothing. Each character is the **centre tile** of what the legend names, whatever its size, and the legend may start
- * it hurt (`hp`). A slot with no `target` heads for the enemy Nexus, as every side of the game does.
+ * it hurt (`hp`). A slot with no `rallyArea` heads for the enemy Nexus, as every side of the game does.
  */
 export type StartSlot = Readonly<{
   at?: Coord
   rows?: readonly string[]
   legend?: Readonly<Record<string, PlacementEntry>>
-  target?: TargetArea
+  rallyArea?: RallyArea
 }>
 
 /** What each slot places by hand before round 1. */
@@ -49,10 +49,10 @@ export function startProblems(start: unknown): string[] {
       continue
     }
     if (!isObject(value)) {
-      problems.push(`${at}: { at?, rows, legend, target? }`)
+      problems.push(`${at}: { at?, rows, legend, rallyArea? }`)
       continue
     }
-    for (const key of Object.keys(value)) if (!["at", "rows", "legend", "target"].includes(key)) problems.push(`${at}.${key}: a start has at, rows, legend and target`)
+    for (const key of Object.keys(value)) if (!["at", "rows", "legend", "rallyArea"].includes(key)) problems.push(`${at}.${key}: a start has at, rows, legend and rallyArea`)
     const origin = value["at"]
     if (origin !== undefined && (!isObject(origin) || !isWhole(origin["x"]) || !isWhole(origin["y"]))) problems.push(`${at}.at: { x, y }, where the rows' north-west corner stands`)
     const rows = value["rows"]
@@ -70,9 +70,9 @@ export function startProblems(start: unknown): string[] {
         }
       }
     }
-    const target = value["target"]
-    if (target !== undefined && (!isObject(target) || !["x", "y", "width", "height"].every((key) => isWhole(target[key])))) {
-      problems.push(`${at}.target: { x, y, width, height }, where its troops head`)
+    const area = value["rallyArea"]
+    if (area !== undefined && (!isObject(area) || !["x", "y", "width", "height"].every((key) => isWhole(area[key])))) {
+      problems.push(`${at}.rallyArea: { x, y, width, height }, where its troops head`)
     }
   }
   return problems
@@ -96,7 +96,7 @@ export function openingOf(save: SaveFile): BattleOpening {
   if (start === undefined) throw new Error("this save has no start: it opens on a Build Phase, played by the battle")
   const ground = groundOf(save.setup.map)
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
-  const targets: Partial<Record<PlayerId, TargetArea>> = {}
+  const rallyAreas: Partial<Record<PlayerId, RallyArea>> = {}
   for (const slot of ["p1", "p2"] as const) {
     const given = start[slot]
     if (given === undefined) continue
@@ -104,7 +104,7 @@ export function openingOf(save: SaveFile): BattleOpening {
     if (given.rows !== undefined) {
       placements[side] = { ...(given.at === undefined ? {} : { at: given.at }), rows: given.rows, legend: given.legend ?? {} }
     }
-    if (given.target !== undefined) targets[side] = given.target
+    if (given.rallyArea !== undefined) rallyAreas[side] = given.rallyArea
   }
   const notes = save.notes ?? (typeof save.setup.map === "string" ? undefined : save.setup.map.notes)
   return {
@@ -117,6 +117,6 @@ export function openingOf(save: SaveFile): BattleOpening {
     terrain: ground.rows,
     terrainLegend: ground.legend,
     placements,
-    ...(Object.keys(targets).length === 0 ? {} : { targets }),
+    ...(Object.keys(rallyAreas).length === 0 ? {} : { rallyAreas }),
   }
 }

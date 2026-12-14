@@ -47,7 +47,7 @@
       "legend": {
         "r": {"content":"unit.ravel.raider"}
       },
-      "target": {"x":46,"y":8,"width":1,"height":1}
+      "rallyArea": {"x":46,"y":8,"width":1,"height":1}
     },
     "p2": {
       "at": {"x":46,"y":8},

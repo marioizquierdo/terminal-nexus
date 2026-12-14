@@ -28,7 +28,7 @@ import type { RegroupResult, StructurePlacement } from "../match/index.ts"
 import { roundOpening } from "./round-opening.ts"
 import { resolvePulse } from "../engine/pulse/index.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
-import type { MatchState, TargetArea } from "../engine/state/types.ts"
+import type { MatchState } from "../engine/state/types.ts"
 import type { BattleMap } from "./maps.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleArmy } from "./sides.ts"
@@ -492,7 +492,7 @@ export function playRound(
   // Each side's rally point, read on the battlefield as it opens (one on a building just placed takes its footprint);
   // where a side named none, or one its troops cannot stand on, the default in front of its base.
   const rallies = { A: rallyOf(state, opened, "A", buildActions.A, sides), B: rallyOf(state, opened, "B", buildActions.B, sides) }
-  const start: MatchState = { ...opened, targets: { A: rallies.A.area, B: rallies.B.area } }
+  const start: MatchState = { ...opened, rallyAreas: { A: rallies.A.area, B: rallies.B.area } }
 
   // The Battle Round, each side on its own content: the battle engine run from the opening until a Nexus falls or the
   // round's ticks run out, read as it goes. The same engine entry a sandbox, a measurement and a test run one by.

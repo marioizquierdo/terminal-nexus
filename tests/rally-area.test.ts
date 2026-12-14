@@ -10,12 +10,12 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { ContentDef } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
-import { VISION, visionOf, followsTarget } from "../src/engine/pulse/target.ts"
+import { VISION, visionOf, followsRally } from "../src/engine/pulse/rally-area.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import { OpeningError } from "../src/skirmish/opening/index.ts"
 import { hashState, parseState, serializeState } from "../src/engine/state/serialize.ts"
-import type { MatchState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { MatchState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
 
 type Placed = readonly [x: number, y: number, content: string]
 
@@ -36,7 +36,7 @@ function block(placed: readonly Placed[]): PlacementBlock {
 }
 
 /** A 24 x 12 open battlefield with each side placed as given and A's target, resolved tick by tick. */
-function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, target: TargetArea, ticks: number): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
+function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, target: RallyArea, ticks: number): Readonly<{ states: MatchState[]; events: DomainEvent[] }> {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
   for (const side of ["A", "B"] as const) {
     const placed = sides[side]
@@ -51,7 +51,7 @@ function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, targ
     terrain: Array.from({ length: 12 }, () => ".".repeat(24)),
     terrainLegend: { ".": "terrain.plain" },
     placements,
-    targets: { A: target },
+    rallyAreas: { A: target },
   }
   const loaded = openBattle(opening, { registry: FIXTURE_REGISTRY })
   const context = contextFor(loaded.state, FIXTURE_REGISTRY, ticks)
@@ -68,7 +68,7 @@ function run(sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>, targ
 }
 
 const TROOPER = "unit.citizen.trooper"
-const inside = (area: TargetArea, x: number, y: number): boolean => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
+const inside = (area: RallyArea, x: number, y: number): boolean => x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
 
 test("a unit turns from its side's target on what comes within its range, and never less than its own attack's", () => {
   const trooper = FIXTURE_REGISTRY.get(TROOPER)
@@ -77,12 +77,12 @@ test("a unit turns from its side's target on what comes within its range, and ne
   const longGun: ContentDef = { ...trooper, attack: { kind: "ranged", range: 10, damage: 5, cooldownTicks: 12 } }
   assert.equal(visionOf(longGun), 10, "a unit would walk past an enemy it could have shot")
   // Only a unit that moves and fights follows a target: not a worker that flees, a healer, or a building.
-  assert.ok(followsTarget(trooper))
-  assert.ok(followsTarget(FIXTURE_REGISTRY.get("unit.citizen.vasse")))
-  assert.ok(!followsTarget(FIXTURE_REGISTRY.get("unit.citizen.worker")))
-  assert.ok(!followsTarget(FIXTURE_REGISTRY.get("unit.bench.medic")))
-  assert.ok(!followsTarget(FIXTURE_REGISTRY.get("structure.citizen.barracks")))
-  assert.ok(!followsTarget(FIXTURE_REGISTRY.get("structure.bench.beamturret")))
+  assert.ok(followsRally(trooper))
+  assert.ok(followsRally(FIXTURE_REGISTRY.get("unit.citizen.vasse")))
+  assert.ok(!followsRally(FIXTURE_REGISTRY.get("unit.citizen.worker")))
+  assert.ok(!followsRally(FIXTURE_REGISTRY.get("unit.bench.medic")))
+  assert.ok(!followsRally(FIXTURE_REGISTRY.get("structure.citizen.barracks")))
+  assert.ok(!followsRally(FIXTURE_REGISTRY.get("structure.bench.beamturret")))
 })
 
 test("an army group that arrives at its target forms up on it in ranks facing the enemy, and then nobody presses: no step, no blocked claim", () => {
@@ -125,22 +125,22 @@ test("a building of the side standing in its target is where they gather round, 
 test("a state carries a side's target only when it has one, round-trips it byte for byte, and refuses a malformed one", () => {
   const { states } = run({ A: [[2, 5, TROOPER]], B: [[22, 0, "structure.ravel.nexus"]] }, { x: 12, y: 5, width: 2, height: 1 }, 2)
   const state = states.at(-1) as MatchState
-  assert.deepEqual(state.targets, { A: { x: 12, y: 5, width: 2, height: 1 } })
+  assert.deepEqual(state.rallyAreas, { A: { x: 12, y: 5, width: 2, height: 1 } })
   const text = serializeState(state)
   assert.equal(serializeState(parseState(text)), text)
   assert.equal(hashState(parseState(text)), hashState(state))
-  // With no target the field is not there at all: the state's bytes are a battle's before targets.
-  const { targets: _targets, ...bare } = state
-  assert.doesNotMatch(serializeState(bare), /targets/)
-  const broken = (targets: unknown): string => JSON.stringify({ ...JSON.parse(text), targets })
-  assert.throws(() => parseState(broken({})), /state targets is empty/)
+  // With no target the field is not there at all: the state's bytes are a battle's before rallyAreas.
+  const { rallyAreas: _targets, ...bare } = state
+  assert.doesNotMatch(serializeState(bare), /rallyAreas/)
+  const broken = (rallyAreas: unknown): string => JSON.stringify({ ...JSON.parse(text), rallyAreas })
+  assert.throws(() => parseState(broken({})), /state rallyAreas is empty/)
   assert.throws(() => parseState(broken({ C: { x: 1, y: 1, width: 1, height: 1 } })), /unknown side C/)
   assert.throws(() => parseState(broken({ A: { x: 23, y: 1, width: 2, height: 1 } })), /reaches off the 24x12 battlefield/)
   assert.throws(() => parseState(broken({ A: { x: 1, y: 1, width: 0, height: 1 } })), /not a rectangle of whole tiles/)
 })
 
 test("a map's target is checked when it loads: on the battlefield, whole tiles, and ground its units can stand on", () => {
-  const opening = (targets: BattleOpening["targets"], terrain = Array.from({ length: 12 }, () => ".".repeat(24))): BattleOpening => ({
+  const opening = (rallyAreas: BattleOpening["rallyAreas"], terrain = Array.from({ length: 12 }, () => ".".repeat(24))): BattleOpening => ({
     id: "target-load",
     name: "target load",
     size: { preset: "small-wide" },
@@ -149,10 +149,10 @@ test("a map's target is checked when it loads: on the battlefield, whole tiles, 
     terrain,
     terrainLegend: { ".": "terrain.plain", "#": "terrain.rock" },
     placements: { A: block([[2, 5, TROOPER]]) },
-    ...(targets === undefined ? {} : { targets }),
+    ...(rallyAreas === undefined ? {} : { rallyAreas }),
   })
-  assert.equal(openBattle(opening(undefined)).state.targets, undefined)
-  assert.deepEqual(openBattle(opening({ A: { x: 3, y: 3, width: 2, height: 2 } })).state.targets, { A: { x: 3, y: 3, width: 2, height: 2 } })
+  assert.equal(openBattle(opening(undefined)).state.rallyAreas, undefined)
+  assert.deepEqual(openBattle(opening({ A: { x: 3, y: 3, width: 2, height: 2 } })).state.rallyAreas, { A: { x: 3, y: 3, width: 2, height: 2 } })
   assert.throws(() => openBattle(opening({ A: { x: 23, y: 3, width: 2, height: 2 } })), (error: unknown) => error instanceof OpeningError && /reaches off the 24x12 battlefield/.test(error.message))
   assert.throws(() => openBattle(opening({ A: { x: 3, y: 3, width: 0, height: 2 } })), /whole tiles, at least one wide and tall/)
   const rocky = Array.from({ length: 12 }, (_, y) => (y === 4 ? "....#..................." : ".".repeat(24)))

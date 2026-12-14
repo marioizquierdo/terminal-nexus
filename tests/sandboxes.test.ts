@@ -12,7 +12,7 @@ import { TICKS_PER_SECOND } from "../src/engine/state/types.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
 import { resolvePulse } from "../src/engine/pulse/index.ts"
-import { VISION } from "../src/engine/pulse/target.ts"
+import { VISION } from "../src/engine/pulse/rally-area.ts"
 import { loadSandbox, playSandbox, sandboxFiles } from "./helpers.ts"
 import { creditsEarned } from "../src/match/index.ts"
 import { MIN_VIEWPORT } from "../src/build/camera.ts"
@@ -420,10 +420,10 @@ test("tick-limit-draw: neither side can reach the other, and the Pulse ends on i
 test("target-head-engage-stand: a side with a target heads for it, fights what comes within range on the way, and stands there", async () => {
   const resolved = await playSandbox("target-head-engage-stand.save.json")
   const { run } = resolved
-  const area = run.initialState.targets?.A
+  const area = run.initialState.rallyAreas?.A
   assert.deepEqual(area, { x: 15, y: 2, width: 3, height: 3 })
   // The runner's side heads for where the squad starts, as every side that fights has somewhere to go.
-  assert.deepEqual(run.initialState.targets?.B, { x: 1, y: 5, width: 2, height: 3 })
+  assert.deepEqual(run.initialState.rallyAreas?.B, { x: 1, y: 5, width: 2, height: 3 })
   // On the way: the runner comes within range and the squad turns on it — never from further than that.
   const turned = run.events.filter((event) => event.kind === "target.selected" && event.entity.startsWith("A:"))
   assert.ok(turned.length >= 3, "the squad never turned on the runner")
@@ -453,9 +453,9 @@ test("target-head-engage-stand: a side with a target heads for it, fights what c
 
   // A side with no target keeps the one rule every unit had: the same squad, the runner dead, marches on the Nexus.
   const opening = await loadSandbox("target-head-engage-stand.save.json")
-  const { targets: _targets, ...untargeted } = opening
+  const { rallyAreas: _targets, ...untargeted } = opening
   const loaded = openBattle(untargeted, { registry: FIXTURE_REGISTRY })
-  assert.equal(loaded.state.targets, undefined)
+  assert.equal(loaded.state.rallyAreas, undefined)
   const old = resolvePulse({ initialState: loaded.state, registry: loaded.registry, pulseTicks: opening.pulseTicks, seed: opening.seed })
   assert.ok(old.events.some((event) => event.kind === "attack.launched" && event.target === "B:nexus#6"), "with no target, nobody went for the Nexus")
 })

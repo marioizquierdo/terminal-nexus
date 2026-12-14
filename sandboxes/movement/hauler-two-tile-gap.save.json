@@ -43,7 +43,7 @@
       "legend": {
         "h": {"content":"unit.citizen.hauler"}
       },
-      "target": {"x":10,"y":9,"width":3,"height":2}
+      "rallyArea": {"x":10,"y":9,"width":3,"height":2}
     },
     "p2": {
       "at": {"x":11,"y":9},

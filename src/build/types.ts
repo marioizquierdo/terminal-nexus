@@ -124,16 +124,16 @@ export type BuildCommand =
   | Readonly<{ kind: "save-note" }>
   /** What the shell answers once the note is written, or not: the notice's words. Sent by the session. */
   | Readonly<{ kind: "note-result"; ok: boolean; text: string }>
-  /** `s` (or `p`), or the menu's last row, `[s] Start Battle Round` — the cursor becomes the rally point
-   *  (`banner-place`). Refused while a Nexus power must be picked first, and while a building is armed. */
+  /** `s` (or `p`), or the menu's last row, `[s] Start Battle` — the cursor becomes the rally point
+   *  (the `rally-point` popup). Refused while a Nexus power must be picked first, and while a building is armed. */
   | Readonly<{ kind: "open-battle-round" }>
-  /** A driver's start: with the cursor as the rally point it is `banner-place` — placed where it stands, and the round
+  /** A driver's start: with the cursor as the rally point it is `place-rally-point`: placed where it stands, and the round
    *  starts. Nothing anywhere else. */
   | Readonly<{ kind: "start-pulse" }>
-  /** **The rally point**, while Start Battle Round has made the cursor the rally point:
+  /** **Place the rally point**, while Start Battle has made the cursor the rally point:
    *  Enter, Space, `s`, a click on the menu's Start row, or a second click on the tile it stands on. It is placed there
    *  and the Battle Round starts at once — or, where troops could not get, refused, saying why beside it. */
-  | Readonly<{ kind: "banner-place" }>
+  | Readonly<{ kind: "place-rally-point" }>
   /**
    * Up/Down inside a popup's list: move its highlight `delta` rows (negative is up). **A tap at either end comes
    * round** (`wrap`: the owner, 2026-12-05, "Pressing up from the top option on the modal should go to the bottom
@@ -258,21 +258,13 @@ export type MapEdgeStyle = "solid" | "half" | "heavy" | "double" | "shade" | "fe
 /** Every style a map may name, in the order the tests walk them. */
 export const MAP_EDGE_STYLES: readonly MapEdgeStyle[] = ["solid", "half", "heavy", "double", "shade", "fence"]
 
-/** A battle banner's stance: aggressive — go to the banner, then on to the enemy's Nexus — or defensive, hold it. */
-export type BannerStance = "aggressive" | "defensive"
-
-/** The rally point the player placed this Build Phase: the tile it stands on, and its stance. The screen asks no
- *  stance (the owner, 2026-11-25: "Don't think we need any options to do aggressive or defensive"): it is the Rally
- *  point Experiment's, hold (defensive) or push on (aggressive), taken when the rally point is placed. */
-export type PlantedBanner = Readonly<{ tile: Coord; stance: BannerStance }>
-
 /** The popups this screen has — one popup shape for all of them (`src/build/popup.ts`): the Nexus
  *  powers, the game menu (Settings, Controls, Activity logs, Restart,
  *  Quit), Settings, the export, a message — `BuildState.message`, a title and text with nothing to
  *  choose — the Controls and hotkeys page, the Activity logs window, and **the dialog**: a round's scene,
  *  a line at a time, docked at the bottom of the map — the one popup the player does not open
  *  (`BuildState.dialog`) — **Save game**, a name to type over the game menu, the note, and **the rally point**
- *  being moved (`banner-place`), which draws no popup: the cursor is the rally point, its words beside it on the map. */
+ *  being moved (`rally-point`), which draws no popup: the cursor is the rally point, its words beside it on the map. */
 export type Popup =
   | "nexus-powers"
   | "game-menu"
@@ -284,7 +276,7 @@ export type Popup =
   | "dialog"
   | "save-game"
   | "note"
-  | "banner-place"
+  | "rally-point"
   | "building-actions"
   | "build"
   | "tile"

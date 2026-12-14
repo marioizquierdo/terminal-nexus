@@ -103,7 +103,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
     const nexus = nexusUnder(context, state.planned, state.cursor)
     const actions: CardAction[] = state.committed
       ? []
-      : state.popup === "banner-place"
+      : state.popup === "rally-point"
         ? [startAction(context)]
         : nexus
         ? context.spectating === true ? [WATCH_START_ACTION] : [NEXUS_ACTION, START_ACTION]
@@ -121,7 +121,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   // A unit's card has its numbers to show, so it offers Enter's alone.
   const elsewhere = (card: Card, unit = false): Card =>
     state.committed ? card
-    : state.popup === "banner-place" ? withActions(card, [startAction(context)])
+    : state.popup === "rally-point" ? withActions(card, [startAction(context)])
     : context.spectating === true ? withActions(card, [WATCH_START_ACTION])
     : withActions(card, unit ? [GO_ACTION] : [GO_ACTION, BASE_ACTION, START_ACTION])
   const field = (context.field ?? []).find((entity) => covers(context, entity, state.cursor))
@@ -133,7 +133,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   // Open ground inside the base: Build (Enter's), the Nexus, Start Battle.
   if (!open || !nearBase(context, state, state.cursor)) return elsewhere(ground)
   if (state.committed) return ground
-  if (state.popup === "banner-place") return withActions(ground, [startAction(context)])
+  if (state.popup === "rally-point") return withActions(ground, [startAction(context)])
   return withActions(ground, context.spectating === true ? [WATCH_START_ACTION] : [BUILD_ACTION, GO_NEXUS_ACTION, START_ACTION])
 }
 

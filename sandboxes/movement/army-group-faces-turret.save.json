@@ -58,7 +58,7 @@
         "u": {"content":"unit.citizen.mortar"},
         "n": {"content":"structure.bench.nexus"}
       },
-      "target": {"x":22,"y":9,"width":3,"height":3}
+      "rallyArea": {"x":22,"y":9,"width":3,"height":3}
     },
     "p2": {
       "at": {"x":23,"y":1},

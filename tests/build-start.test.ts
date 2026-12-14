@@ -32,7 +32,7 @@ function startRow(session: Session): number {
 /** Makes the cursor the rally point the quickest way: `s`. */
 function placing(session: Session): Session {
   session.build.handleData("s", session.layout)
-  assert.equal(session.build.state.popup, "banner-place")
+  assert.equal(session.build.state.popup, "rally-point")
   return session
 }
 
@@ -63,7 +63,7 @@ test("s, p, a click on the card's row and the popups' Start row all make the cur
     for (const [name, press] of presses) {
       const session = make()
       press(session)
-      assert.equal(session.build.state.popup, "banner-place", `${name} did not make the cursor the rally point`)
+      assert.equal(session.build.state.popup, "rally-point", `${name} did not make the cursor the rally point`)
     }
   }
 })
@@ -100,13 +100,13 @@ test("Enter, Space and s place the rally point and start the Pulse; Esc, x and B
     assert.equal(session.build.state.committed, false, `${JSON.stringify(key)} started the Pulse`)
     assert.equal(session.build.state.popup, null, `${JSON.stringify(key)} left the rally point being placed`)
     assert.equal(session.build.pulse, null)
-    const { cursor, camera, planned, banner } = session.build.state
-    assert.deepEqual({ cursor, camera, planned, banner }, { cursor: before.cursor, camera: before.camera, planned: before.planned, banner: before.banner }, `${JSON.stringify(key)} changed the Build Phase`)
+    const { cursor, camera, planned, rallyPoint } = session.build.state
+    assert.deepEqual({ cursor, camera, planned, rallyPoint }, { cursor: before.cursor, camera: before.camera, planned: before.planned, rallyPoint: before.rallyPoint }, `${JSON.stringify(key)} changed the Build Phase`)
   }
   for (const key of ["y", "n"]) {
     const stays = placing(ready())
     stays.build.handleData(key, stays.layout)
-    assert.equal(stays.build.state.popup, "banner-place", `${key} stopped placing the rally point, or opened a popup over it`)
+    assert.equal(stays.build.state.popup, "rally-point", `${key} stopped placing the rally point, or opened a popup over it`)
     assert.equal(stays.build.state.committed, false)
   }
 })
@@ -118,7 +118,7 @@ test("a click on the map points the rally point there, a second click on it star
   const cell = cellForTile(moved.layout, moved.build.state.camera, tile)
   click(moved, cell.x, cell.y)
   assert.equal(moved.build.state.committed, false)
-  assert.equal(moved.build.state.popup, "banner-place")
+  assert.equal(moved.build.state.popup, "rally-point")
   assert.deepEqual(moved.build.state.cursor, tile, "the first click did not point the rally point at its tile")
   click(moved, cell.x, cell.y)
   assert.equal(moved.build.state.committed, true, "a second click on the pointed tile did not start")

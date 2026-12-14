@@ -42,7 +42,7 @@ export type MoveStateChange = Readonly<{
   to: MoveStateName
 }>
 
-/** The vision a unit turns to fight within: the battle engine's `VISION` (src/engine/pulse/target.ts), held equal by a test. */
+/** The vision a unit turns to fight within: the battle engine's `VISION` (src/engine/pulse/rally-area.ts), held equal by a test. */
 export const DEFAULT_VISION = 6
 
 /** The battle engine's `visionOf`, restated here because a report may not reach the battle engine (tests/architecture.test.ts). */

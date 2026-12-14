@@ -455,7 +455,7 @@ export class PulsePresenter {
     // The light on her as she starts to speak, painted with every other effect, under the corruption law.
     const light = voice === null ? null : this.lightOn(voice, options)
     const sample = light === null ? drawn : { ...drawn, effects: [...drawn.effects, light] }
-    const rally = this.rally === null ? [] : rallyMarksAt(this.rally, elapsedMs, drawn.state.targets, reducedMotion)
+    const rally = this.rally === null ? [] : rallyMarksAt(this.rally, elapsedMs, drawn.state.rallyAreas, reducedMotion)
     // On Enter the cursor goes (the owner: "The lines are removed, the cursor goes away"): not drawn while the prelude
     // and the rally arrows play, then back for looking round.
     const cursorHidden = elapsedMs < Math.max(this.prelude.lengthMs, this.rally === null ? 0 : rallyEndMs(this.rally, reducedMotion))

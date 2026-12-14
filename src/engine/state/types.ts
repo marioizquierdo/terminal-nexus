@@ -82,7 +82,7 @@ export type GroundItem = Readonly<{
  * A rectangle of the battlefield a side's fighting units head for — a story level's target for the player's
  * troops (pulse.md, perception and intents). Inclusive of its north-west tile, `width` by `height` tiles.
  */
-export type TargetArea = Readonly<{ x: number; y: number; width: number; height: number }>
+export type RallyArea = Readonly<{ x: number; y: number; width: number; height: number }>
 
 /**
  * A patch of ground set burning by a landing hit (`AttackDef.burn`): every unit and worker within `radius` of
@@ -140,7 +140,7 @@ export type MatchState = Readonly<{
    * byte as it did before targets existed, which is also why adding it did not bump `SCHEMA_VERSION`, the
    * way the production timers did not.
    */
-  targets?: Readonly<Partial<Record<PlayerId, TargetArea>>>
+  rallyAreas?: Readonly<Partial<Record<PlayerId, RallyArea>>>
   /**
    * The ground burning now (`BurningGround`): lit by a landing hit, put out when its time ends, and put out by
    * the regroup between rounds. Absent, never empty, when nothing burns, so a state without fire hashes byte for byte as

@@ -47,7 +47,7 @@
         "d": {"content":"unit.bench.saboteur"},
         "b": {"content":"unit.bench.bomber"}
       },
-      "target": {"x":22,"y":3,"width":3,"height":4}
+      "rallyArea": {"x":22,"y":3,"width":3,"height":4}
     },
     "p2": {
       "at": {"x":22,"y":3},
@@ -61,7 +61,7 @@
         "t": {"content":"unit.citizen.trooper"},
         "b": {"content":"structure.bench.barracks"}
       },
-      "target": {"x":2,"y":4,"width":1,"height":3}
+      "rallyArea": {"x":2,"y":4,"width":1,"height":3}
     }
   }
 }

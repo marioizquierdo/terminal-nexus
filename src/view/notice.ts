@@ -10,7 +10,7 @@
 
 import { cellForTile } from "../build/layout.ts"
 import { commandAnswer, rallyPointLine } from "../build/help.ts"
-import { bannerSpot } from "../build/banner.ts"
+import { rallyCandidate } from "../build/rally-point.ts"
 import type { ArmedPreview } from "../build/state.ts"
 import type { StatusMessage } from "../build/status.ts"
 import type { BandCell } from "./frame.ts"
@@ -31,7 +31,7 @@ const NOTICE_WIDTH = 40
 export function noticeLine(input: BuildCompositionInput, preview: ArmedPreview | null): Readonly<{ line: StatusMessage; stays: boolean }> | null {
   const { context, state } = input
   if (state.popup === "dialog") return null
-  if (state.popup === "banner-place") return { line: { text: rallyPointLine(bannerSpot(context, state, state.cursor)), tone: "hint" } as StatusMessage, stays: true }
+  if (state.popup === "rally-point") return { line: { text: rallyPointLine(rallyCandidate(context, state, state.cursor)), tone: "hint" } as StatusMessage, stays: true }
   const pulse = state.popup !== null ? undefined : input.pulse
   if (pulse !== undefined) {
     // During a Battle Round only its turning points: its ending, its result — and fast forward while it runs, since

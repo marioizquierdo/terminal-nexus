@@ -10,7 +10,7 @@ import type { BlockReason } from "../events/types.ts"
 import type { Coord, Direction, EntityLayer } from "../geometry/types.ts"
 import type { DomainEvent } from "../events/types.ts"
 import { Pcg32 } from "../rng/pcg32.ts"
-import type { BurningGround, EntityState, GroundItem, PlayerId, TargetArea } from "../state/types.ts"
+import type { BurningGround, EntityState, GroundItem, PlayerId, RallyArea } from "../state/types.ts"
 import { boostedAmount, guardedAmount } from "../abilities/index.ts"
 import type { PulseContext } from "./context.ts"
 import type { TickRoutes } from "./routes.ts"
@@ -80,7 +80,7 @@ export type TickContext = {
    * Where each side's fighting units head when no enemy is within range — the state's own `targets`, read
    * and never changed by the battle engine (`intents.ts`, `perception.ts`). Empty for a battle with no target.
    */
-  targets: Readonly<Partial<Record<PlayerId, TargetArea>>>
+  rallyAreas: Readonly<Partial<Record<PlayerId, RallyArea>>>
   /**
    * Who an ability guards this tick, by ordinal (an aura's `damageModifiers`, `abilities.ts`): decided as the attacks
    * begin and read by every hit after it in the tick, a blast's included. Empty until then, and for a battle with no

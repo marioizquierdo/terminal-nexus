@@ -38,11 +38,11 @@ import type { Coord, Direction, Footprint, MapTerrain } from "../src/engine/geom
 import { regroup } from "../src/match/index.ts"
 import { contextFor, resolvePulse, stepCost, stepTick } from "../src/engine/pulse/index.ts"
 import { fleeTrigger } from "../src/engine/pulse/perception.ts"
-import { visionOf, followsTarget } from "../src/engine/pulse/target.ts"
+import { visionOf, followsRally } from "../src/engine/pulse/rally-area.ts"
 import { openBattle } from "../src/skirmish/opening/index.ts"
 import type { PlacementBlock, BattleOpening } from "../src/skirmish/opening/index.ts"
 import { hashState, parseState, serializeState } from "../src/engine/state/serialize.ts"
-import type { MatchState, PlayerId, TargetArea } from "../src/engine/state/types.ts"
+import type { MatchState, PlayerId, RallyArea } from "../src/engine/state/types.ts"
 import { loadSandbox, sandboxFiles } from "./helpers.ts"
 
 const ONE: Footprint = [{ x: 0, y: 0 }]
@@ -217,11 +217,11 @@ function block(placed: readonly Placed[]): PlacementBlock {
   return { rows: rows.map((row) => row.join("")), legend }
 }
 
-/** An open battlefield, 50 by 30, with each side placed as given, each side's target where `targets` says, and rock on
+/** An open battlefield, 50 by 30, with each side placed as given, each side's target where `rallyAreas` says, and rock on
  *  every tile `rocks` names; the content is `registry`'s. */
 function field(
   sides: Readonly<Partial<Record<PlayerId, readonly Placed[]>>>,
-  targets: Readonly<Partial<Record<PlayerId, TargetArea>>> = {},
+  rallyAreas: Readonly<Partial<Record<PlayerId, RallyArea>>> = {},
   { rocks = [], registry = FIXTURE_REGISTRY }: Readonly<{ rocks?: readonly Coord[]; registry?: ContentRegistry }> = {},
 ): MatchState {
   const placements: Partial<Record<PlayerId, PlacementBlock>> = {}
@@ -239,7 +239,7 @@ function field(
     terrain: Array.from({ length: 30 }, (_, y) => Array.from({ length: 50 }, (_, x) => (rock(x, y) ? "#" : ".")).join("")),
     terrainLegend: { ".": "terrain.plain", "#": "terrain.rock" },
     placements,
-    ...(Object.keys(targets).length === 0 ? {} : { targets }),
+    ...(Object.keys(rallyAreas).length === 0 ? {} : { rallyAreas }),
   }
   return openBattle(opening, { registry }).state
 }
@@ -261,7 +261,7 @@ function play(state: MatchState, ticks: number, registry: ContentRegistry = FIXT
 }
 
 /** A one-tile target at `tile`. */
-const targetAt = (tile: Coord): TargetArea => ({ x: tile.x, y: tile.y, width: 1, height: 1 })
+const targetAt = (tile: Coord): RallyArea => ({ x: tile.x, y: tile.y, width: 1, height: 1 })
 
 /** The ticks a lone unit stepped on, walking from 5,2 to its side's target at `to`. */
 function walk(unit: string, to: Coord): number[] {
@@ -304,7 +304,7 @@ test("a trooper walks eleven rows down in the time it walks twenty-two columns a
 const WALKERS: ContentRegistry = createRegistry(
   FIXTURE_REGISTRY.ids().map((id) => {
     const definition = FIXTURE_REGISTRY.get(id)
-    return definition.movementRate === undefined || followsTarget(definition) ? definition : { ...definition, behavior: "advance" as const }
+    return definition.movementRate === undefined || followsRally(definition) ? definition : { ...definition, behavior: "advance" as const }
   }),
 )
 
@@ -563,7 +563,7 @@ test("every range the content and the Experiments offer is a whole number of row
       "construction radius": definition.constructionRadius,
       // Worked out from those: the range a unit heading for its side's target turns to fight within, and how near
       // an attacker may come before a worker runs from it.
-      "engage range": followsTarget(definition) ? visionOf(definition) : undefined,
+      "engage range": followsRally(definition) ? visionOf(definition) : undefined,
       "flight trigger": definition.attack === undefined ? undefined : fleeTrigger(definition),
     }
     for (const [what, range] of Object.entries(ranges)) if (range !== undefined && !whole(range)) odd.push(`${id} ${what} ${range}`)

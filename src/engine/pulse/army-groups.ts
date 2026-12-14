@@ -28,12 +28,12 @@ import { ringOffsets } from "../geometry/range.ts"
 import type { Coord, Footprint } from "../geometry/types.ts"
 import { TERRAIN } from "../geometry/types.ts"
 import { rockPatchesOf } from "../routing/index.ts"
-import type { PlayerId, TargetArea } from "../state/types.ts"
+import type { PlayerId, RallyArea } from "../state/types.ts"
 import type { Line, Ranked } from "./formation.ts"
 import { formationPlaces, forwardOf as forwardOfLine, forwardOfHalf, lineAcross, middleOf, quarterLine } from "./formation.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { inAttackRange, within } from "./shared.ts"
-import { visionOf } from "./target.ts"
+import { visionOf } from "./rally-area.ts"
 
 /** How near two members of a side must stand to be of one army group, in tiles (a row counting two): an engagement's
  *  distance, the one rule the round's report and the troops' aiming share. */
@@ -218,17 +218,17 @@ function boxGap(a: Box, b: Box): number {
 }
 
 /** The enemy army group nearest a side's rally point, area to body (`distanceToArea`): what an arrived group faces. */
-function nearestEnemyToArea<T extends Body>(player: PlayerId, area: TargetArea, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
+function nearestEnemyToArea<T extends Body>(player: PlayerId, area: RallyArea, groups: readonly ArmyGroup<T>[]): ArmyGroup<T> | null {
   return nearestEnemy(player, groups, areaMiddle(area), (other) => Math.min(...other.members.map((member) => distanceToArea(member.anchor, member.definition.footprint, area))))
 }
 
 /** The middle of a rally point's area, in half tiles. */
-function areaMiddle(area: TargetArea): Coord {
+function areaMiddle(area: RallyArea): Coord {
   return { x: 2 * area.x + area.width - 1, y: 2 * area.y + area.height - 1 }
 }
 
 /** How far a body is from an area, by the battlefield's distance: 0 standing in it. */
-function distanceToArea(anchor: Coord, footprint: Footprint, area: TargetArea): number {
+function distanceToArea(anchor: Coord, footprint: Footprint, area: RallyArea): number {
   let best = Number.POSITIVE_INFINITY
   for (const tile of tilesOf(anchor, footprint)) {
     const dx = Math.max(area.x - tile.x, 0, tile.x - (area.x + area.width - 1))
@@ -322,7 +322,7 @@ export class TickArmyGroups {
 
   /** Where `actor`'s army group marches when a fight within its alert range calls it: the attacker's tile, as an area
    *  the march walks for (so the group keeps its formation's order on the way), or `null`. */
-  alertArea(actor: Actor): TargetArea | null {
+  alertArea(actor: Actor): RallyArea | null {
     const group = this.groupOf(actor)
     if (group === undefined || actor.definition.layer === "obstacles") return null
     const attacker = this.alertOf(group)
@@ -390,7 +390,7 @@ export class TickArmyGroups {
 
   private arrivedNow(group: ArmyGroup<Actor>): boolean {
     if (group.nexus || this.alertOf(group) !== null) return false
-    const area = this.context.targets[group.player]
+    const area = this.context.rallyAreas[group.player]
     if (area === undefined) return false
     if (distanceToArea(group.centre.anchor, group.centre.definition.footprint, area) > ARMY_GROUP_DISTANCE) return false
     return !this.engaged(group)
@@ -414,7 +414,7 @@ export class TickArmyGroups {
 
   private layOut(group: ArmyGroup<Actor>): ReadonlyMap<number, Coord> {
     const slots = new Map<number, Coord>()
-    const area = this.context.targets[group.player]
+    const area = this.context.rallyAreas[group.player]
     if (area === undefined) return slots
     const enemy = nearestEnemyToArea(group.player, area, this.groups)
     if (enemy === null) return slots
@@ -463,7 +463,7 @@ export class TickArmyGroups {
  * building, whose area is the building and a ring of one), the area's front edge, the ring just in front of the
  * building, so the troops hold it from the side the enemy comes.
  */
-function rallyFront(line: Line, area: TargetArea, built: (tile: Coord) => boolean): number {
+function rallyFront(line: Line, area: RallyArea, built: (tile: Coord) => boolean): number {
   const middle = forwardOfHalf(line, areaMiddle(area))
   const middleTile = { x: Math.floor((2 * area.x + area.width - 1) / 2), y: Math.floor((2 * area.y + area.height - 1) / 2) }
   if (!built(middleTile)) return middle

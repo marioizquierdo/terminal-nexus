@@ -30,7 +30,6 @@ import { placementEffectContext, placementLook, placementSchedule, removalSchedu
 import type { BuildCompositionInput } from "./build.ts"
 import { HIGHLIGHT_BAR } from "./build-rows.ts"
 import { drawBuildRange, drawRange } from "./build-areas.ts"
-import { drawTroopsPost } from "./troops-post.ts"
 import { regroupAt } from "../match/types.ts"
 import { makeRoom } from "../match/make-room.ts"
 import type { FieldEntity } from "../build/types.ts"
@@ -225,7 +224,6 @@ const INCOMING_WASH = 0.2
  *   monochrome. Never red, which is kept for the player's own Nexus being hurt.
  */
 export function drawRaidIntent(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
-  drawTroopsPost(cells, input, pack)
   const { context, state, layout, raid } = input
   if (raid === undefined || raid.length === 0 || state.committed || input.pulse !== undefined) return
   const range = visibleRange(state.camera, state.viewport)

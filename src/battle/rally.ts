@@ -8,7 +8,7 @@ import { defaultValue } from "../build/all-settings.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
-import type { MatchState, TargetArea } from "../engine/state/types.ts"
+import type { MatchState, RallyArea } from "../engine/state/types.ts"
 import { isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../match/rally.ts"
 import type { RallyRefusal, RallySpot, RallyStructure } from "../match/rally.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
@@ -71,7 +71,7 @@ function nearestOpen(terrain: MapTerrain, goal: Coord): Coord | null {
 
 /** A side's rally point as the round reads it: the spot played, its area, and — when the build actions' own spot was refused —
  *  why, in the words its report says. */
-export type RallyRead = Readonly<{ spot: RallySpot; area: TargetArea; refusal?: string }>
+export type RallyRead = Readonly<{ spot: RallySpot; area: RallyArea; refusal?: string }>
 
 const REFUSALS: Readonly<Record<RallyRefusal, string>> = {
   off: "off the battlefield",
@@ -96,7 +96,7 @@ export function rallyOf(
 ): RallyRead {
   const home = nexusOf(battle, content, side)
   const ground = rallyGroundOf(opened, (player) => content[player])
-  const placeArea = (spot: RallySpot & string): TargetArea => ringedArea(opened.terrain, spot === "HOME_NEXUS" ? home : nexusOf(battle, content, otherSide(side)))
+  const placeArea = (spot: RallySpot & string): RallyArea => ringedArea(opened.terrain, spot === "HOME_NEXUS" ? home : nexusOf(battle, content, otherSide(side)))
   const fallback = (): RallyRead => {
     const tile = defaultRallyTile(battle, content, side)
     return tile === null ? { spot: "ENEMY_NEXUS", area: placeArea("ENEMY_NEXUS") } : { spot: tile, area: rallyArea(ground, tile) }

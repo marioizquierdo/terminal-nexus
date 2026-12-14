@@ -177,7 +177,7 @@
       "outcome": null,
       "rng": {"name":"pcg32-xsh-rr","state":"186350f1fc65d6c9","inc":"0000000000000001"},
       "nextOrdinal": 122,
-      "targets": {
+      "rallyAreas": {
         "A": {
           "x": 62,
           "y": 12,

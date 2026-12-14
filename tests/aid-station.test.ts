@@ -262,8 +262,10 @@ test("the bench medic, the one healer before buildings could heal, heals exactly
 // Pinned again when a building in a sandbox came to train as its card says: the sandbox's Barracks became the bench's Practice Barracks, which trains nothing, so the battle is the same one under another content id.
 // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
 // Pinned again when army groups came: the half-speed rule within an army group, ahead meaning nearer its nearest enemy army group, and an army group that arrives at its rally point forming up there: the raid's walk to the station's side moved.
+// Both state hashes pinned again when the state's targets field came to be named rallyAreas: the same battles (events
+// unchanged), hashed under the new name.
 const PINNED_AID_STATION = [
-  "dfe8d59c7d659139b0358075c2ded057bb85efd9408205335fa7b747babe3c85",
+  "edc56b28fd5449ff9044e8131b185fc53768b56bfe8d4b086eb28269d6d95f83",
   "465833054e11a9c0cfeb4aa80d634d5430071020bd0eaaec066744998041e3d0",
 ]
 // Its state's hash was the one from before the Aid Station, its events' pinned again when a unit among equally near
@@ -277,7 +279,7 @@ const PINNED_AID_STATION = [
 // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
 // Pinned again when army groups came: the half-speed rule within an army group, ahead meaning nearer its nearest enemy army group, and an army group that arrives at its rally point forming up there: the walks changed, not what the medic heals.
 const PINNED_MEDIC = [
-  "3ce96d0a3d1e82430fb79ff4d4a7e7a816cf248c30e17c7faa849ba9d1f1b1ce",
+  "a880c0d09b9ec6efee98c1828e2d3ec9bca659d20f66dcea5c304e7b8d3ac69f",
   "568183d507c428223a18968ca6b7d3502f0c5cb721642e2fefab0c73f180b4f9",
 ]
 

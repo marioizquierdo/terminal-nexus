@@ -605,8 +605,8 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     case "note":
       return noteSpec(context, state)
     // Moving the rally point draws no box: the card stays, and its words are beside it on the map
-    // (`src/view/banner-marks.ts`) and in the notice.
-    case "banner-place":
+    // (`src/view/rally-point-marks.ts`) and in the notice.
+    case "rally-point":
       return null
     case "building-actions": {
       const structure = structureAtTile(context, state.planned, state.cursor)

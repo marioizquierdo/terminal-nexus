@@ -165,7 +165,7 @@ test("a sandbox's start opens the battle engine as the map it came from did: the
     A: { at: { x: 10, y: 5 }, rows: ["t", "t"], legend: { t: { content: "unit.citizen.trooper" } } },
     B: { at: { x: 13, y: 5 }, rows: ["t"], legend: { t: { content: "unit.citizen.trooper" } } },
   })
-  assert.deepEqual(opening.targets, { A: { x: 13, y: 5, width: 1, height: 1 }, B: { x: 10, y: 5, width: 1, height: 2 } })
+  assert.deepEqual(opening.rallyAreas, { A: { x: 13, y: 5, width: 1, height: 1 }, B: { x: 10, y: 5, width: 1, height: 2 } })
   assert.equal(opening.seed, 40961)
   assert.equal(opening.pulseTicks, 180)
   assert.deepEqual(openBattle(opening).state.entities.map((entity) => entity.id), ["A:trooper#1", "B:trooper#2", "A:trooper#3"])

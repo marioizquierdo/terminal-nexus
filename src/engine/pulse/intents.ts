@@ -16,7 +16,7 @@ import type { DistanceField } from "../routing/index.ts"
 import { rankSteps, UNREACHABLE, weightAt } from "../routing/index.ts"
 import { DIRECTIONS } from "../geometry/coords.ts"
 import { TERRAIN } from "../geometry/types.ts"
-import type { PlayerId, TargetArea } from "../state/types.ts"
+import type { PlayerId, RallyArea } from "../state/types.ts"
 import type { StepChoice } from "./movement.ts"
 import { accrueCredit, accrueSlowedCredit, canStep, choiceCost, stepCost } from "./movement.ts"
 import type { MovementRate } from "../../content/types.ts"
@@ -25,7 +25,7 @@ import type { RouteGoal } from "./routes.ts"
 import { purposeOf, TickRoutes } from "./routes.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { blockReasonFor, distanceBetween, drawAmong, maskForActor, resolveTarget } from "./shared.ts"
-import { areaGoal, gatheredAt } from "./target.ts"
+import { areaGoal, gatheredAt } from "./rally-area.ts"
 
 export type Intent = {
   actor: Actor
@@ -49,7 +49,7 @@ type Plan = Readonly<{
   /** Its route's goal; none for one that flees. */
   route: RouteGoal | null
   /** Its side's target, when that is where it heads. */
-  area: TargetArea | null
+  area: RallyArea | null
 }>
 
 /** Who walks this tick and toward what (`purposeOf`). Credit accrues here for every actor that moves at all, walking
@@ -107,7 +107,7 @@ export function intents(context: TickContext): Intent[] {
   const routes = context.routes ?? new TickRoutes(context, new Set(planned.map((plan) => plan.actor.ordinal)))
   /** Who is gathered at each side's target this tick, worked out once a side first needs it (`gatheredAt`). */
   const gathered = new Map<string, ReadonlySet<number>>()
-  const gatheredOf = (player: PlayerId, area: TargetArea): ReadonlySet<number> => {
+  const gatheredOf = (player: PlayerId, area: RallyArea): ReadonlySet<number> => {
     // By side and area: an army group answering a fight in its alert range walks for an area of its own.
     const key = `${player}:${area.x},${area.y},${area.width},${area.height}`
     let found = gathered.get(key)

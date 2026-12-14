@@ -9,7 +9,7 @@ import { footprintCentre, tilesOf } from "../../engine/geometry/coords.ts"
 import type { Coord, MapTerrain, TerrainId } from "../../engine/geometry/types.ts"
 import { TERRAIN } from "../../engine/geometry/types.ts"
 import { gameplayRng } from "../../engine/rng/pcg32.ts"
-import type { EntityState, MatchState, PlayerId, TargetArea } from "../../engine/state/types.ts"
+import type { EntityState, MatchState, PlayerId, RallyArea } from "../../engine/state/types.ts"
 import { PLAYERS, SCHEMA_VERSION, TICKS_PER_SECOND } from "../../engine/state/types.ts"
 import { presetDimensions } from "./presets.ts"
 import { trainingRegistry } from "./training.ts"
@@ -262,7 +262,7 @@ export function openBattle(
   const seed = options.seed ?? opening.seed
   if (!Number.isInteger(seed)) fail(opening, `seed must be an integer, received ${seed}`)
 
-  const targets = targetsOf(opening, terrain)
+  const rallyAreas = rallyAreasOf(opening, terrain)
   const state: MatchState = {
     schemaVersion: SCHEMA_VERSION,
     tick: 0,
@@ -274,38 +274,38 @@ export function openBattle(
     outcome: null,
     rng: gameplayRng(seed).snapshot(),
     nextOrdinal: ordinal,
-    // Only when a side has one: a map with no target loads into exactly the state it always did.
-    ...(targets === undefined ? {} : { targets }),
+    // Only when a side has one: a map with no rally area loads into exactly the state it always did.
+    ...(rallyAreas === undefined ? {} : { rallyAreas }),
   }
 
   return { opening, registry, state }
 }
 
-/** A map's targets, checked: a side's is a rectangle of whole tiles on the battlefield, on ground its units can
+/** A map's rallyAreas, checked: a side's is a rectangle of whole tiles on the battlefield, on ground its units can
  *  stand on. `undefined` when the map gives none. */
-function targetsOf(opening: BattleOpening, terrain: MapTerrain): MatchState["targets"] {
-  const given = opening.targets
+function rallyAreasOf(opening: BattleOpening, terrain: MapTerrain): MatchState["rallyAreas"] {
+  const given = opening.rallyAreas
   if (given === undefined) return undefined
-  const targets: Partial<Record<PlayerId, TargetArea>> = {}
+  const rallyAreas: Partial<Record<PlayerId, RallyArea>> = {}
   for (const [side, area] of Object.entries(given)) {
-    if (side !== "A" && side !== "B") fail(opening, `targets names the unknown side "${side}"`)
+    if (side !== "A" && side !== "B") fail(opening, `rallyAreas names the unknown side "${side}"`)
     if (area === undefined) continue
     const { x, y, width, height } = area
     if (![x, y, width, height].every((value) => Number.isInteger(value)) || width < 1 || height < 1) {
-      fail(opening, `the target for side ${side} must be whole tiles, at least one wide and tall`)
+      fail(opening, `the rally area for side ${side} must be whole tiles, at least one wide and tall`)
     }
     if (x < 0 || y < 0 || x + width > terrain.width || y + height > terrain.height) {
-      fail(opening, `the target for side ${side} reaches off the ${terrain.width}x${terrain.height} battlefield`)
+      fail(opening, `the rally area for side ${side} reaches off the ${terrain.width}x${terrain.height} battlefield`)
     }
     for (let row = y; row < y + height; row += 1) {
       for (let column = x; column < x + width; column += 1) {
         const terrainId = terrain.tiles[row * terrain.width + column]
         if (terrainId !== undefined && TERRAIN[terrainId].impassable) {
-          fail(opening, `the target for side ${side} covers (${column},${row}), which is impassable ${terrainId}: a target is ground its units can stand on`)
+          fail(opening, `the rally area for side ${side} covers (${column},${row}), which is impassable ${terrainId}: a rally area is ground its units can stand on`)
         }
       }
     }
-    targets[side] = { x, y, width, height }
+    rallyAreas[side] = { x, y, width, height }
   }
-  return Object.keys(targets).length === 0 ? undefined : targets
+  return Object.keys(rallyAreas).length === 0 ? undefined : rallyAreas
 }
