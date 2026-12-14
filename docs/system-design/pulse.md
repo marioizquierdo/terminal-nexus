@@ -290,10 +290,10 @@ it is GUIDANCE and not built.
 
 ---
 
-### 1.5 A side's rally area — RULE — `src/engine/pulse/target.ts`, `tests/target.test.ts`
+### 1.5 A side's rally area — RULE — `src/engine/pulse/rally-area.ts`, `tests/rally-area.test.ts`
 
-A side may have a **rally area** (the code calls it a `target`): a rectangle of the map, kept in the state as `targets` and set only by the
-trigger runner, never by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
+A side may have a **rally area**: a rectangle of the map, kept in the state as `rallyAreas`, set as the Battle Round
+opens and never changed by the battle engine (the owner, 2026-10-04: "The campaign levels should have a target well
 defined so it is predictable where your troops are moving"). Every unit of that side that moves and fights heads
 for it. On the way it turns on an enemy within its vision (6, six columns across and three rows up and
 down — 12 for a Commander who charges, content's `vision`, Averno's — or its own attack's range when longer, rounded up to whole rows; measured as range is) and fights it as
@@ -304,7 +304,7 @@ the enemy's Nexus** (the owner, 2026-10-20: "It's just going to be going to the 
 turn on an enemy within the same vision on the way, a melee unit only on one it could walk to without a long detour (twice its vision), and
 otherwise keep walking to the Nexus; a unit that cannot strike a Nexus, or a map with none, still engages the nearest
 enemy wherever it is (`headsForNexus`, `src/engine/pulse/perception.ts`, `tests/heading.test.ts`). Workers that flee,
-healers and buildings never follow a rally area. `targets` is absent when no side has one, so such a state hashes as it
+healers and buildings never follow a rally area. `rallyAreas` is absent when no side has one, so such a state hashes as it
 always did. The named sandbox is `target-head-engage-stand`.
 
 ### 1.6 Routes — RULE — `src/engine/routing/`, `src/engine/pulse/routes.ts`, `tests/routing.test.ts`, `tests/route-saves.test.ts`
@@ -369,8 +369,8 @@ How they fit together, in plain words, and where a new way of moving plugs in, i
   pace. Two allies of one tile each that want each other's tile swap, together.
 - **The march** (the owner, 2026-10-21 and 2026-10-27; `src/engine/pulse/march.ts`, `tests/march.test.ts`, how it reads in
   [`movement.md`](movement.md), the three states and troop formation). A unit is in one of three states
-  (`MoveState`): it **marches** with no enemy to turn to (walking for its side's goal — its target, or the enemy's battlefield
-  Nexus while that is beyond its vision — stepping off its roof, holding at its target), is in **battle** when it walks
+  (`MoveState`): it **marches** with no enemy to turn to (walking for its side's goal — its rally area, or the enemy's
+  Nexus while that is beyond its vision — stepping off its roof, holding at its rally area), is in **battle** when it walks
   to an enemy or fights one, and **retreats** when it runs. Every unit with an attack, other than a flyer and a unit on
   its own roof, has a place in one priority list (`formationRank`, `src/content/types.ts`): its type (flanker, melee,
   ranged), then its attack's range, shorter first, then its class (tank, fighter, support, siege). **The one rule: a

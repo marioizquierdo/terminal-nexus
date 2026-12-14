@@ -31,7 +31,7 @@ export function goalTile(goal: RouteGoal): Coord {
 
 /** `purpose`, unless `actor` is on its side's roofs while its side owes a wave (`onOwingRoof`): then off the roofs, to
  *  the nearest ground — facing where it was walking to, or for one that would stand, its target, else its side's
- *  target, else where it stands. One fleeing flees, and one mid-windup holds. */
+ *  rally area, else where it stands. One fleeing flees, and one mid-windup holds. */
 export function makingWay(context: TickContext, actor: Actor, target: Actor | null, purpose: Purpose): Purpose {
   if (purpose.kind === "flee" || (purpose.kind === "walk" && purpose.goal.kind === "ground")) return purpose
   if (actor.definition.movementRate === undefined || actor.definition.behavior === "static" || actor.pendingDead) return purpose

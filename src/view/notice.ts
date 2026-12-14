@@ -24,7 +24,7 @@ import type { BuildCompositionInput } from "./build.ts"
 export const NOTICE_CHAR_MS = 18
 /** How long an answer stays once typed. */
 export const NOTICE_HOLD_MS = 4000
-/** The notice's widest line: a short banner, not a bar. */
+/** The notice's widest line: a short strip, not a bar. */
 const NOTICE_WIDTH = 40
 
 /** What the notice says now, whether it stays (rather than fading after its hold), or `null` for nothing. */

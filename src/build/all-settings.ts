@@ -416,7 +416,7 @@ export const ALL_SETTINGS = {
     default: "route",
   },
 
-  // --- The rally point (the owner, 2026-11-25, after playing the banner in a Skirmish) -------------------------
+  // --- The rally point (the owner, 2026-11-25, after playing it in a Skirmish) -------------------------
   // The troops gather at the rally point and hold it (the owner settled it, 2026-11-26, with the stance folded into
   // the rally point): nothing to choose. Owner's playtest feedback: docs/history/feedback/2026-11-25-rally-point.md.
 

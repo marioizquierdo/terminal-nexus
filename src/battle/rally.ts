@@ -7,9 +7,8 @@
 import { defaultValue } from "../build/all-settings.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
-import { TERRAIN } from "../engine/geometry/types.ts"
 import type { MatchState, RallyArea } from "../engine/state/types.ts"
-import { isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../match/rally.ts"
+import { impassableAt, isRallyPlace, rallyArea, rallyGroundOf, rallyRefusal, rallyWords, ringedArea } from "../match/rally.ts"
 import type { RallyRefusal, RallySpot, RallyStructure } from "../match/rally.ts"
 import { BATTLE_MAPS, battleTerrain } from "./maps.ts"
 import type { BattleMap } from "./maps.ts"
@@ -54,11 +53,7 @@ export function defaultRallyTile(
 /** The tile nearest `goal` troops can stand on — not rock, on the battlefield — ring by ring outward, on a ring the first
  *  in reading order; `null` on a battlefield of rock. */
 function nearestOpen(terrain: MapTerrain, goal: Coord): Coord | null {
-  const open = (x: number, y: number): boolean => {
-    if (x < 0 || y < 0 || x >= terrain.width || y >= terrain.height) return false
-    const ground = terrain.tiles[y * terrain.width + x]
-    return ground === undefined || !TERRAIN[ground].impassable
-  }
+  const open = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < terrain.width && y < terrain.height && !impassableAt(terrain, { x, y })
   for (let ring = 0; ring < Math.max(terrain.width, terrain.height); ring += 1) {
     for (let y = goal.y - ring; y <= goal.y + ring; y += 1) {
       for (let x = goal.x - ring; x <= goal.x + ring; x += 1) {
@@ -107,7 +102,7 @@ export function rallyOf(
   // F338 (the owner, 2026-11-26: "if the UX shows that I can place the banner, then the units should march towards the
   // new location"): a spot on the battlefield is always marched to. Off it is the only refusal; on rock with nothing
   // built there the troops head for the nearest open ground; a spot with no ground to stand on in its area, or with no
-  // way there, is still their target: they walk as near as they can, fighting what is in the way.
+  // way there, is still their rally area: they walk as near as they can, fighting what is in the way.
   const refusal = rallyRefusal(ground, spot)
   if (refusal === "off") return { ...fallback(), refusal: `rally point at ${rallyWords(spot)}: ${REFUSALS.off} (${opened.terrain.width} by ${opened.terrain.height}), so the troops went to the default` }
   if (refusal === "rock") {

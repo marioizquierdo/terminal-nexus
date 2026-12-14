@@ -281,7 +281,7 @@ export function openBattle(
   return { opening, registry, state }
 }
 
-/** A map's rallyAreas, checked: a side's is a rectangle of whole tiles on the battlefield, on ground its units can
+/** A map's rally areas, checked: a side's is a rectangle of whole tiles on the battlefield, on ground its units can
  *  stand on. `undefined` when the map gives none. */
 function rallyAreasOf(opening: BattleOpening, terrain: MapTerrain): MatchState["rallyAreas"] {
   const given = opening.rallyAreas

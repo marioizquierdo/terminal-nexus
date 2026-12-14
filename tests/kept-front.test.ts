@@ -130,7 +130,7 @@ test("a building on a crowd walks everyone out by the way, friend and foe alike,
 })
 
 /** Build actions that builds nothing, keeps no power and holds its ground: both armies live through the round. */
-const NOTHING = { build: [], stance: "hold" } as const
+const NOTHING = { build: [] } as const
 
 test("a battle's build actions build where units stand, its own or the enemy's, and they walk out as the round begins", { timeout: 120_000 }, () => {
   let battle: BattleState = beginBattle({ map: "crossing", seed: 4, rounds: 6, pulseTicks: BATTLE_ROUND_TICKS, commanders: { A: "vasse", B: "dob" } })
@@ -139,7 +139,7 @@ test("a battle's build actions build where units stand, its own or the enemy's, 
   const unit = (entity: EntityState): boolean => FIXTURE_REGISTRY.has(entity.contentId) && FIXTURE_REGISTRY.get(entity.contentId).layer === "units"
   const intruder = carried.entities.find((entity) => entity.player === "B" && unit(entity)) as EntityState
   const owned = carried.entities.find((entity) => entity.player === "A" && unit(entity)) as EntityState
-  const buildActions = (spot: Coord) => ({ build: [{ building: "turret", x: spot.x, y: spot.y }], stance: "attack" as const })
+  const buildActions = (spot: Coord) => ({ build: [{ building: "turret", x: spot.x, y: spot.y }] })
   // A tile in A's build range where a turret goes up on open ground.
   const taken = new Set(
     carried.entities.flatMap((entity) => tilesOf(entity.anchor, FIXTURE_REGISTRY.has(entity.contentId) ? FIXTURE_REGISTRY.get(entity.contentId).footprint : [{ x: 0, y: 0 }]).map((tile) => `${tile.x},${tile.y}`)),

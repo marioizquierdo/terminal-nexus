@@ -138,7 +138,6 @@ test("the Skirmish screen hands its rally point to the round, and it stays place
   const { play, context, state } = screenRound(FLANK)
   const buildActions = buildActionsOf(context, state)
   assert.deepEqual(buildActions.rally, FLANK)
-  assert.equal("stance" in buildActions, false)
   const resolved = play.startPulse(context, state)
   assert.ok(resolved !== null)
   const played = playedOf(resolved)

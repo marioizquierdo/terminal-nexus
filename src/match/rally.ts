@@ -1,12 +1,12 @@
 // **The rally point** — the rules layer's half of it (the owner, 2026-11-26: "instead of defensive, the script places the
 // banner at the home nexus. Instead of offensive, they place the banner on the enemy nexus"): where a side's troops head
-// for a Battle Round, and hold. The battle engine already sends a side's fighting units to a target area and has them
-// stand there (`src/engine/pulse/rally-area.ts`), so a rally point needs no engine change: its area is the side's target
-// for the whole round. Nothing releases it mid-round (the owner settled the Rally point Experiment on hold).
+// for a Battle Round, and hold. The battle engine already sends a side's fighting units to its rally area and has them
+// stand there (`src/engine/pulse/rally-area.ts`), so a rally point needs no engine change: its area is the side's rally
+// area for the whole round. Nothing releases it mid-round (the owner settled the Rally point Experiment on hold).
 //
-// One area, one refusal and one route, read by everyone who needs them: the round (`src/battle/round.ts`) and a
-// mission's banner (`mission.ts`) on the battlefield as it opens; the Build Phase's preview (`src/build/rally-point.ts`) on
-// its own map; and the Battle Round's arrows (`src/view/rally-arrows.ts`). Each hands in the ground as it sees it —
+// One area, one refusal and one route, read by everyone who needs them: the round (`src/battle/round.ts`) on the
+// battlefield as it opens; the Build Phase's preview (`src/build/rally-point.ts`) on its own map; and the Battle
+// Round's arrows (`src/view/rally-arrows.ts`). Each hands in the ground as it sees it —
 // the terrain and the structures standing on it — so the same spot reads the same everywhere.
 
 import type { ContentRegistry } from "../content/index.ts"
@@ -106,7 +106,8 @@ export function rallyRefusal(ground: RallyGround, tile: Coord, home?: RallyStruc
   return null
 }
 
-const impassableAt = (terrain: MapTerrain, tile: Coord): boolean => {
+/** Whether a tile is rock (or off the battlefield): no troops can stand there. */
+export const impassableAt = (terrain: MapTerrain, tile: Coord): boolean => {
   const id = terrain.tiles[tile.y * terrain.width + tile.x]
   return id === undefined || TERRAIN[id].impassable
 }

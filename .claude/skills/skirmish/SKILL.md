@@ -36,7 +36,7 @@ npm run skirmish -- --load <sandbox> --play-to next --log-level debug --log run.
   `sandboxes/showcase/heavies-clash.save.json`) into the scratchpad, `notes` saying the one thing it shows. Draw only
   what the question needs: the map inline, both slots `script:idle`, `rounds` 1, a box of units per slot; a symbol is a
   unit's centre tile, `(0,0)` the north-west tile, `p1` side A (west). Give each side that fights somewhere to go: a
-  `target`, or an enemy Nexus. A wrong setup is refused whole, naming slot, symbol and tile.
+  `rallyArea`, or an enemy Nexus. A wrong setup is refused whole, naming slot, symbol and tile.
 - **Another seed, more ticks, another unit** is a copy with `seed`, `roundTicks` or a legend changed: one way to play a
   battlefield, no second tool.
 - **The log**: one stream, `[tick] LEVEL kind subject [-> object] detail`, fixed columns, closed by the `report` line

@@ -50,7 +50,7 @@ then agent players, further content and Nexus powers, and a deeper planner if fr
 story at a time, as a scripting layer over a Skirmish (2026-11-26). PERIMETER, its first mission, left the game until then.
 
 **Fun before polish** (the owner, 2026-11-12). Friends play when the owner says the basic game is fun — at the earliest
-when "A Skirmish worth showing" (Milestone 20) ends: comfortable to play, the banner a real decision, what the enemy did readable, a battle
+when "A Skirmish worth showing" (Milestone 20) ends: comfortable to play, the rally point a real decision, what the enemy did readable, a battle
 that stays open past its second round, and a few ways to set it up. New effects, art and terminology wait behind that.
 
 **A mode is data over one battle** (RULE — `tests/architecture.test.ts`: a mode's code never reaches the view or the shell). A mode chooses battles and what carries between them; nothing below the mode
@@ -67,7 +67,7 @@ sides' build actions are revealed together, and the Battle Round plays them. It 
 share of Nexus health kept.
 
 **Reading the opponent.** Both sides' build actions stay hidden while they build. As the Battle Round starts, what the enemy did
-that Build Phase (its new buildings and upgrades, its Nexus power, its banner) is marked and said in a line; after the
+that Build Phase (its new buildings and upgrades, its Nexus power, its rally point) is marked and said in a line; after the
 battle its base stands as it is, its new things marked, to be read before the next build actions (Milestone 20's step of
 that name). Guessing what the enemy chose, and answering it a round later, is the bet each round asks for.
 
@@ -174,7 +174,7 @@ words](../history/feedback/2026-11-11-game-modes.md)): a battle is too long for 
 
 - **The draft** — three cards weighted by rarity, gated by tier, with a pity offset — is the starting point for Story's
   technology choice between missions.
-- **Building actions** (upgrades, modes, orders), **armies that stay on the battlefield between rounds** and **the battle banner** are battle mechanics and
+- **Building actions** (upgrades, modes, orders), **armies that stay on the battlefield between rounds** and **the rally point** are battle mechanics and
   belong to every mode.
 - **The battle on the Build Phase screen** and its result: the Skirmish plays them (`src/cli/skirmish-play.ts`). The
   run's own code (`src/run/`, its draft popup, its summary, the army files' `run` field, `challenge?seed=<n>`,

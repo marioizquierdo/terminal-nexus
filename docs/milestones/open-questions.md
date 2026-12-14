@@ -489,8 +489,8 @@ that is what a readable intention needs and what a mission's scripted opponent w
 **Built in part, 2026-10-04.** Mario, on the Commander's fourth round: "The campaign levels should have a target
 well defined so it is predictable where your troops are moving", and of posts, "before we start playing with
 posts, I would like to go deep on the simple building placement first". So heading for a place is built for a
-whole side, as a level's target (`target` in a mission, `targets` in the state; [`pulse.md`](../system-design/pulse.md),
-a side's target), and the inert `order` is removed. Holding a post and withdrawing still wait: posts are in the
+whole side, as a side's rally area (`rallyAreas` in the state; [`pulse.md`](../system-design/pulse.md),
+a side's rally area), and the inert `order` is removed. Holding a post and withdrawing still wait: posts are in the
 backlog, after placement; a raid group's own plan would reuse the target rule for one group.
 
 ### Q73 — How strong should By the Book, Vasse's aura, be?

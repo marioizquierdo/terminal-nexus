@@ -606,7 +606,7 @@ the game menu opening over it. Its design is in the runs' history ([`challenge-r
 A popup may dock over the info panel instead of the map, when what it is about is on the map: the Battle Round panel.
 It runs from the rule under the top bar down to the frame's bottom border. Rows that do not fit are left off from the
 end, so such a panel puts its actions before anything that can be dropped. Esc goes back one panel at a time.
-(GUIDANCE — `tests/battle-banner.test.ts`)
+(GUIDANCE — `tests/rally-point.test.ts`)
 
 ### The rally point
 
@@ -626,7 +626,7 @@ round's default, and the cursor glides there. No panel opens.
 - **One line** runs to it from the player's Nexus, in the player's colour, round rock only and straight through every
   building, the player's and the enemy's, standing or planned (`src/match/rally.ts`, shared with the Battle Round's
   arrows).
-- The rally point carries to the next round until moved. (RULE — `tests/battle-banner.test.ts`, `tests/build-start.test.ts`)
+- The rally point carries to the next round until moved. (RULE — `tests/rally-point.test.ts`, `tests/build-start.test.ts`)
 
 ### Between rounds
 

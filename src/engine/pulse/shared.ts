@@ -77,8 +77,8 @@ export type TickContext = {
    */
   targetObservers: Map<number, Set<Actor>>
   /**
-   * Where each side's fighting units head when no enemy is within range — the state's own `targets`, read
-   * and never changed by the battle engine (`intents.ts`, `perception.ts`). Empty for a battle with no target.
+   * Where each side's fighting units head when no enemy is within range — the state's own `rallyAreas`, read
+   * and never changed by the battle engine (`intents.ts`, `perception.ts`). Empty for a battle with no rally area.
    */
   rallyAreas: Readonly<Partial<Record<PlayerId, RallyArea>>>
   /**
@@ -192,7 +192,7 @@ export function stepsBetween(a: Actor, b: Actor): number {
 /**
  * Whether `b` is within a range of `radius` of `a`, measured as range is (`footprintWithin`): its nearest tile no
  * further than `radius`, or touching along a side for any range of 1 or more. A ranged shot and a heal, the range a
- * unit heading for its target turns to fight within, a worker's nerve and a contact trigger are all asked this way.
+ * unit heading for its rally area turns to fight within, a worker's nerve and a contact trigger are all asked this way.
  */
 export function within(a: Actor, b: Actor, radius: number): boolean {
   return footprintWithin(a.anchor, a.definition.footprint, b.anchor, b.definition.footprint, radius)

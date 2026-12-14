@@ -22,8 +22,7 @@
 // A build file is a slot's build actions as JSON: the power it keeps, what it builds and where, the actions taken on
 // its buildings, the layout and the rally point (docs/system-design/battles.md, the brief and the build actions).
 // "rally" is where the troops head and hold: "HOME_NEXUS" (its own Nexus), "ENEMY_NEXUS", or a tile { "x": 25, "y": 3 };
-// left out, in front of its base. It is for the rounds its entry covers; an old "stance" or "banner" is read as one,
-// and said. One object is for the first round played; a list of them is by round, each with "round": 3, "2-4" or "*",
+// left out, in front of its base. It is for the rounds its entry covers. One object is for the first round played; a list of them is by round, each with "round": 3, "2-4" or "*",
 // the first that fits winning:
 //   [{ "round": 1, "build": [{ "building": "barracks", "at": "forward" }], "rally": "HOME_NEXUS" },
 //    { "round": "*", "build": ["barracks", "depot"], "rally": "ENEMY_NEXUS" }]

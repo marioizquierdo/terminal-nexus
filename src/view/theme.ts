@@ -75,7 +75,7 @@ export const CHROME_GLYPHS = {
     trailUpright: "|",
     trailFall: "\\",
     trailRise: "/",
-    // The battle banner, where the player planted it: a pole with its flag.
+    // The banner: the flag on the rally point, a pole with its flag.
     banner: "!",
   },
   unicode: {

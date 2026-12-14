@@ -88,9 +88,9 @@ The validator refuses a measurement file with no row in the index.
 
 Before a sentence tells Mario where to look or what changed, find the moment it describes:
 
-- **A unit doing something in a level**: `node bin/measure.ts who <content id> --plan nothing --levels <level id>`
-  says, round by round, its hits, damage, kills and the second of its first hit. Quote the round it shows. ("Watch
-  the Nexus shoot in PERIMETER's round 1" was written from memory; it first fires in round 3.)
+- **A unit doing something**: play the battle or sandbox with the `skirmish` command's `--log` and read the unit's
+  hits, damage and first hit from its events. Quote the round it shows. ("Watch the Nexus shoot in round 1" was once
+  written from memory; it first fired in round 3.)
 - **A battle or level number**: copy it from `measure show` or `compare`, never from recall.
 - **A map or a level**: name it by the id the command printed. A commit message once named the wrong map.
 - **A verdict a measure gives**: take out the cases where the measure and the outcome are the same thing before

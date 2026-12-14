@@ -208,12 +208,12 @@ function freshChoice(context: TickContext, actor: Actor, released: number | null
   } else if (actor.definition.behavior === "flee") {
     candidates = hostilesOf(context, actor).filter((other) => other.definition.attack !== undefined)
   } else if (rallyAreaFor(context, actor) !== null) {
-    // A unit whose side has a target fights only what has come within its vision range, measured as range is;
-    // with nothing there it heads for the target instead (`rally-area.ts`, `intents.ts`).
+    // A unit whose side has a rally area fights only what has come within its vision range, measured as range is;
+    // with nothing there it heads for the rally area instead (`rally-area.ts`, `intents.ts`).
     const vision = visionOf(actor.definition)
     candidates = eligibleTargets(actor, hostilesOf(context, actor).filter((other) => within(actor, other, vision)))
   } else {
-    // With no target of its side's, a fighting unit heads for the enemy's Nexus (`headsForNexus`), fighting
+    // With no rally area of its side's, a fighting unit heads for the enemy's Nexus (`headsForNexus`), fighting
     // what comes within its range on the way; one that cannot strike a Nexus, or on a map with none, still engages
     // the nearest enemy wherever it is.
     const hostiles = hostilesOf(context, actor)
@@ -389,7 +389,7 @@ function canWalkTo(routes: TickRoutes, actor: Actor, target: Actor): boolean {
 /**
  * A walking unit's choice, made again knowing the routes. **A melee unit fights the enemy nearest to walk to**, not
  * the nearest across a wall: by the walk to a tile beside it, then the one it holds, the weakest, a draw; and a unit
- * heading for its side's target turns only to what it could walk to within its vision range. **Any other unit keeps
+ * heading for its side's rally area turns only to what it could walk to within its vision range. **Any other unit keeps
  * the nearest by range**, shots and heals reaching over rock, but one it cannot get within range of — walled off, or
  * deep in a crowd that stands — is passed over for the nearest it can. With nothing it can reach, a unit turns on the
  * enemy building in its way when breaking one opens the way (`breach`), and otherwise keeps its choice and walks as
@@ -429,7 +429,7 @@ function chooseByRoute(context: TickContext, routes: TickRoutes, choice: Choice)
     } else if (walk === best && walk !== UNREACHABLE) nearest.push(candidate)
   }
   if (nearest.length === 0) return breach(routes, actor, selection.target) ?? searchWider(context, routes, actor, selection)
-  // Heading for its side's target, it turns only to what it can get to without a detour: every candidate is already
+  // Heading for its side's rally area, it turns only to what it can get to without a detour: every candidate is already
   // within its sight by range, so a walk longer than its sight is no reason to drop one at the edge of it (the unit
   // would drop it and take it up again every few ticks as the walk crossed the line). Only a walk more than
   // twice its sight, a way round a wall, is not worth leaving the march for (`detourLimit`).
@@ -512,7 +512,7 @@ function breach(routes: TickRoutes, actor: Actor, target: Actor): Choice["select
 
 /**
  * Whether `actor`, among `hostiles`, heads for the enemy's Nexus: a fighting unit (`followsRally`) whose side
- * has no target, with an enemy Nexus it can strike. The owner, 2026-10-20, on where a side goes when its level names
+ * has no rally area, with an enemy Nexus it can strike. The owner, 2026-10-20, on where a side goes when its level names
  * nowhere: "It's just going to be going to the enemy nexus."
  */
 export function headsForNexus(actor: Actor, hostiles: readonly Actor[]): boolean {

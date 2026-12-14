@@ -1,5 +1,5 @@
 // **The prelude** (the owner, 2026-11-26: "right before the battle starts, the enemy script plans the move and places
-// the banner, so the first thing to show when the rally point is placed is the enemy buildings or units that appear:
+// the rally point, so the first thing to show when the rally point is placed is the enemy buildings or units that appear:
 // they should appear with the cool building placement animation, and do it one by one, starting from the ones that
 // were placed closer to the nexus, in quick succession (e.g. one every 200 ms). If there is a building conflict, it is
 // resolved here with the right animation. Then the battle can officially start!").

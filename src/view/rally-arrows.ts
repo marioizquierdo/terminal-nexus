@@ -10,14 +10,14 @@
 // `pulse-scene.ts`), on open plain ground only, never over a glyph that stands (the corruption law); a flag whose tile
 // something stands on is not drawn at all. Everything here is a pure function of the resolved Pulse and the
 // presentation time: the route is walked once per round from the opening state (`rallyPlan`), and what shows at an
-// instant (`rallyMarksAt`) reads only those build actions, the time and the state's own rallyAreas at that tick — so a side whose
-// target is released (an aggressive rally point reached) shows nothing from that tick on, and nothing at all when it
+// instant (`rallyMarksAt`) reads only those build actions, the time and the state's own rally areas at that tick — so a side whose
+// rally area is released (an aggressive rally point reached) shows nothing from that tick on, and nothing at all when it
 // was released before the run. Nothing here reaches the state: a match resolves the same with it deleted.
 //
 // **The route goes round impassable terrain only** (the owner: "the line just needs to go skip buildings, because
 // usually what's going to happen is when the units get there, they're not going to work around. They're going to
 // destroy the building"): the rules layer's route walk (`rallyRoute`, `src/match/rally.ts`), the same the Build
-// Phase's march line walks, from the side's Nexus to its target's area.
+// Phase's march line walks, from the side's Nexus to its rally area.
 
 import { inBounds } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
@@ -63,7 +63,7 @@ export type RallyMark = Readonly<{ kind: "arrow"; tile: Coord; dx: number; dy: n
 export const sameArea = (a: RallyArea | undefined, b: RallyArea): boolean =>
   a !== undefined && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 
-/** The route of `player`'s troops to their target in `opening`, or `null` with no target, no Nexus or no way there.
+/** The route of `player`'s troops to their rally area in `opening`, or `null` with no rally area, no Nexus or no way there.
  *  Round impassable terrain only: every building, either side's, standing or not, is passed straight through. */
 export function rallyRoute(opening: MatchState, registry: ContentRegistry, player: PlayerId): RallyRoute | null {
   const area = opening.rallyAreas?.[player]
@@ -139,11 +139,11 @@ function runArrows(route: RallyRoute, count: number, localMs: number, reducedMot
 }
 
 /**
- * What shows of the rally points `timeMs` into the round's presentation, given the rallyAreas the state holds at that
+ * What shows of the rally points `timeMs` into the round's presentation, given the rally areas the state holds at that
  * instant: from 0, each side's `build actions.count` arrows run along its route, both sides at once, each in its side's colour;
- * as a side's last arrow arrives its flag shows, for `FLAG_MS`, and then nothing more. A side whose target is no longer
+ * as a side's last arrow arrives its flag shows, for `FLAG_MS`, and then nothing more. A side whose rally area is no longer
  * the one its route was walked to (released, or changed by the level) shows nothing; nothing at all once the shooting
- * stops. Pure: the same build actions, time, rallyAreas and motion give the same marks.
+ * stops. Pure: the same build actions, time, rally areas and motion give the same marks.
  */
 export function rallyMarksAt(buildActions: RallyPlan, timeMs: number, rallyAreas: MatchState["rallyAreas"], reducedMotion: boolean): RallyMark[] {
   const localMs = timeMs

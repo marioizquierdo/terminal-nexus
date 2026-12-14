@@ -39,15 +39,14 @@ everything above at once.
 | Layer | What it is | Knows nothing of | Where |
 | --- | --- | --- | --- |
 | **The battle engine** | Given a state on a map, the content its things are made of and a seed, it plays a Battle Round tick by tick until a Nexus falls, one side is gone or the round's ticks run out, and records every event on the way. Pure and deterministic: the same state, seed and ticks hash the same on Node and Bun, every run | rounds, credits, players, saves, screens | `src/engine/`: the tick loop (`pulse/`), the state and its hashing (`state/`), the battlefield's geometry (`geometry/`), events, the seeded stream (`rng/`), routes (`routing/`) and the ability kinds (`abilities/`); it reads `src/content/` and nothing else above it |
-| **The rules between rounds** | How a Battle Round's opening state is built from the battle so far (the regroup, banners, Commanders returning, buildings set down, units mustered and trained) | who plays, credits, the screen | `src/match/` |
+| **The rules between rounds** | How a Battle Round's opening state is built from the battle so far (the regroup, rally points, Commanders returning, buildings set down, units mustered and trained) | who plays, credits, the screen | `src/match/` |
 | **The game** | The battle as a player has it: the Nexus Pulse's hand, the Build Phase's build actions and credits, rounds and who wins, the brief and the battle reading; the save file, the setup, who plays each slot | keys, terminals, files on disk | `src/battle/`, `src/skirmish/` |
 | **The doors** | Everything that runs the game for someone. **The game itself** (`bin/terminal-nexus.ts`) draws it on a screen, tick by tick, for a person. **The `skirmish` command** (`bin/skirmish.ts`) plays the same Skirmish headless for an agent: a save or a new setup, build files or scripts, a round or the whole battle, many seeds, ASCII screenshots. **The `measure` command** (`bin/measure.ts`) plays many battles the same way before and after a change. The scripted playtest and the browser page press keys on the game's own screens | the rules: a door adds only what it is for | `src/cli/`, `src/view/`, `src/terminal/`, `scripts/`, `src/web/` |
 
 **A Battle Round is the engine run from a state** (RULE — one entry, `resolvePulse`, `src/engine/pulse/resolve.ts`): a
 state on a map, its content, a seed and a number of ticks in; every tick's state and events out, until a Nexus falls,
-one side is gone or the ticks run out. The rules layer's one say inside a round is `retarget`: between two ticks, the
-sides' rally areas for the next, a pure function of the state the tick settled (an aggressive banner reached releases its
-side, `src/match/banner.ts`). The Build Phase is apart from it: it builds the state (what each side built,
+one side is gone or the ticks run out. A side's rally area is in the state from the
+start, and nothing changes it mid-round. The Build Phase is apart from it: it builds the state (what each side built,
 kept and called up, laid on what the last round left) and the engine plays it until the round ends. The game, the
 `skirmish` command, the measurement and a unit test all play a Battle Round on the same engine, so a test through the
 `skirmish` command exercises the code a player's battle runs. A **sandbox** (a save whose `start` sets the battlefield up by hand,

@@ -2,7 +2,7 @@
 // actually gets it.
 //
 // Two passes over the same state. The first decides who walks this tick and toward what: an enemy its attack does not
-// reach yet, its side's target, or away from a threat. Everyone else stands, and what stands is a wall to the routes
+// reach yet, its side's rally area, or away from a threat. Everyone else stands, and what stands is a wall to the routes
 // (`routes.ts`). The second has each walker read its route and declare its steps, best first: it walks its distance
 // field downhill (`src/engine/routing/`), so it goes round rock, out of pockets and round what stands still, and a step that
 // leaves as long a walk as another goes by the turn from the way it faces its goal, then a seeded draw.
@@ -44,11 +44,11 @@ export type Intent = {
 type Plan = Readonly<{
   actor: Actor
   heading: "toward" | "away"
-  /** The tile it faces its goal by: the enemy's tile nearest it, or the nearest free tile of its side's target. */
+  /** The tile it faces its goal by: the enemy's tile nearest it, or the nearest free tile of its side's rally area. */
   toward: Coord
   /** Its route's goal; none for one that flees. */
   route: RouteGoal | null
-  /** Its side's target, when that is where it heads. */
+  /** Its side's rally area, when that is where it heads. */
   area: RallyArea | null
 }>
 
@@ -105,7 +105,7 @@ export function intents(context: TickContext): Intent[] {
   const planned = plans(context)
   // Perception built the tick's routes once every actor had chosen; a tick driven without it builds them here.
   const routes = context.routes ?? new TickRoutes(context, new Set(planned.map((plan) => plan.actor.ordinal)))
-  /** Who is gathered at each side's target this tick, worked out once a side first needs it (`gatheredAt`). */
+  /** Who is gathered at each side's rally area this tick, worked out once a side first needs it (`gatheredAt`). */
   const gathered = new Map<string, ReadonlySet<number>>()
   const gatheredOf = (player: PlayerId, area: RallyArea): ReadonlySet<number> => {
     // By side and area: an army group answering a fight in its alert range walks for an area of its own.
@@ -145,7 +145,7 @@ export function intents(context: TickContext): Intent[] {
     }
 
     if (choices.length === 0) {
-      // Nothing brings it closer to its side's target, and it is gathered there beside its own: it stands,
+      // Nothing brings it closer to its side's rally area, and it is gathered there beside its own: it stands,
       // rather than pressing on them.
       if (area !== null && gatheredOf(actor.player, area).has(actor.ordinal)) continue
       const direction = wanted === null ? desiredDirection(actor, toward, heading) : directionOf(actor.anchor, wanted, actor.facing)

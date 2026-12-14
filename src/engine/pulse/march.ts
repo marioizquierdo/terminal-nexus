@@ -5,8 +5,8 @@
 // formation happens passively during march state ... half speed if another unit with higher priority is in vision range."
 //
 // **What a unit is doing, in a word** (`MoveState`): it *marches* when it has no enemy to turn to — it walks for its
-// side's goal (its target, or the enemy's Nexus while that is beyond its vision), steps off its roof, makes way for
-// a wave, holds at its side's target or has nothing to do; it is in *battle* when it walks to an enemy or fights one; it
+// side's goal (its rally area, or the enemy's Nexus while that is beyond its vision), steps off its roof, makes way for
+// a wave, holds at its side's rally area or has nothing to do; it is in *battle* when it walks to an enemy or fights one; it
 // *retreats* when it runs (a worker from a threat).
 //
 // **The formation's one rule.** A unit that is marching, and walking, takes half speed while a marching and walking
@@ -48,7 +48,7 @@ export type MoveState = "marching" | "in-combat" | "retreating"
 /** The guide line's band, each side of it: a marcher further than 6 columns off it is drawn back toward it. */
 export const BAND = 6
 
-/** Where a side marches: its target, or the enemy's Nexus. */
+/** Where a side marches: its rally area, or the enemy's Nexus. */
 type MarchGoal = Readonly<{ kind: "area"; area: RallyArea }> | Readonly<{ kind: "nexus"; nexus: Actor }>
 
 /** One side's march this tick. */
@@ -149,7 +149,7 @@ export function marchesOn(actor: Actor, target: Actor): boolean {
   return target.definition.nexus === true && target.player !== actor.player && !within(actor, target, visionOf(actor.definition))
 }
 
-/** Whether a purpose is a march on foot: a walk to its side's target, or to the enemy's Nexus while it is beyond sight. */
+/** Whether a purpose is a march on foot: a walk to its side's rally area, or to the enemy's Nexus while it is beyond sight. */
 function isMarch(actor: Actor, purpose: Purpose): boolean {
   if (purpose.kind !== "walk") return false
   const goal = purpose.goal

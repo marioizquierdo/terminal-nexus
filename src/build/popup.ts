@@ -137,7 +137,7 @@ export type PopupSpec = Readonly<{
   scroll?: PopupScroll
   valueWidth?: number
   /** `bottom`: at the bottom of the map (the dialog). `panel`: over the info panel, where the menu is, leaving the
-   *  map clear to look at (the battle banner's panels). */
+   *  map clear to look at (the rally point's panels). */
   dock?: "bottom" | "panel" | "cursor"
   /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
    *  too near, then left of it. */

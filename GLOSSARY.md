@@ -165,7 +165,7 @@ Rules: [`architecture.md`](docs/system-design/architecture.md), [`pulse.md`](doc
   no `Math.random`. _Avoid_: engine (alone), kernel.
 - **the Pulse** — the battle engine's tick loop (`src/engine/pulse/`). Not the Nexus Pulse, and never shown on screen.
 - **rules between rounds** — `src/match/`: they build each Battle Round's **opening** (the state it starts from) out of
-  the battle so far: the regroup, banners, returning Commanders, training.
+  the battle so far: the regroup, rally points, returning Commanders, training.
 - **the three worlds** — **state** (what is true), **the Pulse** (how it changes) and **presentation** (how it looks).
   Only the Pulse changes state.
 - **tick**, **in-game second** — one step of the simulation; 12 ticks make an in-game second. Durations inside the
@@ -241,6 +241,8 @@ Rules: [`DEVELOPMENT.md`](DEVELOPMENT.md), [`testing.md`](docs/system-design/tes
 - **ASCII screenshot**, **screenshot** — the battlefield written out as text (`skirmish --show`); an image (PNG) of the
   screen, made by the scripted playtest.
 - **measurement** — the same battles played before and after a change, so the numbers compare (`bin/measure.ts`).
+- **pairing** — two Commanders' armies played against each other, a mirror included, each Commander from both sides.
+  The `measure` command plays every pairing (`--parts pairings`), as does `skirmish --commanders all`. _Avoid_: matchup.
 - **pin** — a test that holds one battle's exact number or hash, so any change that moves it is noticed. A moved pin is
   **re-pinned** with a reason, never loosened (the `remeasure` skill).
 - **unit test**, **verifier** — a check kept in `tests/`, fast, holding one rule at the layer that owns it; and a check
@@ -267,14 +269,12 @@ Say which job every time.
 | step | a milestone step | a unit's step on the battlefield |
 | pulse | the Nexus Pulse (the player's word) | the Pulse (the engine's tick loop); the "Popup pulse" Experiment is a light effect |
 | skill | a Commander's own ability | an agent skill in `.claude/skills/` |
-| target | the enemy a unit attacks | the code's `target`, which is the rally area until the rename |
 | door | the top layer of the code: what runs the game for someone | a narrow gap in the rock |
 
 ## Code names to rename
 
 The code still uses older names for these; renames land one pull request at a time. Until each lands, read them as
-the glossary's word: `banner` (rally point), `target` (rally area), `structure` (building), `match` (battle), side A and
-B (`p1` and `p2`).
+the glossary's word: `structure` (building), `match` (battle), side A and B (`p1` and `p2`).
 
 ## Changing this page
 

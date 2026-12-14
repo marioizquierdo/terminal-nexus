@@ -84,7 +84,7 @@ export function stepTick(state: MatchState, pulse: PulseContext): TickResult {
     targetObservers: new Map(),
     nextOrdinal: state.nextOrdinal,
     bornFrom: state.nextOrdinal,
-    // The sides' targets are the state's, read and never written: only the trigger runner sets them.
+    // The sides' rally areas are the state's, read and never written.
     rallyAreas: state.rallyAreas ?? {},
     // Who an aura guards is decided as the attacks begin (`attacks.ts`), once the tick's moves have settled.
     guards: new Map(),

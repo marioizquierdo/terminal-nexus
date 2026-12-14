@@ -85,7 +85,7 @@ what it does is worked out fresh every tick from what stands on the battlefield.
 
 ## Where an army goes — the enemy Nexus
 
-RULE (`headsForNexus`, `src/engine/pulse/perception.ts`; a side's rally area, `src/engine/pulse/target.ts`). **An army's goal is the
+RULE (`headsForNexus`, `src/engine/pulse/perception.ts`; a side's rally area, `src/engine/pulse/rally-area.ts`). **An army's goal is the
 enemy's Nexus.** A mission may name a rally area instead, a region the side heads for and holds; a battle's side
 holds at the rally point its build actions place (below).
 
@@ -133,7 +133,7 @@ send its units after a **secondary banner**; not built.
 | A rally point | Gather at it and hold it; fight what comes into vision; come back to it after | The side's rally area for the round (built) |
 | A secondary banner (a building's) | That building's waves follow its banner instead | The same rules, the goal read from the unit's building (`EntityState.home`) |
 
-The banner is built, for missions and battles; two banners and the secondary banner wait
+The rally point is built; two banners and the secondary banner wait
 ([`milestone-20-skirmish-worth-showing.md`](../milestones/milestone-20-skirmish-worth-showing.md), Step 20A).
 
 ## Troop spawning
@@ -319,7 +319,7 @@ today a worker only runs.
 
 **Built** (RULE — `src/engine/pulse/routes.ts`, `tests/route-saves.test.ts`, [`battlefield.md`](battlefield.md), collision masks):
 
-- **A worker never fights** and follows no target or banner. It keeps no place in the formation.
+- **A worker never fights** and follows no rally point. It keeps no place in the formation.
 - **It retreats from any threat that comes within that threat's range and two more** (a trooper's touch: 4 columns, 2
   rows), and from all of them at once, by its **flight map**: the walk from every enemy that can strike, scaled and
   worked out again from every tile, walked downhill, so it runs toward open ground rather than into a corner (the
@@ -428,7 +428,7 @@ Every way a unit moves is one of three things: **a new goal** for the same field
 | The raid's trail in the Build Phase | The same field, walked ahead of time over the build actions | Yes |
 | The regroup | A goal per unit, its slot in its side's formation across the march line, walked beside the battle engine's tick (`src/match/regroup.ts`) | Yes |
 | Making room for a building | The walk to the nearest free ground off every building, pushing on whoever stands there in turn (`src/match/make-room.ts`) | Yes |
-| A banner | A goal: the banner, then the Nexus; or the banner's tiles, held | Prototype, behind the Battle banner Experiment ("Banners — prototype" above); a second banner is IDEA |
+| A rally point | A goal: the tiles of its rally area, held | Yes; a second banner is IDEA |
 | A worker's job | A goal: every free job slot | IDEA (Milestone 7) |
 
 ### Where modifiers plug in
