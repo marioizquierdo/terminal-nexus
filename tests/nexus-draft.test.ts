@@ -22,7 +22,7 @@ import type { PlayableLevel } from "../src/cli/levels.ts"
 import type { SaveFile } from "../src/skirmish/save.ts"
 import starterSave from "../saves/starter.save.json" with { type: "json" }
 import { tileDistance } from "../src/engine/geometry/coords.ts"
-import { buildSide, compose, ENTER, keys, panelLines, screenText, TAB } from "./build-helpers.ts"
+import { buildSide, compose, ENTER, keys, panelLines, screenText, TAB, ARM } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
 /** Every Nexus power Vasse's army offers: what her hands are dealt from. */
@@ -279,7 +279,7 @@ test("the Nexus Pulse popup says how rare each dealt power is at the end of its 
 
 // --- What each power does once kept ----------------------------------------------------------------------------
 
-test("Aid Station Permit puts the Aid Station in the build popup at once, under the next digit, for the rest of the battle", () => {
+test("Aid Station Permit puts the Aid Station at the end of the build menu at once, for the rest of the battle", () => {
   const { level, digit } = dealt("aid-station-permit")
   const permit = side(level)
   keys(permit, "n", digit)
@@ -288,8 +288,8 @@ test("Aid Station Permit puts the Aid Station in the build popup at once, under 
     ["1 Hatchery 30", "2 Turret 15", "3 Barracks 40", "4 Supply Depot 30", "5 Garrison 100", "6 Battery 50", "7 Aid Station 25"],
   )
   const build = popupSpec(permit.build.round, { ...permit.build.state, popup: "build" })
-  assert.ok(build?.rows.some((row) => row.kind === "option" && row.hotkey === "7" && row.label === "Aid Station" && row.tag === "25"))
-  keys(permit, "7")
+  assert.ok(build?.rows.some((row) => row.kind === "option" && row.label === "Aid Station" && row.tag === "25"))
+  keys(permit, ARM(7))
   assert.equal(permit.build.state.armed, 6, "the Aid Station cannot be placed in the round it is unlocked")
   // The round after has it still, kept.
   const resolved = level.play.startPulse(permit.build.round, permit.build.state)
@@ -304,7 +304,7 @@ test("Aid Station Permit puts the Aid Station in the build popup at once, under 
 test("the Aid Station's card says what one heal mends and how far it reaches", () => {
   const { level, digit } = dealt("aid-station-permit")
   const permit = side(level)
-  keys(permit, "n", digit, "7")
+  keys(permit, "n", digit, ARM(7))
   assert.match(panelLines(permit, compose(permit)).join("\n"), /^HEAL +4\nRANGE +2$/m)
 })
 

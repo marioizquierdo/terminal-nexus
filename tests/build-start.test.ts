@@ -164,6 +164,6 @@ test("in the game menu s is Start Battle and o is Settings, and pressing Start d
 
 test("at the floor the armed building's card has room for what it does", () => {
   const session = ready()
-  session.build.handleData("1", session.layout) // arm the Barracks: its card takes the panel
+  session.build.dispatch({ kind: "arm", index: 0 }) // arm the Barracks: its card takes the panel
   assert.match(screenText(session), /home to it after\./, "the card has no room for what the building does")
 })

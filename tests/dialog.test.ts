@@ -597,8 +597,8 @@ test("the Activity Logs say which lines were shown and where the rest was skippe
 })
 
 test("the scripted playtest plays scenes as the game does: a script runs as before after one Esc", () => {
-  // The starter map's round opens on its two lines; Esc skips them, and `2` arms the Turret, placed twice.
-  const run = runBuildPlaytest({ steps: parseKeyScript("Esc 2 Space Right*3 2 Space") })
+  // The starter map's round opens on its two lines; Esc skips them, and `build:2` arms the Turret, placed twice.
+  const run = runBuildPlaytest({ steps: parseKeyScript("Esc build:2 Space Right*3 build:2 Space") })
   assert.equal(run.frames[0]?.state.popup, "dialog")
   assert.equal(run.frames[1]?.state.popup, null)
   const last = run.frames[run.frames.length - 1]

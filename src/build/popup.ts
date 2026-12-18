@@ -42,7 +42,8 @@ import {
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
 import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, buildingAtTile, tileActions } from "./state.ts"
-import { currentCard } from "./card.ts"
+import { cardText, currentCard } from "./card.ts"
+import { LIST_ROW_HEIGHT, buildListPlacement } from "./build-list.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
 export type PopupRow =
@@ -138,7 +139,8 @@ export type PopupSpec = Readonly<{
   valueWidth?: number
   /** `bottom`: at the bottom of the map (the dialog). `panel`: over the info panel, where the menu is, leaving the
    *  map clear to look at (the rally point's panels). */
-  dock?: "bottom" | "panel" | "cursor"
+  dock?: "bottom" | "panel" | "cursor" | "list"
+  /** `list`: the info panel's own list, drawn by the panel rather than as a box (the build menu, `build-list.ts`). */
   /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
    *  too near, then left of it. */
   near?: Coord
@@ -646,47 +648,27 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
         ],
       }
     }
-    case "tile": {
-      // Open ground: the card's quick actions — Build — under the card's title, so the popup says which tile it is
-      // about. Out of the build range Build is dim, and taking it says why.
-      const actions = currentCard(context, state)?.actions ?? []
-      return {
-        title: currentCard(context, state)?.title ?? "Here",
-        dock: "cursor",
-        near: state.cursor,
-        width: 30,
-        rows: actions.map(
-          (action, index): PopupRow => ({
-            kind: "option",
-            hotkey: action.hotkey,
-            label: action.label,
-            command: action.command,
-            highlighted: state.popupHighlight === index,
-            ...(action.value === undefined ? {} : { tag: action.value }),
-            ...(action.dim === true ? { muted: true } : {}),
-          }),
-        ),
-      }
-    }
     case "build": {
+      // The build menu, in the info panel (`src/build/build-list.ts`): every building, then Start Battle. **The first
+      // click points, the second selects** (the owner, 2026-12-18: "the first click should be equivalent of hovering
+      // with the cursor"): a row's click arms it only while it is highlighted, and otherwise highlights it.
       const left = remaining(context, state)
+      const row = (index: number, label: string, command: BuildCommand, extra: Partial<Extract<PopupRow, { kind: "option" }>>): PopupRow => {
+        const highlighted = state.popupHighlight === index
+        return { kind: "option", hotkey: "", label, command: highlighted ? command : { kind: "select-row", row: index }, highlighted, ...extra }
+      }
       return {
         title: "Build",
-        dock: "cursor",
-        near: state.cursor,
-        width: 30,
+        dock: "list",
         rows: [
-          ...context.buildMenu.map(
-            (item, index): PopupRow => ({
-              kind: "option",
-              hotkey: item.hotkey,
-              label: item.label,
-              command: { kind: "arm", index },
-              highlighted: state.popupHighlight === index,
+          ...context.buildMenu.map((item, index) =>
+            row(index, item.label, { kind: "arm", index }, {
               tag: String(item.cost),
+              description: cardText(context, item.contentId).subtitle,
               ...(item.cost > left || missingFor(context, item).length > 0 ? { muted: true } : {}),
             }),
           ),
+          row(context.buildMenu.length, startLabel(context), { kind: "open-battle-round" }, {}),
         ],
       }
     }
@@ -769,6 +751,7 @@ function scrollBarFor(column: number, top: number, bottom: number, window: Scrol
 }
 
 export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera): PlacedPopup {
+  if (spec.dock === "list") return placeBuildList(layout, spec)
   const paneWidth = layout.mapBox.right - layout.mapBox.left - 1
   const paneHeight = layout.paneBottom - layout.mapBox.top - 1
   // Over the info panel: the frame's left border to the divider, from the rule under the top bar down.
@@ -842,6 +825,34 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera
     rows: placed,
     window,
     scrollBar: window === null || first === undefined || last === undefined ? null : scrollBarFor(right, first, last, window),
+  }
+}
+
+/**
+ * The build menu as the mouse sees it: the info panel itself, each building's two rows and the Start Battle row where
+ * the panel draws them (`buildListPlacement`). Its spec's last row is Start Battle; the rest are the buildings.
+ */
+function placeBuildList(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
+  const count = spec.rows.length - 1
+  const highlight = Math.max(0, spec.rows.findIndex((row) => row.kind === "option" && row.highlighted === true))
+  const list = buildListPlacement(layout, count, highlight)
+  const rows: PlacedRow[] = []
+  for (const { index, row } of list.rows) {
+    const entry = spec.rows[index]
+    if (entry === undefined) continue
+    for (let line = 0; line < LIST_ROW_HEIGHT; line += 1) rows.push({ row: row + line, spec: entry, secondLine: line > 0 })
+  }
+  const start = spec.rows[count]
+  if (start !== undefined) rows.push({ row: list.start, spec: start, secondLine: false })
+  return {
+    spec,
+    // From the rule under the top bar, so the close mark's place is on that rule, where nothing is drawn.
+    box: { left: layout.offset.column, top: layout.mapBox.top, right: layout.dividerColumn - 1, bottom: layout.panelLastRow },
+    textColumn: layout.offset.column,
+    textLimit: layout.dividerColumn - layout.offset.column,
+    rows,
+    window: list.window,
+    scrollBar: null,
   }
 }
 

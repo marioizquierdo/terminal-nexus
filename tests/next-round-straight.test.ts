@@ -22,7 +22,7 @@ test("Next round goes straight on by default", () => {
 
 test("a round whose battle goes on opens the next Build Phase as its fight stops: no result to close", { timeout: 60_000 }, () => {
   // Forty seconds: the fight, and before it the prelude revealing the enemy's new buildings.
-  const steps = parseKeyScript("Esc n 1 1 Enter s s wait~1000*40")
+  const steps = parseKeyScript("Esc n 1 build:1 Enter s s wait~1000*40")
   const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at })
   const texts = run.frames.map((frame) => frameToText(frame.frame))
   assert.ok(texts.every((text) => !/\[enter\] Next round/u.test(text)), "a result asked for Enter")

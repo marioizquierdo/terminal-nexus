@@ -23,7 +23,7 @@ import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { cellAt, frameToAnsi, frameToText, offendingGlyph } from "../src/view/frame.ts"
 import type { Cell, ReadonlyCellFrame } from "../src/view/frame.ts"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
-import { ENTER, ESC, MINIMUM, WIDE, buildSide, compose, keys } from "./build-helpers.ts"
+import { ENTER, ESC, MINIMUM, WIDE, buildSide, compose, keys, ARM } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 import { isColourCode, sgrCodes } from "./helpers.ts"
 
@@ -106,7 +106,7 @@ test("a range's outline is the last tiles it reaches, measured as range is, with
 
 test("the armed Turret's ghost shows where it will reach: a dim outline on open ground, in the ghost's own look", () => {
   const side = buildSide({ cursor: STARTER_START_CURSOR })
-  keys(side, "3")
+  keys(side, ARM(3))
   const ghost = side.build.state.cursor
   assert.equal(side.build.state.armed, 2)
   const frame = compose(side)
@@ -136,14 +136,14 @@ test("the armed Turret's ghost shows where it will reach: a dim outline on open 
 
 test("a building with no reach draws none, and a placed Turret shows its reach while the cursor rests on it", () => {
   const side = buildSide({ cursor: STARTER_START_CURSOR })
-  keys(side, "1") // a Barracks: no range
+  keys(side, ARM(1)) // a Barracks: no range
   const barracks = compose(side)
   const strokes = (frame: ReadonlyCellFrame): number =>
     frame.cells.filter((cell) => ["-", "|", "/", "\\"].includes(cell.glyph) && cell.style.fgRole === "chrome.hotkey" && cell.style.dim === true).length
   assert.equal(strokes(barracks), 0)
   keys(side, ESC)
   // A Turret planned, then the cursor on it: its outline; on open ground beside it, none.
-  keys(side, "3", "\r")
+  keys(side, ARM(3), "\r")
   const turret = side.build.state.planned[0]
   assert.ok(turret !== undefined)
   moveTo(side, turret.anchor)
@@ -175,7 +175,7 @@ test("while a building is armed, the build range is the dotted ground, lit where
   assert.ok(territory.has(inside) && !territory.has(outside))
   const before = compose(side)
   assert.equal(at(side, before, inside).glyph, " ", "the ground was dotted before anything was armed")
-  keys(side, "3")
+  keys(side, ARM(3))
   const armed = compose(side)
   const dot = at(side, armed, inside)
   assert.equal(dot.glyph, ".")
@@ -204,7 +204,7 @@ test("while a building is armed, the build range is the dotted ground, lit where
 
 test("in monochrome both still show, by their glyphs alone: the range's dots and the range's strokes", () => {
   const side = buildSide({ cursor: STARTER_START_CURSOR })
-  keys(side, "3")
+  keys(side, ARM(3))
   const frame = compose(side, {}, "monochrome")
   const ansi = frameToAnsi(frame, "monochrome")
   assert.equal(sgrCodes(ansi).filter(isColourCode).length, 0, "a colour code in monochrome")

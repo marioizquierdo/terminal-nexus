@@ -37,24 +37,23 @@ test("an unknown key name fails loudly instead of becoming some other key", () =
   assert.throws(() => parseKeyScript("Down Dwn"), /unknown key "Dwn"/)
 })
 
-test("Select four times build actions a building — the tile popup, the build popup, the first building armed, placed — and again", () => {
-  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*4 Enter*4") })
-  assert.equal(run.frames.length, 9, "the opening screen plus one frame per key")
+test("Select three times builds a building — the build menu, the first building armed, placed — and a fourth opens its popup", () => {
+  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*4") })
+  assert.equal(run.frames.length, 5, "the opening screen plus one frame per key")
   const states = run.frames.map((frame) => frame.state)
-  // Enter on open ground opens the tile popup, whose one row is Build; Enter on it opens the build popup; Enter in it
-  // arms its highlighted building (the first); Enter on the map places what is armed, and the cursor steps on to fresh
-  // ground for the next.
+  // Enter on open ground gives the build menu the keyboard; Enter in it arms its highlighted building (the first);
+  // Enter on the map places what is armed, and the cursor stays on it (the owner, 2026-12-18), so Enter again opens
+  // the building's popup.
   assert.deepEqual(
     states.map((state) => state.popup ?? (state.armed === null ? "map" : "placing")),
-    ["map", "tile", "build", "placing", "map", "tile", "build", "placing", "map"],
+    ["map", "build", "placing", "map", "building-actions"],
   )
   assert.deepEqual(
     states.map((state) => state.planned.length),
-    [0, 0, 0, 0, 1, 1, 1, 1, 2],
+    [0, 0, 0, 1, 1],
   )
-  const final = frameToText(run.frames[8]!.frame)
-  assert.match(final, /Barracks placed \(credits: 20\) - \[u\] undo/)
-  assert.match(final, /\* 20 /)
+  assert.match(frameToText(run.frames[3]!.frame), /Barracks placed \(credits: 60\) - \[u\] undo/)
+  assert.match(frameToText(run.frames[4]!.frame), /\* 60 /)
   assert.equal(run.ended, null)
 })
 
@@ -62,7 +61,7 @@ test("a click on a tile goes through the mouse adapter at wherever that tile is 
   // Pick a Nexus power (which closes its popup), arm Barracks by its digit, then click the same tile twice: the first click moves the cursor
   // there, the second places — south of the standing Barracks, inside the build range. The first power dealt gives
   // no credits (only War Chest does): 100 less the Barracks's 40.
-  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("n 1 1 click:26,13 click:26,13") })
+  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("n 1 build:1 click:26,13 click:26,13") })
   const last = run.frames[run.frames.length - 1]!
   assert.equal(last.state.planned.length, 1)
   assert.match(frameToText(last.frame), /Barracks placed \(credits: 60\)/)

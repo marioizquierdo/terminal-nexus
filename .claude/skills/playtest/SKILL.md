@@ -33,11 +33,11 @@ node scripts/playtest.mjs --keys "Esc Down Down Space*4" --print all # every ste
 node scripts/playtest.mjs --keys "Esc n 1 Tab S-Left*5" --png final  # one PNG
 node scripts/playtest.mjs --keys "Esc Down Down Space*4" --gif --name hatchery-run
 node scripts/playtest.mjs --file flow.keys --size 104x30 --colors monochrome --png all
-node scripts/playtest.mjs --settings "popupPulseMs=3000 nextRound=auto" --keys "Esc 1 Enter"  # start from an export
-node scripts/playtest.mjs --keys "Esc n 1 1 Enter" --activity Interactions   # what the run recorded
+node scripts/playtest.mjs --settings "popupPulseMs=3000 nextRound=auto" --keys "Esc build:1 Enter"  # start from an export
+node scripts/playtest.mjs --keys "Esc n 1 build:1 Enter" --activity Interactions   # what the run recorded
 node scripts/playtest.mjs --load saves/starter.save.json --png final    # the starter map: bigger than the view
 node scripts/playtest.mjs --load saves/crossing-round-4.save.json --png final   # round 4, no keys at all
-node scripts/playtest.mjs --at 'skirmish?seed=7' --keys "Esc n 1 1 Enter"    # a Skirmish: a power, a building
+node scripts/playtest.mjs --at 'skirmish?seed=7' --keys "Esc n 1 build:1 Enter"    # a Skirmish: a power, a building
 node scripts/playtest.mjs --load tmp/mine.save.json --p2 script:rush          # a save, at its Build Phase
 node scripts/playtest.mjs --at menu --keys "1 1 1 2 s Esc"   # title -> Skirmish -> New game: the Pocket, Averno, Start
 node scripts/playtest.mjs --at 'skirmish?setup=load' --keys "2 1 s Esc s"   # Load game: round 4, p1 a script, watch
@@ -99,7 +99,9 @@ line prints each step's cursor and the kind and size of the last timed cursor ke
 `wait` is a step where no key is pressed and time passes — a second, or `wait~MS`; `wait~250*40` is
 ten seconds in quarter-second frames. It is how a script watches a Battle Round. Mouse: `click:X,Y` clicks tile X,Y wherever the camera has it drawn right now (fails if
 it is off screen), `click@COL,ROW` clicks a 0-based screen cell; `rclick`, `wheelup`, `wheeldown` take
-the same targets. `#` starts a comment in a `--file`. The table with bytes is at the top of
+the same targets. `build:N` arms the build menu's Nth building with the keys a player presses (`b`, `Home`,
+`Down` N−1 times, `Enter`): four or more steps, so a step count after it moves. Digits arm nothing on the
+map. `#` starts a comment in a `--file`. The table with bytes is at the top of
 `src/playtest/keys.ts`. An unknown name is an error, never a guess.
 
 ## Useful openings
@@ -128,8 +130,8 @@ which skips it (`Enter` reads the next line; `--keys "Enter Enter Enter" --png a
 - `--activity [filter]`: print what the run recorded in the Activity Logs (Everything when no filter
   is named; `Interactions`, `Problems`) and save `<name>-activity.txt`, with times on the script's own
   clock. The quickest check that an event you added fires, and with what.
-- `./bin/terminal-nexus.ts --at 'skirmish?seed=7' --keys "Esc n 1 1 Enter"`: the same route
-  and key script open the live game in a state (`#at=skirmish?seed=7&keys=Esc n 1 1 Enter` on
+- `./bin/terminal-nexus.ts --at 'skirmish?seed=7' --keys "Esc n 1 build:1 Enter"`: the same route
+  and key script open the live game in a state (`#at=skirmish?seed=7&keys=Esc n 1 build:1 Enter` on
   a local copy of the browser page; a demo's `at` and `keys` on a published one), for a demo or to hand
   Mario the exact state a report is about.
 

@@ -8,7 +8,7 @@ import assert from "node:assert/strict"
 import { escLabel } from "../src/build/layout.ts"
 import { closeMarkAt, popupSpec } from "../src/build/popup.ts"
 import type { BuildState } from "../src/build/state.ts"
-import { BACKSPACE, ENTER, ESC, buildSide, clickCell, clickEscLabel, keys, noticeText, placed, rightClickMap, screenText } from "./build-helpers.ts"
+import { BACKSPACE, ENTER, ESC, buildSide, clickCell, clickEscLabel, keys, noticeText, placed, rightClickMap, screenText, ARM } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
 const DELETE = "\u001b[3~"
@@ -58,15 +58,15 @@ test("at rest x, Backspace, Delete and a right click do nothing at all; Esc, the
 test("x x x from anywhere lands on the map at rest, and stays", () => {
   const starts: readonly (readonly [string, readonly string[], number])[] = [
     // What is under way, and how many x it takes to walk back from it.
-    ["placing, armed by a digit", ["1"], 1],
-    ["placing, armed from the build popup", ["b", "1"], 1],
-    ["the build popup", ["b"], 1],
+    ["placing, armed by a driver", [ARM(1)], 1],
+    ["placing, armed from the build menu", ["b", ENTER], 1],
+    ["the build menu", ["b"], 1],
     ["the game menu", [ESC], 1],
     ["Settings over the game menu", [ESC, "o"], 2],
     ["the export over Settings", ["d", "e"], 2],
     ["the Controls page", ["?"], 1],
     ["the Nexus powers", ["n"], 1],
-    ["Settings over a building being placed", ["1", "d"], 2],
+    ["Settings over a building being placed", [ARM(1), "d"], 2],
   ]
   for (const [name, begin, levels] of starts) {
     const side = buildSide()
@@ -98,7 +98,7 @@ test("Esc walks back one level at a time: a popup, then the map, then the game m
 })
 
 test("Back while placing disarms and says so, onto the map at rest — however the building was armed", () => {
-  for (const arm of [["1"], ["b", "1"]]) {
+  for (const arm of [[ARM(1)], ["b", ENTER]]) {
     for (const back of [ESC, "x", BACKSPACE]) {
       const side = buildSide()
       keys(side, ...arm)
@@ -111,7 +111,7 @@ test("Back while placing disarms and says so, onto the map at rest — however t
   }
   // From there Esc goes on, and the others stop.
   const side = buildSide()
-  keys(side, "1", ESC, ESC)
+  keys(side, ARM(1), ESC, ESC)
   assert.equal(side.build.state.popup, "game-menu")
 })
 
@@ -119,7 +119,7 @@ test("a right click walks back as x does, and never opens a menu", () => {
   const side = buildSide()
   rightClickMap(side)
   assert.equal(side.build.state.popup, null, "a right click at rest opened the game menu")
-  keys(side, "1")
+  keys(side, ARM(1))
   rightClickMap(side)
   assert.ok(atRest(side.build.state))
   keys(side, ESC, "o")
@@ -192,7 +192,8 @@ test("no popup has a row that only goes back: every popup carries [x] in its tit
   const spec = popupSpec(exported.context, exported.build.state)
   assert.equal(spec?.scroll?.to, spec?.rows.length, "the text is not the export's last rows")
   const goesBack = (option: { command: { kind: string } }): boolean => ["cancel", "back"].includes(option.command.kind)
-  for (const begin of [["n"], ["b"], [ENTER], [ESC], [ESC, "o"], [ESC, "a"], ["?"]]) {
+  // The build menu is the info panel, no box: it has no [x] (tests/build-list.test.ts holds its way back).
+  for (const begin of [["n"], [ESC], [ESC, "o"], [ESC, "a"], ["?"]]) {
     for (const option of optionsOf(begin)) assert.ok(!goesBack(option), `${JSON.stringify(begin)}: [${option.hotkey}] only goes back`)
     // The [x] in the title bar: drawn, and a click on it is Esc.
     const byEsc = buildSide()

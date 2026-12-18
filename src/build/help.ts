@@ -105,9 +105,8 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "option+arrow", text: "the same as shift+arrow" },
         { keys: "pgup/pgdn", text: "as shift, up or down" },
         { keys: "home/end", text: "as shift, left or right" },
-        { keys: "enter/space", text: "select: the tile's popup" },
-        { keys: "b", text: "build here" },
-        { keys: "1 2 3 ...", text: "arm a building to place" },
+        { keys: "enter/space", text: "select: build menu or popup" },
+        { keys: "b", text: "the build menu, anywhere" },
         { keys: "n", text: "go to the Nexus Pulse" },
         { keys: "g", text: "back to base" },
         { keys: "e", text: "the enemy Nexus" },
@@ -133,9 +132,18 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
       lines: [
         { keys: "arrows", text: "move the building" },
         { keys: "enter/space", text: "place it" },
-        { keys: "its own key", text: "cancel" },
         { keys: "esc/x", text: "cancel" },
-        { keys: "1 2 3 ... s", text: "wait: place or cancel first" },
+        { keys: "b s", text: "wait: place or cancel first" },
+      ],
+    },
+    {
+      // The build menu, the info panel on open ground, while it holds the keyboard.
+      heading: "THE BUILD MENU",
+      lines: [
+        { keys: "up/down", text: "choose a building" },
+        { keys: "enter/space", text: "take it to the map" },
+        { keys: "click", text: "choose; again to take it" },
+        { keys: "esc/x", text: "back to the map" },
       ],
     },
     {

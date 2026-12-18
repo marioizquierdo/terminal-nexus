@@ -101,7 +101,7 @@ ${example("skirmish?load=mine.save.json", "a save file, at its Build Phase")}
       build actions so far to a file (~/.terminal-nexus/saves/ unless the name has a folder). Two flags
       only a Build Phase takes:
       --keys "<key script>" opens it already in the state those keys reach, in the scripted
-      playtest's key names: --keys "Esc n 1 3 Enter" skips the opening line, picks the first
+      playtest's key names: --keys "Esc n 1 build:3 Enter" skips the opening line, picks the first
       power and places a Barracks. For demos and for reproducing a report; the keyboard is yours after
       the last key.
       --scroll-margin <percent> changes how close to the edge of the view the cursor gets
