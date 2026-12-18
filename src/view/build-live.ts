@@ -22,7 +22,7 @@
 //     for `placeFramesMs` and `placeGlowMs`, timed from the frame that first drew it;
 //   - **a building comes down**: one that leaves the build actions — undone, or removed with
 //     Backspace/Delete — throws the same sparks where it stood, timed from the first frame without it;
-//   - **the card reveal**: whenever a building is armed — from the build popup or with a digit — its card types in
+//   - **the card reveal**: whenever a building is armed — from the build menu or by a driver — its card types in
 //     over the "Card reveal" Experiment's length (`cardRevealAt`). The reducer never hears of it: this loop
 //     watches what is armed the way it watches the build actions grow. Going back to the hover card is instant;
 //   - **a popup's border moves**: timed from the frame that first showed the popup

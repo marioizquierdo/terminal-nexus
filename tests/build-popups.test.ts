@@ -5,6 +5,8 @@
 // real adapters where an adapter is what is claimed, and through the reducer where the reducer is.
 
 import { testBase } from "./starter-fixture.ts"
+import { starterContext } from "../src/cli/starter.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EXPERIMENT_FIELDS, defaultExperiments, stepExperiment } from "../src/build/experiments.ts"
@@ -45,9 +47,11 @@ import {
   clickPopupOption,
   compose,
   goToGameMenuRow,
+  goToPopupRow,
   keys,
   placed,
   screenText,
+  ARM,
 } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
@@ -116,7 +120,8 @@ test("Export settings is the scrolling list's last row: no fixed rows, no 'more'
   const last = spec.rows[spec.scroll.to - 1]
   assert.ok(last !== undefined && last.kind === "option" && last.hotkey === "e" && last.label === "Export settings")
   assert.equal(spec.rows.filter((row) => row.kind === "option").length, 1, "no fixed [r] or [e] rows")
-  assert.doesNotMatch(screenText(side), /more/)
+  // On the map side: the panel beside it is the build menu, whose Supply Depot makes "room for 8 more units".
+  assert.doesNotMatch(screenText(side).split("\n").map((line) => line.slice(side.layout.dividerColumn)).join("\n"), /more/)
   // Its hotkey works from anywhere in the list, and Enter on the row does the same.
   keys(side, "e")
   assert.equal(side.build.state.popup, "export")
@@ -283,7 +288,7 @@ test("a message popup: a title and its text, nothing to choose, closed by Esc or
 
 test("the game menu's Restart: r, Enter on its row, and a click on it start the Build Phase over, keeping every setting", () => {
   const buildActions = (side: Side): void => {
-    keys(side, "n", "1", "1", ENTER) // pick a power, place a Barracks
+    keys(side, "n", "1", ARM(1), ENTER) // pick a power, place a Barracks
     side.build.dispatch({ kind: "experiment-adjust", field: "nextRound", step: 1 })
     side.build.dispatch({ kind: "setting-adjust", field: "theme", step: 1 })
     assert.equal(side.build.state.planned.length, 1)
@@ -466,7 +471,7 @@ test("hit-testing the scroll bar reads the same placement the frame draws: every
 test("the top bar's right end says what Esc does: menu, back, close", () => {
   const cases: ReadonlyArray<readonly [string, readonly string[], string]> = [
     ["the map", [], "menu [esc]"],
-    ["placing", ["1"], "back [esc]"],
+    ["placing", [ARM(1)], "back [esc]"],
     ["the map after a click moved the cursor", ["click-map"], "menu [esc]"],
     ["the Nexus Pulse popup", ["n"], "close [esc]"],
     ["the game menu", [ESC], "close [esc]"],
@@ -568,18 +573,18 @@ test("the Nexus Pulse popup says when a Commander who sits rounds out is back, a
   assert.equal(out(3, 2), "Vasse is out; nowhere to return to.")
 })
 
-test("a dim row stays dim when highlighted: Build outside the base is drawn on a muted bar, inside it on the bright one", () => {
-  // The owner, 2026-12-14: "When you're out of range, it should show build, and it should not work".
-  const roleOfBuild = (cursor: { x: number; y: number }): string | undefined => {
-    const side = buildSide({ cursor })
-    keys(side, ENTER)
-    assert.equal(side.build.state.popup, "tile")
+test("a dim row stays dim when highlighted: a locked building in the build menu is drawn on a muted bar, one it may build on the bright one", () => {
+  // The owner, 2026-12-14: "it should show build, and it should not work". On the starter map the Garrison waits
+  // for a Barracks standing.
+  const roleOf = (label: string): string | undefined => {
+    const side = buildSide({ context: starterContext(), cursor: STARTER_START_CURSOR })
+    keys(side, "b")
+    goToPopupRow(side, side.context.buildMenu.findIndex((item) => item.label === label))
     const lines = screenText(side).split("\n")
-    const row = lines.findIndex((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("[b] Build"))
-    assert.ok(row > 0, "the tile popup has no [b] Build")
-    const column = (lines[row] as string).indexOf("Build", side.layout.panelColumn + side.layout.panelLimit)
-    return cellAt(compose(side), column, row).style.fgRole
+    const row = lines.findIndex((line) => line.slice(0, side.layout.dividerColumn).includes(label))
+    assert.ok(row > 0, `no ${label} row in the build menu`)
+    return cellAt(compose(side), (lines[row] as string).indexOf(label), row).style.fgRole
   }
-  assert.equal(roleOfBuild({ x: 50, y: 20 }), "chrome.muted")
-  assert.notEqual(roleOfBuild({ x: 18, y: 13 }), "chrome.muted")
+  assert.equal(roleOf("Garrison"), "chrome.muted")
+  assert.notEqual(roleOf("Barracks"), "chrome.muted")
 })

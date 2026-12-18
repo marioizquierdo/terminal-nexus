@@ -23,7 +23,7 @@ import { placementRun } from "../src/view/placement.ts"
 import { COLOR_DEPTHS, DEFAULT_PRESENTATION, EFFECT_RECIPES, MEND_GLYPH, STYLE_ROLES, cellAt, mendTile } from "../src/view/index.ts"
 import type { EffectContext, EffectInstance, EffectRecipe } from "../src/view/index.ts"
 import { battleRoundScreen } from "./battle-round-frame.ts"
-import { MAXIMUM, MINIMUM, buildSide, compose, keys, panelLines } from "./build-helpers.ts"
+import { ARM, MAXIMUM, MINIMUM, buildSide, compose, keys, panelLines } from "./build-helpers.ts"
 import { loadSandbox, playSandbox } from "./helpers.ts"
 
 const AID = "building.citizen.aidstation"
@@ -406,7 +406,7 @@ test("the Aid Station's card fits the panel whole — its subtitle on one line, 
       const where = `${terminal.columns}x${terminal.rows}, ${pack}`
       const context = withAidStation()
       const side = buildSide({ context, terminal })
-      keys(side, context.buildMenu.at(-1)?.hotkey ?? "")
+      keys(side, ARM(context.buildMenu.length))
       const card = currentCard(side.context, side.build.state)
       assert.ok(card !== null && card.icon.kind === "entity" && card.icon.contentId === AID, `${where}: the Aid Station's card is not showing`)
       assert.equal(card.title, "Aid Station")

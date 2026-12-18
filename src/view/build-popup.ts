@@ -153,7 +153,8 @@ export function popupBorderStyle(border: PopupBorder | undefined): Pick<CellStyl
  */
 export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
   const spec = popupSpec(input.context, input.state)
-  if (spec === null) return
+  // The build menu is the info panel's own list, drawn with the card (`build-list.ts`): no box.
+  if (spec === null || spec.dock === "list") return
   const placed = placePopup(input.layout, spec, input.state.camera)
   const band = BANDS.chrome
   const { box, textColumn, textLimit } = placed

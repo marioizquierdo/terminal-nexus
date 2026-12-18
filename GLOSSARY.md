@@ -192,20 +192,22 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **hovered**, **pressed**, **armed** — what the pointer is over; a button held down; a building being placed, which
   holds the keyboard. _Avoid_: placing (as a mode).
 - **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, the round, credits and supply,
-  and what Esc does; the panel that always shows one card, over the Start Battle button; the battlefield, at rest when nothing is armed or open (it
-  has no modes); a command's answer, typed over the map's top-left corner for a few seconds. _Avoid_: side panel, bottom
+  and what Esc does; the panel that shows the build menu on open ground and otherwise one card, over the Start Battle
+  button; the battlefield, at rest when nothing is armed or open (it has no modes); a command's answer, typed over the
+  map's bottom-left corner, or beside the cursor when short and about its tile, for a few seconds. _Avoid_: side panel, bottom
   line, bottom bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as
   where the keyboard is).
 - **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
   description, numbers), and a button at its bottom; Enter takes the first.
 - **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start Battle
-  row. A **context popup** opens beside the cursor with exactly its card's quick actions (the **build popup**, the
-  **building popup**, the **tile popup**); a **modal popup** opens in the middle; the **game menu** is the modal popup
-  Esc opens, Start Battle its first row; a **message** has nothing to choose. **Highlight** is a popup's chosen row,
-  and only that.
+  row. A **context popup** opens beside the cursor with exactly its card's quick actions (the **building popup**); a
+  **modal popup** opens in the middle; the **game menu** is the modal popup Esc opens, Start Battle its first row; a
+  **message** has nothing to choose. **Highlight** is the chosen row of a popup or of the build menu, and only that.
+  _Avoid_: build popup, tile popup (both retired 2026-12-18).
 - **title menu** — the first screen.
-- **build menu** — the buildings that can be placed this round (`buildMenu` in the code). For now it opens in the build
-  popup beside the cursor, an experiment that may move back to the info panel. _Avoid_: catalog, construct menu.
+- **build menu** — the buildings that can be placed this round (`buildMenu` in the code), listed in the info panel
+  whenever the cursor is on open ground: each a picture of the building, its name, cost and subtitle. Enter there (or
+  `b`) gives it the keyboard; Up, Down and Enter arm one. _Avoid_: catalog, construct menu, build popup.
 - **style role** — what a cell carries in place of a colour (`src/view/roles.ts`). A **reserved colour** means one thing
   only (red: the player's own Nexus is hurt).
 - **effect** — a pure function from presentation time to cells, which never touches state. Its **four families** are

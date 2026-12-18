@@ -17,7 +17,9 @@ import { entityGlyph, playerRole, terrainGlyph } from "./theme.ts"
 import type { GlyphPack } from "./theme.ts"
 import { placementLook, placementSchedule } from "./placement.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { rightAlign, drawHighlightBar, rowParts, PRESSED_LOOK, BUTTON_LOOK } from "./build-rows.ts"
+import { rightAlign, drawHighlightBar, rowParts, HIGHLIGHT_BAR, PRESSED_LOOK, BUTTON_LOOK } from "./build-rows.ts"
+import { buildListActions, drawBuildList } from "./build-list.ts"
+import { showsBuildList } from "../build/build-list.ts"
 import { isPressed } from "./pressed.ts"
 import { startLabel } from "../build/popup.ts"
 import { START_KEY } from "../build/layout.ts"
@@ -116,6 +118,12 @@ export function drawCard(cells: BandCell[], input: BuildCompositionInput, pack: 
  *  first row. */
 function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, look: CardLook): void {
   const { context, state, layout } = input
+  // On open ground the panel is the build menu, and Start Battle under it.
+  if (showsBuildList(context, state)) {
+    drawStartButton(cells, input)
+    drawBuildList(cells, input)
+    return
+  }
   const card = currentCard(context, state)
   if (card !== null) drawCardBody(cells, input, pack, layout.panelRow, card, look)
 }
@@ -253,8 +261,10 @@ function drawStartButton(cells: BandCell[], input: BuildCompositionInput, action
   const command: BuildCommand = { kind: "open-battle-round" }
   actionRows?.push({ row, command })
   const label = `[${START_KEY}] ${startLabel(context)}`
-  const pressed = state.popup === null && isPressed(input, command, START_KEY)
-  const bar = pressed ? PRESSED_LOOK : BUTTON_LOOK
+  // The build menu's last row while it holds the keyboard: highlighted there, and pressed by Enter.
+  const lit = state.popup === "build" && state.popupHighlight === context.buildMenu.length
+  const pressed = (state.popup === null || lit) && isPressed(input, command, START_KEY, lit)
+  const bar = pressed ? PRESSED_LOOK : lit ? HIGHLIGHT_BAR : BUTTON_LOOK
   drawHighlightBar(cells, layout.panelColumn, row, layout.panelLimit, bar)
   const part = rowParts(cells, row, bar)
   part(layout.panelColumn + Math.max(0, Math.floor((layout.panelLimit - label.length) / 2)), label, "chrome.title", { bold: true, limit: layout.panelLimit })
@@ -268,6 +278,11 @@ function drawStartButton(cells: BandCell[], input: BuildCompositionInput, action
  * actions, and a building's icon is its own art.
  */
 export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card): { row: number; command: BuildCommand }[] {
+  // On open ground the panel is the build menu: its rows, and Start Battle.
+  if (showsBuildList(input.context, input.state)) {
+    const start: BuildCommand = { kind: "open-battle-round" }
+    return [...buildListActions(input), ...(input.state.committed ? [] : [{ row: input.layout.panelLastRow, command: start }])]
+  }
   const rows: { row: number; command: BuildCommand }[] = []
   drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, input.layout.panelRow, card, finishedCard("monochrome"), rows)
   return rows

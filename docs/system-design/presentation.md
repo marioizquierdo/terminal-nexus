@@ -152,8 +152,8 @@ The two phases need different amounts of screen, and pretending otherwise wastes
 counting the divider it shares with the battlefield, and the **map** closed into its own rectangle down to the
 frame's bottom border (see [`battlefield.md`](battlefield.md)) (RULE — `tests/build-view.test.ts`). The top bar
 carries the game's title, where the player is (the phase today; the mission and the round number once there are
-some), the credits and supply, and at its right end what Esc does; the info panel always shows one card; and a
-command's answer is the **notice**, typed over the map's top-left corner, never a line of its own. Both phases
+some), the credits and supply, and at its right end what Esc does; the info panel shows the build menu on open ground and otherwise one card; and a
+command's answer is the **notice**, typed over the map's bottom-left corner or beside the cursor, never a line of its own. Both phases
 support the cursor, selection, inspection and scrolling: a player watching a Battle Round can hover a unit to read
 its state in real time, and can scroll the battlefield, exactly as they can while building. One composition means
 one cursor, one scroll rule and one set of muscle memory.
@@ -166,7 +166,7 @@ What differs between the phases is what the info panel holds:
 
 | | Info panel carries |
 | --- | --- |
-| **Build Phase** | one card: what is under the cursor, or the building being armed, with its quick actions at the bottom (*The screen* and *Cards* in [`ui-patterns.md`](ui-patterns.md)); the buildings are bought from the build popup, the Nexus powers from their own popup |
+| **Build Phase** | one card: what is under the cursor, or the building being armed, with its quick actions at the bottom (*The screen* and *Cards* in [`ui-patterns.md`](ui-patterns.md)); the buildings are bought from the build menu, which is the panel on open ground, the Nexus powers from their own popup |
 | **Battle Round** | round number, both Nexus states, force totals, playback controls, and — when something is selected — that entity's live state |
 
 **Drawing and hit-testing read one placed geometry** (RULE — `tests/build-card.test.ts`, `tests/build-popups.test.ts`):

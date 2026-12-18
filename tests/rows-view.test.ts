@@ -28,7 +28,7 @@ import { cellAt, frameToText } from "../src/view/frame.ts"
 import type { Cell, ReadonlyCellFrame } from "../src/view/frame.ts"
 import { speakerOf, voiceMoments } from "../src/view/pulse-voice.ts"
 import { CHROME_GLYPHS } from "../src/view/theme.ts"
-import { ENTER, MAXIMUM, MINIMUM, WIDE, buildSide, compose, keys } from "./build-helpers.ts"
+import { ENTER, MAXIMUM, MINIMUM, WIDE, buildSide, compose, keys, ARM } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
 const NEXUS = "building.citizen.nexus"
@@ -181,7 +181,7 @@ test("a Turret's range round its ghost is 13 tiles wide and 7 tall: its range of
   assert.deepEqual(extent(rangeOutline(centre, ONE, 6).map(({ tile }) => tile)), { width: 13, height: 7 })
   // And as the screen draws it round the armed Turret's ghost, on open ground, one stroke a tile.
   const side = buildSide({ context: field(), cursor: centre })
-  keys(side, "3")
+  keys(side, ARM(3))
   moveTo(side, centre)
   const frame = compose(side)
   const drawn: Coord[] = []
@@ -211,7 +211,7 @@ test("the build range reaches six columns and three rows from a standing buildin
   assert.ok(range.has({ x: 14, y: 6 }) && !range.has({ x: 15, y: 6 }))
 
   // Armed, the lit ground is exactly that range, every tile in view.
-  keys(side, "3")
+  keys(side, ARM(3))
   moveTo(side, { x: 30, y: 15 })
   const frame = compose(side)
   const { camera, viewport } = side.build.state
@@ -227,7 +227,7 @@ test("the build range reaches six columns and three rows from a standing buildin
   moveTo(side, { x: 18, y: 8 })
   keys(side, ENTER)
   assert.deepEqual(side.build.state.planned.map((placement) => placement.anchor), [{ x: 18, y: 8 }], side.build.state.status.text)
-  keys(side, "3")
+  keys(side, ARM(3))
   moveTo(side, { x: 19, y: 8 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 1)
@@ -236,7 +236,7 @@ test("the build range reaches six columns and three rows from a standing buildin
   moveTo(side, { x: 11, y: 5 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 2, side.build.state.status.text)
-  keys(side, "3")
+  keys(side, ARM(3))
   moveTo(side, { x: 11, y: 4 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 2)
@@ -316,7 +316,7 @@ test("arming a Turret at the Nexus finds room three columns east before two rows
   const side = buildSide({ cursor: STARTER_START_CURSOR })
   // The Build Phase opens beside the Nexus; the cursor is put back on it.
   moveTo(side, STARTER_START_CURSOR)
-  keys(side, "3")
+  keys(side, ARM(3))
   assert.deepEqual(side.build.state.cursor, { x: 21, y: 10 })
 })
 

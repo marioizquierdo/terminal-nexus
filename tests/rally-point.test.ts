@@ -6,6 +6,7 @@
 // troops there, and they hold it.
 
 import { test } from "node:test"
+import { wrapWords } from "../src/terminal/wrap-words.ts"
 import assert from "node:assert/strict"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import type { BuildContext } from "../src/build/state.ts"
@@ -62,11 +63,15 @@ test("Start Battle makes the cursor the rally point at once: no panel, no stance
   // No words on the map but the notice, which says the two actions and names no place (the owner, 2026-11-26).
   assert.equal(noticeText(side), "[arrows] Set Rally Point. [enter] Start battle.")
   const { origin, viewport } = side.layout
-  const map = text
-    .split("\n")
-    .slice(origin.row + 1, origin.row + viewport.height)
-    .map((row) => row.slice(origin.column, origin.column + viewport.width))
-    .join("\n")
+  const noticeLines = wrapWords(noticeText(side), Math.min(40, viewport.width - 2))
+  const map = noticeLines.reduce(
+    (rest, line) => rest.replace(line, ""),
+    text
+      .split("\n")
+      .slice(origin.row, origin.row + viewport.height + 1)
+      .map((row) => row.slice(origin.column, origin.column + viewport.width))
+      .join("\n"),
+  )
   assert.doesNotMatch(map, /rally point|\[enter\]/i, "words are drawn on the map")
 })
 

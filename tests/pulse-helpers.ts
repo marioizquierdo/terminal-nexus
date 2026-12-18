@@ -57,7 +57,7 @@ export function warChest(context: Pick<BuildContext, "nexusDraft">): number | nu
 /** The same build actions as a key script: each spot's building armed by its digit and placed by two clicks on its tile — for
  *  the tests, screenshots and playtests that press keys rather than drive commands. It fits the starter round's
  *  credits, so it needs no power picked. */
-export const DEFENCE_KEYS = DEFENCE.map(([index, x, y]) => `${index + 1} click:${x},${y} click:${x},${y}`).join(" ")
+export const DEFENCE_KEYS = DEFENCE.map(([index, x, y]) => `build:${index + 1} click:${x},${y} click:${x},${y}`).join(" ")
 
 export type RaidSize = "none" | "probe" | "heavy"
 export type CrewSize = "some" | "none"

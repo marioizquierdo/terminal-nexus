@@ -25,7 +25,7 @@ import { openingState } from "../src/between-rounds/index.ts"
 import { contextFor, stepTick } from "../src/engine/pulse/index.ts"
 import type { BattlefieldState } from "../src/engine/state/types.ts"
 import { frameToText } from "../src/view/frame.ts"
-import { buildSide, clickCell, compose, keys } from "./build-helpers.ts"
+import { buildSide, clickCell, compose, keys, ARM } from "./build-helpers.ts"
 import { parseKeyScript } from "../src/playtest/keys.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
 import { ACTIVITY_EVENTS, entryProblems } from "../src/log/index.ts"
@@ -123,7 +123,7 @@ test("removing or undoing a planned building takes what was bought on it with it
   const side = buildSide({ cursor: STARTER_START_CURSOR, context: withoutScene(DEFAULT_LEVEL.firstRound()) })
   const start = remaining(side.build.round, side.build.state)
   // A Barracks placed south of the Nexus, then explored and given its production line.
-  keys(side, "3", ENTER)
+  keys(side, ARM(3), ENTER)
   const placed = side.build.state.planned[0]
   assert.ok(placed !== undefined, "the Barracks was not placed")
   cursorOn(side, placed.anchor)
@@ -228,7 +228,7 @@ test("a mode switched on the screen stays switched the round after, and switchin
   const context = withoutScene(DEFAULT_LEVEL.firstRound())
   const side = buildSide({ cursor: STARTER_START_CURSOR, context })
   // A Turret placed, explored, and switched to Units first (its modes are `v` and `b`, after its upgrade's `c`).
-  keys(side, "2", ENTER)
+  keys(side, ARM(2), ENTER)
   const turret = side.build.state.planned[0]
   assert.ok(turret !== undefined, "the Turret was not placed")
   cursorOn(side, turret.anchor)

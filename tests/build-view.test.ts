@@ -66,6 +66,15 @@ function screenOf(context: BuildContext, build: BuildSession, layout: ReturnType
 }
 
 /** What the notice says on `screen`, checked to be drawn there whole: each of its wrapped lines on the frame. */
+/** Where the notice's first letter is drawn: over the map's bottom-left corner, or beside the cursor. */
+function noticeStart(screen: ReturnType<typeof screenAt>): Readonly<{ x: number; y: number }> {
+  const first = wrapWords(noticeText(screen), Math.min(40, screen.layout.viewport.width - 2))[0] ?? ""
+  const rows = screen.text.split("\n")
+  const y = rows.findIndex((row) => row.includes(first))
+  assert.ok(first !== "" && y >= 0, "no notice drawn")
+  return { x: (rows[y] as string).indexOf(first), y }
+}
+
 function noticeOf(screen: ReturnType<typeof screenAt>): string {
   const notice = noticeText(screen)
   const width = Math.min(40, screen.layout.viewport.width - 2)
@@ -221,14 +230,14 @@ test("the battlefield drawn is the battlefield under the camera, not the battlef
 
 test("the placement preview says whether Enter will work, by shape rather than by colour", () => {
   const legal = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
   })
   const legalCell = cellForTile(legal.layout, legal.build.state.camera, { x: 26, y: 13 })
   assert.notEqual(cellAt(legal.frame, legalCell.x, legalCell.y).glyph, "x")
 
   const illegal = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     // Onto the north-west wall: rock at 8,5 through 21,5.
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
   })
@@ -255,7 +264,7 @@ test("a planned building is drawn at full strength, like one already standing", 
   // Owner, 2026-09-27: "not sure why they are greyed out, it will look better if they are fully
   // built." Undo and remove are what keep build actions revisable, not the grey.
   const planned = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
   })
   const cell = cellForTile(planned.layout, planned.build.state.camera, { x: 26, y: 13 })
@@ -269,7 +278,7 @@ test("right after a placement the tile reads as built, and the notice says so wi
   // the way", and paint an illegal block over a building that had just been correctly built - and
   // the info panel independently made the identical mistake with its own refusal block.
   const justPlaced = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
   })
   assert.doesNotMatch(justPlaced.text, /Cannot build here/i, "nothing refuses the tile it just built on")
@@ -288,7 +297,7 @@ test("undoing the placement just made lets the same tile be built on again at on
     const context = neutralContext()
     const layout = buildLayout(MINIMUM, context.terrain)
     const build = readyBuildSession({ context, cursor: { x: 18, y: 13 }, viewport: layout.viewport })
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
     if (revise === "undo") build.run([{ kind: "undo" }])
     else {
@@ -296,7 +305,7 @@ test("undoing the placement just made lets the same tile be built on again at on
       build.run([{ kind: "move-cursor", dx: 26 - build.state.cursor.x, dy: 13 - build.state.cursor.y }, { kind: "remove" }])
     }
     assert.equal(build.state.planned.length, 0, `${revise} did not take the placement back`)
-    build.handleData("1", layout) // placing disarmed; arm again
+    build.dispatch({ kind: "arm", index: 0 }) // placing disarmed; arm again
     const cell = cellForTile(layout, build.state.camera, build.state.cursor)
     const frame = composeBuildFrame({ context, state: build.state, layout }, "monochrome")
     assert.notEqual(cellAt(frame, cell.x, cell.y).glyph, " ", `after ${revise} the ghost is back`)
@@ -309,7 +318,7 @@ test("every colour depth puts identical glyphs on screen", () => {
   const context = neutralContext()
   const layout = buildLayout(MINIMUM, context.terrain)
   const build = readyBuildSession({ context, cursor: { x: 30, y: 20 }, viewport: layout.viewport })
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   const texts = COLOR_DEPTHS.map((colors) =>
     frameToText(composeBuildFrame({ context, state: build.state, layout }, colors)),
   )
@@ -322,7 +331,7 @@ test("every glyph on the frame is one cell wide, at both sizes and in both packs
       const context = neutralContext()
       const layout = buildLayout(terminal, context.terrain)
       const build = readyBuildSession({ context, cursor: { x: 40, y: 20 }, viewport: layout.viewport })
-      build.handleData("2", layout)
+      build.dispatch({ kind: "arm", index: 1 })
       const frame = composeBuildFrame({ context, state: build.state, layout, glyphPack }, "truecolor")
       assert.equal(
         offendingGlyph(frame),
@@ -333,13 +342,16 @@ test("every glyph on the frame is one cell wide, at both sizes and in both packs
   }
 })
 
-test("the panel says nothing about a building until one is armed", () => {
-  // "Simple and direct" (Mario, accepting the first build screen) taken literally: at rest the card is the ground's, and
-  // a building's words appear only while it is armed.
+test("the panel says what a building does only in the build menu or while one is armed", () => {
+  // "Simple and direct" (Mario, accepting the first build screen): on open ground the panel is the build menu, each
+  // building with its short line (the owner, 2026-12-18); elsewhere at rest it is the card of what is under the cursor.
   const idle = screenAt(MINIMUM)
-  assert.doesNotMatch(idle.text, /Spawns swarmers/)
-  assert.doesNotMatch(idle.text, /Trains troopers/)
+  assert.match(idle.text, /Spawns swarmers/)
+  assert.match(idle.text, /Trains troopers/)
   assert.doesNotMatch(idle.text, /Cannot build here/i)
+  const onNexus = screenAt(MINIMUM, (build) => build.run([{ kind: "move-cursor", dx: 0, dy: -2 }]))
+  assert.doesNotMatch(onNexus.text, /Spawns swarmers/)
+  assert.doesNotMatch(onNexus.text, /Trains troopers/)
   // But the credits are always there, on the top bar.
   assert.match(idle.text.split("\n")[1] as string, /\* 100/)
 })
@@ -350,7 +362,7 @@ test("the notice says why a placement would be refused, and which tile it means"
   const onRock = screenAt(MINIMUM, (build, layout) => {
     // At a build range of 4 the Nexus's own range reaches the row under the north-west wall's rock.
     build.dispatch({ kind: "experiment-adjust", field: "buildRange", step: 1 })
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 19 - build.state.cursor.x, dy: 5 - build.state.cursor.y }])
   })
   assert.equal(noticeOf(onRock), "Cannot build here: rock in the way at 18,5.")
@@ -358,21 +370,21 @@ test("the notice says why a placement would be refused, and which tile it means"
   assert.match(onRock.text, /Trains troopers/, "the panel still says what the armed building does")
 
   const onNexus = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 0, dy: -3 }])
   })
   assert.match(noticeOf(onNexus), /^Cannot build here: the Citizen Nexus is here at \d+,\d+\.$/)
 
   // Beyond the build range, the first of the ghost's tiles outside it.
   const beyond = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
   })
   assert.equal(noticeOf(beyond), "Cannot build here: outside your build range at 7,5.")
 
   // And it is gone the moment the placement is legal again, rather than lingering.
   const fine = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }])
   })
   assert.doesNotMatch(fine.text, /Cannot build here/i)
@@ -383,7 +395,7 @@ test("looking at an illegal tile reads quietly, trying to build there reads in r
   // user tries to click, then flash the cursor so the UI shows that the action has been received
   // but it can't be done in there." Grey while looking; red — in the notice — once tried.
   const looking = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
   })
   // A tile of the ghost's footprint beside the cursor's own, which the cursor highlight would restyle.
@@ -392,18 +404,18 @@ test("looking at an illegal tile reads quietly, trying to build there reads in r
   assert.equal(ghostCell.glyph, "x", "shape still carries it, for monochrome")
   assert.equal(ghostCell.style.fgRole, "chrome.muted", "the illegal ghost is grey, not red")
   assert.notEqual(ghostCell.style.bold, true)
-  // The notice's first letter, over the map's top-left corner.
-  const noticeColumn = looking.layout.origin.column + 1
-  const noticeRow = looking.layout.origin.row
-  const quiet = cellAt(looking.frame, noticeColumn, noticeRow).style
+  // The notice's first letter, wherever it is drawn.
+  const at = noticeStart(looking)
+  const quiet = cellAt(looking.frame, at.x, at.y).style
   assert.equal(quiet.fgRole, "chrome.value", "a refusal nobody has tried yet is not an alarm")
 
   const tried = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }, { kind: "place" }])
   })
   assert.equal(noticeOf(tried), "Cannot build here: outside your build range at 7,5.", "the same sentence")
-  const loud = cellAt(tried.frame, noticeColumn, noticeRow).style
+  const triedAt = noticeStart(tried)
+  const loud = cellAt(tried.frame, triedAt.x, triedAt.y).style
   assert.equal(loud.fgRole, "notice.gate", "an attempt that was refused is")
   assert.equal(loud.bold, true)
   assert.equal(tried.build.state.planned.length, 0)
@@ -415,13 +427,13 @@ test("while the rally point is placed, the notice says its two actions, whatever
   // refused, and the notice says so rather than what the ghost on rock would say — a command's
   // answer comes first. Cancelled, Start makes the cursor the rally point.
   const armed = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }, { kind: "open-battle-round" }])
   })
   assert.equal(armed.build.state.popup, null)
-  assert.match(noticeOf(armed), /^Place the Barracks or cancel it first: \[1\] or \[esc\]\.$/)
+  assert.match(noticeOf(armed), /^Place the Barracks or cancel it first: \[enter\] or \[esc\]\.$/)
   const asking = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }, { kind: "cancel" }, { kind: "open-battle-round" }])
   })
   assert.equal(noticeOf(asking), "[arrows] Set Rally Point. [enter] Start battle.")
@@ -436,15 +448,16 @@ test("the budget on screen is the budget the reducer is enforcing", () => {
   const show = (): string => frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
   const topBar = (): string => show().split("\n")[1] as string
   assert.match(topBar(), new RegExp(`\\* ${STARTER_ALLOTMENT} `))
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
   assert.match(topBar(), new RegExp(`\\* ${remaining(context, build.state)} `))
-  build.handleData("1", layout) // placing disarms; the digit arms again, at the nearest spot in the build range
+  build.dispatch({ kind: "arm", index: 0 }) // placing disarms; arming again goes to the nearest spot in the build range
   build.run([{ kind: "place" }])
   assert.ok(remaining(context, build.state) < STARTER_BUILD_MENU[0]!.cost, "not actually unaffordable")
-  // In the build popup a row that can no longer be afforded is drawn quietly (`muted`). Checked on an unhighlighted row:
+  // In the build menu a row that can no longer be afforded is drawn quietly (`muted`). Checked on an unhighlighted row:
   // the highlighted one is inverse video.
   build.handleData("b", layout)
+  build.run([{ kind: "select-row", row: 0 }])
   build.run([{ kind: "highlight", delta: 1 }])
   const spec = popupSpec(context, build.state)
   const options = (spec?.rows ?? []).flatMap((row) => (row.kind === "option" ? [row] : []))
@@ -456,22 +469,22 @@ test("the budget on screen is the budget the reducer is enforcing", () => {
     assert.ok(y >= 0, `no ${label} row`)
     return { x: (rows[y] as string).indexOf(label), y }
   }
-  const barracks = at("[1] Barracks")
-  const turret = at("[3] Turret")
-  assert.notDeepEqual(cellAt(frame, barracks.x + 4, barracks.y).style, cellAt(frame, turret.x + 4, turret.y).style, "a row the player can no longer afford looks like one they can")
+  const barracks = at("Barracks")
+  const turret = at("Turret")
+  assert.notDeepEqual(cellAt(frame, barracks.x, barracks.y).style, cellAt(frame, turret.x, turret.y).style, "a row the player can no longer afford looks like one they can")
 })
 
 test("selecting something unaffordable says so before the player tries it", () => {
   const context = neutralContext()
   const layout = buildLayout(MINIMUM, context.terrain)
   const build = readyBuildSession({ context, cursor: { x: 18, y: 13 }, viewport: layout.viewport })
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
-  build.handleData("1", layout) // armed again at the nearest spot in the build range, and placed there
+  build.dispatch({ kind: "arm", index: 0 }) // armed again at the nearest spot in the build range, and placed there
   build.run([{ kind: "place" }])
   // Arming the barracks again, now unaffordable wherever the cursor is: refused at the menu, before
   // any tile question, and the row stays unarmed.
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   assert.equal(build.state.armed, null, "an unaffordable row was armed")
   // Affordability first, before any tile problem — and it is not about a tile, so none is named.
   assert.equal(noticeOf(screenOf(context, build, layout)), "Cannot build here: costs 40, 20 left.")
@@ -483,11 +496,11 @@ test("the notice never names a key the keyboard adapter does not bind", () => {
   const named: Readonly<Record<string, string>> = { enter: "\r", esc: "\u001b", arrows: RIGHT }
   const states: readonly ((build: BuildSession, layout: ReturnType<typeof buildLayout>) => void)[] = [
     (build, layout) => {
-      build.handleData("1", layout)
+      build.dispatch({ kind: "arm", index: 0 })
       build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
     },
     (build, layout) => {
-      build.handleData("1", layout)
+      build.dispatch({ kind: "arm", index: 0 })
       build.run([{ kind: "open-battle-round" }])
     },
     (build) => build.run([{ kind: "open-battle-round" }]),
@@ -510,8 +523,8 @@ test("no top bar line or quick action is cut off at the 80-column floor", () => 
   const top = text.split("\n")[1] as string
   assert.match(top, /TERMINAL NEXUS build phase - round 1 of 8/)
   assert.match(top, /units 5\/12 {2}\* 100 {3}menu \[esc\] \|$/, "the army's supply, the credits and the Esc label, whole")
-  // The ground card's quick action, against the divider; the Start Battle button under it, whole and centred.
-  assert.match(text, /\| \[b\] Build +[|+]/)
+  // The build menu's heading and its tile, against the divider; the Start Battle button under it, whole and centred.
+  assert.match(text, /\| BUILD +18,13[|+]/)
   assert.match(text, /\| +\[s\] Start Battle +\|/)
 })
 
@@ -521,12 +534,12 @@ test("a building that costs more than is left cannot be armed: the notice says w
   const context = neutralContext()
   const layout = buildLayout(MINIMUM, context.terrain)
   const build = readyBuildSession({ context, cursor: { x: 18, y: 13 }, viewport: layout.viewport })
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
-  build.handleData("1", layout) // armed again at the nearest spot in the build range, and placed there
+  build.dispatch({ kind: "arm", index: 0 }) // armed again at the nearest spot in the build range, and placed there
   build.run([{ kind: "place" }])
   assert.ok(remaining(context, build.state) < STARTER_BUILD_MENU[0]!.cost, "not actually unaffordable")
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   assert.equal(build.state.armed, null)
   assert.equal(noticeOf(screenOf(context, build, layout)), "Cannot build here: costs 40, 20 left.")
 })
@@ -546,7 +559,7 @@ test("on a battlefield short enough to shrink the panel, the card and the notice
   const screen = screenOf(context, build, layout)
   // The notice, narrower here, keeps whole words on each of its lines.
   assert.equal(noticeOf(screen), "Test Pick picked.")
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   const armed = screenOf(context, build, layout)
   // The building's card is still there, its quick actions too.
   assert.match(armed.text, /\[b\] +Barracks/)
@@ -559,14 +572,14 @@ test("on a battlefield short enough to shrink the panel, the card and the notice
 test("a panel with room for the card's words still draws them", () => {
   // The other half of the clamp: it must give way only when it genuinely has to.
   const roomy = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
   })
   assert.match(roomy.text, /Trains troopers/)
   assert.match(roomy.text, /home to it after\./, "the description is cut short")
 })
 
-test("on a small battlefield the ground card's quick action and the Start Battle button are drawn whole", () => {
+test("on a small battlefield the build menu's heading and the Start Battle button are drawn whole", () => {
   // The panel's height is the viewport's, and the viewport shrinks to fit a battlefield smaller than the
   // screen (`isGated` deliberately passes one that fits entirely); every quick action must still be drawn whole.
   for (const [width, height] of [[20, 10], [8, 6]] as const) {
@@ -575,8 +588,8 @@ test("on a small battlefield the ground card's quick action and the Start Battle
     const layout = buildLayout(MINIMUM, small)
     const build = readyBuildSession({ context, cursor: { x: 2, y: 2 }, viewport: layout.viewport })
     const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
-    // No base on this battlefield, so the cursor is outside one: Build, against the divider, and the button.
-    assert.match(text, /\| \[b\] Build +[|+]/, `${width}x${height}: Build`)
+    // No base on this battlefield, so the cursor is outside one: the heading says so, whole, and the button.
+    assert.match(text, /\| BUILD +outside your base[|+]/, `${width}x${height}: the build menu's heading`)
     assert.match(text, /\| +\[s\] Start Battle +\|/, `${width}x${height}: Start Battle`)
   }
 })
@@ -606,7 +619,7 @@ test("no line is drawn over another, at every terminal size in the supported ran
   for (let columns = 80; columns <= 106; columns += 1) {
     for (let rows = 24; rows <= 32; rows += 1) {
       const { text, layout, frame } = screenAt({ columns, rows }, (build, l) => {
-        build.handleData("1", l)
+        build.dispatch({ kind: "arm", index: 0 })
         build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
       })
       assert.equal(frame.width, columns, `frame width at ${columns}x${rows}`)
@@ -711,7 +724,7 @@ test("Start makes the cursor the rally point on the battlefield: no popup, the f
 
 test("the committed screen names the pick and the count, and the notice carries the full sentence", () => {
   const built = screenAt(MINIMUM, (build, layout) => {
-    build.handleData("1", layout)
+    build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
     build.dispatch({ kind: "open-battle-round" })
     build.dispatch({ kind: "start-pulse" })

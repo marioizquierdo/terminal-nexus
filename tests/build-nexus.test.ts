@@ -69,7 +69,7 @@ test("nothing opens the Nexus Pulse popup but the player", () => {
   // after building, and not when the commit refuses for want of a pick — the refusal names the key.
   const { build, layout } = session()
   assert.equal(build.state.popup, null, "the Build Phase opened on the popup")
-  build.handleData("1", layout)
+  build.dispatch({ kind: "arm", index: 0 })
   build.handleData("p", layout)
   assert.equal(build.state.popup, null, "something other than the player opened the popup")
   build.handleData("n", layout)
@@ -78,7 +78,7 @@ test("nothing opens the Nexus Pulse popup but the player", () => {
 
 test("the popup holds the keyboard until a pick or Esc: arrows work its list, and nothing reaches the build actions", () => {
   const { build, layout } = session()
-  build.handleData("1", layout) // arm a barracks
+  build.dispatch({ kind: "arm", index: 0 }) // arm a barracks
   build.handleData("n", layout)
   const cursor = build.state.cursor
   build.handleData(`${ESC}[B`, layout)
@@ -283,7 +283,7 @@ test("starting the Pulse outside the Battle Round screen — a stray y — chang
   assert.deepEqual(build.state, before)
 })
 
-test("keyboard: a digit picks from the Nexus Pulse popup while it is open, and arms the build menu otherwise", () => {
+test("keyboard: a digit picks from the Nexus Pulse popup while it is open, and means nothing on the map", () => {
   const side = session()
   side.build.dispatch({ kind: "open-nexus-powers" })
   const popupContext = { itemCount: 3, armed: false, popup: "nexus-powers" as const, popupSpec: popupSpec(testBase(), side.build.state) }
@@ -297,8 +297,9 @@ test("keyboard: a digit picks from the Nexus Pulse popup while it is open, and a
   side.build.dispatch({ kind: "open-nexus-powers" })
   assert.equal(buildKeyboardCommand("1", { ...popupContext, popupSpec: popupSpec(testBase(), side.build.state) }), null)
 
+  // On the map a digit arms nothing: the build menu is walked with the arrows (the owner, 2026-12-18).
   const builtContext = { itemCount: 3, armed: false }
-  assert.deepEqual(buildKeyboardCommand("1", builtContext), { kind: "arm", index: 0 })
+  assert.equal(buildKeyboardCommand("1", builtContext), null)
 })
 
 test("keyboard: n opens the Nexus Pulse popup, and means nothing while the rally point is placed", () => {
@@ -449,13 +450,13 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   const byKeyboard = session()
   byKeyboard.build.handleData("n", byKeyboard.layout) // open the Nexus Powers
   byKeyboard.build.handleData("1", byKeyboard.layout) // pick Reserve Fund, which closes the popup
-  byKeyboard.build.handleData("1", byKeyboard.layout) // arm Barracks
+  byKeyboard.build.dispatch({ kind: "arm", index: 0 }) // arm Barracks
   // Eight tiles east, clear of the scroll margin and of the click's edge zones.
   for (let step = 0; step < 8; step += 1) byKeyboard.build.handleData(`${ESC}[C`, byKeyboard.layout)
   const first = byKeyboard.build.state.cursor
   byKeyboard.build.handleData("\r", byKeyboard.layout)
   // Arming another moves the cursor to the nearest spot in the build range with room for it, and Enter places it there.
-  byKeyboard.build.handleData("1", byKeyboard.layout)
+  byKeyboard.build.dispatch({ kind: "arm", index: 0 })
   const second = byKeyboard.build.state.cursor
   byKeyboard.build.handleData("\r", byKeyboard.layout)
   byKeyboard.build.handleData("p", byKeyboard.layout)
@@ -466,7 +467,7 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   byMouse.build.handleData("n", byMouse.layout)
   byMouse.build.handleData(clickPopupBytes(byMouse, (c) => c.kind === "pick-nexus" && c.index === 0), byMouse.layout)
   // Digits are the hotkey path both players share; the rest is clicks.
-  byMouse.build.handleData("1", byMouse.layout)
+  byMouse.build.dispatch({ kind: "arm", index: 0 })
   // A click only arms the preview at a tile; a second click on that same tile places it.
   // Recomputed fresh each time, since the camera can move between clicks.
   const clickTile = (tile: { x: number; y: number }): void => {
@@ -475,7 +476,7 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   // The first click points at the tile, the second selects it: placed.
   clickTile(first)
   clickTile(first)
-  byMouse.build.handleData("1", byMouse.layout)
+  byMouse.build.dispatch({ kind: "arm", index: 0 })
   // Arming already put the cursor where the keyboard placed the second, so one click there selects it.
   assert.deepEqual(byMouse.build.state.cursor, second)
   clickTile(second)

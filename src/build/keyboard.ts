@@ -103,10 +103,6 @@ export type KeyboardContext = Readonly<{
   listTap?: () => boolean
 }>
 
-function digitIndex(key: string): number | null {
-  if (key.length !== 1 || key < "0" || key > "9") return null
-  return key === "0" ? 9 : Number(key) - 1
-}
 
 /** Back, by its keys: Esc is `cancel`, the others `back` (the owner, 2026-12-05: Backspace and Delete "will not open
  *  the menu"). */
@@ -310,10 +306,7 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   const move = cursorMove(key, context)
   if (move !== null) return move
 
-  // Digits always arm the build menu's buildings, and never mean anything else on this screen. `0` is the tenth, not the
-  // zeroth.
-  const index = digitIndex(key)
-  if (index !== null) return index < context.itemCount ? { kind: "arm", index } : null
-
+  // No digits: a building is chosen in the info panel's list, with Up, Down and Enter (the owner, 2026-12-18: "the
+  // numbers didn't really work anyway for me").
   return null
 }

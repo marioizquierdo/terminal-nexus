@@ -30,6 +30,9 @@
 //   wheelup@… wheeldown@…       the mouse wheel over a frame cell
 //   type:mine-2                 each character typed as its own key, a step apart: a save's name, a note's
 //                               words (no spaces in one token: `Space` between two `type:` steps)
+//   build:3                     the build menu's third building armed, as a player's keys do it: `b`, Home,
+//                               Down twice, Enter (the build menu has no digits; `b` moves the cursor onto
+//                               open ground first when it is not on some)
 //   # comment                   to the end of the line, in a script file
 //
 // Names are case-insensitive. Each step is delivered on its own, never glued to the next: an Esc
@@ -113,6 +116,15 @@ export function parseKeyScript(script: string): PlaytestStep[] {
     if (name.toLowerCase().startsWith("type:")) {
       const typed = [...name.slice("type:".length)].map((character) => ({ kind: "key" as const, label: character, bytes: keyBytes(character) }))
       if (typed.length === 0) throw new Error(`"${token}" types nothing: type:<text>`)
+      for (let index = 0; index < times; index += 1) steps.push(...typed)
+      continue
+    }
+    const build = /^build:(\d+)$/iu.exec(name)
+    if (build !== null) {
+      const row = Number(build[1])
+      if (row < 1) throw new Error(`"${token}" names no building: build:<1 or more>`)
+      const keys = ["b", "Home", ...Array.from({ length: row - 1 }, () => "Down"), "Enter"]
+      const typed = keys.map((key) => ({ kind: "key" as const, label: key, bytes: keyBytes(key) }))
       for (let index = 0; index < times; index += 1) steps.push(...typed)
       continue
     }

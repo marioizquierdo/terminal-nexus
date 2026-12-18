@@ -123,9 +123,17 @@ export function buildSide(options: SideOptions = {}): BuildSide {
 
 // --- Driving it ------------------------------------------------------------------------------------
 
-/** Keys pressed one after another, with no clock: every arrow a tap. */
+/** Arm building `n` of the build menu (1 is the first), in a `keys` sequence: the command the build menu's Enter sends,
+ *  wherever the cursor is — what a digit did before the build menu moved into the info panel. A test about the menu
+ *  itself walks it with `b`, Up, Down and Enter. */
+export const ARM = (n: number): string => `\u0000arm:${n}`
+
+/** Keys pressed one after another, with no clock: every arrow a tap. An `ARM(n)` in the sequence arms building `n`. */
 export function keys(side: Pick<Side, "build" | "layout">, ...sequence: string[]): void {
-  for (const key of sequence) side.build.handleData(key, side.layout)
+  for (const key of sequence) {
+    if (key.startsWith("\u0000arm:")) side.build.dispatch({ kind: "arm", index: Number(key.slice(5)) - 1 })
+    else side.build.handleData(key, side.layout)
+  }
 }
 
 /** Keys arriving at given times, as a live terminal delivers a held one: `[key, ms]` pairs. */

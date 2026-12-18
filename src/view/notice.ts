@@ -1,6 +1,10 @@
 // **The notice** (map-first, the owner's 2026-12-04 playtest: "Remove the status bar at the bottom. Instead, we just
-// show the help text directly on the top left of the map, using a typewriter effect when there's new text"): the last
-// command's answer — "Hatchery placed", why a spot is refused — written over the map's top-left corner, typed out as it
+// show the help text directly on the top left of the map, using a typewriter effect when there's new text"; moved to the
+// bottom left on 2026-12-18: "that seems like a better place for notices and messages as you try to do things"): the last
+// command's answer — "Hatchery placed", why a spot is refused — written over the map's bottom-left corner (a Battle
+// Round's over its top-left one), or, a short
+// answer about the tile under the cursor ("if the message is short, the message should probably be right on the
+// cursor"), on one line beside it; typed out as it
 // appears and gone a few seconds after; the rally point's line stays while the cursor is the rally point, and a Battle
 // Round's ending stays while it stands. There are no standing hints: the card, its quick
 // actions and the popups beside the cursor say what can be done. A cursor that goes under the notice clears it.
@@ -44,7 +48,8 @@ export function noticeLine(input: BuildCompositionInput, preview: ArmedPreview |
   return answer.text === "" ? null : { line: answer, stays: false }
 }
 
-/** The notice, over the map's top-left corner: typed out, held, then gone — and never under the cursor. */
+/** The notice, over the map's bottom-left corner — or beside the cursor, when it is a short answer about the cursor's
+ *  tile: typed out, held, then gone — and never under the cursor. */
 export function drawNotice(cells: BandCell[], input: BuildCompositionInput, preview: ArmedPreview | null): void {
   const shown = noticeLine(input, preview)
   if (shown === null) return
@@ -54,12 +59,22 @@ export function drawNotice(cells: BandCell[], input: BuildCompositionInput, prev
   const elapsedMs = input.notice?.elapsedMs
   const length = shown.line.text.length
   if (elapsedMs !== undefined && !shown.stays && elapsedMs > length * NOTICE_CHAR_MS + NOTICE_HOLD_MS) return
-  // The cursor under it clears it: the map comes first.
-  const column = layout.origin.column + 1
-  const row = layout.origin.row
   const cursor = cellForTile(layout, state.camera, input.cursor ?? state.cursor)
   const widest = Math.max(...lines.map((line) => line.length))
-  if (cursor.y >= row && cursor.y < row + lines.length && cursor.x >= column - 1 && cursor.x <= column + widest) return
+  const tile = shown.line.tile
+  const beside = tile !== undefined && lines.length === 1 && tile.x === state.cursor.x && tile.y === state.cursor.y
+  // Beside the cursor: on its right on the same row when the line fits there, else on the row above it (below it at the
+  // map's top), centred on it as far as the map's edges allow — never over the cursor itself.
+  const right = cursor.x + 3
+  const fitsRight = right + widest + 1 <= layout.mapBox.right
+  const over = Math.min(Math.max(layout.origin.column + 1, cursor.x - Math.floor(widest / 2)), layout.mapBox.right - widest - 1)
+  const column = beside ? (fitsRight ? right : over) : layout.origin.column + 1
+  // A Battle Round keeps its notice over the map's top-left corner, as before: the move to the bottom left was asked of
+  // the Build Phase, where it answers what the player just tried.
+  const corner = input.pulse === undefined || input.pulse === null ? layout.mapBox.bottom - lines.length : layout.origin.row
+  const row = beside ? (fitsRight ? cursor.y : cursor.y - 1 >= layout.origin.row ? cursor.y - 1 : cursor.y + 1) : corner
+  // The cursor under it clears it: the map comes first.
+  if (!beside && cursor.y >= row && cursor.y < row + lines.length && cursor.x >= column - 1 && cursor.x <= column + widest) return
   let budget = elapsedMs === undefined ? length : Math.floor(elapsedMs / NOTICE_CHAR_MS)
   const style = statusStyle(shown.line.tone)
   lines.forEach((line, index) => {

@@ -240,6 +240,9 @@ export type BuildState = Readonly<{
   /** Index into `build menu` of the building **armed** — picked and waiting to be placed, its ghost at the cursor — or
    *  `null` for nothing armed. */
   armed: number | null
+  /** **The build menu's remembered row**: the building armed last, which the list in the info panel opens on (the owner,
+   *  2026-12-18: "it should be in the one you build last"), 0 until one is. */
+  buildRow: number
   /**
    * Arming found no spot for the building within range of the cursor (`TUNING.armSearchTiles`), so the
    * cursor stepped one tile right and one down and the preview is drawn as the building itself rather
@@ -430,6 +433,7 @@ export function createBuildState(
     camera: followCursor({ x: 0, y: 0 }, start, viewport, context.terrain, marginOf(context, viewport)),
     viewport,
     armed: null,
+    buildRow: 0,
     noSpotFound: false,
     refusedTry: null,
     popup: null,
@@ -1158,7 +1162,7 @@ function armItem(context: BuildContext, state: BuildState, index: number): Build
       status: status(refusalText({ reason: `costs ${item.cost}, ${left} left` }), "warning"),
     }
   }
-  const armed: BuildState = { ...state, armed: index }
+  const armed: BuildState = { ...state, armed: index, buildRow: index }
   const footprint = context.registry.get(item.contentId).footprint
   const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context, state) })
   const moved = withCursor(context, armed, spot.tile)
@@ -1187,7 +1191,7 @@ function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState 
   if (item === undefined) return null
   return {
     ...state,
-    status: status(`Place the ${item.label} or cancel it first: [${item.hotkey}] or [esc].`, "warning"),
+    status: status(`Place the ${item.label} or cancel it first: [enter] or [esc].`, "warning"),
   }
 }
 
@@ -1343,13 +1347,15 @@ export function tileActions(context: BuildContext, state: BuildState): readonly 
   return building.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
 }
 
-/** The build popup's rows, in the order Up/Down walk them: every building in the build menu. */
+/** The build menu's rows in the info panel, in the order Up/Down walk them: every building in the build menu, then
+ *  Start Battle (the owner, 2026-12-18: "you can also just press enter and then go down"). */
 export function buildRowCount(context: BuildContext): number {
-  return context.buildMenu.length
+  return context.buildMenu.length + 1
 }
 
-/** What a tile outside the build range answers Build with; the map shows the build range while it is the answer. */
-export const OUTSIDE_BASE = "This ground is outside your base. Move the cursor into your base to build."
+/** What a tile outside the build range answers Build with, beside the cursor; the map shows the build range while it is
+ *  the answer (the owner: "can't build here. Needs to be close to another building"). */
+export const OUTSIDE_BASE = "Too far from your base to build."
 
 /** Whether a building started at `tile` could reach into the build range: the tile or one beside it is inside
  *  it, as a building's footprint round the cursor would be. */
@@ -1389,25 +1395,33 @@ export function outwardTile(context: BuildContext): Coord {
   return { x: Math.floor(context.terrain.width / 2), y: Math.floor(context.terrain.height / 2) }
 }
 
-/** Map-first: the list of buildings beside the cursor, on Close — `b`, Enter on open ground, Build on the panel. */
-function openBuild(context: BuildContext, state: BuildState): BuildState {
+/**
+ * **The build menu takes the keyboard** (the owner, 2026-12-18: "When you press enter, the focus goes to the left side,
+ * and you can see the building, one of the buildings is highlighted already"): Enter on open ground, `b` from anywhere,
+ * or a click on one of the list's rows. The list is the info panel's, highlighted on the building armed last (`row`, for
+ * a click, on that one); the cursor stays where it is, for the building to start from. `b` off open ground — on a unit,
+ * a building, rock — first moves the cursor to the nearest open ground ("it's okay to move the cursor to the next empty
+ * ground"). Outside the build range nothing opens: the reason is said beside the cursor and the map shows the range.
+ */
+function openBuild(context: BuildContext, state: BuildState, row?: number): BuildState {
   if (state.committed || context.spectating === true) return state
-  // From the tile popup its Build row opens the build menu in its place.
-  const from = state.popup === "tile" ? closePopups(state) : state
-  if (from.popup !== null && from.popup !== "build") return state
-  const refused = refuseWhileArmed(context, from)
+  if (state.popup === "build") return row === undefined ? state : { ...state, popupHighlight: stepListIndex(row, buildRowCount(context), 0) }
+  if (state.popup !== null) return state
+  const refused = refuseWhileArmed(context, state)
   if (refused !== null) return refused
-  // Outside the base nothing can start: say so, and the map shows the build range while it is said.
-  if (from.popup === null && !nearBase(context, from, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
-  return { ...pushPopup(closePopups(disarm(from)), "build", 0), status: NO_STATUS }
+  const from = isOpenGround(context, state) ? state : withCursor(context, state, openGroundNear(context, state.planned, state.cursor))
+  // Outside the base nothing can start: say so beside the cursor, and the map shows the build range while it is said.
+  if (!nearBase(context, from, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
+  const highlight = row ?? Math.min(state.buildRow, context.buildMenu.length - 1)
+  return { ...pushPopup(closePopups(disarm(from)), "build", Math.max(0, highlight)), status: NO_STATUS }
 }
 
 /**
- * Select on the tile under the cursor — Enter, Space, or a second click on it — opens a popup beside it holding **the
- * card's quick actions**, and nothing else (the owner, 2026-12-14: "bring the options that are on the left over to the
- * modal"). The player's Nexus opens the Nexus Pulse; a building of the player's, its actions (Delete among them while
- * it is planned); open ground, the tile popup, whose one row is Build — out of the build range too, where Build then
- * says why it cannot. A tile whose card offers nothing (rock, a unit) opens nothing: its card is already showing.
+ * Select on the tile under the cursor — Enter, Space, or a second click on it. The player's Nexus opens the Nexus Pulse;
+ * a building of the player's, a popup beside it with its actions (Delete among them while it is planned), the card's
+ * quick actions and nothing else (the owner, 2026-12-14); open ground, the build menu in the info panel (`openBuild`) —
+ * out of the build range too, where it says why it cannot. A tile whose card offers nothing (rock, a unit) opens nothing:
+ * its card is already showing.
  */
 function selectTile(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null || state.committed) return state
@@ -1417,12 +1431,13 @@ function selectTile(context: BuildContext, state: BuildState): BuildState {
     return tileActions(context, state).length === 0 ? state : pushPopup(state, "building-actions", 0)
   }
   if (context.spectating === true) return state
-  return isOpenGround(context, state) ? pushPopup(state, "tile", 0) : state
+  return isOpenGround(context, state) ? openBuild(context, state) : state
 }
 
-/** Whether the cursor is on open ground a building could start on — in the build range or not: what offers Build. */
+/** Whether the cursor's own tile is open ground a building could start on — in the build range or not — with no
+ *  building, unit or rock on it: where the info panel is the build menu. */
 export function isOpenGround(context: BuildContext, state: BuildState): boolean {
-  return openGround(context, state.planned, state.cursor) || armingSpot(context, state.planned, ONE_TILE, state.cursor).found
+  return openGround(context, state.planned, state.cursor)
 }
 
 /** Select on the map — Enter, Space, or a second click on the cursor's tile: places what is armed, or opens what the
@@ -1531,11 +1546,9 @@ function place(context: BuildContext, state: BuildState): BuildState {
     planned: [...state.planned, { ordinal: state.nextOrdinal, contentId: item.contentId, anchor }],
     nextOrdinal: state.nextOrdinal + 1,
   }
-  // Disarmed, back on the map at rest.
-  const footprint = context.registry.get(item.contentId).footprint
-  // The cursor steps off what was placed onto the next spot that takes the same building, outward first.
-  const next = armingSpot(context, placed.planned, footprint, state.cursor, { territory: buildRange(context, placed), toward: outwardTile(context) })
-  const back = next.found ? withCursor(context, disarm(placed), next.tile) : disarm(placed)
+  // Disarmed, back on the map at rest, the cursor on the building just placed — its card showing, Enter its popup (the
+  // owner, 2026-12-18: "leave the cursor on top of the building you just placed").
+  const back = disarm(placed)
   return {
     ...back,
     status: status(`${item.label} placed (credits: ${remaining(context, placed)}) - [u] undo`, "success"),
@@ -1751,9 +1764,6 @@ function popupRowCount(context: BuildContext, state: BuildState): number {
       return tileActions(context, state).length
     case "build":
       return buildRowCount(context)
-    case "tile":
-      // Build, its one row.
-      return 1
     default:
       return 0
   }
@@ -1874,12 +1884,16 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     }
 
     case "arm":
-      // From the build popup the ghost goes to the tile it was opened on.
-      if (state.popup === "build") return armItem(context, closePopups(state), command.index)
+      // From the build menu the ghost goes to the tile it was opened on; a row refused (too dear, or locked by the
+      // tech tree) leaves the list open on it, the reason in the notice.
+      if (state.popup === "build") {
+        const armed = armItem(context, closePopups(state), command.index)
+        return armed.armed === null ? { ...state, status: armed.status } : armed
+      }
       return armItem(context, state, command.index)
 
     case "open-build":
-      return openBuild(context, state)
+      return openBuild(context, state, command.row)
 
     case "place":
       return place(context, state)
