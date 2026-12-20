@@ -215,28 +215,30 @@ popup offers never changes from what the card said. (RULE — `tests/build-phase
 Building starts from the info panel (the owner, 2026-12-18: "instead of building from a pop-up, the build menu should
 be on the main menu on the left sidebar ... That will make building more central to the UI"), and the map stays where
 the eye comes back to. `src/build/build-list.ts` places the rows, `src/view/build-list.ts` draws them and
-`src/view/build-glide.ts` draws the ghost and the glide. (RULE — `tests/build-list.test.ts`)
+`src/view/build-glide.ts` draws the glide. (RULE — `tests/build-list.test.ts`)
 
-- **On bare ground the panel is its default view** (the owner, 2026-12-19: "Navigating the ground should be the
-  Default side view, that shows the main info about the [round]"): `BUILD PHASE` with the round at its right (`round 4
-  of 8`, the round the top bar no longer says), then `[enter] Build`, then the ground's own card, Start Battle at the
-  bottom. `[enter] Build` is quiet, still shown, out of the build range and off open ground. The buildings are not
-  listed here: the list waits for Enter, so there is one place the keyboard is.
-- **Enter on open ground, `b` from anywhere, or a click on `[enter] Build` gives the build menu the keyboard**, on the
-  building armed last (the first, the first time). `[enter] Build` becomes the heading `Select Building`, and the
-  buildings are listed under it, two lines each: the name, bright, and the cost, then the subtitle, quiet and
-  indented. No picture: the art's letters read like hotkeys (the owner: "they have letters like b which sometimes
-  are not the hotkey"). No digits either. A building that cannot be afforded or that the tech tree has not reached is
-  quiet. A list longer than the panel scrolls, `^` and `v` at its right saying more is above or below. **Start Battle
-  is left off while a building is chosen**; `s` still starts the battle from the list, and `b` closes it.
-- **The map while a building is chosen** (the owner: "the map cursor should go away ... a greyed-out ghost version of
-  the selected building shows up where the cursor was before"): no cursor, and the highlighted building's grey
-  **ghost** where arming it would put it (the cursor's tile, or the nearest spot that takes it). The ghost changes
-  as Up and Down walk the list.
+- **On bare ground the panel is the ground's own card**, built as every card is (the owner, 2026-12-19: "moving the
+  title to the top to be exactly the same as when you're seeing anything else"): its icon and title, `Open ground`,
+  its subtitle, then where a description would be the phase and the round and the battle in one line — `Build Phase,
+  round 4 of 8. Edda Vasse against Dob Hunter on The Crossing.` (the round the top bar no longer says) — its `TILE`,
+  and `[b] Build`, its quick action, quiet (still shown) out of the build range. Enter does what `[b]` does. The
+  buildings are not listed here: the list waits for Build, so there is one place the keyboard is.
+- **Enter on open ground, `b` from anywhere, or a click on `[b] Build` gives the build menu the keyboard**, on the
+  building armed last (the first, the first time). `Select Building` heads the panel, and each building takes two
+  rows: its picture as the map draws it (a box three columns by two rows, a bigger building cut to its middle), its
+  name and cost beside the picture's top row, and the row under them blank — a space between the names — except on
+  the highlighted building, where its subtitle is (the owner: "when you hover them before selecting, you can read the
+  subtitle"). No digits. A building that cannot be afforded or that the tech tree has not reached is quiet. A list
+  longer than the panel scrolls, `^` and `v` at its right saying more is above or below. **Start Battle is left off
+  while a building is chosen**; `s` still starts the battle from the list, and `b` closes it.
+- **The map while a building is chosen has no cursor and nothing in its place** (the owner, trying a grey ghost there:
+  "it should go away").
 - **The glide** draws the eye between the two: as the list opens, a short streak in the cursor's look runs from the
-  cursor's tile to the middle of the highlighted row, and the ghost appears when it lands; as Enter arms, the streak
-  runs back from the row to the ghost, which takes its colour and the cursor when it lands (`buildGlideMs`, 160 ms).
-  It is presentation only and never replaces a glyph; reduced motion has none, and still frames none.
+  cursor's tile to the middle of the highlighted row (`buildGlideListMs`, 220 ms), and that row flashes once as it
+  lands (`buildFlashMs`). The keyboard never waits for it: Up and Down move at once, and a glide whose row is no longer
+  highlighted lands without the flash. As Enter arms, the streak runs back from the row to the cursor's tile
+  (`buildGlideMapMs`, 160 ms), where the building takes its colour and the cursor reappears as it lands. It is
+  presentation only and never replaces a glyph; reduced motion has none, and still frames none.
 - **Armed**, the panel shows the building's full card, typed in by the card reveal; Enter places it, and the cursor
   stays on the building placed. Enter on a quiet row keeps the list open and says why in the notice. `b` over a unit
   or a building that has no `b` of its own first moves the cursor to the nearest open ground.
@@ -902,8 +904,8 @@ compositor). What the interface decides:
   a ring round her, as the dialog's focus does, and her card's icon is her portrait. Under reduced motion she is
   there from the start with a still ring, and her window shows her last face, still, without evaporating. Still
   frames show each finished. (RULE — `tests/commander-moments.test.ts`)
-- **A battle's round is counted on the info panel's first row on bare ground** — `BUILD PHASE    round 2 of 8` (the
-  owner, 2026-12-19, moving it off the top bar) — and the Battle Round screen is that round's number. (RULE —
+- **A battle's round is counted on bare ground's card** — `Build Phase, round 2 of 8.` (the owner, 2026-12-19, moving
+  it off the top bar) — and the Battle Round screen is that round's number. (RULE —
   `tests/route-open.test.ts`, `tests/build-list.test.ts`)
 - ***Her voice in battle*** (a named pattern; the owner: "let's experiment with this to see if it gets into
   the battle or enhances the experience even more", and once played, "it looks cool"): Vasse says a short line

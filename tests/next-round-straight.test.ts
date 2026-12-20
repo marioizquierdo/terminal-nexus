@@ -27,7 +27,7 @@ test("a round whose battle goes on opens the next Build Phase as its fight stops
   const texts = run.frames.map((frame) => frameToText(frame.frame))
   assert.ok(texts.every((text) => !/\[enter\] Next round/u.test(text)), "a result asked for Enter")
   const last = texts[texts.length - 1] as string
-  assert.match(last, /BUILD PHASE +round 2 of 8/u)
+  assert.match(last, /Build Phase, round 2 of 8/u)
   // The round ended on the battlefield before the Build Phase opened: some frame showed the Battle Round.
   assert.ok(texts.some((text) => /battle round/u.test(text)), "the Battle Round was never shown")
 })

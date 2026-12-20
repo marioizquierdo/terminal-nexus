@@ -1,61 +1,38 @@
-// **The build menu's glide and ghost** (the owner, 2026-12-19: "When pressing enter, the focus goes to the build menu,
-// the map cursor should go away, with an animation that quickly moves the cursor towards the middle of the selected
-// build option ... and then, a greyed-out ghost version of the selected building shows up where the cursor was before
-// ... when pressing enter again to select the building, the cursor animation should send the player's eye back to the
-// ghost, that recovers the color and the cursor").
+// **The build menu's glide** (the owner, 2026-12-19: "the map cursor should go away, with an animation that quickly
+// moves the cursor towards the middle of the selected build option (so it draws the player's eyes towards the menu)";
+// and, playing it: "it makes the selected area flash once. But if I start moving up or down, should already select the
+// next one, and when the animation arrives, just basically cancel and do nothing").
 //
-// Two pieces, both presentation only:
-// - the **ghost**: while the build menu holds the keyboard, the highlighted building, grey, where arming it would put
-//   it (`choosingGhost`); it follows the highlight. Drawn once the glide toward the list has landed.
-// - the **glide**: a short streak of the cursor's look, from the cursor's tile to the middle of the highlighted row as
-//   Enter opens the list, and from that row back to the building as Enter arms it. A pure function of the live loop's
-//   clock on it (`BuildGlide`), drawn as style-only writes so every glyph under it stays (the corruption law). Reduced
-//   motion has none (the live loop gives no clock); monochrome draws it in inverse video, as the cursor.
+// A short streak of the cursor's look, from the cursor's tile to the middle of the highlighted building's row as Enter
+// opens the build menu; landing, that row flashes once. Enter on a building runs it back, from the row to the cursor,
+// which reappears where it lands. While a building is chosen the map has no cursor and nothing in its place. The
+// keyboard never waits for it: Up and Down move at once, and a glide whose row is no longer highlighted lands without
+// the flash. A pure function of the live loop's clock on it (`BuildGlide`), drawn as style-only writes so every glyph
+// under it stays (the corruption law). Reduced motion has none (the live loop gives no clock); monochrome draws it in
+// inverse video, as the cursor.
 
-import { buildListPlacement, LIST_ROW_HEIGHT } from "../build/build-list.ts"
+import { buildListPlacement, LIST_ICON_WIDTH, LIST_ROW_HEIGHT } from "../build/build-list.ts"
 import { cellForTile } from "../build/layout.ts"
-import { choosingGhost } from "../build/state.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import type { BandCell } from "./frame.ts"
 import { BANDS } from "./frame.ts"
-import { put } from "./draw.ts"
-import { entityGlyph } from "./theme.ts"
-import { CURSOR_ROLE, inView } from "./build-map.ts"
-import { visibleRange } from "../build/camera.ts"
+import { CURSOR_ROLE } from "./build-map.ts"
 
-/** Which way the cursor is gliding, and how far into its tuned length (`buildGlideMs`). */
-export type BuildGlide = Readonly<{ toward: "list" | "map"; elapsedMs: number; lengthMs: number }>
+/** Which way the cursor is gliding, to which building's row, and how far into its tuned length
+ *  (`buildGlideListMs`, `buildGlideMapMs`). */
+export type BuildGlide = Readonly<{ toward: "list" | "map"; row: number; elapsedMs: number; lengthMs: number }>
 
 /** How far behind the head each trailing mark of the streak is, as a share of the way. */
 const TRAIL = [0.12, 0.24] as const
 
-/** The glide toward the list is still on its way: the ghost waits for it to land. */
-export const glidingToList = (input: Pick<BuildCompositionInput, "buildGlide">): boolean => input.buildGlide?.toward === "list"
-/** The glide back to the map is still on its way: the cursor waits for it, and the building keeps its grey. */
-export const glidingToMap = (input: Pick<BuildCompositionInput, "buildGlide">): boolean => input.buildGlide?.toward === "map"
-
-/** The ghost while a building is chosen: its own glyphs, grey, where arming would put it. */
-export function drawChoosingGhost(cells: BandCell[], input: BuildCompositionInput): void {
-  if (glidingToList(input)) return
-  const ghost = choosingGhost(input.context, input.state)
-  if (ghost === null) return
-  const { state, layout } = input
-  const range = visibleRange(state.camera, state.viewport)
-  for (const offset of ghost.footprint) {
-    const tile = { x: ghost.anchor.x + offset.x, y: ghost.anchor.y + offset.y }
-    if (!inView(range, tile)) continue
-    const cell = cellForTile(layout, state.camera, tile)
-    put(cells, BANDS.highlights, cell.x, cell.y, entityGlyph(ghost.item.contentId, "A", offset), "chrome.muted")
-  }
-}
-
-/** The middle of the build menu's row for building `index`, as the panel places it. */
+/** The middle of the build menu's row for building `index`, beside its picture, as the panel places it. */
 function rowMiddle(input: BuildCompositionInput, index: number): Coord {
   const { layout, context } = input
   const placed = buildListPlacement(layout, context.buildMenu.length, index)
   const row = placed.rows.find((each) => each.index === index)?.row ?? placed.heading
-  return { x: layout.panelColumn + Math.floor(layout.panelLimit / 2), y: row + Math.floor((LIST_ROW_HEIGHT - 1) / 2) }
+  const textColumn = layout.panelColumn + LIST_ICON_WIDTH + 1
+  return { x: textColumn + Math.floor((layout.panelColumn + layout.panelLimit - textColumn) / 2), y: row + Math.floor((LIST_ROW_HEIGHT - 1) / 2) }
 }
 
 /** Fast at first and settling as it lands, so it reads as a flick toward where to look. */
@@ -68,7 +45,7 @@ export function drawBuildGlide(cells: BandCell[], input: BuildCompositionInput):
   const { state, layout } = input
   const tile = input.cursor ?? state.cursor
   const map = cellForTile(layout, state.camera, tile)
-  const list = rowMiddle(input, glide.toward === "list" ? state.popupHighlight : state.buildRow)
+  const list = rowMiddle(input, glide.row)
   const [from, to] = glide.toward === "list" ? [map, list] : [list, map]
   const t = Math.min(1, Math.max(0, glide.elapsedMs / glide.lengthMs))
   const at = (share: number): Coord => {

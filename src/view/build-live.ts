@@ -108,6 +108,7 @@ export type LivePresentation = Pick<
   | "popupHeld"
   | "cardReveal"
   | "buildGlide"
+  | "listFlash"
   | "popupBorder"
   | "dialogLight"
   | "raidTrail"
@@ -298,7 +299,9 @@ export type LiveTuning = Pick<
   | "easeMs"
   | "cursorGlideMs"
   | "cardRevealMs"
-  | "buildGlideMs"
+  | "buildGlideListMs"
+  | "buildGlideMapMs"
+  | "buildFlashMs"
   | "refusedCursorMs"
   | "placeFramesMs"
   | "placeGlowMs"
@@ -321,8 +324,9 @@ export class BuildAnimation {
    *  is timed from. `at` is `null` for what was armed when the screen first drew, which plays no reveal. */
   private seenArmed: Readonly<{ armed: number | null; at: number | null }> | null = null
   /** Whether the build menu held the keyboard at the last frame, and the glide its opening or a building armed from it
-   *  started — what `buildGlide` is timed from. Watched, not recorded. */
-  private seenBuild: Readonly<{ open: boolean; toward: BuildGlide["toward"] | null; at: number | null }> | null = null
+   *  started — what `buildGlide` is timed from — with the row it goes to and the cursor's tile when it started. `at` is
+   *  `null` with no glide, or once one is cancelled. Watched, not recorded. */
+  private seenBuild: Readonly<{ open: boolean; toward: BuildGlide["toward"] | null; at: number | null; row: number; cursor: Coord }> | null = null
   /** The popup open at the last frame and the first frame that showed it — what its border's opening and
    *  breath are timed from — or `null` with none open, so a popup opened again, or another
    *  replacing it, starts again from its opening. Watched, not recorded: the reducer never hears of it. */
@@ -503,18 +507,31 @@ export class BuildAnimation {
 
     // The cursor's glide to the build menu as it opens, and back to the building armed from it. Closed with nothing
     // armed (Esc), the cursor is simply back.
+    // The keyboard never waits for it: a glide to the list whose row is no longer highlighted lands without its flash,
+    // and one back to the map ends where the cursor moves.
     const open = state.popup === "build"
-    if (this.seenBuild === null) this.seenBuild = { open, toward: null, at: null }
+    const row = open ? state.popupHighlight : (state.armed ?? 0)
+    if (this.seenBuild === null) this.seenBuild = { open, toward: null, at: null, row, cursor: state.cursor }
     else if (this.seenBuild.open !== open) {
       const toward = open ? "list" : state.armed !== null ? "map" : null
-      this.seenBuild = { open, toward, at: toward === null ? null : now }
+      this.seenBuild = { open, toward, at: toward === null ? null : now, row, cursor: state.cursor }
     }
     let buildGlide: BuildGlide | undefined
-    const glideLengthMs = options.reducedMotion === true ? 0 : Math.max(0, this.tuning.buildGlideMs)
-    const glideAt = this.seenBuild.at
-    if (this.seenBuild.toward !== null && glideAt !== null && now - glideAt < glideLengthMs) {
-      buildGlide = { toward: this.seenBuild.toward, elapsedMs: now - glideAt, lengthMs: glideLengthMs }
-      ends.push(glideAt + glideLengthMs)
+    let listFlash = false
+    const seen = this.seenBuild
+    const glideAt = seen.at
+    if (seen.toward !== null && glideAt !== null && options.reducedMotion !== true) {
+      const lengthMs = Math.max(0, seen.toward === "list" ? this.tuning.buildGlideListMs : this.tuning.buildGlideMapMs)
+      const flashMs = seen.toward === "list" ? Math.max(0, this.tuning.buildFlashMs) : 0
+      const moved = seen.toward === "list" ? !open || state.popupHighlight !== seen.row : state.cursor.x !== seen.cursor.x || state.cursor.y !== seen.cursor.y
+      if (seen.toward === "map" && moved) this.seenBuild = { ...seen, at: null }
+      else if (now - glideAt < lengthMs) {
+        buildGlide = { toward: seen.toward, row: seen.row, elapsedMs: now - glideAt, lengthMs }
+        ends.push(glideAt + lengthMs)
+      } else if (!moved && now - glideAt < lengthMs + flashMs) {
+        listFlash = true
+        ends.push(glideAt + lengthMs + flashMs)
+      }
     }
 
     // The open popup's border: timed from the first frame that showed the popup. Its opening
@@ -631,6 +648,7 @@ export class BuildAnimation {
       ...(popupHeld ? { popupHeld } : {}),
       ...(cardReveal === undefined ? {} : { cardReveal }),
       ...(buildGlide === undefined ? {} : { buildGlide }),
+      ...(listFlash ? { listFlash } : {}),
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),
       ...(raidTrail === null ? {} : { raidTrail }),

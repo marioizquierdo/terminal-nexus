@@ -57,7 +57,7 @@ test("a game played is recorded on its own: a note a round, as it opened, with e
     // Opened from Load game: its Round row steps back to round 4, and Open plays round 4's Build Phase.
     const load = runGamePlaytest({ start: { kind: "title", place: "menu" }, saves: () => listed, steps: parseKeyScript("1 2 1 r s") })
     assert.match(frameToText(load.frames.at(-2)!.frame), /Round\s+4 \(1 of 2 recorded\)/u)
-    assert.match(frameToText(load.frames.at(-1)!.frame), /BUILD PHASE +round 4 of 8/u)
+    assert.match(frameToText(load.frames.at(-1)!.frame), /Build Phase, round 4 of 8/u)
   })
 })
 

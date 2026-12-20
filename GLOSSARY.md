@@ -192,8 +192,8 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **hovered**, **pressed**, **armed** — what the pointer is over; a button held down; a building being placed, which
   holds the keyboard. _Avoid_: placing (as a mode).
 - **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, credits and supply, and what
-  Esc does; the panel that shows one card over the Start Battle button — on bare ground its **default view**, the phase
-  and the round, `[enter] Build` and the ground's card — and the build menu while it holds the keyboard; the battlefield, at rest when nothing is armed or open (it has no modes); a command's answer, typed over the
+  Esc does; the panel that shows one card over the Start Battle button — on bare ground the ground's, which says the
+  round and offers `[b] Build` — and the build menu while it holds the keyboard; the battlefield, at rest when nothing is armed or open (it has no modes); a command's answer, typed over the
   map's bottom-left corner, or beside the cursor when short and about its tile, for a few seconds. _Avoid_: side panel, bottom
   line, bottom bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as
   where the keyboard is).
@@ -206,9 +206,9 @@ where ui-patterns and this page disagree, ui-patterns wins.
   _Avoid_: build popup, tile popup (both retired 2026-12-18).
 - **title menu** — the first screen.
 - **build menu** — the buildings that can be placed this round (`buildMenu` in the code), listed in the info panel
-  under "Select Building" once Enter on open ground (or `b`) gives it the keyboard: each its name, cost and subtitle.
-  Up, Down and Enter arm one; meanwhile the map shows the highlighted building's grey **ghost** where it would go, and
-  no cursor. _Avoid_: catalog, construct menu, build popup.
+  under "Select Building" once Enter on open ground (or `b`) gives it the keyboard: each its picture, name and cost,
+  the highlighted one's subtitle under them. Up, Down and Enter arm one; meanwhile the map has no cursor. _Avoid_:
+  catalog, construct menu, build popup.
 - **style role** — what a cell carries in place of a colour (`src/view/roles.ts`). A **reserved colour** means one thing
   only (red: the player's own Nexus is hurt).
 - **effect** — a pure function from presentation time to cells, which never touches state. Its **four families** are

@@ -151,9 +151,9 @@ test("a unit that fights hand to hand says melee for its range; one that shoots 
   }
 })
 
-test("the panel says what is under the cursor as it moves: the build menu on open ground, the Nexus and its numbers, a planned building and its cost", () => {
+test("the panel says what is under the cursor as it moves: open ground's card, the Nexus and its numbers, a planned building and its cost", () => {
   const side = buildSide()
-  assert.match(panelLines(side, compose(side))[0] ?? "", /^BUILD/)
+  assert.match(panelLines(side, compose(side))[0] ?? "", /Open ground/)
   side.build.run([{ kind: "move-cursor", dx: 0, dy: -2 }]) // onto the Nexus
   const nexus = screenText(side)
   assert.match(nexus, /Citizen Nexus/)
@@ -171,7 +171,7 @@ test("the panel says what is under the cursor as it moves: the build menu on ope
   assert.match(text, /COST {2,}40/)
   assert.match(text, /Trains troopers/)
   planned.build.run([{ kind: "move-cursor", dx: 0, dy: 4 }])
-  assert.match(panelLines(planned, compose(planned))[0] ?? "", /^BUILD/)
+  assert.match(panelLines(planned, compose(planned))[0] ?? "", /Open ground/)
 })
 
 test("a building's build range is one number: now for one standing, for next round for one being placed or planned, none for one cut off", () => {
@@ -261,10 +261,7 @@ test("every card fits the panel whole — its subtitle on one line beside the ic
         if (showsBuildList(side.build.state)) continue
         const card = currentCard(side.context, side.build.state)
         assert.ok(card !== null, `${where}: no card`)
-        // Bare ground is the panel's default view: the phase and the round, `[enter] Build`, then the ground's card.
-        const ground = card.icon.kind === "terrain" && side.build.state.armed === null
-        const all = panelLines(side, compose(side, { glyphPack: pack }))
-        const lines = ground ? all.slice(4) : all
+        const lines = panelLines(side, compose(side, { glyphPack: pack }))
         assert.equal(lines[1]?.trim().endsWith(card.subtitle), true, `${where}: the subtitle is not on one line under the title`)
         // The description, read back off the panel, is all there, word for word.
         // Under the icon: two rows (title and subtitle), or a Commander's portrait, three.
@@ -279,8 +276,7 @@ test("every card fits the panel whole — its subtitle on one line beside the ic
           )
         }
         // Every quick action, its key and its label, on the panel's rows: none cut off at the bottom.
-        if (ground && (card.actions ?? []).length > 0) assert.equal(all[2]?.trim(), "[enter] Build", `${where}: [enter] Build is missing`)
-        for (const action of ground ? [] : (card.actions ?? [])) {
+        for (const action of card.actions ?? []) {
           assert.ok(body.some((line) => line.startsWith(`[${action.hotkey}] ${action.label}`)), `${where}: [${action.hotkey}] ${action.label} is missing`)
         }
       }

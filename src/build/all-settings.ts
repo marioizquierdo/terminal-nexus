@@ -253,10 +253,15 @@ export const ALL_SETTINGS = {
 
   /** How long the card of a building just armed takes to type in; the owner's settings export (150 before). */
   cardRevealMs: { tier: "tuned", default: 400 },
-  /** How long the cursor takes to glide from the map to the build menu's highlighted row as Enter opens it, and back
-   *  to the building as Enter arms it; a first guess at the owner's "quickly moves the cursor towards the middle of the
-   *  selected build option" (2026-12-19). */
-  buildGlideMs: { tier: "tuned", default: 160 },
+  /** How long the cursor takes to glide from the map to the build menu's highlighted row as Enter opens it; the
+   *  owner, playing the first guess of 160 (2026-12-19): "a little too fast ... What about 220?" */
+  buildGlideListMs: { tier: "tuned", default: 220 },
+  /** How long the glide back from the build menu to the map takes as Enter arms a building; the owner: "this one
+   *  looks like speed for this animation looks right" (2026-12-19). */
+  buildGlideMapMs: { tier: "tuned", default: 160 },
+  /** How long the highlighted building's row flashes as the glide to the list lands (the owner: "it makes the selected
+   *  area flash once"); a first guess. */
+  buildFlashMs: { tier: "tuned", default: 140 },
 
   // --- Effects --------------------------------------------------------------------------------------
 

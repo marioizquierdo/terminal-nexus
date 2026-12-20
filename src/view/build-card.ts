@@ -18,9 +18,8 @@ import type { GlyphPack } from "./theme.ts"
 import { placementLook, placementSchedule } from "./placement.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import { rightAlign, drawHighlightBar, rowParts, HIGHLIGHT_BAR, PRESSED_LOOK, BUTTON_LOOK } from "./build-rows.ts"
-import { buildListActions, drawBuildAction, drawBuildList, drawPhaseHeading } from "./build-list.ts"
-import { actionRow, belowAction, showsBuildList } from "../build/build-list.ts"
-import { isOpenGround, nearBase } from "../build/state.ts"
+import { buildListActions, drawBuildList } from "./build-list.ts"
+import { showsBuildList } from "../build/build-list.ts"
 import { isPressed } from "./pressed.ts"
 import { startLabel } from "../build/popup.ts"
 import { START_KEY } from "../build/layout.ts"
@@ -125,30 +124,7 @@ function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: Gl
     return
   }
   const card = currentCard(context, state)
-  if (card === null) return
-  // On bare ground, the default view: the round, `[enter] Build`, then the ground's card.
-  const ground = groundView(input, card)
-  if (ground !== null) {
-    drawPhaseHeading(cells, input)
-    if (ground.action) drawBuildAction(cells, input, ground.quiet)
-    drawCardBody(cells, input, pack, belowAction(layout), { ...card, actions: [] }, look)
-    return
-  }
-  drawCardBody(cells, input, pack, layout.panelRow, card, look)
-}
-
-/**
- * **The panel's default view** (the owner, 2026-12-19: "Navigating the ground should be the Default side view"): on
- * bare ground with nothing armed — open ground, rock, scrub — the round, `[enter] Build` and the ground's card. Build is
- * there whenever something could be built, quiet where Enter cannot open the build menu (out of the build range, where
- * it says why, and off open ground). `null` anywhere else: a building's, a unit's or the armed building's card.
- */
-function groundView(input: Pick<BuildCompositionInput, "context" | "state">, card: Card): Readonly<{ action: boolean; quiet: boolean }> | null {
-  const { context, state } = input
-  if (state.armed !== null || card.icon.kind !== "terrain") return null
-  const still = state.committed || state.popup === "rally-point" || context.spectating === true
-  const open = isOpenGround(context, state) && nearBase(context, state, state.cursor)
-  return { action: !still, quiet: !open }
+  if (card !== null) drawCardBody(cells, input, pack, layout.panelRow, card, look)
 }
 
 /**
@@ -257,7 +233,8 @@ function drawCardBody(
     const pressed = input.state.popup === null && isPressed(input, action.command, action.hotkey, index === 0 && input.state.armed !== null)
     const part = rowParts(cells, row, pressed ? PRESSED_LOOK : null)
     if (pressed) drawHighlightBar(cells, column, row, limit, PRESSED_LOOK)
-    part(column, key, "chrome.hotkey", { bold: true, limit })
+    // A quiet action is quiet whole, its key too (the owner: "greyed out (but still visible)").
+    part(column, key, action.dim === true ? "chrome.muted" : "chrome.hotkey", { bold: action.dim !== true, limit })
     part(column + key.length + 1, look.typed(action.label), words, { limit: limit - key.length - 1 - (said === "" ? 0 : said.length + 1) })
     if (said !== "") part(column + limit - said.length, said, words, { limit: said.length })
     row += 1
@@ -302,13 +279,6 @@ export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "s
   // While it holds the keyboard the panel is the build menu: its rows.
   if (showsBuildList(input.state)) return buildListActions(input)
   const rows: { row: number; command: BuildCommand }[] = []
-  // The default view: `[enter] Build` on its row, then the ground's card.
-  const ground = groundView(input, card)
-  if (ground !== null) {
-    if (ground.action) rows.push({ row: actionRow(input.layout), command: { kind: "open-build" } })
-    drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, belowAction(input.layout), { ...card, actions: [] }, finishedCard("monochrome"), rows)
-    return rows
-  }
   drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, input.layout.panelRow, card, finishedCard("monochrome"), rows)
   return rows
 }

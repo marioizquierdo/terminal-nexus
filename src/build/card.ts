@@ -115,7 +115,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   if (field !== undefined) return fieldCard(context, field, state)
   const incoming = (context.incoming ?? []).find((entity) => covers(context, entity, state.cursor))
   if (incoming !== undefined) return incomingCard(context, incoming, state)
-  const ground = groundCard(context, state.cursor)
+  const ground = { ...groundCard(context, state.cursor), description: roundSays(context) }
   if (still || !isOpenGround(context, state)) return ground
   // Open ground: Build — dim outside the build range, where taking it says why.
   return withActions(ground, [nearBase(context, state, state.cursor) ? BUILD_ACTION : { ...BUILD_ACTION, dim: true }])
@@ -277,6 +277,17 @@ export function entityCard(
   const range = buildRangeStat(context, contentId, state)
   if (range !== null) stats.push(range)
   return { icon: { kind: "entity", contentId: baseContentId(contentId) }, ...cardText(context, contentId), stats }
+}
+
+/**
+ * What bare ground's card says in place of describing the ground (the owner, 2026-12-19: "there's really nothing to
+ * say. That is the space where we can explain that we are in the build phase of round 4 out of 8, and perhaps a small
+ * brief of the mission"): the phase and the round, then the battle in one line. Its subtitle still says what the
+ * ground is.
+ */
+export function roundSays(context: Pick<BuildContext, "round" | "battleLine">): string {
+  const round = context.round === undefined ? "Build Phase." : `Build Phase, round ${context.round.number} of ${context.round.of}.`
+  return context.battleLine === undefined ? round : `${round} ${context.battleLine}`
 }
 
 /** A bare tile's card: what the ground is, and where. */

@@ -143,6 +143,10 @@ export type BuildContext = Readonly<{
     number: number
     of: number
   }>
+  /** The battle in one line — "Edda Vasse against Dob Hunter on The Crossing." — said on bare ground's card after the
+   *  round (the owner, 2026-12-19: "perhaps a small brief of the mission saying they are fighting versus the other
+   *  player"). Not the brief, which is everything a player reads before a round. Absent: nothing said. */
+  battleLine?: string
   /**
    * What the mode playing this round keeps between its rounds — a Skirmish's setup and the battle in
    * play — handed back to the shell untouched, as `carried` is: the reducer and the view never read it, so nothing
@@ -1415,21 +1419,6 @@ function openBuild(context: BuildContext, state: BuildState, row?: number): Buil
   if (!nearBase(context, from, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
   const highlight = row ?? Math.min(state.buildRow, context.buildMenu.length - 1)
   return { ...pushPopup(closePopups(disarm(from)), "build", Math.max(0, highlight)), status: NO_STATUS }
-}
-
-/**
- * **The ghost while a building is chosen** (the owner, 2026-12-19: "a greyed-out ghost version of the selected building
- * shows up where the cursor was before, as a placeholder that also changes when a different building is selected"):
- * the building highlighted in the build menu, where arming it would put it — the cursor's tile, or the nearest spot that
- * takes it (`armingSpot`), so Enter only gives it back its colour. `null` while the list does not hold the keyboard.
- */
-export function choosingGhost(context: BuildContext, state: BuildState): Readonly<{ item: BuildMenuItem; footprint: readonly Coord[]; anchor: Coord }> | null {
-  if (state.popup !== "build") return null
-  const item = context.buildMenu[state.popupHighlight]
-  if (item === undefined) return null
-  const footprint = context.registry.get(item.contentId).footprint
-  const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context, state) })
-  return { item, footprint, anchor: anchorForCursor(spot.tile, footprint) }
 }
 
 /**
