@@ -94,12 +94,11 @@ test("wait is a step where nothing is pressed and time passes: a second by defau
   )
 })
 
-test("a scripted playtest plays a Battle Round on the script's own clock and shows every phase of its ending", () => {
+test("a scripted playtest plays a Battle Round on the script's own clock and shows its ending, then the next Build Phase", () => {
   // A Nexus power, two Turrets and a Hatchery, the commit and its confirmation; then the script lets it play.
   const buildActions = `${DEFENCE_KEYS} s s`
   // Quarter-second frames, so the half-second cease fire is never stepped over.
-  // Next round on manual, so the ending's last phase, the result, stays to be seen (the default goes straight on).
-  const run = runBuildPlaytest({ scenes: false, experiments: { nextRound: "key" }, at: { kind: "level", level: testLevel(), round: 1 }, steps: parseKeyScript(`${buildActions} wait~250*104`) })
+  const run = runBuildPlaytest({ scenes: false, at: { kind: "level", level: testLevel(), round: 1 }, steps: parseKeyScript(`${buildActions} wait~250*104`) })
   const texts = run.frames.map((frame) => frameToText(frame.frame))
   const started = texts.findIndex((text) => text.includes("battle round"))
   assert.ok(started > 0, "the script never reached the Pulse")
@@ -110,7 +109,8 @@ test("a scripted playtest plays a Battle Round on the script's own clock and sho
   const first = run.frames[started]!.state
   assert.deepEqual(first.cursor, { x: 18, y: 10 })
   assert.equal(first.camera.y, first.cursor.y - Math.floor((first.viewport.height - 1) / 2))
-  const seen = [/^\| BATTLE ROUND /m, /The battle is about to end\./, /^\| CEASE FIRE /m, /^\| VICTORY /m].map((phase) =>
+  // The battle goes on, so as the fight stops the next Build Phase opens, with no result to close.
+  const seen = [/^\| BATTLE ROUND /m, /The battle is about to end\./, /build phase - round 2 of/].map((phase) =>
     texts.findIndex((text) => phase.test(text)),
   )
   assert.ok(seen.every((index) => index >= 0), `a phase never appeared: ${JSON.stringify(seen)}`)

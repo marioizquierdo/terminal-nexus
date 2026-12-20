@@ -443,10 +443,10 @@ test("her voice changes nothing that resolves: the same round, the same states, 
   const [heard, silent] = sides.map(fingerprint)
   assert.deepEqual(silent, heard)
   assert.ok(spokenIn((sides[0] as BuildSide).build).length > 0, "she says nothing, so nothing is compared")
-  // And played to its end, the round goes on to the same next round either way.
-  for (const side of sides) side.build.advance((side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.homeMs ?? 0) + 4000)
+  // And played until its fight stops, the round goes straight on to the same next round either way.
+  for (const side of sides) side.build.advance((side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.stopMs ?? 0) + 100)
   const next = sides.map((side) => {
-    side.build.dispatch({ kind: "next-round" })
+    assert.equal(side.build.pulse, null, "the next Build Phase did not open as the fight stopped")
     return JSON.stringify(side.build.round.field ?? [])
   })
   assert.equal(new Set(next).size, 1, "what she said changed what the next round opens on")
@@ -455,21 +455,27 @@ test("her voice changes nothing that resolves: the same round, the same states, 
 test("the Activity Logs record what she said and when, once a line, and where it showed: beside her, or in the panel while she was out of view", () => {
   const lines = (side: BuildSide) => side.activity.entries().filter((entry) => entry.event === "voice.line").map((entry) => entry.props)
   const side = fighting()
-  const end = side.build.pulse?.times.homeMs ?? 0
-  for (let ms = 0; ms <= end + 3000; ms += 250) side.build.advance(ms)
-  const spoken = spokenIn(side.build)
+  // What she says in the round, read before it goes straight on to the next Build Phase as its fight stops: a line
+  // still to come then is never shown, so never recorded. (Its lines' times are the fight's own clock.)
+  const pulse = side.build.pulse
+  assert.ok(pulse !== null)
+  const spoken = spokenIn(side.build).filter((line) => line.startMs < pulse.times.stopMs)
+  const round = side.build.round.round?.number
+  // Its first line said, it is watched again from its start ([r] Replay), then played until the fight stops and the
+  // next Build Phase opens: every line is said again on screen, and recorded once.
+  for (let ms = 0; ms <= 2000; ms += 250) side.build.advance(ms)
+  assert.ok(lines(side).length > 0, "no line in the round's first seconds")
+  side.build.dispatch({ kind: "pulse", control: "restart" })
+  for (let ms = 2250; side.build.pulse !== null && ms <= 600_000; ms += 250) side.build.advance(ms)
+  assert.equal(side.build.pulse, null, "the next Build Phase did not open as the fight stopped")
   assert.deepEqual(
     lines(side),
-    spoken.map((line) => ({ speaker: "Vasse", round: side.build.round.round?.number, second: Math.round(line.startMs / 100) / 10, moment: line.moment, line: line.text, shown: "beside" })),
+    spoken.map((line) => ({ speaker: "Vasse", round, second: Math.round(line.startMs / 100) / 10, moment: line.moment, line: line.text, shown: "beside" })),
   )
-  // Watching it again says it all again on screen, and records nothing new.
-  side.build.dispatch({ kind: "pulse", control: "restart" })
-  for (let ms = end + 3250; ms <= 2 * end + 6000; ms += 250) side.build.advance(ms)
-  assert.equal(lines(side).length, spoken.length)
   // With the view far from her as a line begins, it was shown in the panel, and is recorded so.
   const away = fighting()
   away.build.dispatch({ kind: "look-at", x: 95, y: 39 })
-  for (let ms = 0; ms <= end + 3000; ms += 250) away.build.advance(ms)
+  for (let ms = 0; away.build.pulse !== null && ms <= 600_000; ms += 250) away.build.advance(ms)
   assert.equal(lines(away)[0]?.["shown"], "panel")
   // The game's other filters still carry her lines: what the player did and what the game said.
   const interactions = ACTIVITY_FILTERS.find((filter) => filter.name === "Interactions")
@@ -505,9 +511,11 @@ test("at 80 x 24, her line in the panel stops above the controls, and beside her
     const side = fighting()
     // Looking far from her, her lines go to the panel until the view comes back for the round's last seconds.
     if (away) side.build.dispatch({ kind: "look-at", x: 95, y: 39 })
+    // Until its fight stops, when the round goes straight on to the next Build Phase.
     const end = side.build.pulse?.times.homeMs ?? 0
     for (let ms = 0; ms <= end + 3000; ms += 150) {
       side.build.advance(ms)
+      if (side.build.pulse === null) break
       const frame = compose(side)
       const text = frameToText(frame).split("\n")
       // The controls are where they always are, whole.
@@ -581,8 +589,14 @@ test("her aura's range: a diamond of the content's radius around her, washed on 
   for (const colors of COLOR_DEPTHS) {
     assert.equal(frameToText(compose(side, {}, colors)), frameToText(compose(side, { pulse: withoutAura }, colors)))
   }
-  // Gone at cease fire: it guards a fight, and the walk home is not one.
-  side.build.advance((side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.stopMs ?? 0) + 10)
+  // Gone at cease fire: it guards a fight, and the walk home is not one. The round goes straight on as its fight stops,
+  // so the cease fire is seen when the round is watched again.
+  const stop = (side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.stopMs ?? 0)
+  side.build.advance(stop + 10)
+  side.build.dispatch({ kind: "replay-battle" })
+  assert.ok(side.build.pulse !== null, "the last battle was not played again")
+  side.build.advance(stop + 20)
+  side.build.advance(2 * stop + 30)
   assert.equal(pulseFrameOf(side).aura, undefined)
 })
 

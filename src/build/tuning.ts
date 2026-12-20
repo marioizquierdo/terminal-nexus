@@ -25,7 +25,8 @@
 //
 // And settled later, each on its own: the incoming raid is always shown (below), and Vasse speaks in battle
 // beside her on the map, in the panel whenever she is out of view (the owner, after the Commander's pull
-// request: "it looks cool when they "speak" during battle") — "the feed" and "off" are gone.
+// request: "it looks cool when they "speak" during battle") — "the feed" and "off" are gone; and when a fight
+// stops and the battle goes on, the next Build Phase begins at once (Next round, below).
 //
 // Pure data: nothing here reads a clock, a file or a flag, so the reducer, the input path and the view
 // may all read it.
@@ -57,6 +58,10 @@ const SETTLED_CHOICES = [
   // The ground: rows x2, the owner's choice after playing all four (round 7) — a row counts two columns in every
   // distance and every step (`ROW_DISTANCE`, src/engine/geometry/coords.ts), and a tile is one column wide at every size.
   "ground",
+  // What starts the next Build Phase when a fight stops and the battle goes on: at once, the owner's "straight"
+  // (2026-11-25: "When the battle ends, it will be nice that it goes directly to build mode"); waiting for Enter and
+  // going on after a few seconds are gone (2026-12-20).
+  "nextRound",
 ] as const
 
 /** Tuned values since retired, because the rule they tuned is gone: the held-key ramp's hold step,
@@ -67,7 +72,20 @@ const SETTLED_CHOICES = [
  *  (map-first): `focusArrowMs`, the arrow that flew from a menu row to the map, `pressedFlashMs` and `refusedFlashMs`,
  *  a menu row's flash, and `cursorBlinks`, the cursor's blink when that arrow landed. An old export may still name them
  *  (the first three were Experiments once). */
-const RETIRED_TUNING = ["holdStep", "fastStep", "rampMs", "holdFirstStep", "endWalkMs", "focusArrowMs", "pressedFlashMs", "refusedFlashMs", "cursorBlinks"] as const
+const RETIRED_TUNING = [
+  "holdStep",
+  "fastStep",
+  "rampMs",
+  "holdFirstStep",
+  "endWalkMs",
+  "focusArrowMs",
+  "pressedFlashMs",
+  "refusedFlashMs",
+  "cursorBlinks",
+  // How long a round's result stayed before the next Build Phase began on its own, with Next round on auto: gone
+  // with Next round.
+  "autoNextRoundMs",
+] as const
 
 /** Experiments retired because what they chose became data, or because the rule they tuned is gone: the placeholder Pulse's Raid and Your units,
  *  replaced by PERIMETER's raid and starting squads (`armies/vasse/army.json`); and the Barracks's pace — how

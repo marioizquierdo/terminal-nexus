@@ -29,15 +29,15 @@
 //     — any popup, and again whenever another replaces it — its border plays the popup's **opening**
 //     if it has one (`POPUP_OPENINGS`: none today, since the Battle Round screen went; `popupFlash`), drawn
 //     every frame, and then **breathes**, slowly a little lighter and a little darker, one breath every
-//     "Popup pulse" Experiment milliseconds, from rest. The breath is the one thing here that
+//     `popupPulseMs` (tuned) milliseconds, from rest. The breath is the one thing here that
 //     never settles, so while it is the only thing moving the frame timer runs at `BREATH_FRAME_MS`
 //     rather than every frame (`frameMs`), and it stops the frame the last popup closes. Reduced motion
 //     and monochrome keep the border still, and monochrome has no flash either (no colour to move);
-//     the Experiment at 0 stops only the breath;
+//     a tuned length of 0 would stop only the breath;
 //   - **the intro highlight breathes**: while the dialog shows a line of the round's scene, the ring of
 //     light around what the line looks at breathes from the frame that first showed that line, at the
-//     border's own "Popup pulse" pace and on its slow frames (`src/view/build-dialog.ts`). Reduced
-//     motion, monochrome and the Experiment at 0 hold it still;
+//     border's own `popupPulseMs` pace and on its slow frames (`src/view/build-dialog.ts`). Reduced
+//     motion and monochrome hold it still;
 //   - **the raid's trail moves**: while the raid's intent is in view and nothing holds it still, its
 //     arrows step a tile on toward what the raid goes for every `trailStepMs`, each leaving a copy behind
 //     that fades (`trailMarks`, `src/view/build-map.ts`), timed from the first frame that drew it moving
@@ -137,7 +137,7 @@ const blends = (colors: ColorDepth | undefined): boolean => colors !== "monochro
  * What the open popup's border plays in this frame — its opening, from
  * `POPUP_OPENINGS` and timed by `flash`, and the length of one breath — with `null` for a part this frame
  * does not show; `null` altogether when the border is still: no popup, reduced motion, or neither part
- * showing. The breath's length is the "Popup pulse" Experiment's, for every popup; at 0 it stops.
+ * showing. The breath's length is the tuned `popupPulseMs`, for every popup; at 0 it stops.
  */
 export function popupBorderEffect(
   state: BuildState,
@@ -147,7 +147,7 @@ export function popupBorderEffect(
 ): Pick<PopupBorder, "opening" | "breathMs"> | null {
   if (state.popup === null || reducedMotion) return null
   const opening = POPUP_OPENINGS[state.popup] === "double-flash" && flash.flashMs > 0 && blends(colors) ? flash : null
-  const lengthMs = state.experiments.popupPulseMs
+  const lengthMs = TUNING.popupPulseMs
   const breathMs = lengthMs > 0 && blends(colors) ? lengthMs : null
   const effect = { opening, breathMs }
   return breathMs === null && openingLengthMs(effect) === 0 ? null : effect
@@ -523,7 +523,7 @@ export class BuildAnimation {
     if (state.popup === "dialog" && state.dialog !== null) {
       if (this.seenLine?.line !== state.dialog.line) this.seenLine = { line: state.dialog.line, at: now }
       dialogLight = { elapsedMs: now - this.seenLine.at }
-      if (options.reducedMotion !== true && blends(options.colors) && state.experiments.popupPulseMs > 0) breathing = true
+      if (options.reducedMotion !== true && blends(options.colors) && TUNING.popupPulseMs > 0) breathing = true
     } else this.seenLine = null
 
     // The Commander's appearance: timed from the first frame of the round's Build Phase, and drawn every frame until

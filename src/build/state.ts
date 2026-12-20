@@ -316,8 +316,8 @@ export type BuildState = Readonly<{
   /**
    * The Experiments (every setting on the experiment tier, `src/build/all-settings.ts`). State
    * rather than context because they change while the screen is open; the input path reads keyboard
-   * navigation's, the view the popup pulse, and the mission loop the next-round and incoming-raid
-   * choices — each through `setting(state, name)` where it may move between tiers. Survive a restart; not saved
+   * navigation's, the view the prelude camera, and the battle the build range, the Nexus pick and the
+   * way off the roof — each through `setting(state, name)` where it may move between tiers. Survive a restart; not saved
    * anywhere else.
    */
   experiments: Experiments

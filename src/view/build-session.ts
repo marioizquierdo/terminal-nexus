@@ -182,6 +182,10 @@ export type BuildSessionOptions = Readonly<{
   /** How many times faster a settled Battle Round plays (`src/view/fast-forward.ts`): the tuned value unless a test,
    *  reading its screens at instants of the round's own clock, hands it 1. */
   fastForwardSpeed?: number
+  /** Whether a round whose battle goes on opens the next Build Phase the moment its fight stops, as the game does (the
+   *  owner's, 2026-11-25), unless a test hands it `false` to read the ending and the result a battle's last round and
+   *  Watch last battle show. Not a setting: the player has no switch for it. */
+  straight?: boolean
 }>
 
 /**
@@ -256,6 +260,8 @@ export class BuildSession {
   private readonly barksOf: BarksOf | undefined
   /** `BuildSessionOptions.fastForwardSpeed`; `undefined`: the tuned value. */
   private readonly fastForwardSpeed: number | undefined
+  /** `BuildSessionOptions.straight`; true unless a test says otherwise. */
+  private readonly straight: boolean
   /** The raid last foreseen, and the round and build actions it was foreseen on. */
   private foreseen: Readonly<{ context: BuildContext; planned: BuildState["planned"]; rallyPoint: BuildState["rallyPoint"]; raid: RaidForecast }> | null = null
 
@@ -292,6 +298,7 @@ export class BuildSession {
     this.keep = options.keep ?? ((context, card) => ({ ...context, kept: [...(context.kept ?? []), card] }))
     this.barksOf = options.barksOf
     this.fastForwardSpeed = options.fastForwardSpeed
+    this.straight = options.straight ?? true
     this.recordDialog(null)
   }
 
@@ -785,7 +792,6 @@ export class BuildSession {
     const last = this.lastBattle
     if (last === null || !this.canReplay()) return false
     this.presenter = new PulsePresenter(last, undefined, {
-      autoNextMs: null,
       replay: true,
       ...(this.lastKnown === undefined ? {} : { known: this.lastKnown }),
       ...(this.barksOf === undefined ? {} : { barksOf: this.barksOf }),
@@ -813,8 +819,8 @@ export class BuildSession {
       // What this Build Phase's map showed: the enemy's entities in the round's opening that were not on it are
       // revealed before the fight (`prelude.ts`).
       known: { standing: this.context.standing, field: this.context.field ?? [], incoming: this.context.incoming ?? [] },
-      autoNextMs: setting(this.buildState, "nextRound") === "auto" ? TUNING.autoNextRoundMs : null,
-      straight: setting(this.buildState, "nextRound") === "straight",
+      // When the fight stops and the battle goes on, the next Build Phase begins at once (the owner's, 2026-11-25).
+      straight: this.straight,
       ...(this.barksOf === undefined ? {} : { barksOf: this.barksOf }),
       ...(this.fastForwardSpeed === undefined ? {} : { fastForwardSpeed: this.fastForwardSpeed }),
     })

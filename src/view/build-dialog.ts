@@ -27,6 +27,7 @@ import { popupBorderStyle } from "./build-popup.ts"
 import { EFFECT_RECIPES } from "./effects/recipes.ts"
 import type { EffectContext, EffectInstance } from "./effects/types.ts"
 import { effectCellStyle } from "./effects/composite.ts"
+import { TUNING } from "../build/tuning.ts"
 
 /** The line the dialog shows, or `null` with no dialog on screen. */
 export function lineOnScreen(input: Pick<BuildCompositionInput, "context" | "state">): DialogLine | null {
@@ -78,7 +79,7 @@ const lightOn = (tile: Coord, periodMs: number): EffectInstance => ({
  * The intro highlight around the line's focus: the recipe around each of the focus's own tiles — a unit's
  * one, each of a group's units', every tile of a region — so the ring outlines the whole focus and never
  * lights a tile of the focus itself; each tile lit once, on the map and in the view. One breath is the
- * "Popup pulse" Experiment's, the dialog's border's own (0 holds it steady).
+ * tuned `popupPulseMs`, the dialog's border's own (0 would hold it steady).
  */
 function drawFocusLight(cells: BandCell[], input: BuildCompositionInput, line: DialogLine, colors: ColorDepth): void {
   const focus = line.focus
@@ -100,7 +101,7 @@ export function drawLightAround(cells: BandCell[], input: BuildCompositionInput,
     reducedMotion: input.reducedMotion === true,
     colors,
   }
-  const periodMs = state.experiments.popupPulseMs
+  const periodMs = TUNING.popupPulseMs
   const key = (tile: Coord): string => `${tile.x},${tile.y}`
   const own = new Set(ownTiles.map(key))
   const lit = new Set<string>()

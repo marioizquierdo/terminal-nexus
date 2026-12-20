@@ -30,7 +30,6 @@ import { STARTER_START_CURSOR, nexusDraftOf } from "../build/build-menu.ts"
 import { buildLayout } from "../build/layout.ts"
 import type { DialogLine, FieldEntity, IncomingEntity, StandingBuilding } from "../build/types.ts"
 import { status } from "../build/status.ts"
-import { defaultValue, setting } from "../build/all-settings.ts"
 import { rallyCandidate } from "../build/rally-point.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
@@ -218,10 +217,8 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
   }
   // Spectating: nobody builds at the screen, so it offers nothing to build or pick (`BuildContext.spectating`).
   const watching = spectating(position.setup)
-  // Where the rally point starts: in front of the base, the Rally point start Experiment's share of the way — the
-  // battle's own default (`defaultRallyTile`) at the Experiment's default.
-  const share = (previous.experiments as Readonly<Record<string, unknown>> | undefined)?.["rallyStart"]
-  const front = defaultRallyTile(battle, content, "A", typeof share === "number" ? share : defaultValue("rallyStart"))
+  // Where the rally point starts: in front of the base, the battle's own default (`defaultRallyTile`).
+  const front = defaultRallyTile(battle, content, "A")
   const context: BuildContext = {
     ...carriedOver(previous),
     terrain: battleTerrain(map),
@@ -322,7 +319,7 @@ const tileOf = (key: string): Readonly<{ x: number; y: number }> => {
  * building placed at its exact anchor in the order placed, the buildings held this round, the building actions taken,
  * and the rally point: where the player placed it, else the round's default in front of the base. Left out when it is
  * the tile the battle would rally on by itself (`defaultRallyTile`), so build actions the player did not touch name none; the
- * enemy's Nexus when the round has no default (Rally point start at 100).
+ * enemy's Nexus when the round has no default (`rallyStart` at 100).
  */
 export function buildActionsOf(context: BuildContext, state: BuildState): BuildActions {
   const { battle } = positionOf(context)

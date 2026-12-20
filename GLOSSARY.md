@@ -268,7 +268,7 @@ Say which job every time.
 | map | the ground (the Crossing, a map file) | the screen region that draws the battlefield |
 | round | a Nexus Pulse, a Build Phase and a Battle Round | a feedback round |
 | step | a milestone step | a unit's step on the battlefield |
-| pulse | the Nexus Pulse (the player's word) | the Pulse (the engine's tick loop); the "Popup pulse" Experiment is a light effect |
+| pulse | the Nexus Pulse (the player's word) | the Pulse (the engine's tick loop); the popup pulse (`popupPulseMs`) is a light effect |
 | skill | a Commander's own ability | an agent skill in `.claude/skills/` |
 | door | the top layer of the code: what runs the game for someone | a narrow gap in the rock |
 

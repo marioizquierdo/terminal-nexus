@@ -76,7 +76,7 @@ const lightFlash: EffectRecipe = (instance, context) => {
  */
 export const FOCUS_LIGHT = { peak: 0.34, rest: 0.12 } as const
 
-/** How long one breath of the intro highlight lasts when nothing says (the "Popup pulse" Experiment does,
+/** How long one breath of the intro highlight lasts when nothing says (the tuned `popupPulseMs` does,
  *  on the Build Phase screen). */
 export const FOCUS_BREATH_MS = 2000
 

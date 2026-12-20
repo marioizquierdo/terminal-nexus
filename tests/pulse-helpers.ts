@@ -202,6 +202,9 @@ export function newSession(
     keep: mission.keep,
     // Its screens are read at instants of the round's own clock (`at`): fast forward off (tests/fast-forward.test.ts).
     fastForwardSpeed: 1,
+    // Its tests read the ending and the result, as a battle's last round and Watch last battle show them: a round
+    // held at its result rather than going straight on (tests/next-round-straight.test.ts holds that).
+    straight: false,
     ...(onQuit === undefined ? {} : { onQuit }),
   })
   return { build, context, layout, mission }

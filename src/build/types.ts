@@ -226,8 +226,8 @@ export type BuildCommand =
   | Readonly<{ kind: "pulse-failed"; reason: string }>
   /**
    * Once a round's result stands: the next round's Build Phase, or — the mission over — the mission again
-   * from round 1. Enter, Space, `n` or a click on the result's row; or the Pulse itself a moment
-   * after the result, when the Next round Experiment says so. Like `pulse`, the reducer never sees it: the
+   * from round 1. Enter, Space, `n` or a click on the result's row; or the Pulse itself as the fight stops,
+   * when the battle goes on (straight on). Like `pulse`, the reducer never sees it: the
    * session swaps in the next round's context, which the shell works out (`src/cli/pulse-run.ts`).
    */
   | Readonly<{ kind: "next-round"; alternative?: boolean; setup?: boolean }>

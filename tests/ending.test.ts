@@ -246,7 +246,7 @@ test("the result says what happened in words: won, lost, drawn or timed out — 
 
 test("the mission's Experiments need no restart, and each names the question it serves", () => {
   const mission = EXPERIMENT_FIELDS.filter((candidate) => candidate.section === "mission")
-  assert.ok(mission.some((spec) => spec.field === ("nextRound" satisfies keyof Experiments)), "Next round is not an Experiment")
+  assert.ok(mission.some((spec) => spec.field === ("buildRange" satisfies keyof Experiments)), "Build range is not an Experiment")
   for (const spec of mission) {
     assert.equal(spec.applies, "now", `${spec.field} needs a restart`)
     assert.ok(spec.question.length > 30, `${spec.field} does not say what it is for`)

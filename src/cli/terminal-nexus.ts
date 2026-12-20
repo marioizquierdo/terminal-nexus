@@ -111,7 +111,7 @@ ${example("skirmish?load=mine.save.json", "a save file, at its Build Phase")}
   --settings "<text>"
       starts with an exported text's settings and experiments, for this run only: paste the
       whole export, or just pairs, separated by spaces or by & as in a route:
-      "nextRound=auto jumpStep=12" or "jumpStep=12&reducedMotion=true". On and off
+      "buildRange=8 holdWindowMs=250" or "buildRange=8&reducedMotion=true". On and off
       settings take true and false too.
 
 A first launch guesses colour depth from what the terminal advertises; every launch after that remembers whatever

@@ -40,6 +40,7 @@ import { BuildAnimation, FRAME_MS, livePresentation, popupBorderEffect } from ".
 import { openingLengthMs } from "../src/view/build-popup.ts"
 import { cellForTile } from "../src/build/layout.ts"
 import { SETTINGS_ROWS } from "../src/build/settings.ts"
+import { TUNING } from "../src/build/tuning.ts"
 import { DEFAULT_SETTINGS } from "../src/settings/types.ts"
 import { renderFramePng, renderFramesGif } from "./lib/frame-capture.mjs"
 import {
@@ -311,7 +312,7 @@ function popupGif(name, { keys, expect, cols = 80, rows = 24, colors = "truecolo
   const animation = settledAnimation(from.state, options)
   const effect = popupBorderEffect(to.state, false, colors)
   const openingMs = effect === null ? 0 : openingLengthMs(effect)
-  const breathMs = to.state.experiments.popupPulseMs
+  const breathMs = TUNING.popupPulseMs
   const shots = []
   const shoot = (now, caption, delayMs) => {
     const live = animation.frame(to.state, now, options)
@@ -660,7 +661,7 @@ scripted(
 scripted(
   "build-settings-export",
   "[e] Export settings: every setting and experiment as text, changed experiments first with the default each replaced (here the focus arrow and the card reveal) - copied to the clipboard and a file, to paste into a pull request",
-  { keys: "d e", expect: "holdWindowMs = 250", experiments: { holdWindowMs: 250, popupPulseMs: 1200 } },
+  { keys: "d e", expect: "holdWindowMs = 250", experiments: { holdWindowMs: 250 } },
 )
 
 scripted(

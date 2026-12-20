@@ -63,8 +63,9 @@ test("every shown setting is described: a section, a label, a plain question, an
 })
 
 test("a value reads the same wherever it is: the live Experiment, the saved setting, or the constant", () => {
-  const from = { experiments: { ...defaultExperiments(), jumpStep: 15 }, settings: { ...DEFAULT_SETTINGS, theme: "light" as const } }
-  assert.equal(setting(from, "jumpStep"), 15, "not the live Experiment")
+  const from = { experiments: { ...defaultExperiments(), holdWindowMs: 350 }, settings: { ...DEFAULT_SETTINGS, theme: "light" as const } }
+  assert.equal(setting(from, "holdWindowMs"), 350, "not the live Experiment")
+  assert.equal(setting(from, "jumpStep"), TUNING.jumpStep, "a settled Experiment is not its tuned value")
   assert.equal(setting(from, "theme"), "light", "not the saved player setting")
   assert.equal(setting(from, "easeMs"), TUNING.easeMs, "not the tuned constant")
   // A number reads with its unit, a yes/no as on/off, a choice by the name its row gives it.
@@ -75,7 +76,7 @@ test("a value reads the same wherever it is: the live Experiment, the saved sett
   assert.equal(formatValue("placeSparks", 3), "3 taps")
   assert.equal(formatValue("reducedMotion", true), "on")
   assert.equal(formatValue("colors", "color256"), "256")
-  assert.equal(formatValue("nextRound", "auto"), "auto")
+  assert.equal(formatValue("preludeCamera", "stay"), "yours")
 })
 
 // --- Sections in Settings ------------------------------------------------------------------------------
@@ -105,7 +106,7 @@ test("Settings lists its rows section by section: Display, Keyboard navigation, 
   assert.equal(sectionOfRow(FIRST_EXPERIMENT_ROW), "keyboard")
   assert.equal(FIRST_EXPERIMENT_ROW, settingRow((EXPERIMENT_FIELDS[0] as (typeof EXPERIMENT_FIELDS)[number]).field))
   assert.equal(sectionOfRow(FIRST_PULSE_EXPERIMENT_ROW), "mission")
-  assert.equal(FIRST_PULSE_EXPERIMENT_ROW, settingRow("nextRound"))
+  assert.equal(FIRST_PULSE_EXPERIMENT_ROW, settingRow("buildRange"))
 })
 
 test("on screen: each section under its heading, a blank line before each, and Up/Down never land on either", () => {
@@ -153,6 +154,7 @@ test("the export lists every new Experiment, at its default, and reads back to t
     assert.ok(atDefaults.includes(`\n${spec.field} = ${String(defaultValue(spec.field))}  # ${spec.label}\n`), `${spec.field} is not listed at its default`)
   }
   assert.ok(!text.includes("battleRoundPulseMs"), "the old name is written")
-  assert.ok(text.includes("popupPulseMs = 2000  # Popup pulse"))
+  assert.ok(!text.includes("popupPulseMs"), "a settled Experiment is written")
+  assert.ok(text.includes("holdWindowMs = 200  # Hold window"))
   assert.ok(!namesOn("tuned").some((name) => text.includes(`\n${name} =`)), "a constant is exported")
 })

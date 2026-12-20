@@ -275,19 +275,12 @@ test("the page is one table: every situation, every line fits at the floor, and 
       }
     }
   }
-  // The Shift jump is the Shift step settings, read rather than copied...
+  // The Shift jump is the tuned Shift steps, read rather than copied.
   const jump = `jump ${defaultValue("jumpStep")} across, ${defaultValue("jumpStepDown")} up/down`
   assert.ok(sections.some((section) => section.lines.some((entry) => entry.text === jump)))
   const side = buildSide()
   keys(side, "?")
   assert.ok(screenText(side).includes(jump), `"${jump}" is not on the page`)
-  // ...as it is now: changed in Settings, the page says the new distance.
-  const moved = buildSide()
-  moved.build.dispatch({ kind: "setting-adjust", field: "jumpStep", step: 1 })
-  const now = moved.build.state.experiments.jumpStep
-  assert.notEqual(now, defaultValue("jumpStep"))
-  keys(moved, "?")
-  assert.ok(screenText(moved).includes(`jump ${now} across`), "the page still says the default jump")
 })
 
 test("the page says what the arrows and Shift do in the build being played: the arrow's step, and Shift as the slow move", () => {
@@ -305,11 +298,6 @@ test("the page says what the arrows and Shift do in the build being played: the 
   for (const [arrowStep, shiftStep, shiftStepDown] of [[1, 20, 12], [10, 1, 1], [10, 10, 12], [4, 4, 6], [1, 20, 10]] as const) {
     for (const text of Object.values(mapLines({ arrowStep, shiftStep, shiftStepDown }))) assert.ok(text.length <= 28, `"${text}" is cut`)
   }
-  // And the open page follows Settings.
-  const side = buildSide()
-  side.build.dispatch({ kind: "setting-adjust", field: "tapStep", step: 1 })
-  keys(side, "?")
-  assert.ok(screenText(side).includes("move 2 tiles; hold repeats"), "the page still says one tile")
 })
 
 test("the page names only keys the adapters bind, and every command key they bind is on it", () => {

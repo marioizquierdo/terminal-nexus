@@ -39,7 +39,7 @@ node bin/measure.ts run --spec quick --jobs 4
 ./bin/terminal-nexus.ts --load saves/mirror-vasse.save.json                 # both slots scripts: spectating
 ./bin/terminal-nexus.ts --note ~/.terminal-nexus/notes/<note>.note.json     # a playtest note (!), at its moment
 ./bin/terminal-nexus.ts --load saves/starter.save.json                       # the starter map: the Build Phase's test base
-./bin/terminal-nexus.ts --load saves/crossing-new.save.json --settings "$(pbpaste)"   # start from a pasted settings export (or 'jumpStep=12&reducedMotion=true')
+./bin/terminal-nexus.ts --load saves/crossing-new.save.json --settings "$(pbpaste)"   # start from a pasted settings export (or 'buildRange=8&reducedMotion=true')
 ./bin/terminal-nexus.ts --load saves/crossing-new.save.json --keys "Esc n 1 1 Enter"  # open already in a state (Esc skips the opening lines)
 
 bun scripts/build-web.mjs                                             # the browser playtest page

@@ -287,15 +287,13 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 const WINNING_PLAN = `${DEFENCE_KEYS} s s`
 
 
-test("the live loop plays a Battle Round on its own clock: timer, last seconds, result, then idle — and starts over on Restart", async () => {
+test("the live loop plays a Battle Round on its own clock: timer, last seconds, straight on to the next Build Phase; watched again, its result — and starts over on Restart", async () => {
   let t = 5_000
   const stdout = new FakeStdout()
   const stdin = new FakeStdin()
   const exits: number[] = []
   void runBuildPhase({
     settings: TEST_SETTINGS,
-    // Next round on manual: the result stays until a key (the default goes straight on).
-    experiments: { nextRound: "key" },
     scenes: false,
     backend: "ansi",
     stdout: stdout as unknown as NodeJS.WriteStream,
@@ -324,18 +322,26 @@ test("the live loop plays a Battle Round on its own clock: timer, last seconds, 
   await sleep(80)
   assert.match(stdout.lastWrite, /about to end/, "no warning before the fight stopped")
 
-  // The result stands, in words a viewer can read without being told.
+  // The fight stops and the battle goes on: the next Build Phase opens at once, with no result to close.
   t += 9_000
+  await sleep(80)
+  assert.match(stdout.written, /round 2 of/, "the next Build Phase did not open as the fight stopped")
+  assert.doesNotMatch(stdout.lastWrite, /VICTORY/)
+
+  // Watch last battle (Esc, then w): the round again, and this time its result stands, in words a viewer can read
+  // without being told.
+  stdin.emit("data", Buffer.from(ESC))
+  await sleep(AFTER_ESC_TIMEOUT_MS)
+  stdin.emit("data", Buffer.from("w"))
+  await sleep(80)
+  t += 30_000
   await sleep(80)
   assert.match(stdout.lastWrite, /VICTORY/)
   assert.match(stdout.lastWrite, /hold the field/)
 
-  // And the screen goes idle: a standing result draws nothing more, so the terminal is left alone.
-  const size = stdout.written.length
-  await sleep(150)
-  assert.equal(stdout.written.length, size, "the frame timer kept running over a standing result")
-
-  // Esc, then Restart: the Build Phase again, fresh.
+  // Enter, back to the Build Phase; then Esc and Restart: the battle again, fresh.
+  stdin.emit("data", Buffer.from("\r"))
+  await sleep(80)
   stdin.emit("data", Buffer.from(ESC))
   await sleep(AFTER_ESC_TIMEOUT_MS)
   const restart = stdout.written.length
@@ -344,6 +350,7 @@ test("the live loop plays a Battle Round on its own clock: timer, last seconds, 
   // Everything written since Restart: the cursor's blink may already have redrawn a few cells.
   assert.match(stdout.written.slice(restart), /Start Battle/, "restarting did not bring the Build Phase back")
   assert.doesNotMatch(stdout.lastWrite, /VICTORY/)
+  assert.match(stdout.written.slice(restart), /round 1 of/, "Restart did not go back to round 1")
 
   stdin.emit("data", Buffer.from([3]))
   await sleep(50)
@@ -451,8 +458,7 @@ async function keyboardRun(answers: Answers, options: { keyReleases?: "auto" | "
       },
       reportError: () => {},
     },
-    // The hold pace off: a test that walks Settings with a dozen Downs in one millisecond wants each to move a row.
-    ...(options.keyReleases === undefined ? {} : { experiments: { keyReleases: options.keyReleases, holdMoveMs: 0 } }),
+    ...(options.keyReleases === undefined ? {} : { experiments: { keyReleases: options.keyReleases } }),
   })
   await sleep(30)
   return { stdout, stdin, exits, session, failure }

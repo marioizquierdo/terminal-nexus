@@ -47,7 +47,6 @@ import {
   keys,
   placed,
   screenText,
-  withDefaultNextRound,
 } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
@@ -194,7 +193,7 @@ test("every player setting's value box is a click target, the same as Left and R
 // --- The export -------------------------------------------------------------------------------------
 
 test("[e] shows the export in a popup, hands the same text to the adapter, and Esc goes back one popup at a time", () => {
-  const context: BuildContext = withDefaultNextRound({ ...testBase(), buildId: "abc1234", exportDestination: "Copied to the clipboard." })
+  const context: BuildContext = { ...testBase(), buildId: "abc1234", exportDestination: "Copied to the clipboard." }
   const side = session(context)
   keys(side, "d")
   goToExperiment(side, "holdWindowMs")
@@ -238,7 +237,7 @@ test("the export lists changed experiments first with their defaults, then the s
   // Three Experiments a step from this build's defaults, each written as `keyReleases = off  # Key
   // releases, default auto`: the value as the code reads it, the default as the popup shows it.
   const defaults = defaultExperiments()
-  const moved = ["nextRound", "keyReleases", "holdWindowMs"] as const
+  const moved = ["preludeCamera", "keyReleases", "holdWindowMs"] as const
   const experiments = moved.reduce((flags, field) => stepExperiment(flags, field, 1).flags, defaults)
   const snapshot: SettingsSnapshot = { settings: { ...DEFAULT_SETTINGS, theme: "light" }, experiments }
   const text = formatSettingsExport(snapshot, "592f3cb")
@@ -291,11 +290,11 @@ test("reading is forgiving: unknown names and bad values are skipped, one at a t
   const result = parseSettingsExport(
     [
       "some chatter from a pull request comment",
-      "keyReleases=off, holdWindowMs=500ms; battleRoundPulseMs=1200ms",
+      "keyReleases=off, holdWindowMs=500ms; buildRange=8tiles",
       "retiredFlag = 3  # a flag an older build had",
-      "battleRoundPulseMs = 99999  # out of range: keeps what it had",
+      "holdWindowMs = 99999  # out of range: keeps what it had",
       "focusArrowMs=250 cardRevealMs=400  # settled in the third round: skipped without a word",
-      "nextRound = sideways",
+      "preludeCamera = sideways",
       "startFocus = map  # as the popup shows it",
       "colours=256 background=light glyphs=unicode reducedMotion=yes",
       "smartCursor = off",
@@ -306,24 +305,26 @@ test("reading is forgiving: unknown names and bad values are skipped, one at a t
   const { experiments, settings } = result.snapshot
   assert.equal(experiments.keyReleases, "off")
   assert.equal(experiments.holdWindowMs, 500)
-  assert.equal(experiments.popupPulseMs, 1200)
-  assert.equal(experiments.nextRound, defaultExperiments().nextRound)
+  assert.equal(experiments.buildRange, 8)
+  assert.equal(experiments.preludeCamera, defaultExperiments().preludeCamera)
   assert.deepEqual(settings, { colors: "color256", theme: "light", glyphPack: "unicode", reducedMotion: true })
   // "Opens on" and "Smart cursor" were settled and deleted before the list of
   // settled names existed: an older export's lines for them are reported like any retired name.
-  assert.deepEqual(result.ignored, ["retiredFlag=3", "battleRoundPulseMs=99999", "nextRound=sideways", "startFocus=map", "smartCursor=off"])
+  assert.deepEqual(result.ignored, ["retiredFlag=3", "holdWindowMs=99999", "preludeCamera=sideways", "startFocus=map", "smartCursor=off"])
   // The names the owner has settled are known: skipped quietly, never reported.
   assert.deepEqual(result.settled, ["focusArrowMs", "cardRevealMs", "placeLight", "scrollMargin"])
-  // The popup's own words read back too, and a settled name from an older export is skipped without a word.
-  const shown = parseSettingsExport("battleRoundPulseMs=off cursorBlinks=3", base)
-  assert.equal(shown.snapshot.experiments.popupPulseMs, 0)
+  // The popup's own words read back too ("enemy" is how Prelude camera shows `reveals`).
+  const shown = parseSettingsExport("preludeCamera=yours cursorBlinks=3", base)
+  assert.equal(shown.snapshot.experiments.preludeCamera, "stay")
   assert.deepEqual(shown.ignored, [])
   assert.deepEqual(shown.settled, ["cursorBlinks"])
-  // `battleRoundPulseMs` above is the old name of the popup pulse: it reads as the new
-  // one, which reads too, and is reported by its name now.
-  const renamed = parseSettingsExport("battleRoundPulseMs=3000", base)
-  assert.deepEqual(renamed.applied, ["popupPulseMs"])
-  assert.equal(parseSettingsExport("popupPulseMs=3000", base).snapshot.experiments.popupPulseMs, renamed.snapshot.experiments.popupPulseMs)
+  // The Experiments settled on 2026-12-20, from an export made before: skipped without a word, `battleRoundPulseMs`
+  // under the old name of the popup pulse, which is settled too.
+  const older = parseSettingsExport("tapStep=2 jumpStep=12 jumpStepDown=4 jumpRepeatMs=60 holdMoveMs=0 popupPulseMs=3000 battleRoundPulseMs=1200 nextRound=key rallyStart=100", base)
+  assert.deepEqual(older.applied, [])
+  assert.deepEqual(older.ignored, [])
+  assert.deepEqual(older.settled, ["tapStep", "jumpStep", "jumpStepDown", "jumpRepeatMs", "holdMoveMs", "popupPulseMs", "battleRoundPulseMs", "nextRound", "rallyStart"])
+  assert.deepEqual(older.snapshot, base)
   // The flash Experiments of the rally point session, all three retired: "Battle Round flash", its later name "Rally
   // point flash" and "Flash strength" have nothing left to flash, and are skipped without a word.
   const flash = parseSettingsExport("popupFlashMs=300 rallyFlashMs=300 popupFlashPeak=95", base)
@@ -338,11 +339,11 @@ test("reading is forgiving: unknown names and bad values are skipped, one at a t
 test("a number is digits first: a bare unit is a bad value, skipped and reported, never zero", () => {
   const base: SettingsSnapshot = { settings: DEFAULT_SETTINGS, experiments: defaultExperiments() }
   // `Number("")` is 0, which once turned the focus arrow and the card reveal off.
-  const result = parseSettingsExport("battleRoundPulseMs=ms holdWindowMs=% holdWindowMs=-350 keyReleases=off", base)
+  const result = parseSettingsExport("buildRange=tiles holdWindowMs=% holdWindowMs=-350 keyReleases=off", base)
   assert.deepEqual(result.snapshot.experiments, { ...defaultExperiments(), keyReleases: "off" })
-  assert.deepEqual(result.ignored, ["battleRoundPulseMs=ms", "holdWindowMs=%", "holdWindowMs=-350"])
+  assert.deepEqual(result.ignored, ["buildRange=tiles", "holdWindowMs=%", "holdWindowMs=-350"])
   // With digits in front, a unit still reads.
-  assert.equal(parseSettingsExport("battleRoundPulseMs=1200ms", base).snapshot.experiments.popupPulseMs, 1200)
+  assert.equal(parseSettingsExport("holdWindowMs=250ms", base).snapshot.experiments.holdWindowMs, 250)
 })
 
 /** The owner's settings export of 2026-09-30, word for word: "Many of those settings can
@@ -428,10 +429,9 @@ test("the owner's export of 2026-09-30 is this build: its settled numbers are th
   const result = parseSettingsExport(OWNER_EXPORT_2026_09_30, base)
   // Every line is known: nothing is reported as a name the game does not know.
   assert.deepEqual(result.ignored, [])
-  // His jump distance reads as an Experiment again: it came back for the navigation polish round,
-  // at his value; so do the jump repeat and the tap step, with the build that tries Shift as the only
-  // change of speed.
-  assert.deepEqual(result.applied, ["holdWindowMs", "jumpStep", "jumpRepeatMs", "theme", "colors", "glyphPack", "reducedMotion", "tapStep"])
+  // Only the hold window, still an Experiment, and his player settings read as values; his jump distance, jump repeat
+  // and tap step came back as Experiments for the navigation polish round and were settled again on 2026-12-20.
+  assert.deepEqual(result.applied, ["holdWindowMs", "theme", "colors", "glyphPack", "reducedMotion"])
   // The rest were settled: the twenty-eight of that export — less the jump distance, jump repeat and tap
   // step, above — and the focus arrow he settled again later that day, each skipped quietly; each number of the twenty-eight is
   // this build's value, read not copied, whichever tier it stands on now — except the held-key ramp's
@@ -439,7 +439,8 @@ test("the owner's export of 2026-09-30 is this build: its settled numbers are th
   // rule they tuned (taps counted, a hold on a cadence), still skipped quietly. (The settled names
   // are derived from the list, so they also hold tuned numbers his export never named.)
   // (Plus the placeholder Pulse's raid and crew, retired when missions arrived.)
-  assert.equal(result.settled.length, 28)
+  // (Plus the jump distance, jump repeat and tap step, settled again on 2026-12-20.)
+  assert.equal(result.settled.length, 31)
   assert.ok(result.settled.every((name) => SETTLED_EXPERIMENTS.has(name)))
   // Not settled by that export: the hold window, an Experiment then and now (his third round retuned it),
   // and the two he settled again later that day.
@@ -468,12 +469,12 @@ test("the owner's export of 2026-09-30 is this build: its settled numbers are th
 test("a route's query form reads too: pairs joined by &, and true or false on every on/off setting", () => {
   const base: SettingsSnapshot = { settings: DEFAULT_SETTINGS, experiments: defaultExperiments() }
   // The owner's "foo=6&var=true", with names the game has.
-  const query = parseSettingsExport("holdWindowMs=250&reducedMotion=true&keyReleases=false&popupPulseMs=false", base)
+  const query = parseSettingsExport("holdWindowMs=250&reducedMotion=true&keyReleases=false&buildRange=8", base)
   assert.equal(query.snapshot.experiments.holdWindowMs, 250)
   assert.equal(query.snapshot.settings.reducedMotion, true)
   assert.equal(query.snapshot.experiments.keyReleases, "off")
-  assert.equal(query.snapshot.experiments.popupPulseMs, 0)
-  assert.deepEqual(query.applied, ["holdWindowMs", "reducedMotion", "keyReleases", "popupPulseMs"])
+  assert.equal(query.snapshot.experiments.buildRange, 8)
+  assert.deepEqual(query.applied, ["holdWindowMs", "reducedMotion", "keyReleases", "buildRange"])
   assert.deepEqual(query.ignored, [])
   // The Barracks's pace, from an export made before its own numbers answered it, reads quietly as settled.
   const old = parseSettingsExport("trainEvery=6&trainPerRound=4", base)
@@ -490,12 +491,12 @@ test("a route's query form reads too: pairs joined by &, and true or false on ev
     assert.equal(read.experiments.keyReleases, "auto", word)
     assert.equal(read.settings.reducedMotion, true, word)
   }
-  // But not a guess: the popup pulse has four lengths besides off, and a setting with no "off" takes no no-word.
-  const guessed = parseSettingsExport("popupPulseMs=true&holdWindowMs=false&nextRound=true", base)
-  assert.deepEqual(guessed.ignored, ["popupPulseMs=true", "holdWindowMs=false", "nextRound=true"])
+  // But not a guess: a setting with no "off" takes no no-word, and a choice of more than an on and an off no yes-word.
+  const guessed = parseSettingsExport("buildRange=true&holdWindowMs=false&preludeCamera=true", base)
+  assert.deepEqual(guessed.ignored, ["buildRange=true", "holdWindowMs=false", "preludeCamera=true"])
   assert.deepEqual(guessed.snapshot, base)
-  // A number is still a number first: 0 is off, and a number between the listed ones is that number.
-  assert.equal(parseSettingsExport("popupPulseMs=0", base).snapshot.experiments.popupPulseMs, 0)
+  // A number between the listed ones is that number.
+  assert.equal(parseSettingsExport("buildRange=5", base).snapshot.experiments.buildRange, 5)
   // The same text through `--settings`, the browser page's `#settings=` and the playtest: one reader.
   // An export written before the setting was named for what it does still reads, under any of its names.
   for (const name of ["capability", "colours", "colourdepth", "colordepth", "colors"]) {
@@ -521,11 +522,11 @@ test("a Build Phase opened with imported experiments has them, and the playtest 
   const run = runBuildPlaytest({
     steps: parseKeyScript("d"),
     settings: { ...DEFAULT_SETTINGS, glyphPack: "unicode" },
-    experiments: { nextRound: "auto" },
+    experiments: { powerPick: "required" },
   })
   const last = run.frames[run.frames.length - 1]
   assert.ok(last !== undefined)
-  assert.equal(last.state.experiments.nextRound, "auto")
+  assert.equal(last.state.experiments.powerPick, "required")
   assert.equal(last.state.settings.glyphPack, "unicode")
   assert.match(frameToText(last.frame), /│/u)
 })
@@ -533,11 +534,11 @@ test("a Build Phase opened with imported experiments has them, and the playtest 
 // --- Same flow, every adapter -----------------------------------------------------------------------
 
 test("the settings flow by keys, by clicks, and from a driver script is the same state, frame and export", () => {
-  // Open the game menu, open Settings, set the background to light, go to the experiments and turn the
-  // next round to begin on its own, then export.
+  // Open the game menu, open Settings, set the background to light, go to the experiments and make the Nexus
+  // power's pick required, then export.
   const byKeyboard = session()
   keys(byKeyboard, ESC, "o", RIGHT, ESC, ESC, "d")
-  goToExperiment(byKeyboard, "nextRound")
+  goToExperiment(byKeyboard, "powerPick")
   keys(byKeyboard, RIGHT, "e")
 
   const byMouse = session()
@@ -546,8 +547,8 @@ test("the settings flow by keys, by clicks, and from a driver script is the same
   const background = placed(byMouse).rows.find((entry) => entry.spec.kind === "setting" && entry.spec.label === "Background")
   assert.ok(background !== undefined)
   clickCell(byMouse, settingColumns(placed(byMouse)).valueTo, background.row)
-  // By mouse, the next round's row is reached with the wheel; its value box is the click.
-  const roundLabel = experimentSpec("nextRound").label
+  // By mouse, the Nexus pick's row is reached with the wheel; its value box is the click.
+  const roundLabel = experimentSpec("powerPick").label
   while (!placed(byMouse).rows.some((entry) => entry.spec.kind === "setting" && entry.spec.label === roundLabel)) {
     clickCell(byMouse, placed(byMouse).box.left + 2, placed(byMouse).box.top + 2, MOUSE_WHEEL_DOWN)
   }
@@ -566,19 +567,19 @@ test("the settings flow by keys, by clicks, and from a driver script is the same
     { kind: "open-game-menu" },
     { kind: "open-settings", section: "settings" },
     { kind: "setting-adjust", field: "theme", step: 1 },
-    { kind: "experiment-adjust", field: "nextRound", step: 1 },
+    { kind: "experiment-adjust", field: "powerPick", step: 1 },
     { kind: "export-settings" },
   ]
   const byDriver = session()
   byDriver.build.run(script)
 
-  const roundNow = stepExperiment({ ...defaultExperiments(), nextRound: "key" as const }, "nextRound", 1).flags.nextRound
+  const roundNow = stepExperiment(defaultExperiments(), "powerPick", 1).flags.powerPick
   for (const side of [byKeyboard, byMouse, byDriver]) {
     assert.equal(side.build.state.popup, "export")
     assert.equal(side.build.state.settings.theme, "light")
-    assert.equal(side.build.state.experiments.nextRound, roundNow)
+    assert.equal(side.build.state.experiments.powerPick, roundNow)
     assert.equal(side.exports.length, 1)
-    assert.match(side.exports[0] as string, new RegExp(`nextRound = ${roundNow} `))
+    assert.match(side.exports[0] as string, new RegExp(`powerPick = ${roundNow} `))
   }
   assert.equal(byMouse.exports[0], byKeyboard.exports[0])
   assert.equal(byDriver.exports[0], byKeyboard.exports[0])
@@ -666,7 +667,7 @@ test("the terminal's export: OSC 52 to the clipboard and a file beside the setti
 })
 
 test("a fresh Build Phase exports no changed experiment", () => {
-  const side = session(withDefaultNextRound())
+  const side = session()
   keys(side, "d", "e")
   assert.match(side.exports[0] as string, /# Changed experiments: none/)
 })

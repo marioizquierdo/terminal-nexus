@@ -15,7 +15,7 @@ import { EventEmitter } from "node:events"
 import { edgeClickCamera, marginForView, shareOfSpan } from "../src/build/camera.ts"
 import { EXPERIMENT_FIELDS, defaultExperiments } from "../src/build/experiments.ts"
 import { cellForTile } from "../src/build/layout.ts"
-import { DEFAULT_MOVE_TUNING, moveStep, moveTuning } from "../src/build/motion.ts"
+import { DEFAULT_MOVE_TUNING, listTuning, moveStep, moveTuning } from "../src/build/motion.ts"
 import type { MoveMemory, MoveTuning } from "../src/build/motion.ts"
 import { SETTLED_EXPERIMENTS, TUNING } from "../src/build/tuning.ts"
 import { defaultValue } from "../src/build/all-settings.ts"
@@ -128,17 +128,15 @@ const hold = (tiles: number): string => `hold ${tiles}`
 
 // --- Taps and holds (the owner's third round) --------------------------------------------------
 
-test("the motion rules run on each number as it is now: the navigation Experiments, and nothing accelerates", () => {
+test("the motion rules run on each number as it is now: the owner's tuned steps and paces, the terminal's two Experiments, and nothing accelerates", () => {
   // Every number is its setting's value, whichever tier it stands on — at this build's defaults here.
   for (const [name, value] of Object.entries(TUNED)) assert.equal(value, defaultValue(name as SettingName), `${name} is not its setting's value`)
-  // The keyboard navigation Experiments, in the order Settings lists them: how far an arrow and Shift go,
-  // how often a held key moves, then the terminal's own two.
+  // The keyboard navigation Experiments left, in the order Settings lists them: the terminal's own two, which depend on
+  // the keyboard and stay live to retune on another machine. How far an arrow and Shift go and how often a held key
+  // moves were settled (2026-12-20).
   const movement = [...Object.keys(TUNED), "keyReleases", "cursorGlideMs"]
-  assert.deepEqual(
-    EXPERIMENT_FIELDS.map((spec) => spec.field).filter((field) => movement.includes(field)),
-    ["tapStep", "jumpStep", "jumpStepDown", "jumpRepeatMs", "holdMoveMs", "holdWindowMs", "keyReleases"],
-  )
-  for (const name of ["tapStep", "jumpRepeatMs"] as const) assert.ok(!(name in TUNING), `${name} is still a tuned value`)
+  assert.deepEqual(EXPERIMENT_FIELDS.map((spec) => spec.field).filter((field) => movement.includes(field)), ["holdWindowMs", "keyReleases"])
+  for (const name of ["tapStep", "jumpStep", "jumpStepDown", "jumpRepeatMs", "holdMoveMs"] as const) assert.ok(name in TUNING, `${name} is not a tuned value`)
   // The owner's Shift jump: 9 across, 6 up or down, since a row is about twice as tall as a column is wide.
   assert.deepEqual([TUNED.jumpStep, TUNED.jumpStepDown], [9, 6])
   assert.deepEqual([moves(JUMP_EAST, presses([0])), moves({ dx: 0, dy: 1, jump: true }, presses([0]))], [["jump 9"], ["jump 6"]])
@@ -151,25 +149,19 @@ test("the motion rules run on each number as it is now: the navigation Experimen
   }
 })
 
-test("a navigation number changed in Settings changes the very next key", () => {
+test("the navigation numbers reach the rules as the session reads them: the tuned steps and paces, and the hold window changed in Settings", () => {
   const start = { x: 0, y: 13 }
-  // The jump distance, one step up: a Shift jump goes that far, with a clock and without one (a driver).
-  const jump = exploring(testBase(), start)
-  jump.build.dispatch({ kind: "setting-adjust", field: "jumpStep", step: 1 })
-  const far = jump.build.state.experiments.jumpStep
-  assert.notEqual(far, TUNED.jumpStep)
-  timed(jump, [[SHIFT_RIGHT, 0]])
-  assert.equal(jump.build.state.cursor.x, start.x + far)
-  jump.build.handleData(SHIFT_RIGHT, jump.layout)
-  assert.equal(jump.build.state.cursor.x, start.x + 2 * far)
-  // The hold pace reaches the rules as the session reads it.
-  const paced = exploring(testBase(), start)
-  paced.build.dispatch({ kind: "setting-adjust", field: "holdMoveMs", step: 1 })
-  const live = moveTuning(paced.build.state)
-  assert.ok(live.holdMoveMs > TUNED.holdMoveMs)
-  const holding = held(0, 60, 180, 25)
-  const movesAt = (tuning: MoveTuning): number => moves(EAST, presses(holding), tuning).filter((move) => move.startsWith("hold") && !move.endsWith(" 0")).length
-  assert.ok(movesAt(live) < movesAt(TUNED), "a slower hold pace did not move less often")
+  const side = exploring(testBase(), start)
+  const live = moveTuning(side.build.state)
+  assert.deepEqual(
+    [live.tapStep, live.jumpStep, live.jumpStepDown, live.jumpRepeatMs, live.holdMoveMs],
+    [TUNING.tapStep, TUNING.jumpStep, TUNING.jumpStepDown, TUNING.jumpRepeatMs, TUNING.holdMoveMs],
+  )
+  timed(side, [[SHIFT_RIGHT, 0]])
+  assert.equal(side.build.state.cursor.x, start.x + TUNING.jumpStep)
+  // The hold window, still an Experiment, changes the very next key's reading.
+  side.build.dispatch({ kind: "setting-adjust", field: "holdWindowMs", step: 1 })
+  assert.ok(moveTuning(side.build.state).holdWindowMs > TUNED.holdWindowMs)
 })
 
 test("a tap moves one tile, slow taps and quick ones alike", () => {
@@ -263,24 +255,11 @@ test("the arrow's step is how far a tap and each move of a held arrow go, and Sh
   assert.deepEqual(moves(EAST, presses(taps(0, 4, 500)), five), [tap(5), tap(5), tap(5), tap(5)])
   assert.deepEqual(moves(EAST, presses(held(0, 3, 180, five.holdMoveMs + 30)), five), [tap(5), hold(5), hold(5), hold(5)])
   assert.deepEqual(moves(JUMP_EAST, presses([0, 500]), five), ["jump 1", "jump 1"])
-  // And through the session: the map cursor goes five, Shift one — and a list still goes one row.
-  const side = exploring(testBase(), { x: 0, y: 13 })
-  for (const [field, steps] of [["tapStep", 4], ["jumpStep", -9]] as const) {
-    for (let step = 0; step < Math.abs(steps); step += 1) side.build.dispatch({ kind: "setting-adjust", field, step: steps > 0 ? 1 : -1 })
-  }
-  assert.deepEqual([side.build.state.experiments.tapStep, side.build.state.experiments.jumpStep], [5, 1])
-  timed(side, [[RIGHT, 0], [RIGHT, 500], [SHIFT_RIGHT, 1_000]])
-  assert.equal(side.build.state.cursor.x, 0 + 5 + 5 + 1)
-  assert.deepEqual(side.build.lastMove, { kind: "jump", tiles: 1 })
-  const list = buildSide()
-  for (let step = 0; step < 4; step += 1) list.build.dispatch({ kind: "setting-adjust", field: "tapStep", step: 1 })
-  list.build.handleData("b", list.layout) // the build popup, a list beside the cursor
-  const first = list.build.state.popupHighlight
-  timed(list, [[DOWN, 0], [DOWN, 500], [DOWN, 1_000]])
-  assert.equal(list.build.state.popupHighlight, first + 3, "a list moved by the map's step")
+  // A list always goes one row, whatever the map's step.
+  assert.equal(listTuning(five).tapStep, 1)
 })
 
-test("a held arrow's pace can be taken off: every repeat the keyboard sends then moves; Shift's pace is its own setting", () => {
+test("a held arrow's pace can be taken off: every repeat the keyboard sends then moves; Shift's pace is its own number", () => {
   const unpaced = { ...TUNED, holdMoveMs: 0 }
   const got = moves(EAST, presses(held(0, 10, 180, 25)), unpaced)
   assert.deepEqual(got, [tap(1), ...Array.from({ length: 10 }, () => hold(1))])
@@ -291,9 +270,6 @@ test("a held arrow's pace can be taken off: every repeat the keyboard sends then
   const repeats = presses(held(0, 10, 400, 30))
   const jumps = (tuning: MoveTuning): number => moves(JUMP_EAST, repeats, tuning).filter((move) => move !== "jump 0").length
   assert.ok(jumps(slow) < jumps(TUNED), "a slower Shift pace did not move less often")
-  const side = exploring(testBase(), { x: 0, y: 13 })
-  for (let step = 0; step < 2; step += 1) side.build.dispatch({ kind: "setting-adjust", field: "jumpRepeatMs", step: 1 })
-  assert.ok(moveTuning(side.build.state).jumpRepeatMs > TUNED.jumpRepeatMs, "the session did not read the Shift pace")
 })
 
 /**

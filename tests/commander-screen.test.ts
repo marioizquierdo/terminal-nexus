@@ -15,7 +15,6 @@ import { buildSide, keys, noticeText, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 import { VASSE, commanderFallsLevel } from "./commander-fixture.ts"
 
-const ENTER = "\r"
 const ESC = "\u001b"
 
 /** The starter map's first Build Phase, with the Experiments given. */
@@ -44,13 +43,13 @@ function startRound(side: BuildSide): void {
   assert.ok(side.build.pulse !== null, "the round's Pulse did not start")
 }
 
-/** The Pulse on screen played to just after its result stands. */
-function toResult(side: BuildSide): void {
+/** The Pulse on screen played to just after its fight stops: the battle goes on, so the next Build Phase opens at once. */
+function toNextRound(side: BuildSide): void {
   const pulse = side.build.pulse
   assert.ok(pulse !== null)
   side.build.advance(0)
-  side.build.advance(pulse.prelude.lengthMs + pulse.times.homeMs + 100)
-  assert.equal(pulse.phase(), "home")
+  side.build.advance(pulse.prelude.lengthMs + pulse.times.stopMs + 100)
+  assert.equal(side.build.pulse, null, "the next Build Phase did not open as the fight stopped")
 }
 
 /** The info panel's words, its lines joined, so a sentence the panel wrapped reads as one. */
@@ -96,7 +95,7 @@ test("her card says what By the Book does in one plain sentence with its range, 
   assert.match(panelText(side), new RegExp(`HEALTH +80 ATTACK +5 RANGE +${attack.range} `))
 })
 
-test("she falls: the feed says so, the result says she is back next round, and the next round opens with her beside the Nexus", () => {
+test("she falls: the feed says so, and the next round opens with her beside the Nexus", () => {
   const side = fixture()
   startRound(side)
   const pulse = side.build.pulse
@@ -110,11 +109,7 @@ test("she falls: the feed says so, the result says she is back next round, and t
   // Her name everywhere in the feed, never the id's lower-case one.
   assert.doesNotMatch(panelText(side), /\bvasse\b/)
 
-  toResult(side)
-  assert.match(panelText(side), /Vasse fell: back next round\./)
-  assert.doesNotMatch(panelText(side), /out for round/)
-
-  keys(side, ENTER)
+  toNextRound(side)
   assert.equal(side.build.round.round?.number, 3)
   // The round opens on the dialog saying she is back, looking at her; then the round's own line.
   assert.deepEqual((side.build.round.scene ?? []).map((line) => line.text), ["The Nexus Pulse restores Vasse beside the Nexus."])
@@ -131,12 +126,10 @@ test("she falls: the feed says so, the result says she is back next round, and t
   assert.doesNotMatch(screenText(side), /is out this round/)
 })
 
-test("she falls with one round to go: the result says she is back next round, and the last round opens with her", () => {
+test("she falls with one round to go: the last round opens with her", () => {
   const side = fixture(3)
   startRound(side)
-  toResult(side)
-  assert.match(panelText(side), /Vasse fell: back next round\./)
-  keys(side, ENTER)
+  toNextRound(side)
   assert.deepEqual(side.build.round.round, { number: 3, of: 3 })
   assert.match(mapText(side), /@/, "the last round opened without her")
 })

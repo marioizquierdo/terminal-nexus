@@ -44,7 +44,6 @@ import {
   noticeText,
   placed,
   screenText,
-  withDefaultNextRound,
 } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
@@ -80,42 +79,21 @@ function clickValue(side: Side, field: ExperimentField, half: "left" | "right"):
 // --- Opening and closing ---------------------------------------------------------------------------
 
 test("d opens Settings at its Experiments: every flag and its value", () => {
-  const side = buildSide({ context: withDefaultNextRound() })
+  const side = buildSide()
   keys(side, "d")
   assert.equal(side.build.state.popup, "settings")
   assert.equal(side.build.state.popupHighlight, settingRow(EXPERIMENT_FIELDS[0]?.field as ExperimentField))
   const text = screenText(side)
   assert.match(text, /SETTINGS/)
   assert.match(text, /KEYBOARD NAVIGATION - experiments/)
-  // In order, group by group: keyboard navigation — how far an arrow and Shift go, how often a held key
-  // moves, then the terminal's own two (the hold window and key releases) — the popup pulse (every popup's), the rally point flash and the prelude camera, and the mission's next round, Vasse's health,
-  // the build range, her aura, whether a Nexus power must be picked and the way units come off a roof. (Her voice in
-  // battle was settled beside her.)
-  assert.deepEqual(
-    EXPERIMENT_FIELDS.map((spec) => spec.field),
-    [
-      "tapStep",
-      "jumpStep",
-      "jumpStepDown",
-      "jumpRepeatMs",
-      "holdMoveMs",
-      "holdWindowMs",
-      "keyReleases",
-      "popupPulseMs",
-      "preludeCamera",
-      "nextRound",
-      "buildRange",
-      "powerPick",
-      "roofExit",
-      "rallyStart",
-    ],
-  )
-  assert.deepEqual(
-    EXPERIMENT_FIELDS.map((spec) => spec.section),
-    [...Array.from({ length: 7 }, () => "keyboard"), "effects", "effects", ...Array.from({ length: 5 }, () => "mission")],
-  )
+  // In order, group by group: keyboard navigation — the terminal's own two, the hold window and key releases, which
+  // stay to retune on another machine — the prelude camera, and the battle's build range, whether a Nexus power must
+  // be picked and the way units come off a roof. (The arrow and Shift steps and paces, the popup pulse, the next round
+  // and the rally point's start were settled on 2026-12-20; her voice in battle beside her.)
+  assert.deepEqual(EXPERIMENT_FIELDS.map((spec) => spec.field), ["holdWindowMs", "keyReleases", "preludeCamera", "buildRange", "powerPick", "roofExit"])
+  assert.deepEqual(EXPERIMENT_FIELDS.map((spec) => spec.section), ["keyboard", "keyboard", "effects", "mission", "mission", "mission"])
   // The highlighted row's question is shown.
-  assert.ok(text.includes("How many tiles an arrow moves the cursor"), "the first row's question is not shown")
+  assert.ok(text.includes("Arrow presses closer than this are a hold"), "the first row's question is not shown")
   // The owner reads the questions on screen: no feedback or question numbers to look up.
   for (const spec of EXPERIMENT_FIELDS) assert.doesNotMatch(spec.question, /\((F|Q)\d+\)/, spec.field)
   const hold = buildSide()
@@ -134,7 +112,7 @@ test("d opens Settings at its Experiments: every flag and its value", () => {
   }
   for (const spec of EXPERIMENT_FIELDS) assert.ok(seen.has(spec.label), `${spec.label} is never listed with its value`)
   // Settled by the owner on 2026-09-29 and 2026-09-30, and deleted.
-  for (const gone of ["Smart cursor", "Opens on", "Cursor blink", "Build animation", "Scroll margin", "Shift jump"]) {
+  for (const gone of ["Smart cursor", "Opens on", "Cursor blink", "Build animation", "Scroll margin", "Shift jump", "Arrow step", "Popup pulse", "Next round", "Rally point start"]) {
     assert.ok(!EXPERIMENT_FIELDS.some((spec) => spec.label === gone), `${gone} is still an Experiment`)
   }
   for (const gone of SETTLED_EXPERIMENTS) {
@@ -204,7 +182,7 @@ test("a number stops at its ends and says so; a choice comes round", () => {
   assert.equal(stepExperiment(between, "holdWindowMs", -1).flags.holdWindowMs, second)
   assert.equal(stepExperiment(between, "holdWindowMs", 1).flags.holdWindowMs, third)
   // A choice comes round, forward and back.
-  for (const field of ["nextRound", "keyReleases"] as const) {
+  for (const field of ["preludeCamera", "keyReleases", "powerPick", "roofExit"] as const) {
     const values = experimentSpec(field).values
     let around = flags
     for (let step = 0; step < values.length; step += 1) around = stepExperiment(around, field, 1).flags
@@ -227,10 +205,10 @@ test("the restart keeps every flag and starts the build actions over, the cursor
   keys(side, "n", "1", "1", ENTER) // pick a power, place a Barracks where it is armed, two rows below the Nexus
   assert.equal(side.build.state.planned.length, 1)
   keys(side, "d")
-  goToExperiment(side, "nextRound")
+  goToExperiment(side, "powerPick")
   keys(side, RIGHT)
-  const crew = stepExperiment({ ...defaultExperiments(), nextRound: "key" as const }, "nextRound", 1).flags.nextRound
-  assert.equal(side.build.state.experiments.nextRound, crew)
+  const crew = stepExperiment(defaultExperiments(), "powerPick", 1).flags.powerPick
+  assert.equal(side.build.state.experiments.powerPick, crew)
   // A flag that applies at once needs no restart message; the game menu's [r] is the restart.
   keys(side, "q")
   assert.equal(side.build.state.popup, "game-menu")
@@ -241,7 +219,7 @@ test("the restart keeps every flag and starts the build actions over, the cursor
   assert.equal(state.planned.length, 0)
   assert.equal(state.nexusPick, null)
   assert.deepEqual(state.cursor, buildSide().build.state.cursor, "not back beside the Nexus")
-  assert.equal(state.experiments.nextRound, crew)
+  assert.equal(state.experiments.powerPick, crew)
   // The restart answers in the notice.
   assert.equal(noticeText(side), "Build Phase restarted with these settings.")
 
@@ -270,13 +248,13 @@ test("the browser playtest page's Build Phase key bar has d", () => {
 // --- Same flow, every adapter ----------------------------------------------------------------------
 
 test("setting an Experiment by keys, by clicks, and from a driver script is the same state and the same frame", () => {
-  // The hold window up two, the popup pulse down one; restart; then arm the Barracks and place it where arming put
+  // The hold window up two, the prelude camera back one; restart; then arm the Barracks and place it where arming put
   // the cursor.
   const byKeyboard = buildSide()
   keys(byKeyboard, "d")
   goToExperiment(byKeyboard, "holdWindowMs")
   keys(byKeyboard, RIGHT, RIGHT)
-  goToExperiment(byKeyboard, "popupPulseMs")
+  goToExperiment(byKeyboard, "preludeCamera")
   // `q` leaves Settings for the game menu (nothing here waits for a restart, so no message); its [r]
   // restarts.
   keys(byKeyboard, LEFT, "q", "r")
@@ -288,7 +266,7 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   clickPopupOption(byMouse, "o")
   clickValue(byMouse, "holdWindowMs", "right")
   clickValue(byMouse, "holdWindowMs", "right")
-  clickValue(byMouse, "popupPulseMs", "left")
+  clickValue(byMouse, "preludeCamera", "left")
   // "close [esc]" in the top bar is Esc: back to the game menu (no message — nothing changed waits for
   // a restart); then the game menu's Restart.
   clickEscLabel(byMouse)
@@ -307,7 +285,7 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
     { kind: "open-settings", section: "experiments" },
     { kind: "experiment-adjust", field: "holdWindowMs", step: 1 },
     { kind: "experiment-adjust", field: "holdWindowMs", step: 1 },
-    { kind: "experiment-adjust", field: "popupPulseMs", step: -1 },
+    { kind: "experiment-adjust", field: "preludeCamera", step: -1 },
     { kind: "restart" },
     { kind: "arm", index: 0 },
     { kind: "select" },
@@ -316,9 +294,8 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   byDriver.build.run(script)
 
   const expected = byKeyboard.build.state
-  // These sessions play with Next round on manual (tests/build-helpers.ts).
-  let experiments: Experiments = { ...defaultExperiments(), nextRound: "key" }
-  for (const [field, step] of [["holdWindowMs", 1], ["holdWindowMs", 1], ["popupPulseMs", -1]] as const) {
+  let experiments: Experiments = defaultExperiments()
+  for (const [field, step] of [["holdWindowMs", 1], ["holdWindowMs", 1], ["preludeCamera", -1]] as const) {
     experiments = stepExperiment(experiments, field, step).flags
   }
   assert.notDeepEqual(experiments, defaultExperiments(), "no step changed anything: the test proves nothing")

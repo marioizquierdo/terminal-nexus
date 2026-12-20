@@ -506,15 +506,22 @@ test("a timed cursor key records how far it moved and why", () => {
   assert.equal(untimed.activity.entries().filter((entry) => entry.event === "move.step").length, 0)
 })
 
-test("the Pulse records its start and, once, its result", () => {
+test("the Pulse records its start and, once, its result: going straight on, and not again when watched", () => {
   const side = buildSide({ activity: activityLog(), startPulse })
   keys(side, "n", "2", "s", "s")
-  const home = (side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.homeMs ?? 0) + 100
+  const pulse = side.build.pulse
+  assert.ok(pulse !== null)
+  const stop = pulse.prelude.lengthMs + pulse.times.stopMs + 100
+  const home = pulse.prelude.lengthMs + pulse.times.homeMs + 100
   side.build.advance(0)
-  side.build.advance(home)
-  side.build.dispatch({ kind: "pulse", control: "restart" })
-  side.build.advance(2 * home)
-  assert.equal(side.build.pulse?.phase(), "home", "the Pulse was not watched to its end again")
+  side.build.advance(stop)
+  assert.equal(side.build.pulse, null, "the round did not go straight on to the next Build Phase")
+  // Watch last battle: the same round again, to its result.
+  side.build.dispatch({ kind: "replay-battle" })
+  side.build.advance(stop + 1)
+  side.build.advance(stop + 1 + home)
+  const replayed = side.build.pulse as typeof pulse | null
+  assert.equal(replayed?.phase(), "home", "the Pulse was not watched to its end again")
   const entries = side.activity.entries()
   const start = entries.filter((entry) => entry.event === "pulse.start")
   assert.deepEqual(start.map((entry) => entry.props), [{ round: 1, buildings: 0 }])

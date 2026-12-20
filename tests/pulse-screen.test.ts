@@ -585,8 +585,8 @@ test("the last three seconds warn, and `d` over a Pulse opens Settings at the mi
 
   played.build.handleData("d", played.layout)
   assert.equal(played.build.state.popup, "settings")
-  assert.equal(played.build.state.popupHighlight, settingRow("nextRound"), "d did not open at the mission's Experiments")
-  assert.match(screenText(played), /Next round\s+<\s+manual\s+>/)
+  assert.equal(played.build.state.popupHighlight, settingRow("buildRange"), "d did not open at the mission's Experiments")
+  assert.match(screenText(played), /Build range\s+<\s+6 tiles\s+>/)
   // Before a Pulse it is still the first Experiment.
   const before = newSession()
   before.build.handleData("d", before.layout)

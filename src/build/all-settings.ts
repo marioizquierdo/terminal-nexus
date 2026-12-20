@@ -86,7 +86,6 @@ type Description = Readonly<{
 type SettingSpec = Readonly<{ default: Value; unit?: Unit }> &
   (Readonly<{ tier: "tuned" } & Partial<Description>> | (Readonly<{ tier: "player" | "experiment" }> & Description))
 
-const NEXT_ROUND = ["straight", "key", "auto"] as const
 const POWER_PICK = ["optional", "required"] as const
 
 /** Where the view stands through the prelude (`preludeCamera`): on the enemy's new buildings, or on your Nexus. */
@@ -135,66 +134,29 @@ export const ALL_SETTINGS = {
   // --- Keyboard navigation -------------------------------------------------------------------------
   // How an arrow becomes a move (the rules are `src/build/motion.ts`). No acceleration: an arrow moves
   // its step however it is pressed, and Shift is the only change of speed (the owner, 2026-10-09: "Lets
-  // start by removing the acceleration, that was a bad idea"). The rows are how far an arrow goes, how far
-  // Shift goes (further, or less far for a slow and exact move), how often a held key moves, and the
-  // terminal's own two.
+  // start by removing the acceleration, that was a bad idea"). How far an arrow and Shift go and how often a held
+  // key moves are the owner's, settled; the rows left are the terminal's own two, which depend on the keyboard and
+  // the terminal and so stay live to retune on another machine.
 
-  /** How far a tap of an arrow moves on the map, and each move of a held arrow.
-   *  A list always moves one row. Tuned at 1 until the owner asked to try Shift as the slow move. */
-  tapStep: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Arrow step",
-    question: "How many tiles an arrow moves the cursor on the map, a tap or each move of a held arrow. A list moves one row.",
-    values: [1, 2, 3, 4, 5, 8, 10],
-    unit: "tiles",
-    default: 1,
-  },
+  /** How far a tap of an arrow moves on the map, and each move of a held arrow. A list always moves one row. The
+   *  owner's settings export (2026-09-30); an Experiment again while he tried Shift as the slow move, settled back
+   *  with the other keyboard Experiments (2026-12-20: "We don't need to have experiment flags either"). */
+  tapStep: { tier: "tuned", unit: "tiles", default: 1 },
   /** How far the fast move goes left or right — Shift or Option with Left or Right, Home/End. The owner's
    *  9 (2026-10-09: "shift jump can be updated to 9 horizontally and 6 vertically"); 10 before, one number
-   *  for both ways, and 12 before that. Below the arrow step it is the slow move instead. An old export's
-   *  `jumpStep` is this one. */
-  jumpStep: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Shift step across",
-    question: "How far Shift (or Option, Home/End) moves left or right. Less than the arrow step: Shift is the slow move.",
-    values: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 20],
-    unit: "tiles",
-    default: 9,
-  },
+   *  for both ways, and 12 before that. Settled 2026-12-20. */
+  jumpStep: { tier: "tuned", unit: "tiles", default: 9 },
   /** How far the fast move goes up or down — Shift or Option with Up or Down, PageUp/PageDown. Fewer than
-   *  across because a row is about twice as tall as a column is wide on screen; the owner's 6. */
-  jumpStepDown: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Shift step up/down",
-    question: "How far Shift (or Option, PageUp/PageDown) moves up or down. Rows are tall, so fewer than across.",
-    values: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12],
-    unit: "tiles",
-    default: 6,
-  },
+   *  across because a row is about twice as tall as a column is wide on screen; the owner's 6 (2026-10-09). Settled
+   *  2026-12-20. */
+  jumpStepDown: { tier: "tuned", unit: "tiles", default: 6 },
   /** A held Shift-arrow moves again at most this often, so each move is seen to land; the owner's settings
-   *  export (100), tuned until he asked to try Shift on its own. */
-  jumpRepeatMs: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Shift pace",
-    question: "A held Shift-arrow moves again at most this often, so each move is seen to land. Smaller is faster.",
-    values: [30, 60, 100, 150, 200, 300],
-    default: 100,
-  },
+   *  export (2026-09-30). Settled 2026-12-20. */
+  jumpRepeatMs: { tier: "tuned", default: 100 },
   /** A held arrow moves the cursor at most once this often, whatever the keyboard's repeat rate — about
-   *  16 moves a second, close enough to the cursor's glide that the drawn cursor keeps up. First guess,
-   *  from the owner's playtest notes ("limit the scroll speed"); off lets every repeat of the keyboard move. */
-  holdMoveMs: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Hold pace",
-    question: "A held arrow moves at most this often, whatever your keyboard repeats. Smaller is faster. Off: every repeat moves.",
-    values: [0, 30, 40, 50, 60, 80, 100, 120],
-    default: 60,
-  },
+   *  16 moves a second, close enough to the cursor's glide that the drawn cursor keeps up. From the owner's
+   *  playtest notes ("limit the scroll speed"); played since 2026-10-08 and settled 2026-12-20. */
+  holdMoveMs: { tier: "tuned", default: 60 },
   /** Where the terminal does not say which key events are repeats: a press of the same arrow at most
    *  this long after the one before is a held key's repeat, and anything slower a tap. It depends on each
    *  keyboard's own repeat delay, so it stays live to retune on another machine; 200 is the owner's
@@ -258,16 +220,9 @@ export const ALL_SETTINGS = {
 
   /** How long one breath of a popup's border takes, lighter then darker; 0 is a still border. Began as
    *  the Battle Round screen's alone ("a pulse effect on the border"; a first
-   *  guess of two seconds), and became every popup's when the menus were merged. An old
-   *  export's `battleRoundPulseMs` reads as this (`RENAMED_SETTINGS`, `src/build/tuning.ts`). */
-  popupPulseMs: {
-    tier: "experiment",
-    section: "effects",
-    label: "Popup pulse",
-    question: "How long one slow breath of every popup's border takes, lighter then darker. Off: a still border.",
-    values: [0, 1200, 2000, 3000, 4000],
-    default: 2000,
-  },
+   *  guess of two seconds), and became every popup's when the menus were merged; played since 2026-09-30 and
+   *  settled 2026-12-20. An old export's `battleRoundPulseMs` is this one (`RENAMED_SETTINGS`, `src/build/tuning.ts`). */
+  popupPulseMs: { tier: "tuned", default: 2000 },
   /** Where the view stands while the prelude reveals the enemy's new buildings (`PulsePresenter.due`): on them, since
    *  the owner's "the first thing to show ... is the enemy buildings or units that appear", or where it was, on your
    *  Nexus, as the prelude first played (on a map wider than the view they came in off screen). First guess: on them. */
@@ -317,26 +272,10 @@ export const ALL_SETTINGS = {
   endWalkPauseMs: { tier: "tuned", default: 500 },
 
   // --- The mission's loop ------------------------------------------------------------------
-  // Settings opens at the first of them while a Pulse is on screen (`d`). The placeholder Pulse's Raid
-  // and Your units went with it: PERIMETER's raid is the mission's data now (`armies/vasse/army.json`).
+  // Settings opens at the first of them while a Pulse is on screen (`d`). When a fight stops and the battle goes on,
+  // the next Build Phase begins at once (the owner, 2026-11-25: "When the battle ends, it will be nice that it goes
+  // directly to build mode"); the Next round Experiment that also offered waiting for Enter or a few seconds is gone.
 
-  /** What starts the next Build Phase once a round's result is on screen: the player (Enter, Space, `n`
-   *  or a click on its row), or the game itself a moment later — the owner's early sketch had the
-   *  Build Phase begin on its own ("no need to wait for units to be back"). First guess: the key, so the
-   *  result is read before it goes. */
-  nextRound: {
-    tier: "experiment",
-    section: "mission",
-    label: "Next round",
-    question: "When a fight stops: straight to the next Build Phase, or the result until Enter, or for a few seconds.",
-    values: NEXT_ROUND,
-    names: { straight: "straight", key: "manual", auto: "auto" },
-    // The owner, 2026-11-25: "When the battle ends, it will be nice that it goes directly to build mode."
-    default: "straight",
-  },
-  /** How long a round's result stays before the next Build Phase begins on its own, when Next round is
-   *  auto; a first guess. */
-  autoNextRoundMs: { tier: "tuned", default: 3000 },
   /** How much Vasse, the Commander, can take (the Commander step): how often her fall, a round of absence
    *  and her return come into play at all. First guess: 80, twice a trooper. Measured again once buildings sent
    *  their units in waves (the Commander round 5): at every value she comes out of PERIMETER's first two rounds
@@ -430,16 +369,8 @@ export const ALL_SETTINGS = {
   // player's Nexus to the enemy's (an open question between his two numbers; 100 is the enemy Nexus as before).
 
   /** Where a Skirmish's rally point starts each battle, as a share of the way from your Nexus to the enemy's. The owner,
-   *  2026-11-25 after playing it: "30% looks good". */
-  rallyStart: {
-    tier: "experiment",
-    section: "mission",
-    label: "Rally point start",
-    question: "Where the rally point starts: this share of the way from your Nexus to the enemy's; 100 is their Nexus.",
-    values: [10, 20, 30, 100],
-    unit: "percent",
-    default: 30,
-  },
+   *  2026-11-25 after playing it: "30% looks good"; settled 2026-12-20. */
+  rallyStart: { tier: "tuned", unit: "percent", default: 30 },
 
   // --- Fast forward (the owner, 2026-11-25, F339) -------------------------------------------------------------
   // "if I am playing defensive, the unit groups arrive at the rally point, and nothing happens until the round ends.

@@ -54,7 +54,7 @@ function problemsWith(change: object): readonly string[] {
  *  given after the loaded save's line is read past. */
 function cadence(keys: string): BuildPlaytest {
   // Next round on manual: these walks read the result before Enter (the default goes straight on).
-  return runBuildPlaytest({ steps: parseKeyScript(`Esc ${keys}`), experiments: { nextRound: "key" }, at: { kind: "level", level: commanderFallsLevel(), round: 1 } })
+  return runBuildPlaytest({ steps: parseKeyScript(`Esc ${keys}`), at: { kind: "level", level: commanderFallsLevel(), round: 1 } })
 }
 
 /** Two rounds of it played through, nothing built and no power picked: the Battle Round's result stands at the end
