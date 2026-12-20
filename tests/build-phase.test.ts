@@ -246,10 +246,11 @@ test("keyboard: Esc is cancel and x is back, armed or not, and q opens the game 
   assert.deepEqual(buildKeyboardCommand(String.fromCharCode(3), { itemCount: 3, armed: false }), { kind: "quit" })
 })
 
-test("keyboard: a letter this screen does not bind means nothing at all", () => {
-  // `t` was the click-mode toggle until it was retired. A retired binding that quietly still does
-  // something is worse than one that never existed, so it is asserted dead rather than forgotten.
-  assert.equal(buildKeyboardCommand("t", { itemCount: 3, armed: true }), null, `"t" should mean nothing here`)
+test("keyboard: a letter this screen does not bind means nothing at all, and b is always Build", () => {
+  // `y` binds nothing. A retired binding that quietly still does something is worse than one that never existed, so
+  // it is asserted dead rather than forgotten. (`t` was the click-mode toggle; it is now a building's set of modes.)
+  assert.equal(buildKeyboardCommand("y", { itemCount: 3, armed: true }), null, `"y" should mean nothing here`)
+  assert.deepEqual(buildKeyboardCommand("b", { itemCount: 3, armed: false }), { kind: "open-build" })
 })
 
 test("keyboard: h j k l are the arrows everywhere, and H J K L the fast move", () => {

@@ -66,6 +66,21 @@ export function rowParts(cells: BandCell[], row: number, bar: Bar | null): RowPa
 
 /** The credits and the army's supply on the top bar, ending at `end`: "units 5/12  * 100" — the units bold once the
  *  supply is full. Returns the column they start at. */
+/** The units and the credits as the build menu's heading says them: the units at the panel's left, the credits at its
+ *  right, each as the top bar draws it. */
+export function drawListResources(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, row: number, column: number, limit: number): void {
+  const { context, state } = input
+  const amount = String(remaining(context, state))
+  const deposit = terrainGlyph("terrain.deposit", pack)
+  put(cells, BANDS.chrome, column + limit - amount.length - 2, row, deposit.glyph, deposit.role, { bold: true })
+  text(cells, BANDS.chrome, column + limit - amount.length, row, amount, "chrome.title", { bold: true })
+  const supply = buildSupply(context, state)
+  if (supply.cap === null) return
+  const full = supply.used >= supply.cap
+  text(cells, BANDS.chrome, column, row, "units", "chrome.muted")
+  text(cells, BANDS.chrome, column + 6, row, `${supply.used}/${supply.cap}`, full ? "chrome.title" : "chrome.muted", { bold: full })
+}
+
 export function drawTopBarCredits(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, row: number, end: number): number {
   const { context, state } = input
   const amount = String(remaining(context, state))

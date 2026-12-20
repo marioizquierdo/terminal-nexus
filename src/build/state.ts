@@ -13,7 +13,7 @@ import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
 import type { BattlefieldState } from "../engine/state/types.ts"
 import type { BuildingActionCard, BuildingCard, PowerCard, Schedule } from "../armies/types.ts"
-import { ORDERS, actionKey, fittingsWith, modeIn, modeSet } from "../armies/actions.ts"
+import { ORDERS, actionKey, fittingsWith, modeIn, modeSet, setLabel } from "../armies/actions.ts"
 import { lasts as effectLasts } from "../armies/effects.ts"
 import type { StatusMessage } from "./status.ts"
 import { NO_STATUS, status } from "./status.ts"
@@ -805,14 +805,15 @@ export function buildingActions(context: BuildContext, state: BuildState, buildi
       rows.push({ action, hotkey, label: action.label, value: String(action.cost ?? 0), ...(refusal === null ? {} : { refusal }) })
       continue
     }
-    // A mode: the one in force says so; another says its price, when switching to it costs.
-    if (modeIn(actions, now, modeSet(action)) === action.id) {
-      rows.push({ action, hotkey, label: action.label, value: "on" })
-      continue
-    }
-    const cost = action.cost ?? 0
-    const refusal = modeIn(actions, carried, modeSet(action)) === action.id ? null : actionRefusal(context, state, actions, now, action)
-    rows.push({ action, hotkey, label: action.label, ...(cost === 0 ? {} : { value: String(cost) }), ...(refusal === null ? {} : { refusal }) })
+    // A set of modes: one row under its key, at its first mode, saying the mode in force; its key steps to the set's
+    // next mode, which is what the row's action is (with its price in the notice, and its refusal).
+    const set = modeSet(action)
+    const modes = actions.filter((each) => each.kind === "mode" && modeSet(each) === set)
+    if (modes[0] !== action) continue
+    const current = modes.findIndex((each) => each.id === modeIn(actions, now, set))
+    const next = modes[(current + 1) % modes.length] ?? action
+    const refusal = modeIn(actions, carried, set) === next.id ? null : actionRefusal(context, state, actions, now, next)
+    rows.push({ action: next, hotkey, label: setLabel(set), value: modes[current]?.label ?? action.label, ...(refusal === null ? {} : { refusal }) })
   }
   return rows
 }
@@ -1359,8 +1360,33 @@ export function buildRowCount(context: BuildContext): number {
 }
 
 /** What a tile outside the build range answers Build with, beside the cursor; the map shows the build range while it is
- *  the answer (the owner, 2026-12-19: "rename to just can't build away from base"). */
-export const OUTSIDE_BASE = "Can't build away from base."
+ *  the answer (the owner, 2026-12-19: "I think we can make it even shorter. We can just say too far from base"). */
+export const OUTSIDE_BASE = "Too far from base."
+
+/** Every enemy build range worked out, by the context it is for: asked for at each Enter on open ground. */
+const ENEMY_RANGES = new WeakMap<BuildContext, Map<number | "own", Territory>>()
+
+/**
+ * **The enemy's build range**: the ground round the other side's Nexus and the buildings linked to it, worked out as the
+ * player's own is (`territoryOf`), from the enemy's buildings on the map. Enter there says nothing (the owner,
+ * 2026-12-19: "if the cursor is on the enemy build area, we should just not say anything. That's just nothing to do in
+ * there").
+ */
+export function enemyRange(context: BuildContext, state: SettingSource): Territory {
+  const radius = setting(state, "buildRange")
+  let kept = ENEMY_RANGES.get(context)
+  if (kept === undefined) {
+    kept = new Map()
+    ENEMY_RANGES.set(context, kept)
+  }
+  const key = radius ?? "own"
+  const known = kept.get(key)
+  if (known !== undefined) return known
+  const standing = (context.field ?? []).filter((entity) => entity.player === "B" && isBuilding(context.registry.get(entity.contentId)))
+  const range = territoryOf({ terrain: context.terrain, registry: context.registry, standing: standing.map(({ contentId, anchor }) => ({ contentId, anchor })) }, radius)
+  kept.set(key, range)
+  return range
+}
 
 /** Whether a building started at `tile` could reach into the build range: the tile or one beside it is inside
  *  it, as a building's footprint round the cursor would be. */
@@ -1415,8 +1441,14 @@ function openBuild(context: BuildContext, state: BuildState, row?: number): Buil
   const refused = refuseWhileArmed(context, state)
   if (refused !== null) return refused
   const from = isOpenGround(context, state) ? state : withCursor(context, state, openGroundNear(context, state.planned, state.cursor))
-  // Outside the base nothing can start: say so beside the cursor, and the map shows the build range while it is said.
-  if (!nearBase(context, from, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
+  // Outside the base nothing can start: say so beside the cursor, and the map shows the build range while it is said;
+  // Enter again takes it away (the owner: "pressing enter again should remove it"). On the enemy's ground nothing is
+  // said: the cursor's blink is the answer.
+  if (!nearBase(context, from, from.cursor)) {
+    if (enemyRange(context, from).has(from.cursor)) return { ...from, status: NO_STATUS }
+    const said = from.status.text === OUTSIDE_BASE && from.status.tile?.x === from.cursor.x && from.status.tile?.y === from.cursor.y
+    return { ...from, status: said ? NO_STATUS : status(OUTSIDE_BASE, "warning", from.cursor) }
+  }
   const highlight = row ?? Math.min(state.buildRow, context.buildMenu.length - 1)
   return { ...pushPopup(closePopups(disarm(from)), "build", Math.max(0, highlight)), status: NO_STATUS }
 }
@@ -2110,8 +2142,6 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
   if (lock !== null) return { ...state, status: lock }
   const target = state.armed === null ? buildingAtTile(context, state.planned, state.cursor) : null
   const row = target === null ? undefined : buildingActions(context, state, target).find((each) => each.hotkey === hotkey)
-  // Map-first: `b` is Build wherever no building of the player's answers it.
-  if (hotkey === "b" && row === undefined) return openBuild(context, state)
   if (target === null || row === undefined) {
     return { ...state, status: status("Move the cursor onto a building of yours to use its actions.", "warning") }
   }

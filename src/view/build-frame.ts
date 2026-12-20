@@ -187,7 +187,8 @@ export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack
   const hint = escLabelSpan(layout, escText)
   // The subtitle stops a space short of the Esc label; one that does not fit is left off, never run into the label.
   // Map-first: the credits and the supply on the top bar, before the Esc label, while a Build Phase is planned.
-  const creditsFrom = input.pulse === undefined && !state.committed ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
+  // While the build menu holds the keyboard they head the list instead, beside the buildings they pay for.
+  const creditsFrom = input.pulse === undefined && !state.committed && state.popup !== "build" ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
   const room = (escText === "" ? limit : creditsFrom - left - 1) - 15
   if (subtitle !== "" && subtitle.length <= room) text(cells, band, left + 15, headerRow, subtitle, "chrome.muted", { limit: room })
   const name = escText.slice(0, escText.length - ESC_KEY.length)

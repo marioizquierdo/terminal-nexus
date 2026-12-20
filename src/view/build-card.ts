@@ -120,7 +120,7 @@ function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: Gl
   const { context, state, layout } = input
   // While it holds the keyboard the panel is the build menu, and nothing else.
   if (showsBuildList(state)) {
-    drawBuildList(cells, input)
+    drawBuildList(cells, input, pack)
     return
   }
   const card = currentCard(context, state)

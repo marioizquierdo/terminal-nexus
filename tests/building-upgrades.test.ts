@@ -227,7 +227,7 @@ test("a Turret switched to Units first fires at the trooper before the nearer bu
 test("a mode switched on the screen stays switched the round after, and switching back refunds nothing it did not spend", { timeout: 120_000 }, () => {
   const context = withoutScene(DEFAULT_LEVEL.firstRound())
   const side = buildSide({ cursor: STARTER_START_CURSOR, context })
-  // A Turret placed, explored, and switched to Units first (its modes are `v` and `b`, after its upgrade's `c`).
+  // A Turret placed, explored, and switched to Units first (its upgrade is `c`; `t` steps its target to the next mode).
   keys(side, ARM(2), ENTER)
   const turret = side.build.state.planned[0]
   assert.ok(turret !== undefined, "the Turret was not placed")
@@ -235,23 +235,20 @@ test("a mode switched on the screen stays switched the round after, and switchin
   let card = currentCard(side.build.round, side.build.state)
   assert.deepEqual(actionRows(card), [
     { hotkey: "c", label: "Heavy rounds", value: "10" },
-    { hotkey: "v", label: "Nearest first", value: "on" },
-    { hotkey: "b", label: "Units first" },
+    { hotkey: "t", label: "Target", value: "Nearest first" },
     // Placed this round, so it can still be taken back: the card holds what its popup does.
     { hotkey: "d", label: "Delete" },
   ])
   const before = remaining(side.build.round, side.build.state)
-  keys(side, "v")
-  assert.equal(side.build.state.status.text, "Turret is already set to Nearest first.")
-  keys(side, "b")
+  keys(side, "t")
   assert.equal(side.build.state.status.text, "Turret set to Units first. It stays so until switched again.")
   assert.equal(remaining(side.build.round, side.build.state), before)
   card = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(actionRows(card).slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }, { hotkey: "d", label: "Delete" }])
-  // Back and forth again is where it began, and nothing is recorded; then Units first for the round.
-  keys(side, "v")
+  assert.deepEqual(actionRows(card).slice(1), [{ hotkey: "t", label: "Target", value: "Units first" }, { hotkey: "d", label: "Delete" }])
+  // Back again is where it began, and nothing is recorded; then Units first for the round.
+  keys(side, "t")
   assert.deepEqual(side.build.state.fitted, [])
-  keys(side, "b")
+  keys(side, "t")
   const resolved = DEFAULT_LEVEL.play.startPulse(side.build.round, side.build.state)
   assert.ok(resolved !== null)
   assert.ok(resolved.timeline.states[0]?.entities.some((entity) => entity.contentId === `${TURRET}+units-first`))
@@ -265,7 +262,7 @@ test("a mode switched on the screen stays switched the round after, and switchin
   const later = DEFAULT_LEVEL.play.startPulse(next, round2)
   assert.ok(later?.timeline.states[0]?.entities.some((entity) => entity.contentId === `${TURRET}+units-first`))
   const explored = currentCard(next, round2)
-  assert.deepEqual(actionRows(explored).slice(1), [{ hotkey: "v", label: "Nearest first" }, { hotkey: "b", label: "Units first", value: "on" }])
+  assert.deepEqual(actionRows(explored).slice(1), [{ hotkey: "t", label: "Target", value: "Units first" }])
 })
 
 test("a scripted playtest: the cursor onto the Barracks, buy its production line, watch its wave of five, and read it on its card the round after", { timeout: 120_000 }, () => {

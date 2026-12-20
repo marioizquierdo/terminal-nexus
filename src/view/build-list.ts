@@ -1,5 +1,6 @@
-// **The build menu in the info panel** (`src/build/build-list.ts` places it): the heading "Select Building", then each
-// building — its picture, as the map draws it, with its name and cost beside the picture's top row. The highlighted
+// **The build menu in the info panel** (`src/build/build-list.ts` places it): the units and credits on its first row
+// (the owner, 2026-12-19: "the units and amount of credits or resources ... should definitely be on top of the building
+// area"; they leave the top bar while the list is open), then each building — its picture, as the map draws it, with its name and cost beside the picture's top row. The highlighted
 // building wears the highlight bar across both its rows and shows its subtitle on the second; the others leave it
 // blank, a space between the names. Just as the cursor's glide lands on it, the highlighted building flashes once.
 
@@ -10,14 +11,12 @@ import type { BuildCommand } from "../build/types.ts"
 import { artFor } from "../content/art.ts"
 import { isPressed } from "./pressed.ts"
 import type { BuildCompositionInput } from "./build.ts"
-import { HIGHLIGHT_BAR, PRESSED_LOOK, drawHighlightBar, rowParts } from "./build-rows.ts"
+import { HIGHLIGHT_BAR, PRESSED_LOOK, drawHighlightBar, drawListResources, rowParts } from "./build-rows.ts"
+import type { GlyphPack } from "./theme.ts"
 import type { BandCell } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { text, wrapWords } from "./draw.ts"
 import { entityGlyph, playerRole } from "./theme.ts"
-
-/** The build menu's heading (the owner: "Select Building"). */
-export const LIST_HEADING = "Select Building"
 
 /** The list's rows a click lands on: a building's two rows. Clicked, a row that is not highlighted is highlighted (the
  *  first click points); the highlighted one is armed. */
@@ -33,7 +32,7 @@ export function buildListActions(input: Pick<BuildCompositionInput, "context" | 
 }
 
 /** The build menu, on the info panel: the heading, then each building in view. */
-export function drawBuildList(cells: BandCell[], input: BuildCompositionInput): void {
+export function drawBuildList(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack = "ascii"): void {
   const { context, state, layout } = input
   const band = BANDS.chrome
   const column = layout.panelColumn
@@ -41,11 +40,12 @@ export function drawBuildList(cells: BandCell[], input: BuildCompositionInput): 
   const highlight = state.popupHighlight
   const placed = buildListPlacement(layout, context.buildMenu.length, highlight)
 
-  text(cells, band, column, placed.heading, LIST_HEADING, "chrome.title", { bold: true, limit })
-  // What is above and below the rows in view, when the list scrolls: a quiet mark at the right of the heading and of
-  // the panel's last row.
+  // The heading: the units at its left, the credits at its right, as the top bar says them.
+  drawListResources(cells, input, pack, placed.heading, column, limit)
+  // What is above and below the rows in view, when the list scrolls: a quiet mark on the blank row under the heading
+  // and at the right of the panel's last row.
   const { window } = placed
-  if (window.offset > 0) text(cells, band, column + limit - 1, placed.heading, "^", "chrome.muted")
+  if (window.offset > 0) text(cells, band, column + limit - 1, placed.heading + 1, "^", "chrome.muted")
   if (window.offset + window.visible < window.count) text(cells, band, column + limit - 1, layout.panelLastRow, "v", "chrome.muted")
 
   const left = remaining(context, state)

@@ -31,9 +31,8 @@
 //   type:mine-2                 each character typed as its own key, a step apart: a save's name, a note's
 //                               words (no spaces in one token: `Space` between two `type:` steps)
 //   build:3                     the build menu's third building armed, as a player's keys do it: `b`, Home,
-//                               Down twice, Enter (the build menu has no digits; `b` moves the cursor onto
-//                               open ground first when it is not on some — but on a building with a `b` of
-//                               its own, a Turret's Units first, it is that: point at open ground first)
+//                               Down twice, Enter (the build menu has no digits; `b`, always Build, moves
+//                               the cursor onto open ground first when it is not on some)
 //   # comment                   to the end of the line, in a script file
 //
 // Names are case-insensitive. Each step is delivered on its own, never glued to the next: an Esc

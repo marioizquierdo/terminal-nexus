@@ -206,7 +206,7 @@ where ui-patterns and this page disagree, ui-patterns wins.
   _Avoid_: build popup, tile popup (both retired 2026-12-18).
 - **title menu** — the first screen.
 - **build menu** — the buildings that can be placed this round (`buildMenu` in the code), listed in the info panel
-  under "Select Building" once Enter on open ground (or `b`) gives it the keyboard: each its picture, name and cost,
+  under the units and credits once Enter on open ground (or `b`) gives it the keyboard: each its picture, name and cost,
   the highlighted one's subtitle under them. Up, Down and Enter arm one; meanwhile the map has no cursor. _Avoid_:
   catalog, construct menu, build popup.
 - **style role** — what a cell carries in place of a colour (`src/view/roles.ts`). A **reserved colour** means one thing

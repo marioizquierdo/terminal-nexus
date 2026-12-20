@@ -44,7 +44,7 @@ test("a note made in a Battle Round opens again at exactly that moment: the same
   assert.equal(note.at, "skirmish?load=saves/crossing-round-4.save.json")
   assert.equal(note.save?.state?.round, 4, "the save is the round as its Build Phase opened")
   // `build:1` is `b` (a building's action key, which opens the build menu where no building uses it), Home and Enter.
-  assert.deepEqual(note.pressed.map((entry) => entry.command.kind), ["cancel", "open-nexus-powers", "pick-nexus", "building-action", "highlight", "arm", "select", "open-battle-round", "place-rally-point"])
+  assert.deepEqual(note.pressed.map((entry) => entry.command.kind), ["cancel", "open-nexus-powers", "pick-nexus", "open-build", "highlight", "arm", "select", "open-battle-round", "place-rally-point"])
   assert.ok(note.activity.some((line) => /pulse\.start/u.test(line)))
   // The screen is the one `!` found: the Battle Round, no note popup over it.
   const pressedAt = made.frames.findIndex((frame) => frame.label === "!")

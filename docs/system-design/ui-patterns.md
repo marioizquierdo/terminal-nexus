@@ -224,7 +224,10 @@ the eye comes back to. `src/build/build-list.ts` places the rows, `src/view/buil
   and `[b] Build`, its quick action, quiet (still shown) out of the build range. Enter does what `[b]` does. The
   buildings are not listed here: the list waits for Build, so there is one place the keyboard is.
 - **Enter on open ground, `b` from anywhere, or a click on `[b] Build` gives the build menu the keyboard**, on the
-  building armed last (the first, the first time). `Select Building` heads the panel, and each building takes two
+  building armed last (the first, the first time). The units and the credits head the panel — `units 24/28` at its
+  left, the credits at its right — and leave the top bar while it is open, so what a building costs in credits and in
+  supply is read beside it (the owner, 2026-12-19: "adding more buildings means there's going to be more units as
+  well"). Each building takes two
   rows: its picture as the map draws it (a box three columns by two rows, a bigger building cut to its middle), its
   name and cost beside the picture's top row, and the row under them blank — a space between the names — except on
   the highlighted building, where its subtitle is (the owner: "when you hover them before selecting, you can read the
@@ -247,8 +250,10 @@ the eye comes back to. `src/build/build-list.ts` places the rows, `src/view/buil
   on the map with nothing open is the game menu, as before.
 - **The first click points, the second selects**: a click on a row highlights it, a click on the highlighted row arms
   it.
-- **Outside the build range** Select opens nothing: `Can't build away from base.` is said beside the cursor and the map
-  shows the build range.
+- **Outside the build range** Select opens nothing: `Too far from base.` is said beside the cursor and the map shows the
+  build range, and Enter again takes it away. On the enemy's build range nothing is said: there is nothing to do there.
+- **Enter always answers**: the cursor blinks out while Enter is down (for a button's flash where the terminal reports
+  no release) and back as it is let go — on open ground, a unit, the enemy's ground, wherever Enter does nothing else.
 
 ## Words for effects
 
@@ -340,12 +345,13 @@ contract):
   production, `z`, on a building that makes units: it sends no wave this round's Battle Round, its WAVE row reads
   "held this round", the row turns to Resume production, and the notice says it trains again the round after. Not `h`, an arrow (h j k l). Its
   upgrades and modes follow (the owner, 2026-10-22, [`commander-armies.md`](../game-design/commander-armies.md), what
-  changes between rounds), each as `[key] Label` with what it says at the right end: a price, `on` for the mode in
-  force, `undo` for an upgrade bought this Build Phase. A row the player cannot take now is dim, and pressing it says
+  changes between rounds), each as `[key] Label` with what it says at the right end: a price, `undo` for an upgrade
+  bought this Build Phase. A set of modes is one row that toggles: `[t] Target   Nearest first`, `t` stepping it to the
+  set's next mode (the owner, 2026-12-19: "we just toggle target nearest or units by pressing T"). A row the player cannot take now is dim, and pressing it says
   why (`Production line costs 15, 5 left.`). Taking one spends at once and can be undone before the Battle Round, as
   a placed building can; an upgrade carried from an earlier round is said as `UPGRADE  Production line` among the
-  numbers, and the mode stays as switched. Keys: `z` the order, `c v b f` its upgrades and modes in its card's order
-  (never `t`, retired). A unit has no actions. (RULE — `tests/building-actions.test.ts`,
+  numbers, and the mode stays as switched. Keys: `z` the order, `c v f` its upgrades in its card's order, `t` its set
+  of modes; never `b`, which is always Build (the owner: "B should always be build"). A unit has no actions. (RULE — `tests/building-actions.test.ts`,
   `tests/building-upgrades.test.ts`)
 - **The army's supply is on the top bar, left of the credits**, `units 5/12`, and bold once full, when a building
   waits for a place ([`pulse.md`](pulse.md), supply). (RULE — `tests/build-help.test.ts`)

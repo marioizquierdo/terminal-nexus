@@ -15,12 +15,13 @@ import { cellForTile } from "../src/build/layout.ts"
 import { BuildAnimation } from "../src/view/build-live.ts"
 import { TUNING } from "../src/build/tuning.ts"
 import { cellAt } from "../src/view/frame.ts"
-import { LIST_HEADING } from "../src/view/build-list.ts"
-import { DOWN, ENTER, ESC, MAXIMUM, OPEN_GROUND, UP, buildSide, clickPanelRow, compose, keys, noticeText, panelLines } from "./build-helpers.ts"
+import { DOWN, ENTER, ESC, MAXIMUM, OPEN_GROUND, UP, buildSide, clickPanelRow, compose, keys, noticeText, panelLines, screenText } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
 /** Open ground far outside the starter base. */
 const FAR: Readonly<{ x: number; y: number }> = { x: 60, y: 24 }
+/** Ground inside the enemy's build range, beside its Nexus. */
+const ENEMY_GROUND: Readonly<{ x: number; y: number }> = { x: 84, y: 26 }
 
 function panel(side: Side): string {
   return panelLines(side, compose(side))
@@ -43,13 +44,14 @@ test("on open ground the panel is the ground's card: its title on top, the round
   }
 })
 
-test("Enter opens the build menu: Select Building on top, each building its picture, name and cost, a blank row under all but the highlighted one", () => {
+test("Enter opens the build menu: the units and credits on top (and off the top bar), each building its picture, name and cost, a blank row under all but the highlighted one", () => {
   for (const terminal of [undefined, MAXIMUM]) {
     const side = buildSide(terminal === undefined ? {} : { terminal })
     keys(side, ENTER)
     const text = panel(side)
     const lines = text.split("\n")
-    assert.equal(lines[0], LIST_HEADING)
+    assert.match(lines[0] ?? "", /^units \d+\/\d+ +\S \d+$/u, "the units at the left, the credits at the right")
+    assert.doesNotMatch(screenText(side), /TERMINAL NEXUS.*units/u, "not on the top bar while the list is open")
     const placed = buildListPlacement(side.layout, side.context.buildMenu.length, 0)
     for (const { index, row } of placed.rows) {
       const item = side.context.buildMenu[index]!
@@ -185,7 +187,7 @@ test("after a placement the cursor stays on the building just placed, and Enter 
   assert.equal(side.build.state.popup, "building-actions")
 })
 
-test("outside the build range Enter opens nothing: the reason is said beside the cursor, and [b] Build is quiet", () => {
+test("outside the build range Enter opens nothing: Too far from base beside the cursor, Enter again takes it away, and [b] Build is quiet", () => {
   const side = buildSide({ cursor: FAR })
   const row = buildActionRow(side)
   assert.ok(row > 0, "still shown")
@@ -194,8 +196,29 @@ test("outside the build range Enter opens nothing: the reason is said beside the
   keys(side, ENTER)
   assert.equal(side.build.state.popup, null)
   assert.equal(side.build.state.status.text, OUTSIDE_BASE)
-  assert.equal(OUTSIDE_BASE, "Can't build away from base.")
+  assert.equal(OUTSIDE_BASE, "Too far from base.")
   assert.ok(noticeText(side).includes(OUTSIDE_BASE))
+  keys(side, ENTER)
+  assert.equal(side.build.state.status.text, "", "Enter again: gone")
+  keys(side, ENTER)
+  assert.equal(side.build.state.status.text, OUTSIDE_BASE, "and once more: back")
+})
+
+test("on the enemy's ground Enter says nothing: the cursor's blink is the answer", () => {
+  const side = buildSide({ cursor: ENEMY_GROUND })
+  keys(side, ENTER)
+  assert.equal(side.build.state.popup, null)
+  assert.equal(side.build.state.status.text, "")
+})
+
+test("Enter blinks the cursor: out while it is pressed, back as it is let go, wherever it is pressed", () => {
+  for (const cursor of [OPEN_GROUND, FAR, ENEMY_GROUND]) {
+    const side = buildSide({ cursor })
+    const at = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
+    assert.equal(cellAt(compose(side, {}, "truecolor"), at.x, at.y).style.inverse, true, "the cursor")
+    const pressed = compose(side, { pressed: { command: { kind: "select" }, label: "enter" } }, "truecolor")
+    assert.notEqual(cellAt(pressed, at.x, at.y).style.inverse, true, "out while Enter is down")
+  }
 })
 
 test("b off open ground moves the cursor to the nearest open ground and opens the list", () => {

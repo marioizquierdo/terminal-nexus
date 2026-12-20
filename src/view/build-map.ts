@@ -554,6 +554,10 @@ export function drawCursor(cells: BandCell[], input: BuildCompositionInput): voi
   if ((state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return
   // On its way back from the build menu, the cursor is the glide until it lands.
   if (input.buildGlide?.toward === "map") return
+  // Enter blinks it: out while the key is down (or for a button's flash, where the terminal reports no release), back
+  // as it is let go — so Enter always answers, even where it does nothing (the owner, 2026-12-19: "it should have like a
+  // small blink. Just get out and back. That way it's more visible that it responds to the enter").
+  if (input.pressed?.command.kind === "select") return
   // Map-first: steady while it moves and for a while after, then it blinks like a terminal's cursor.
   if (!cursorShown(input.cursorIdle?.elapsedMs)) return
   const range = visibleRange(state.camera, state.viewport)

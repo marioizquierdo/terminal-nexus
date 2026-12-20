@@ -291,8 +291,9 @@ export function buildKeyboardCommand(key: string, context: KeyboardContext): Bui
   if (key === "q") return { kind: "open-game-menu" }
   if (key === "u") return { kind: "undo" }
   // A building's actions, on the building under the cursor, each listed on its card under its key: `z` its order
-  // (Hold production; not `h`, which is an arrow, h j k l), `c` `v` `b` `f` its upgrades and modes in its card's
-  // order.
+  // (Hold production; not `h`, which is an arrow, h j k l), `c` `v` `f` its upgrades in its card's order, `t` the next
+  // mode of its set. `b` is Build, always.
+  if (key === "b") return { kind: "open-build" }
   if (BUILDING_ACTION_KEYS.has(key)) return { kind: "building-action", key }
   if (key === "n") return { kind: "open-nexus-powers" }
   // `g`: Back to base — into the base from outside it, to the Nexus from inside it. `e`: onto the enemy's Nexus.

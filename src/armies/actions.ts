@@ -49,11 +49,24 @@ export type OrderKind = Readonly<{
 }>
 
 /**
- * The keys a building's upgrades and modes are under, by their place among them on its card: the first is `c`, the
- * second `v`. Left-hand letters no other Build Phase key uses (ui-patterns.md, "a key means one thing per screen"), the
- * same on every building, so a key never moves while a card is read. A card has at most as many upgrades and modes.
+ * The keys a building's upgrades are under, by their place among its upgrades: the first is `c`, the second `v`. And
+ * the keys its sets of modes are under, one key a set that steps to the set's next mode (the owner, 2026-12-19: "we can
+ * implement a toggle which is with a T of target, and then we just toggle target nearest or units by pressing T").
+ * Left-hand letters no other Build Phase key uses (ui-patterns.md, "a key means one thing per screen"), the same on
+ * every building, so a key never moves while a card is read. Never `b`, which is always Build. A card has at most as
+ * many upgrades and sets (`g` is Back to base, so one set until another left-hand key is free).
  */
-export const ACTION_KEYS: readonly string[] = ["c", "v", "b", "f"]
+export const UPGRADE_KEYS: readonly string[] = ["c", "v", "f"]
+export const MODE_KEYS: readonly string[] = ["t"]
+export const ACTION_KEYS: readonly string[] = [...UPGRADE_KEYS, ...MODE_KEYS]
+
+/** A set of modes as its row says it: `target` is "Target". */
+export const setLabel = (set: string): string => set.charAt(0).toUpperCase() + set.slice(1)
+
+/** The sets of modes on a card, in the order their first mode comes. */
+export function modeSets(actions: readonly BuildingActionCard[]): string[] {
+  return [...new Set(actions.filter((action) => action.kind === "mode").map(modeSet))]
+}
 
 /** How many glyphs an action's label may have: a card's row at the 80-column floor, after its key and before what its
  *  value says (`on`, `undo`, a price). */
@@ -66,8 +79,8 @@ export const modeSet = (action: BuildingActionCard): string => action.set ?? "mo
  *  modes. `undefined` for one past the keys there are (the loader refuses a card with that many). */
 export function actionKey(actions: readonly BuildingActionCard[], action: BuildingActionCard): string | undefined {
   if (action.kind === "order") return ORDERS[action.order ?? ""]?.hotkey
-  const own = actions.filter((each) => each.kind !== "order")
-  return ACTION_KEYS[own.indexOf(action)]
+  if (action.kind === "mode") return MODE_KEYS[modeSets(actions).indexOf(modeSet(action))]
+  return UPGRADE_KEYS[actions.filter((each) => each.kind === "upgrade").indexOf(action)]
 }
 
 /** The mode of each set a building of these actions is in as it is written: the first of each set its card lists. */
