@@ -37,23 +37,23 @@ test("an unknown key name fails loudly instead of becoming some other key", () =
   assert.throws(() => parseKeyScript("Down Dwn"), /unknown key "Dwn"/)
 })
 
-test("Select three times builds a building — the build menu, the first building armed, placed — and a fourth opens its popup", () => {
+test("Select three times builds a building — the build menu, the first building armed, placed — and a fourth opens the build menu again", () => {
   const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*4") })
   assert.equal(run.frames.length, 5, "the opening screen plus one frame per key")
   const states = run.frames.map((frame) => frame.state)
   // Enter on open ground gives the build menu the keyboard; Enter in it arms its highlighted building (the first);
-  // Enter on the map places what is armed, and the cursor stays on it (the owner, 2026-12-18), so Enter again opens
-  // the building's popup.
+  // Enter on the map places what is armed, and the cursor moves beside it, where the next would go (the owner,
+  // 2026-12-20), so Enter again opens the build menu.
   assert.deepEqual(
     states.map((state) => state.popup ?? (state.armed === null ? "map" : "placing")),
-    ["map", "build", "placing", "map", "building-actions"],
+    ["map", "build", "placing", "map", "build"],
   )
   assert.deepEqual(
     states.map((state) => state.planned.length),
     [0, 0, 0, 1, 1],
   )
   assert.match(frameToText(run.frames[3]!.frame), /Barracks placed \(credits: 60\) - \[u\] undo/)
-  assert.match(frameToText(run.frames[4]!.frame), /\* 60 /)
+  assert.match(frameToText(run.frames[4]!.frame), /\* 60\b/u)
   assert.equal(run.ended, null)
 })
 

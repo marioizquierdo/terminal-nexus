@@ -1320,22 +1320,42 @@ function openGround(context: BuildContext, planned: readonly PlannedPlacement[],
 /** The nearest open ground to a tile, ring by ring, or the tile itself when there is none near. */
 export function openGroundNear(context: BuildContext, planned: readonly PlannedPlacement[], from: Coord, rings = 8): Coord {
   if (rings === 0) return openGround(context, planned, from) ? from : { x: -1, y: -1 }
+  return nearestTile(from, rings, (tile) => openGround(context, planned, tile)) ?? from
+}
+
+/** The nearest tile to `from` that passes `test`, ring by ring out to `rings`, or `null`. East first, then round: the
+ *  side the eye looks to from the Nexus. */
+function nearestTile(from: Coord, rings: number, test: (tile: Coord) => boolean): Coord | null {
   for (let ring = 1; ring <= rings; ring += 1) {
-    // East first, then round: the side the eye looks to from the Nexus.
     for (let dy = -ring; dy <= ring; dy += 1) {
       for (const dx of [ring, -ring]) {
         const tile = { x: from.x + dx, y: from.y + dy }
-        if (openGround(context, planned, tile)) return tile
+        if (test(tile)) return tile
       }
     }
     for (let dx = -ring + 1; dx <= ring - 1; dx += 1) {
       for (const dy of [ring, -ring]) {
         const tile = { x: from.x + dx, y: from.y + dy }
-        if (openGround(context, planned, tile)) return tile
+        if (test(tile)) return tile
       }
     }
   }
-  return from
+  return null
+}
+
+/**
+ * **Where the cursor goes after a placement**: the nearest open ground where another of the same building would fit,
+ * its price aside — so Enter opens the build menu again, on the building just placed, and Enter, Enter places the next
+ * (the owner, 2026-12-20: "after building, the cursor should move to the closest open area around, at least to the best
+ * possibility"). Failing that, the nearest open ground inside the build range; failing that, the building itself.
+ */
+function afterPlacing(context: BuildContext, state: BuildState, contentId: string, from: Coord): Coord {
+  const footprint = context.registry.get(contentId).footprint
+  const range = setting(state, "buildRange")
+  const fits = (tile: Coord): boolean =>
+    openGround(context, state.planned, tile) && legalityAt(context, state.planned, contentId, anchorForCursor(tile, footprint), Number.MAX_SAFE_INTEGER, range).ok
+  const inBase = (tile: Coord): boolean => openGround(context, state.planned, tile) && nearBase(context, state, tile)
+  return nearestTile(from, 12, fits) ?? nearestTile(from, 12, inBase) ?? from
 }
 
 /** The rows a building of the player's under the cursor offers: its actions, and Remove while it is only planned. */
@@ -1360,8 +1380,8 @@ export function buildRowCount(context: BuildContext): number {
 }
 
 /** What a tile outside the build range answers Build with, beside the cursor; the map shows the build range while it is
- *  the answer (the owner, 2026-12-19: "I think we can make it even shorter. We can just say too far from base"). */
-export const OUTSIDE_BASE = "Too far from base."
+ *  the answer (the owner, 2026-12-20: "could be simply can't build here ... No need to explain more"). */
+export const OUTSIDE_BASE = "Can't build here."
 
 /** Every enemy build range worked out, by the context it is for: asked for at each Enter on open ground. */
 const ENEMY_RANGES = new WeakMap<BuildContext, Map<number | "own", Territory>>()
@@ -1583,11 +1603,11 @@ function place(context: BuildContext, state: BuildState): BuildState {
     planned: [...state.planned, { ordinal: state.nextOrdinal, contentId: item.contentId, anchor }],
     nextOrdinal: state.nextOrdinal + 1,
   }
-  // Disarmed, back on the map at rest, the cursor on the building just placed — its card showing, Enter its popup (the
-  // owner, 2026-12-18: "leave the cursor on top of the building you just placed").
+  // Disarmed, back on the map at rest, the cursor beside the building just placed, where the next would go (it was on
+  // the building itself until the owner found Enter there opened Hold production rather than the build menu).
   const back = disarm(placed)
   return {
-    ...back,
+    ...withCursor(context, back, afterPlacing(context, back, item.contentId, state.cursor)),
     status: status(`${item.label} placed (credits: ${remaining(context, placed)}) - [u] undo`, "success"),
   }
 }

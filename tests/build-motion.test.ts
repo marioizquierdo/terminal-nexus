@@ -538,11 +538,11 @@ test("a double click on the ghost's own tile places once, and its second half ne
   assert.equal(side.build.state.planned.length, 1)
   assert.equal(side.build.state.popup, null, "the second half of the double click opened a popup")
   assert.match(side.build.state.status.text, /Barracks placed/)
-  // Out of the window, the same cell is a fresh click on the map again. The cursor stayed on the building just placed
-  // (the owner, 2026-12-18), so a click on it selects it: its popup, and nothing more placed.
+  // Out of the window, the same cell is a fresh click on the map again. Placing moved the cursor beside the building,
+  // so the click only points there: nothing more placed, nothing opened.
   side.build.handleData(click, side.layout, { now: 2150 + TUNING.doubleClickMs + 1 })
   assert.equal(side.build.state.planned.length, 1)
-  assert.equal(side.build.state.popup, "building-actions")
+  assert.equal(side.build.state.popup, null)
 })
 
 test("a slow second click on a scrolled spot is a fresh first click, not a place on the wrong tile", () => {

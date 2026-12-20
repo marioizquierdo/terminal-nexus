@@ -177,8 +177,8 @@ export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack
   // The top bar: the game's title and where the player is (`presentation.md`), across the whole width.
   const limit = layout.headerLimit
   text(cells, band, left, headerRow, "TERMINAL NEXUS", "chrome.title", { bold: true, limit })
-  // The Build Phase's phase and round are the info panel's first row on open ground (the owner, 2026-12-19: "Perhaps it
-  // is better to add that in the side-menu, instead of on the top bar"); a Battle Round says its own here.
+  // The Build Phase's round is said on open ground's card (the owner, 2026-12-19: "Perhaps it is better to add that in
+  // the side-menu, instead of on the top bar"); a Battle Round says its own here.
   const subtitle = input.pulse === undefined ? "" : pulseSubtitle(input.pulse)
   // What Esc does right now, right-aligned: "menu [esc]", "back [esc]", "close [esc]" —
   // the name quiet, the key in the hotkey colour after it, findable without competing with the game's

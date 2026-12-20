@@ -49,3 +49,30 @@ shows it out for a button's flash (140 ms). Everywhere Enter is pressed on the m
 **Built.** `b` is Build on every tile. A set of modes is one row, its set's name and the mode in force — `[t] Target
 Nearest first` — and `t` steps it to the next. Upgrades keep `c`, `v`, `f`. One set per building for now: `g`, the
 next free left-hand letter, is Back to base.
+
+## The fifth pass, 2026-12-20
+
+### F392 — the cursor beside the building just placed
+
+> After building, the cursor should move to the closest open area around, at least to the best possibility. So if as a
+> player I press enter, then that will send me to the build menu again. Otherwise, if I place a building like the
+> barracks and then press enter to build again, but I am on top of the barracks, so that sends me to the options that
+> say hold production.
+
+**Built.** After a placement the cursor goes to the nearest open ground where another of the same building would fit
+(its price aside), else the nearest open ground in the base. Enter, Enter, Enter places one after another.
+
+### F393 — "Can't build here."
+
+> The far away from home message. Could be simply can't build here. [...] No need to explain more.
+
+**Built.** `Can't build here.`
+
+### F394 — clean up before merge
+
+> Before we clean this up, is there anything that you see on your side that could be cleaned up? [...] check if there
+> are too many intermediate artifacts [...] We don't need to have experiment flags either.
+
+**Built.** The pull request's diff against `main` was read for what earlier passes left: comments still describing the
+choosing ghost, "Select Building" and `[enter] Build` were brought up to date. It adds no Experiment: the glide and
+flash lengths are tuned values. The fourteen older Experiments are untouched here.

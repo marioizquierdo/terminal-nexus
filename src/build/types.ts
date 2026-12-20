@@ -68,7 +68,7 @@ export type BuildCommand =
   /** **Select**, the controller action on the map — Enter, Space, or a second click on the cursor's tile: places what is
    *  armed, or opens what the tile offers (the build menu on open ground, a building's popup, the Nexus Pulse). */
   | Readonly<{ kind: "select" }>
-  /** `b`, Enter on open ground, a click on `[enter] Build`, or a click on a row of the build menu: the build menu takes
+  /** `b`, Enter on open ground, a click on `[b] Build`, or a click on a row of the build menu: the build menu takes
    *  the keyboard, on row `row` when given (a click on a row), else on the building armed last. */
   | Readonly<{ kind: "open-build"; row?: number }>
   /** Remove the planned, uncommitted placement under the cursor — Backspace or Delete. Refused on the
@@ -282,8 +282,8 @@ export type Popup =
 
 /** The popups beside the cursor, which leave the map and the cursor in sight — a building's actions — as against the
  *  modal ones in the middle of the screen. The build menu (`build`) is neither: the info panel is its list, and while it
- *  holds the keyboard the map shows the building's ghost where the cursor was, the cursor itself gone (the owner,
- *  2026-12-19: "the map cursor should go away"). */
+ *  holds the keyboard the map has no cursor (the owner, 2026-12-19: "it's better to not see any cursor during building
+ *  selection"). */
 export const CONTEXT_POPUPS: ReadonlySet<Popup> = new Set<Popup>(["building-actions"])
 
 /**

@@ -206,9 +206,11 @@ popup offers never changes from what the card said. (RULE — `tests/build-phase
   cursor glides there and the Nexus Pulse opens when it lands, the view holding the popup back until then); **`g`** is
   Back to base (from outside the base, to the nearest open ground inside it; from inside, to the Nexus); **`e`** is
   Enemy Nexus (onto the enemy's Nexus, the view following).
-- **After a placement the cursor stays on the building just placed**, nothing armed: its card shows, and Enter opens
-  its popup (the owner, 2026-12-18: "leave the cursor on top of the building you just placed"; open to change once
-  he has placed several in a row).
+- **After a placement the cursor moves beside the building just placed**, nothing armed: to the nearest open ground
+  where another of the same would fit (its price aside), else the nearest open ground in the base, else the building
+  itself. So Enter, Enter, Enter places one after another (the owner, 2026-12-20, having placed several in a row:
+  "after building, the cursor should move to the closest open area around"; it stayed on the building before, where
+  Enter opened its popup).
 
 ## The build menu
 
@@ -243,14 +245,14 @@ the eye comes back to. `src/build/build-list.ts` places the rows, `src/view/buil
   (`buildGlideMapMs`, 160 ms), where the building takes its colour and the cursor reappears as it lands. It is
   presentation only and never replaces a glyph; reduced motion has none, and still frames none.
 - **Armed**, the panel shows the building's full card, typed in by the card reveal; Enter places it, and the cursor
-  stays on the building placed. Enter on a quiet row keeps the list open and says why in the notice. `b` over a unit
-  or a building that has no `b` of its own first moves the cursor to the nearest open ground.
+  moves beside it, where the next would go. Enter on a quiet row keeps the list open and says why in the notice. `b`
+  over a unit or a building first moves the cursor to the nearest open ground.
 - **Everything going back goes back to the map** (the owner: "the map is the center of interaction"): Esc, Backspace,
   `x`, a right click or a click on the map leave the list; Esc while a building is armed cancels it, on the map; Esc
   on the map with nothing open is the game menu, as before.
 - **The first click points, the second selects**: a click on a row highlights it, a click on the highlighted row arms
   it.
-- **Outside the build range** Select opens nothing: `Too far from base.` is said beside the cursor and the map shows the
+- **Outside the build range** Select opens nothing: `Can't build here.` is said beside the cursor and the map shows the
   build range, and Enter again takes it away. On the enemy's build range nothing is said: there is nothing to do there.
 - **Enter always answers**: the cursor blinks out while Enter is down (for a button's flash where the terminal reports
   no release) and back as it is let go — on open ground, a unit, the enemy's ground, wherever Enter does nothing else.

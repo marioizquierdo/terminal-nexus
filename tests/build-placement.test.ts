@@ -39,9 +39,9 @@ const BARRACKS = "building.citizen.barracks"
 const PLACE_BARRACKS = "n 1 build:1 Space"
 /** The same, armed and not yet placed. */
 const ARMED = "n 1 build:1"
-/** The Barracks just placed, deleted: the cursor stays on it after placing (the owner, 2026-12-18), so Select for
- *  its popup, and `[d] Delete`. */
-const DELETE_BARRACKS = `${PLACE_BARRACKS} Enter d`
+/** The Barracks just placed (its anchor 21,9), deleted: the cursor onto it (placing moved it beside, where the next
+ *  would go), Select for its popup, and `[d] Delete`. */
+const DELETE_BARRACKS = `${PLACE_BARRACKS} click:21,9 Enter d`
 
 /** A state with no answer on show, so the notice's own clock is out of the way of the one measured. */
 const quiet = (state: BuildState): BuildState => ({ ...state, status: NO_STATUS })

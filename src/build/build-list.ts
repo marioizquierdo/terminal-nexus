@@ -1,6 +1,6 @@
 // **The build menu in the info panel.** On bare ground the panel is the ground's own card, which offers `[b] Build`
 // (Enter too); that gives the build menu the keyboard (the `build` popup, which draws no box of its own: the panel is
-// the list). Its heading, "Select Building", on the panel's first row; under it each building two rows tall: a picture
+// the list). Its heading, the units and the credits, on the panel's first row; under it each building two rows tall: a picture
 // of it as the map draws it, its name and cost beside the picture's top row, and the row under them blank — except on
 // the highlighted building, where its subtitle is (the owner, 2026-12-19: "the titles on the top row, the bottom row will
 // be empty, creating a space between them ... And when you hover them before selecting, you can read the subtitle").

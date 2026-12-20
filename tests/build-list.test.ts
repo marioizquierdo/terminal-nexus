@@ -177,17 +177,20 @@ test("no digit arms a building", () => {
   assert.equal(side.build.state.popup, null)
 })
 
-test("after a placement the cursor stays on the building just placed, and Enter opens its popup", () => {
+test("after a placement the cursor moves beside the building, where the next would go: Enter, Enter, Enter places another", () => {
   const side = buildSide()
   keys(side, ENTER, ENTER, ENTER)
   assert.equal(side.build.state.planned.length, 1)
   assert.equal(side.build.state.armed, null)
-  assert.deepEqual(side.build.state.cursor, OPEN_GROUND)
+  assert.notDeepEqual(side.build.state.cursor, OPEN_GROUND, "off the building just placed")
   keys(side, ENTER)
-  assert.equal(side.build.state.popup, "building-actions")
+  assert.equal(side.build.state.popup, "build", "Enter opens the build menu again")
+  assert.equal(side.build.state.popupHighlight, 0, "on the building just placed")
+  keys(side, ENTER, ENTER)
+  assert.equal(side.build.state.planned.length, 2, "and the next goes down where the cursor was sent")
 })
 
-test("outside the build range Enter opens nothing: Too far from base beside the cursor, Enter again takes it away, and [b] Build is quiet", () => {
+test("outside the build range Enter opens nothing: Can't build here beside the cursor, Enter again takes it away, and [b] Build is quiet", () => {
   const side = buildSide({ cursor: FAR })
   const row = buildActionRow(side)
   assert.ok(row > 0, "still shown")
@@ -196,7 +199,7 @@ test("outside the build range Enter opens nothing: Too far from base beside the 
   keys(side, ENTER)
   assert.equal(side.build.state.popup, null)
   assert.equal(side.build.state.status.text, OUTSIDE_BASE)
-  assert.equal(OUTSIDE_BASE, "Too far from base.")
+  assert.equal(OUTSIDE_BASE, "Can't build here.")
   assert.ok(noticeText(side).includes(OUTSIDE_BASE))
   keys(side, ENTER)
   assert.equal(side.build.state.status.text, "", "Enter again: gone")
