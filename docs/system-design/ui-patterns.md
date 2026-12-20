@@ -942,7 +942,7 @@ that way.
   and when, and it leaves Settings, so a new one stands out; it can come back the same way when a later
   round wants to feel it again. Some stay on purpose: a number that depends on the player's keyboard or terminal (the
   hold window, key releases), or a choice he has not felt yet (the prelude camera, the build range, the Nexus pick, the
-  way off the roof). The rest were settled on 2026-12-20 ("We don't need to have experiment flags either"). An Experiment can also be settled
+  way off the roof). The rest were settled on 2026-12-20, when the owner asked to clear the Experiments out. An Experiment can also be settled
   by his words rather than an export (the one that could hide the incoming raid: "the enemy units should be
   visible without nexus powers"). A renamed setting keeps its old name readable in old exports.
   (RULE for the old names — `tests/build-all-settings.test.ts`)
