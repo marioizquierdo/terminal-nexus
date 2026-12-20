@@ -343,12 +343,15 @@ test("every glyph on the frame is one cell wide, at both sizes and in both packs
 })
 
 test("the panel says what a building does only in the build menu or while one is armed", () => {
-  // "Simple and direct" (Mario, accepting the first build screen): on open ground the panel is the build menu, each
-  // building with its short line (the owner, 2026-12-18); elsewhere at rest it is the card of what is under the cursor.
+  // "Simple and direct" (Mario, accepting the first build screen): the build menu lists each building with its short
+  // line once Enter opens it (the owner, 2026-12-19: "when navigating the ground, we should not show all the
+  // buildings"); at rest the panel is the card of what is under the cursor.
   const idle = screenAt(MINIMUM)
-  assert.match(idle.text, /Spawns swarmers/)
-  assert.match(idle.text, /Trains troopers/)
+  assert.doesNotMatch(idle.text, /Spawns swarmers|Trains troopers/)
   assert.doesNotMatch(idle.text, /Cannot build here/i)
+  const listed = screenAt(MINIMUM, (build) => build.run([{ kind: "open-build" }]))
+  assert.match(listed.text, /Spawns swarmers/)
+  assert.match(listed.text, /Trains troopers/)
   const onNexus = screenAt(MINIMUM, (build) => build.run([{ kind: "move-cursor", dx: 0, dy: -2 }]))
   assert.doesNotMatch(onNexus.text, /Spawns swarmers/)
   assert.doesNotMatch(onNexus.text, /Trains troopers/)
@@ -521,10 +524,11 @@ test("no top bar line or quick action is cut off at the 80-column floor", () => 
   // at some point and only a screenshot showed it, so each one is now asserted whole at the narrowest size that must work.
   const { text } = screenAt(MINIMUM)
   const top = text.split("\n")[1] as string
-  assert.match(top, /TERMINAL NEXUS build phase - round 1 of 8/)
+  assert.match(top, /^\| TERMINAL NEXUS +units/, "the top bar says no phase in the Build Phase: the info panel does")
   assert.match(top, /units 5\/12 {2}\* 100 {3}menu \[esc\] \|$/, "the army's supply, the credits and the Esc label, whole")
-  // The build menu's heading and its tile, against the divider; the Start Battle button under it, whole and centred.
-  assert.match(text, /\| BUILD +18,13[|+]/)
+  // The phase and the round against the divider, `[enter] Build` under them; the Start Battle button, whole and centred.
+  assert.match(text, /\| BUILD PHASE +round 1 of 8[|+]/)
+  assert.match(text, /\| \[enter\] Build +[|+]/)
   assert.match(text, /\| +\[s\] Start Battle +\|/)
 })
 
@@ -579,7 +583,7 @@ test("a panel with room for the card's words still draws them", () => {
   assert.match(roomy.text, /home to it after\./, "the description is cut short")
 })
 
-test("on a small battlefield the build menu's heading and the Start Battle button are drawn whole", () => {
+test("on a small battlefield the panel's heading, [enter] Build and the Start Battle button are drawn whole", () => {
   // The panel's height is the viewport's, and the viewport shrinks to fit a battlefield smaller than the
   // screen (`isGated` deliberately passes one that fits entirely); every quick action must still be drawn whole.
   for (const [width, height] of [[20, 10], [8, 6]] as const) {
@@ -588,8 +592,9 @@ test("on a small battlefield the build menu's heading and the Start Battle butto
     const layout = buildLayout(MINIMUM, small)
     const build = readyBuildSession({ context, cursor: { x: 2, y: 2 }, viewport: layout.viewport })
     const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
-    // No base on this battlefield, so the cursor is outside one: the heading says so, whole, and the button.
-    assert.match(text, /\| BUILD +outside your base[|+]/, `${width}x${height}: the build menu's heading`)
+    // No base on this battlefield, so the cursor is outside one: Build is there, quiet, whole, and the button.
+    assert.match(text, /\| BUILD PHASE +round 1 of 8[|+]/, `${width}x${height}: the panel's heading`)
+    assert.match(text, /\| \[enter\] Build +[|+]/, `${width}x${height}: [enter] Build`)
     assert.match(text, /\| +\[s\] Start Battle +\|/, `${width}x${height}: Start Battle`)
   }
 })

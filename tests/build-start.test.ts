@@ -37,7 +37,7 @@ function placing(session: Session): Session {
   return session
 }
 
-test("Start Battle is the button at the foot of the panel, under every card and every popup, never dim; no popup but the game menu has it", () => {
+test("Start Battle is the button at the foot of the panel, under every card and every popup but the build menu, never dim; no popup but the game menu has it", () => {
   // The owner, round 5: "Nexus Powers should be optional for now, it's easier for testing if I can just start
   // a round." A power still waiting holds nothing back.
   const waiting = newSession()
@@ -48,7 +48,10 @@ test("Start Battle is the button at the foot of the panel, under every card and 
   for (const popup of ["n", "b", ESC]) {
     const side = ready()
     side.build.handleData(popup, side.layout)
-    assert.equal(startRow(side), side.layout.panelLastRow, `${JSON.stringify(popup)}: the button went away under its popup`)
+    // While a building is chosen the panel is the build menu alone (the owner, 2026-12-19: "During building selection,
+    // we can remove the bottom Start Battle button"); `s` still works there.
+    if (popup === "b") assert.ok(!screenText(side).includes("Start Battle"), "the build menu: no Start Battle")
+    else assert.equal(startRow(side), side.layout.panelLastRow, `${JSON.stringify(popup)}: the button went away under its popup`)
     const inPopup = screenText(side).split("\n").filter((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("Start Battle"))
     assert.equal(inPopup.length, popup === ESC ? 1 : 0, `${JSON.stringify(popup)}: Start Battle in the popup`)
     assert.doesNotMatch(screenText(side), /Close/, `${JSON.stringify(popup)}: a Close row`)

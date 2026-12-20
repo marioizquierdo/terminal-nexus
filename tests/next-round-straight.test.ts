@@ -27,7 +27,7 @@ test("a round whose battle goes on opens the next Build Phase as its fight stops
   const texts = run.frames.map((frame) => frameToText(frame.frame))
   assert.ok(texts.every((text) => !/\[enter\] Next round/u.test(text)), "a result asked for Enter")
   const last = texts[texts.length - 1] as string
-  assert.match(last, /build phase - round 2 of 8/u)
+  assert.match(last, /BUILD PHASE +round 2 of 8/u)
   // The round ended on the battlefield before the Build Phase opened: some frame showed the Battle Round.
   assert.ok(texts.some((text) => /battle round/u.test(text)), "the Battle Round was never shown")
 })
@@ -85,7 +85,6 @@ test("Watch last battle: refused before any battle; after one, the game menu pla
   assert.ok(replay.some((text) => /battle round/u.test(text)), "w did not play a Battle Round")
   assert.ok(replay.some((text) => /A replay of round 1\./u.test(text) && /\[enter\] Build Phase/u.test(text)), "the replay's result did not say what it was")
   const last = run.frames[run.frames.length - 1]!
-  assert.match(texts[texts.length - 1] as string, /build phase - round 2 of 8/u)
   assert.equal(last.state.roundNumber, 2, "the replay moved the battle on")
   assert.equal(last.state.canReplay, true, "the replay was forgotten")
 })

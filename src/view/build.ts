@@ -33,6 +33,8 @@ import type { PlacementClock, PlacementTuning, RemovalClock } from "./placement.
 import { drawChrome, drawTopBar } from "./build-frame.ts"
 import { animatingPlacements, drawMapTiles, drawEffects, drawPreview, drawCursor, drawRefusedTry, drawRaidIntent } from "./build-map.ts"
 import type { CardReveal } from "./build-card.ts"
+import type { BuildGlide } from "./build-glide.ts"
+import { drawBuildGlide, drawChoosingGhost } from "./build-glide.ts"
 import { drawCard } from "./build-card.ts"
 import type { PopupBorder } from "./build-popup.ts"
 import { drawPopup } from "./build-popup.ts"
@@ -80,6 +82,9 @@ export type BuildCompositionInput = Readonly<{
   /** The card of a building just armed typing in (the "Card reveal" Experiment): the live loop's clock on it, from
    *  the frame it was armed. Absent — every still frame — the finished card. */
   cardReveal?: CardReveal
+  /** The cursor gliding to the build menu's highlighted row as Enter opens it, or back to the building as Enter arms
+   *  it (`src/view/build-glide.ts`): the live loop's clock on it. Absent — every still frame — no glide. */
+  buildGlide?: BuildGlide
   /**
    * The open popup's border moving (the "Popup pulse" Experiment): the live loop's clock on it,
    * from the frame the popup first showed, with the opening it plays first (the Battle Round screen's
@@ -222,6 +227,7 @@ export function composeBuildFrame(
   drawNexusShine(cells, input)
   drawEffects(cells, input, animating, colors)
   drawPreview(cells, input, preview)
+  drawChoosingGhost(cells, input)
   drawCursor(cells, input)
   drawRefusedTry(cells, input, preview)
   drawChrome(cells, input, pack)
@@ -236,6 +242,8 @@ export function composeBuildFrame(
   for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
   drawNotice(cells, input, preview)
   if (input.popupHeld !== true) drawPopup(cells, input, pack)
+  // The cursor on its way between the map and the build menu, over both.
+  drawBuildGlide(cells, input)
   // The dialog's speaker on its border, and its light on the map.
   drawDialog(cells, input, colors)
   // Her appearance as the round opens: over the map, under nothing but the frame.

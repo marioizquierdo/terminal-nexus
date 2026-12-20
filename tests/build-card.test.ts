@@ -257,11 +257,14 @@ test("every card fits the panel whole — its subtitle on one line beside the ic
         const where = `${name}, ${terminal.columns}x${terminal.rows}, ${pack}`
         const side = buildSide({ terminal })
         open(side)
-        // Open ground — a deposit is open ground too — shows the build menu, not its card.
-        if (showsBuildList(side.context, side.build.state)) continue
+        // The build menu holding the keyboard shows the list, not a card.
+        if (showsBuildList(side.build.state)) continue
         const card = currentCard(side.context, side.build.state)
         assert.ok(card !== null, `${where}: no card`)
-        const lines = panelLines(side, compose(side, { glyphPack: pack }))
+        // Bare ground is the panel's default view: the phase and the round, `[enter] Build`, then the ground's card.
+        const ground = card.icon.kind === "terrain" && side.build.state.armed === null
+        const all = panelLines(side, compose(side, { glyphPack: pack }))
+        const lines = ground ? all.slice(4) : all
         assert.equal(lines[1]?.trim().endsWith(card.subtitle), true, `${where}: the subtitle is not on one line under the title`)
         // The description, read back off the panel, is all there, word for word.
         // Under the icon: two rows (title and subtitle), or a Commander's portrait, three.
@@ -276,7 +279,8 @@ test("every card fits the panel whole — its subtitle on one line beside the ic
           )
         }
         // Every quick action, its key and its label, on the panel's rows: none cut off at the bottom.
-        for (const action of card.actions ?? []) {
+        if (ground && (card.actions ?? []).length > 0) assert.equal(all[2]?.trim(), "[enter] Build", `${where}: [enter] Build is missing`)
+        for (const action of ground ? [] : (card.actions ?? [])) {
           assert.ok(body.some((line) => line.startsWith(`[${action.hotkey}] ${action.label}`)), `${where}: [${action.hotkey}] ${action.label} is missing`)
         }
       }

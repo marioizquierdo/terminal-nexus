@@ -141,6 +141,9 @@ function popupOwnKey(key: string, popup: Popup): BuildCommand | null {
     case "controls":
       // `c` and `?` close what they opened, and so do Enter and Space.
       return key === "c" || key === HELP_KEY || PLACE_KEYS.has(key) ? close : null
+    case "build":
+      // `b` closes what `b` opened, back to the map.
+      return key === "b" ? close : null
     case "activity-logs":
       // `a` closes what `a` opened. Enter and Space are the rows': Right on the filter,
       // the export on its row, nothing on an entry.
@@ -221,7 +224,8 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   if (option?.kind === "option") return option.command
   // `s` starts a round from the popups a tile or the Nexus opens, as from the map: a popup holds only the card's
   // actions, so Start Battle is not among its rows (the owner, 2026-12-14), and its shortcut still works.
-  if (key === START_KEY && (CONTEXT_POPUPS.has(popup) || popup === "nexus-powers")) return { kind: "open-battle-round" }
+  // The build menu too: Start Battle is left off while a building is chosen (the owner, 2026-12-19), and `s` still works.
+  if (key === START_KEY && (CONTEXT_POPUPS.has(popup) || popup === "nexus-powers" || popup === "build")) return { kind: "open-battle-round" }
   // `q` opens the game menu from any popup without a `[q]` row of its own (the game menu's is Quit).
   if (key === "q") return popup === "game-menu" ? null : { kind: "open-game-menu" }
   const choices = rows.filter((row) => row.kind === "option" || row.kind === "setting").length

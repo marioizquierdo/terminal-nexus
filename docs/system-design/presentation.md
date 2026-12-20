@@ -151,8 +151,9 @@ The two phases need different amounts of screen, and pretending otherwise wastes
 **Both phases share the same frame**: a **top bar** across the whole first row, an **info panel** 30 columns wide
 counting the divider it shares with the battlefield, and the **map** closed into its own rectangle down to the
 frame's bottom border (see [`battlefield.md`](battlefield.md)) (RULE — `tests/build-view.test.ts`). The top bar
-carries the game's title, where the player is (the phase today; the mission and the round number once there are
-some), the credits and supply, and at its right end what Esc does; the info panel shows the build menu on open ground and otherwise one card; and a
+carries the game's title, the Battle Round's own line while one plays, the credits and supply, and at its right end
+what Esc does; the info panel shows, on bare ground, the phase and the round, `[enter] Build` and the ground's card,
+the build menu while it holds the keyboard, and otherwise one card; and a
 command's answer is the **notice**, typed over the map's bottom-left corner or beside the cursor, never a line of its own. Both phases
 support the cursor, selection, inspection and scrolling: a player watching a Battle Round can hover a unit to read
 its state in real time, and can scroll the battlefield, exactly as they can while building. One composition means

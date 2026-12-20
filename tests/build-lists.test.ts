@@ -33,11 +33,10 @@ test("a tap at a list of choices' end comes round, a page that scrolls stops, an
   // The owner, 2026-12-05: "Pressing up from the top option on the modal should go to the bottom (cycle), so it is
   // easy to always find the close option."
   const choices: readonly (readonly [string, readonly string[], number])[] = [
-    // name, how to open it, its last row. Three dealt and War Chest beside them; the build menu's buildings and Start
-    // Battle under them (the owner, 2026-12-18: "you can also just press enter and then go down"). A popup holds only
-    // its choices: no Close row.
+    // name, how to open it, its last row. Three dealt and War Chest beside them; the build menu's buildings, and no Start
+    // Battle while a building is chosen (the owner, 2026-12-19). A popup holds only its choices: no Close row.
     ["the Nexus Pulse", ["n"], 3],
-    ["the build menu", ["b"], STARTER_BUILD_MENU.length],
+    ["the build menu", ["b"], STARTER_BUILD_MENU.length - 1],
     ["the game menu", [ESC], GAME_MENU_ROWS.length - 1],
   ]
   for (const [name, open, last] of choices) {
@@ -55,11 +54,11 @@ test("a tap at a list of choices' end comes round, a page that scrolls stops, an
     keys(side, HOME)
     assert.equal(side.build.state.popupHighlight, 0, `${name}: Home`)
   }
-  // The build menu: Up from its first building is Start Battle, its last row.
+  // The build menu: Up from its first building is its last building.
   const build = buildSide()
   keys(build, "b", UP)
   const last = placed(build).spec.rows.find((row) => row.kind === "option" && row.highlighted === true)
-  assert.equal(last?.kind === "option" ? last.label : undefined, "Start Battle")
+  assert.equal(last?.kind === "option" ? last.label : undefined, STARTER_BUILD_MENU.at(-1)?.label)
   // A page that scrolls stops at its ends: the Controls page.
   const page = buildSide()
   keys(page, "?", UP)
@@ -139,7 +138,7 @@ test("a held key runs to the list's end and stays there; only a tap comes round"
   const held = buildSide()
   keys(held, "b")
   timed(held, [[DOWN, 10_000], ...Array.from({ length: 40 }, (_, index) => [DOWN, 10_180 + index * 30] as const)])
-  assert.equal(held.build.state.popupHighlight, STARTER_BUILD_MENU.length, "a held Down came round") // Start Battle, the last row
+  assert.equal(held.build.state.popupHighlight, STARTER_BUILD_MENU.length - 1, "a held Down came round") // the last building
   // Let go, and a fresh tap comes round to the top.
   timed(held, [[DOWN, 20_000]])
   assert.equal(held.build.state.popupHighlight, 0)

@@ -136,7 +136,7 @@ export type BuildContext = Readonly<{
   buildId?: string
   /**
    * Which round of a mission this Build Phase build actions, and how many the mission has: the Battle
-   * Round screen's number and the top bar's "round 2 of 3". Absent: round 1 of a Build Phase with no
+   * Round screen's number and the info panel's "round 2 of 3". Absent: round 1 of a Build Phase with no
    * mission — every context the tests build by hand.
    */
   round?: Readonly<{
@@ -1347,15 +1347,16 @@ export function tileActions(context: BuildContext, state: BuildState): readonly 
   return building.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
 }
 
-/** The build menu's rows in the info panel, in the order Up/Down walk them: every building in the build menu, then
- *  Start Battle (the owner, 2026-12-18: "you can also just press enter and then go down"). */
+/** The build menu's rows in the info panel, in the order Up/Down walk them: every building in the build menu, and
+ *  nothing else — Start Battle is not among them while a building is chosen (the owner, 2026-12-19: "During building
+ *  selection, we can remove the bottom Start Battle button"; its `s` still works). */
 export function buildRowCount(context: BuildContext): number {
-  return context.buildMenu.length + 1
+  return context.buildMenu.length
 }
 
 /** What a tile outside the build range answers Build with, beside the cursor; the map shows the build range while it is
- *  the answer (the owner: "can't build here. Needs to be close to another building"). */
-export const OUTSIDE_BASE = "Too far from your base to build."
+ *  the answer (the owner, 2026-12-19: "rename to just can't build away from base"). */
+export const OUTSIDE_BASE = "Can't build away from base."
 
 /** Whether a building started at `tile` could reach into the build range: the tile or one beside it is inside
  *  it, as a building's footprint round the cursor would be. */
@@ -1414,6 +1415,21 @@ function openBuild(context: BuildContext, state: BuildState, row?: number): Buil
   if (!nearBase(context, from, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
   const highlight = row ?? Math.min(state.buildRow, context.buildMenu.length - 1)
   return { ...pushPopup(closePopups(disarm(from)), "build", Math.max(0, highlight)), status: NO_STATUS }
+}
+
+/**
+ * **The ghost while a building is chosen** (the owner, 2026-12-19: "a greyed-out ghost version of the selected building
+ * shows up where the cursor was before, as a placeholder that also changes when a different building is selected"):
+ * the building highlighted in the build menu, where arming it would put it — the cursor's tile, or the nearest spot that
+ * takes it (`armingSpot`), so Enter only gives it back its colour. `null` while the list does not hold the keyboard.
+ */
+export function choosingGhost(context: BuildContext, state: BuildState): Readonly<{ item: BuildMenuItem; footprint: readonly Coord[]; anchor: Coord }> | null {
+  if (state.popup !== "build") return null
+  const item = context.buildMenu[state.popupHighlight]
+  if (item === undefined) return null
+  const footprint = context.registry.get(item.contentId).footprint
+  const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context, state) })
+  return { item, footprint, anchor: anchorForCursor(spot.tile, footprint) }
 }
 
 /**
@@ -1954,7 +1970,7 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       // is there: the rally point placed where it stands, and the round started.
       if (state.popup === "rally-point") return placeRallyPoint(context, state)
       // From a popup's own Start Battle row.
-      return openBattleRound(context, state.popup === "nexus-powers" || state.popup === "game-menu" || (state.popup !== null && CONTEXT_POPUPS.has(state.popup)) ? closePopups(state) : state)
+      return openBattleRound(context, state.popup === "nexus-powers" || state.popup === "game-menu" || state.popup === "build" || (state.popup !== null && CONTEXT_POPUPS.has(state.popup)) ? closePopups(state) : state)
 
     case "place-rally-point":
       return placeRallyPoint(context, state)

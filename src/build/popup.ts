@@ -649,7 +649,7 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       }
     }
     case "build": {
-      // The build menu, in the info panel (`src/build/build-list.ts`): every building, then Start Battle. **The first
+      // The build menu, in the info panel (`src/build/build-list.ts`): every building. **The first
       // click points, the second selects** (the owner, 2026-12-18: "the first click should be equivalent of hovering
       // with the cursor"): a row's click arms it only while it is highlighted, and otherwise highlights it.
       const left = remaining(context, state)
@@ -668,7 +668,6 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
               ...(item.cost > left || missingFor(context, item).length > 0 ? { muted: true } : {}),
             }),
           ),
-          row(context.buildMenu.length, startLabel(context), { kind: "open-battle-round" }, {}),
         ],
       }
     }
@@ -833,7 +832,7 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera
  * the panel draws them (`buildListPlacement`). Its spec's last row is Start Battle; the rest are the buildings.
  */
 function placeBuildList(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
-  const count = spec.rows.length - 1
+  const count = spec.rows.length
   const highlight = Math.max(0, spec.rows.findIndex((row) => row.kind === "option" && row.highlighted === true))
   const list = buildListPlacement(layout, count, highlight)
   const rows: PlacedRow[] = []
@@ -842,8 +841,6 @@ function placeBuildList(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
     if (entry === undefined) continue
     for (let line = 0; line < LIST_ROW_HEIGHT; line += 1) rows.push({ row: row + line, spec: entry, secondLine: line > 0 })
   }
-  const start = spec.rows[count]
-  if (start !== undefined) rows.push({ row: list.start, spec: start, secondLine: false })
   return {
     spec,
     // From the rule under the top bar, so the close mark's place is on that rule, where nothing is drawn.

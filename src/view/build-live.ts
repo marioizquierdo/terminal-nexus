@@ -77,6 +77,7 @@ import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 import type { Tuning } from "../build/tuning.ts"
 import { TUNING } from "../build/tuning.ts"
 import type { BuildCompositionInput, CardReveal } from "./build.ts"
+import type { BuildGlide } from "./build-glide.ts"
 import type { PopupBorder, PopupFlash } from "./build-popup.ts"
 import { POPUP_FLASH, POPUP_OPENINGS, openingLengthMs } from "./build-popup.ts"
 import type { ColorDepth } from "./roles.ts"
@@ -106,6 +107,7 @@ export type LivePresentation = Pick<
   | "nexusShine"
   | "popupHeld"
   | "cardReveal"
+  | "buildGlide"
   | "popupBorder"
   | "dialogLight"
   | "raidTrail"
@@ -296,6 +298,7 @@ export type LiveTuning = Pick<
   | "easeMs"
   | "cursorGlideMs"
   | "cardRevealMs"
+  | "buildGlideMs"
   | "refusedCursorMs"
   | "placeFramesMs"
   | "placeGlowMs"
@@ -317,6 +320,9 @@ export class BuildAnimation {
   /** What was armed at the last frame (`null`: nothing, the hover card) and when it was armed — what the card reveal
    *  is timed from. `at` is `null` for what was armed when the screen first drew, which plays no reveal. */
   private seenArmed: Readonly<{ armed: number | null; at: number | null }> | null = null
+  /** Whether the build menu held the keyboard at the last frame, and the glide its opening or a building armed from it
+   *  started — what `buildGlide` is timed from. Watched, not recorded. */
+  private seenBuild: Readonly<{ open: boolean; toward: BuildGlide["toward"] | null; at: number | null }> | null = null
   /** The popup open at the last frame and the first frame that showed it — what its border's opening and
    *  breath are timed from — or `null` with none open, so a popup opened again, or another
    *  replacing it, starts again from its opening. Watched, not recorded: the reducer never hears of it. */
@@ -495,6 +501,22 @@ export class BuildAnimation {
       }
     }
 
+    // The cursor's glide to the build menu as it opens, and back to the building armed from it. Closed with nothing
+    // armed (Esc), the cursor is simply back.
+    const open = state.popup === "build"
+    if (this.seenBuild === null) this.seenBuild = { open, toward: null, at: null }
+    else if (this.seenBuild.open !== open) {
+      const toward = open ? "list" : state.armed !== null ? "map" : null
+      this.seenBuild = { open, toward, at: toward === null ? null : now }
+    }
+    let buildGlide: BuildGlide | undefined
+    const glideLengthMs = options.reducedMotion === true ? 0 : Math.max(0, this.tuning.buildGlideMs)
+    const glideAt = this.seenBuild.at
+    if (this.seenBuild.toward !== null && glideAt !== null && now - glideAt < glideLengthMs) {
+      buildGlide = { toward: this.seenBuild.toward, elapsedMs: now - glideAt, lengthMs: glideLengthMs }
+      ends.push(glideAt + glideLengthMs)
+    }
+
     // The open popup's border: timed from the first frame that showed the popup. Its opening
     // is drawn every frame until it ends; the breath after it never settles, so it asks for a frame only
     // every `BREATH_FRAME_MS` — and only when nothing faster is moving, whose own ends keep the timer at
@@ -608,6 +630,7 @@ export class BuildAnimation {
       ...(nexusShine === undefined ? {} : { nexusShine }),
       ...(popupHeld ? { popupHeld } : {}),
       ...(cardReveal === undefined ? {} : { cardReveal }),
+      ...(buildGlide === undefined ? {} : { buildGlide }),
       ...(popupBorder === undefined ? {} : { popupBorder }),
       ...(dialogLight === undefined ? {} : { dialogLight }),
       ...(raidTrail === null ? {} : { raidTrail }),

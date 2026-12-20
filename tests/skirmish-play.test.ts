@@ -220,7 +220,7 @@ test("a Skirmish plays on the Build Phase screen: place a building, start the Ba
   // Next round on manual: the round's result, then Enter (the default goes straight on).
   const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at, experiments: { nextRound: "key" } })
   const opening = frameToText(run.frames[0]!.frame)
-  assert.match(opening, /build phase - round 1 of 8/u)
+  assert.match(opening, /BUILD PHASE +round 1 of 8/u)
   assert.match(opening, /A Skirmish on The Crossing, seed 1/u)
   const placed = run.frames[7]!.state // Esc, n, 1, then build:1 (b, Home, Enter) and Enter
   assert.equal(placed.planned.length, 1, "Enter did not place the building")
@@ -228,7 +228,7 @@ test("a Skirmish plays on the Build Phase screen: place a building, start the Ba
   const result = frameToText(run.frames[run.frames.length - 2]!.frame)
   assert.match(result, /\[enter\] Next round/u)
   assert.match(result, /ENEMY/u)
-  assert.match(frameToText(run.frames[run.frames.length - 1]!.frame), /build phase - round 2 of 8/u)
+  assert.match(frameToText(run.frames[run.frames.length - 1]!.frame), /BUILD PHASE +round 2 of 8/u)
   assert.ok(
     run.context.standing.some((building) => building.contentId === building.contentId && building.anchor.x === building.anchor.x && building.anchor.y === building.anchor.y),
     "the building placed on the screen is not standing in round 2",

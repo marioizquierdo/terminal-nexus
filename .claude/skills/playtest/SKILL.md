@@ -100,7 +100,9 @@ line prints each step's cursor and the kind and size of the last timed cursor ke
 ten seconds in quarter-second frames. It is how a script watches a Battle Round. Mouse: `click:X,Y` clicks tile X,Y wherever the camera has it drawn right now (fails if
 it is off screen), `click@COL,ROW` clicks a 0-based screen cell; `rclick`, `wheelup`, `wheeldown` take
 the same targets. `build:N` arms the build menu's Nth building with the keys a player presses (`b`, `Home`,
-`Down` N−1 times, `Enter`): four or more steps, so a step count after it moves. Digits arm nothing on the
+`Down` N−1 times, `Enter`): four or more steps, so a step count after it moves. After a placement the cursor is on
+the new building, where `b` is the building's own key if it has one (a Turret's Units first): point at open ground
+(`click:X,Y`) before the next `build:N`. Digits arm nothing on the
 map. `#` starts a comment in a `--file`. The table with bytes is at the top of
 `src/playtest/keys.ts`. An unknown name is an error, never a guess.
 

@@ -296,11 +296,11 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   clickEscLabel(byMouse)
   assert.equal(byMouse.build.state.popup, "game-menu")
   clickPopupOption(byMouse, "r")
-  // On open ground the panel is the build menu: a first click on the Barracks points at it, a second arms it; a click
-  // on the tile the cursor is on places it.
-  const barracks = buildListPlacement(byMouse.layout, byMouse.context.buildMenu.length, 0).rows[0]!
-  clickPanelRow(byMouse, barracks.row)
+  // On open ground a click on `[enter] Build` opens the build menu on its first building; a click on that row, already
+  // highlighted, arms it; a click on the tile the cursor is on places it.
+  clickPanelRow(byMouse, byMouse.layout.panelRow + 2)
   assert.equal(byMouse.build.state.popup, "build")
+  const barracks = buildListPlacement(byMouse.layout, byMouse.context.buildMenu.length, 0).rows[0]!
   clickPanelRow(byMouse, barracks.row)
   assert.equal(byMouse.build.state.armed, 0)
   clickTile(byMouse, byMouse.build.state.cursor)

@@ -285,7 +285,8 @@ test("a scripted playtest: the cursor onto the Barracks, buy its production line
   assert.deepEqual(grew, [5], `the wave did not come as five: ${JSON.stringify(yours)}`)
   // Round 2: the standing Barracks's card says what it carries.
   const last = texts[texts.length - 1] ?? ""
-  assert.match(last, /round 3 of 8/u)
+  // The round is said on open ground only now (the info panel's first row); the cursor is on the Barracks.
+  assert.equal(run.frames.at(-1)?.state.roundNumber, 3)
   assert.match(last, /UPGRADE +Production line/u)
   assert.match(last, /WAVE +5 troopers at 5s/u)
 })

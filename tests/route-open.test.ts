@@ -111,11 +111,11 @@ test("every route opens where it says: each title menu place on the title menu, 
       const opened = openSkirmish(destination, { now: () => 0, readFile: readGameFile })
       const text = frameToText(await buildAt(opened))
       const round = destination.load === undefined ? 1 : 4
-      assert.match(text, new RegExp(`build phase - round ${round} of 8`, "u"), `${route} opened another round`)
+      assert.match(text, new RegExp(`BUILD PHASE +round ${round} of 8`, "u"), `${route} opened another round`)
     } else {
       const text = frameToText(await buildAt(destination))
       const { level, round } = destination
-      assert.match(text, new RegExp(`build phase - round ${round} of ${level.rounds}`, "u"), `${route} opened another round`)
+      assert.match(text, new RegExp(`BUILD PHASE +round ${round} of ${level.rounds}`, "u"), `${route} opened another round`)
     }
   }
 })
@@ -127,7 +127,7 @@ test("choosing a title menu row and following its route open the same screen, an
     // Skirmish's row starts its battle: the Build Phase on the defaults and the clock's seed, said as it opens.
     if (destination.kind === "skirmish") {
       const text = frameToText(await menuAt(undefined, [item.hotkey]))
-      assert.match(text, /build phase - round 1 of 8/u)
+      assert.match(text, /BUILD PHASE +round 1 of 8/u)
       assert.match(text, /seed 0/u)
       continue
     }
@@ -190,7 +190,7 @@ test("the default level is the Build Phase as it opens when told nothing: the st
   const told = await buildAt({ kind: "level", level, round: 1 })
   const untold = await buildAt(undefined)
   assert.equal(frameToAnsi(told, "color256", "dark"), frameToAnsi(untold, "color256", "dark"))
-  assert.match(frameToText(untold), /build phase - round 1 of 8/u)
+  assert.match(frameToText(untold), /BUILD PHASE +round 1 of 8/u)
   assert.equal(formatRoute({ kind: "level", level, round: 1 }), "skirmish?load=saves/starter.save.json")
 })
 
@@ -209,7 +209,7 @@ test("opening round 2 is exactly the screen a player reaches by playing round 1 
 
 test("the scripted playtest opens a battle at a round, and refuses a title menu route", () => {
   const third = runBuildPlaytest({ steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 3 } })
-  assert.match(frameToText(third.frames[0]!.frame), /build phase - round 3 of 8/u)
+  assert.match(frameToText(third.frames[0]!.frame), /BUILD PHASE +round 3 of 8/u)
   assert.equal(third.context.round?.number, 3)
   // With a settings text, the rounds on the way are played with its Experiments too.
   const settled = runBuildPlaytest({ steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 2 }, experiments: { buildRange: 8 } })

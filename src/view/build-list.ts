@@ -1,86 +1,107 @@
-// **The build menu in the info panel** (`src/build/build-list.ts` places it): with the cursor on open ground the panel
-// is the list of buildings, each a picture of the building as the map draws it, its name and cost, and its subtitle;
-// Start Battle stays the panel's button, under it. While the list holds the keyboard its highlighted row wears the
-// highlight bar, Start Battle's included.
+// **The info panel on open ground, and the build menu in it** (`src/build/build-list.ts` places them): the round on the
+// panel's first row; under it `[enter] Build`, which becomes the heading "Select Building" while the build menu holds the
+// keyboard; under that the ground's card, or the buildings — each its name, bright, and its cost, then its subtitle,
+// quiet and indented. The highlighted building wears the highlight bar across both its rows.
 
-import { LIST_ICON_WIDTH, LIST_ROW_HEIGHT, buildListPlacement, listIcon, listOutOfRange } from "../build/build-list.ts"
+import { LIST_ROW_HEIGHT, LIST_SUBTITLE_INDENT, actionRow, buildListPlacement } from "../build/build-list.ts"
 import { cardText } from "../build/card.ts"
 import { missingFor, remaining } from "../build/state.ts"
 import type { BuildCommand } from "../build/types.ts"
-import { artFor } from "../content/art.ts"
 import { isPressed } from "./pressed.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import { HIGHLIGHT_BAR, PRESSED_LOOK, drawHighlightBar, rowParts } from "./build-rows.ts"
 import type { BandCell } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { text, wrapWords } from "./draw.ts"
-import { entityGlyph, playerRole } from "./theme.ts"
 
-/** The heading over the list, and what it says out of the build range (the owner: "you should be able to see very
- *  clearly what is the range where you need to place the building"). */
-export const LIST_HEADING = "BUILD"
-export const LIST_OUT_OF_RANGE = "outside your base"
+/** The panel's first row on open ground: the phase, and the round at its right (the owner, 2026-12-19: "Perhaps it is
+ *  better to add that in the side-menu, instead of on the top bar"). */
+export const PHASE_HEADING = "BUILD PHASE"
+/** The build menu's heading, on the row `[enter] Build` was on (the owner: "the title changes from [enter] Build to
+ *  Select Building"). */
+export const LIST_HEADING = "Select Building"
+/** The action on open ground that opens the build menu: Enter, and `b` from anywhere. */
+export const BUILD_LABEL = "Build"
 
-/** The list's rows a click lands on while it does not hold the keyboard: a building's two rows give the list the keyboard
- *  on that row (the first click points). */
+/** The round, as the panel's first row says it: "round 4 of 8", or nothing when the setup counts none. */
+export function roundText(input: Pick<BuildCompositionInput, "context">): string {
+  const round = input.context.round
+  return round === undefined ? "" : `round ${round.number} of ${round.of}`
+}
+
+/** The panel's first row on open ground and in the build menu: the phase at its left, the round at its right. */
+export function drawPhaseHeading(cells: BandCell[], input: BuildCompositionInput): void {
+  const { layout } = input
+  const band = BANDS.chrome
+  text(cells, band, layout.panelColumn, layout.panelRow, PHASE_HEADING, "chrome.label", { limit: layout.panelLimit })
+  const round = roundText(input)
+  const room = layout.panelLimit - PHASE_HEADING.length - 1
+  if (round !== "" && round.length <= room) text(cells, band, layout.panelColumn + layout.panelLimit - round.length, layout.panelRow, round, "chrome.muted", { limit: round.length })
+}
+
+/**
+ * `[enter] Build` on the action row: what Enter does on open ground. Quiet (still shown) where it cannot open — out of
+ * the build range, where Enter says why, and off open ground — and left off when nothing can be built (watching, the
+ * build actions handed in). Drawn pressed while Enter or `b` is down.
+ */
+export function drawBuildAction(cells: BandCell[], input: BuildCompositionInput, quiet: boolean): void {
+  const { layout } = input
+  const row = actionRow(layout)
+  const command: BuildCommand = { kind: "open-build" }
+  const pressed = !quiet && input.state.popup === null && isPressed(input, command, "b", true)
+  if (pressed) drawHighlightBar(cells, layout.panelColumn, row, layout.panelLimit, PRESSED_LOOK)
+  const part = rowParts(cells, row, pressed ? PRESSED_LOOK : null)
+  const key = "[enter]"
+  part(layout.panelColumn, key, quiet ? "chrome.muted" : "chrome.hotkey", { bold: !quiet, limit: layout.panelLimit })
+  part(layout.panelColumn + key.length + 1, BUILD_LABEL, quiet ? "chrome.muted" : "chrome.title", { bold: !quiet, limit: layout.panelLimit - key.length - 1 })
+}
+
+/** The list's rows a click lands on: a building's two rows. Clicked, a row that is not highlighted is highlighted (the
+ *  first click points); the highlighted one is armed (`popupSpec`'s rows say which). */
 export function buildListActions(input: Pick<BuildCompositionInput, "context" | "state" | "layout">): { row: number; command: BuildCommand }[] {
   const { context, state, layout } = input
-  const placed = buildListPlacement(layout, context.buildMenu.length, state.buildRow)
+  const placed = buildListPlacement(layout, context.buildMenu.length, state.popupHighlight)
   return placed.rows.flatMap(({ index, row }) =>
-    Array.from({ length: LIST_ROW_HEIGHT }, (_, line) => ({ row: row + line, command: { kind: "open-build", row: index } as BuildCommand })),
+    Array.from({ length: LIST_ROW_HEIGHT }, (_, line) => ({
+      row: row + line,
+      command: (state.popupHighlight === index ? { kind: "arm", index } : { kind: "open-build", row: index }) as BuildCommand,
+    })),
   )
 }
 
-/** The list, on the info panel: the heading, then each building in view. Start Battle is the card's button
- *  (`drawStartButton`), drawn highlighted while the list's highlight is on it. */
+/** The build menu, on the info panel: the round's row, the heading, then each building in view. */
 export function drawBuildList(cells: BandCell[], input: BuildCompositionInput): void {
   const { context, state, layout } = input
   const band = BANDS.chrome
   const column = layout.panelColumn
   const limit = layout.panelLimit
-  const focused = state.popup === "build"
-  const highlight = focused ? state.popupHighlight : state.buildRow
-  const outside = listOutOfRange(context, state)
+  const highlight = state.popupHighlight
   const placed = buildListPlacement(layout, context.buildMenu.length, highlight)
 
-  text(cells, band, column, placed.heading, LIST_HEADING, "chrome.label", { limit })
-  // At its right, where the cursor is — the tile, as the ground's card said it — or, out of the build range, that it is.
-  const where = outside ? LIST_OUT_OF_RANGE : `${state.cursor.x},${state.cursor.y}`
-  text(cells, band, column + limit - where.length, placed.heading, where, "chrome.muted", { limit: where.length })
+  drawPhaseHeading(cells, input)
+  text(cells, band, column, placed.heading, LIST_HEADING, "chrome.title", { bold: true, limit })
   // What is above and below the rows in view, when the list scrolls: a quiet mark at the right of the heading and of
-  // the blank row under the last.
+  // the panel's last row.
   const { window } = placed
-  if (window.offset > 0) text(cells, band, column + limit - 1, placed.heading + 1, "^", "chrome.muted")
-  if (window.offset + window.visible < window.count) text(cells, band, column + limit - 1, placed.start - 1, "v", "chrome.muted")
+  if (window.offset > 0) text(cells, band, column + limit - 1, placed.heading, "^", "chrome.muted")
+  if (window.offset + window.visible < window.count) text(cells, band, column + limit - 1, layout.panelLastRow, "v", "chrome.muted")
 
   const left = remaining(context, state)
   for (const { index, row } of placed.rows) {
     const item = context.buildMenu[index]
     if (item === undefined) continue
-    const quiet = outside || item.cost > left || missingFor(context, item).length > 0
-    const lit = focused && highlight === index
+    const quiet = item.cost > left || missingFor(context, item).length > 0
+    const lit = highlight === index
     const pressed = lit && isPressed(input, { kind: "arm", index }, "", true)
     const bar = pressed ? PRESSED_LOOK : lit ? (quiet ? { ...HIGHLIGHT_BAR, role: "chrome.muted" as const } : HIGHLIGHT_BAR) : null
     if (bar !== null) for (let line = 0; line < LIST_ROW_HEIGHT; line += 1) drawHighlightBar(cells, column - 1, row + line, limit + 2, bar)
 
-    // The picture: the building's own glyphs, in the player's colour, as the map draws them — dim when it cannot be
-    // built now. On the highlight bar it takes the bar's look, so the row reads as one.
-    const art = artFor(item.contentId) ?? [item.label.charAt(0)]
-    for (const { line, x, y } of listIcon(art)) {
-      ;[...line].forEach((_drawn, offset) => {
-        const glyph = entityGlyph(item.contentId, "A", { x: x + offset, y })
-        const at = row + (y - (listIcon(art)[0]?.y ?? 0))
-        if (bar !== null) rowParts(cells, at, bar)(column + offset, glyph, "chrome.title", { bold: true })
-        else text(cells, band, column + offset, at, glyph, quiet ? "chrome.muted" : playerRole("A"), quiet ? {} : { bold: true })
-      })
-    }
-
-    const textColumn = column + LIST_ICON_WIDTH + 1
-    const textLimit = column + limit - textColumn
     const cost = String(item.cost)
     const first = rowParts(cells, row, bar)
-    first(textColumn, item.label, quiet ? "chrome.muted" : "chrome.title", { bold: !quiet, limit: textLimit - cost.length - 1 })
+    first(column, item.label, quiet ? "chrome.muted" : "chrome.title", { bold: !quiet, limit: limit - cost.length - 1 })
     first(column + limit - cost.length, cost, quiet ? "chrome.muted" : "chrome.value", { limit: cost.length })
-    rowParts(cells, row + 1, bar)(textColumn, wrapWords(cardText(context, item.contentId).subtitle, textLimit)[0] ?? "", "chrome.muted", { limit: textLimit })
+    const indent = column + LIST_SUBTITLE_INDENT
+    const room = limit - LIST_SUBTITLE_INDENT
+    rowParts(cells, row + 1, bar)(indent, wrapWords(cardText(context, item.contentId).subtitle, room)[0] ?? "", "chrome.muted", { limit: room })
   }
 }

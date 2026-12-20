@@ -629,7 +629,7 @@ test("starting over from the game menu is a fresh Build Phase with the Experimen
   assert.equal(played.build.pulse, null, "the Pulse outlived the Build Phase it came from")
   assert.deepEqual(played.build.state.planned, [])
   assert.equal(played.build.state.experiments.keyReleases, "off", "restarting lost an Experiment")
-  assert.match(screenText(played), /\| BUILD +\d+,\d+/, "the Build Phase's build menu is not back")
+  assert.match(screenText(played), /\| \[enter\] Build/, "the Build Phase's default panel is not back")
   prepare(played.build)
   played.build.run([{ kind: "open-battle-round" }, { kind: "start-pulse" }])
   assert.ok(played.build.pulse !== null && played.build.pulse !== first, "a new Pulse did not start")
@@ -670,7 +670,7 @@ test("a session with nothing to start a Pulse still freezes the build actions an
 test("nobody draws the Pulse in the Build Phase, and the Build Phase's frame is untouched by it", () => {
   const session = newSession()
   const plain = frameToText(composeBuildFrame({ context: session.context, state: session.build.state, layout: session.layout }, "monochrome"))
-  assert.match(plain, /TERMINAL NEXUS build phase/)
+  assert.match(plain, /BUILD PHASE/)
   assert.doesNotMatch(plain, /BATTLE ROUND|Replay/)
   assert.equal(session.build.pulse, null)
   assert.equal(session.build.pulseFrame(), undefined)

@@ -515,7 +515,9 @@ export function drawPreview(cells: BandCell[], input: BuildCompositionInput, pre
     const glyph = shape
       ? entityGlyph(preview.item.contentId, "A", { x: offset.x, y: offset.y })
       : ILLEGAL_PREVIEW_GLYPH
-    put(cells, BANDS.highlights, cell.x, cell.y, glyph, legal ? "chrome.hotkey" : "chrome.muted")
+    // Grey until the cursor's glide back from the build menu lands, and then its colour.
+    const lit = legal && input.buildGlide?.toward !== "map"
+    put(cells, BANDS.highlights, cell.x, cell.y, glyph, lit ? "chrome.hotkey" : "chrome.muted")
   }
 }
 
@@ -550,6 +552,8 @@ export function drawCursor(cells: BandCell[], input: BuildCompositionInput): voi
   // around the map, the arrows moving it and the view following.
   const beside = state.popup !== null && CONTEXT_POPUPS.has(state.popup)
   if ((state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return
+  // On its way back from the build menu, the cursor is the glide until it lands.
+  if (input.buildGlide?.toward === "map") return
   // Map-first: steady while it moves and for a while after, then it blinks like a terminal's cursor.
   if (!cursorShown(input.cursorIdle?.elapsedMs)) return
   const range = visibleRange(state.camera, state.viewport)
