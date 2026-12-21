@@ -291,12 +291,12 @@ test("Aid Station Permit puts the Aid Station at the end of the build menu at on
   keys(permit, "n", ...pick)
   assert.deepEqual(
     permit.build.round.buildMenu.map((item) => `${item.hotkey} ${item.label} ${item.cost}`),
-    ["1 Hatchery 30", "2 Turret 15", "3 Barracks 40", "4 Supply Depot 30", "5 Garrison 100", "6 Battery 50", "7 Aid Station 25"],
+    ["1 Hatchery 30", "2 Turret 15", "3 Barracks 40", "4 Supply Depot 30", "5 Flak Nest 40", "6 Garrison 100", "7 Battery 50", "8 Aid Station 25"],
   )
   const build = popupSpec(permit.build.round, { ...permit.build.state, popup: "build" })
   assert.ok(build?.rows.some((row) => row.kind === "option" && row.label === "Aid Station" && row.tag === "25"))
-  keys(permit, ARM(7))
-  assert.equal(permit.build.state.armed, 6, "the Aid Station cannot be placed in the round it is unlocked")
+  keys(permit, ARM(8))
+  assert.equal(permit.build.state.armed, 7, "the Aid Station cannot be placed in the round it is unlocked")
   // The round after has it still, kept.
   const resolved = level.play.startPulse(permit.build.round, permit.build.state)
   assert.ok(resolved !== null)
@@ -342,7 +342,7 @@ test("the hand stays open on the pick: ROUND 1 POWER and the power kept; Enter c
 test("Undo power is refused while a building the power added is planned", () => {
   const { level, pick } = dealt("aid-station-permit")
   const permit = side(level)
-  keys(permit, "n", ...pick, ARM(7), ENTER)
+  keys(permit, "n", ...pick, ARM(8), ENTER)
   const planned = permit.build.state.planned.length
   assert.ok(planned > 0, "the Aid Station placed")
   keys(permit, "n", "u")
@@ -353,7 +353,7 @@ test("Undo power is refused while a building the power added is planned", () => 
 test("the Aid Station's card says what one heal mends and how far it reaches", () => {
   const { level, pick } = dealt("aid-station-permit")
   const permit = side(level)
-  keys(permit, "n", ...pick, ARM(7))
+  keys(permit, "n", ...pick, ARM(8))
   assert.match(panelLines(permit, compose(permit)).join("\n"), /^HEAL +4\nRANGE +2$/m)
 })
 

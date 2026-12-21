@@ -1,0 +1,64 @@
+{
+  "format": "terminal-nexus.save/1",
+  "name": "Counters - a swarm over flak",
+  "notes": "Milestone 12's first pass: three flak gunners (60 credits) against eight runners (about 56 credits of Den). A flak gunner never aims at anything on the ground, so a wrong guess at air is a round lost. Done when: A wins with no runner lost.",
+  "setup": {
+    "map": {
+      "id": "counter-swarm-over-flak",
+      "rows": [
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................"
+      ]
+    },
+    "seed": 120003,
+    "goal": "elimination",
+    "modifiers": [],
+    "rounds": 1,
+    "roundTicks": 600,
+    "slots": {
+      "p1": {
+        "controller": "script:idle"
+      },
+      "p2": {
+        "controller": "script:idle"
+      }
+    }
+  },
+  "start": {
+    "p1": {
+      "at": {"x":5,"y":3},
+      "rows": [
+        "r r",
+        "r r",
+        "r r",
+        "r r"
+      ],
+      "legend": {
+        "r": {"content":"unit.ravel.runner"}
+      },
+      "rallyArea": {"x":26,"y":5,"width":1,"height":2}
+    },
+    "p2": {
+      "at": {"x":25,"y":4},
+      "rows": [
+        "f",
+        "f",
+        "f"
+      ],
+      "legend": {
+        "f": {"content":"unit.citizen.flakgunner"}
+      },
+      "rallyArea": {"x":5,"y":5,"width":1,"height":2}
+    }
+  }
+}

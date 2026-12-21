@@ -181,6 +181,13 @@ weakest, a draw. Walking to it, it passes over one it cannot reach for the thick
 bomber and the Citizen mortar aim so; every other unit takes the nearest, as it always did. The choice's
 `target.selected` says the crowd it counted (`crowd`); no rule reads it.
 
+**A melee attack from the ground never reaches a flyer** (RULE — milestone 12's first content pass, a first guess
+for the owner to judge; `reachesAir`, `src/engine/pulse/perception.ts`, `tests/counters.test.ts`, the
+`counter-air-over-wall` sandbox). A unit on the ground whose attack is melee never takes a unit in the air as its target,
+whatever its `targetLayers` say, so a wall of troopers and pikemen cannot answer air and something that shoots must. A
+flyer's own melee reaches the air; a ranged attack, a heal, a splash, a death's blast and a contact detonation reach a
+flyer as they always did.
+
 **Burning ground** (RULE — the owner, 2026-10-21; `AttackDef.burn`, `BattlefieldState.burning`, `src/engine/pulse/burning.ts`,
 `tests/area-damage.test.ts`, the `mortar-burning-ground` sandbox). A landing hit of an attack that `burn`s lights a
 patch round its target's anchor tile — the point its splash is centred on — on the tick it lands, which is the tick
@@ -197,7 +204,10 @@ not, and gives no killer's pause. A patch whose time is up goes out after it bur
 as it always did. Routes weigh it while it burns (section 1.6), and it is put out between rounds (section 2). The
 Citizen mortar's shell is the first that burns, with two jobs (the owner, 2026-10-21): its burst, 12 within 2, hurts
 only the enemy (an area's `hits: "enemies"`, read by a splash and a death's blast; without it an area hurts friend
-and foe), and the fire it leaves, 8 a second within 4 for 48 ticks, hurts everyone on it.
+and foe), and the fire it leaves, 8 a second within 4 for 48 ticks, hurts everyone on it. An area may instead hit
+**only the enemy's buildings** (`hits: "buildings"`, `areaHurts` in `src/content/types.ts`; milestone 12's first content
+pass, `tests/counters.test.ts`, the `counter-army-over-sapper` sandbox): the Ravel sapper's charge, which breaks a wall
+and harms no unit of either side, so the troops that stop it on its way take nothing from it.
 
 **A healer heals the nearest wounded ally, and a building heals only within its reach** (RULE —
 `src/engine/pulse/perception.ts`, `tests/aid-station.test.ts`, the `aid-station-repair` sandbox). A healer — content's

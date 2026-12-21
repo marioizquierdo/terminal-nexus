@@ -1,0 +1,66 @@
+{
+  "format": "terminal-nexus.save/1",
+  "name": "Counters - sappers over a Turret wall",
+  "notes": "Milestone 12's first pass: four sappers (90 credits of Wreck Yard) against the same six-Turret wall the swarm broke on. A sapper ignores units, runs for the nearest building and bursts against it, a charge that breaks buildings only. Done when: four Turrets or more fall.",
+  "setup": {
+    "map": {
+      "id": "counter-sapper-over-wall",
+      "rows": [
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................"
+      ]
+    },
+    "seed": 120005,
+    "goal": "elimination",
+    "modifiers": [],
+    "rounds": 1,
+    "roundTicks": 600,
+    "slots": {
+      "p1": {
+        "controller": "script:idle"
+      },
+      "p2": {
+        "controller": "script:idle"
+      }
+    }
+  },
+  "start": {
+    "p1": {
+      "at": {"x":4,"y":3},
+      "rows": [
+        "s s",
+        "   ",
+        "s s"
+      ],
+      "legend": {
+        "s": {"content":"unit.ravel.sapper"}
+      },
+      "rallyArea": {"x":24,"y":5,"width":1,"height":1}
+    },
+    "p2": {
+      "at": {"x":22,"y":2},
+      "rows": [
+        "u    ",
+        "u    ",
+        "u  b ",
+        "u    ",
+        "u    ",
+        "u    "
+      ],
+      "legend": {
+        "u": {"content":"building.bench.beamturret"},
+        "b": {"content":"building.bench.barracks"}
+      }
+    }
+  }
+}

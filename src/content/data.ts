@@ -87,7 +87,7 @@ export const DEFAULT_COLLISIONS: Readonly<Record<EntityLayer, readonly EntityLay
 
 const layer = literal(...ENTITY_LAYERS)
 const movementRate = record<MovementRate>({ numerator: positiveWholeNumber, denominator: positiveWholeNumber }, {})
-const areaDamage = record<AreaDamage>({ radius: positiveWholeNumber, damage: positiveWholeNumber }, { hits: literal("enemies") })
+const areaDamage = record<AreaDamage>({ radius: positiveWholeNumber, damage: positiveWholeNumber }, { hits: literal("enemies", "buildings") })
 const attack = record<AttackDef>(
   { kind: literal("melee", "ranged", "heal"), range: positiveWholeNumber, damage: wholeNumber, cooldownTicks: positiveWholeNumber },
   {
@@ -98,7 +98,7 @@ const attack = record<AttackDef>(
     focusRamp: record<Readonly<{ perHitPercent: number; maxPercent: number }>>({ perHitPercent: positiveWholeNumber, maxPercent: positiveWholeNumber }, {}),
   },
 )
-const detonation = record<Detonation>({ radius: positiveWholeNumber, damage: positiveWholeNumber }, { hits: literal("enemies"), triggerRange: positiveWholeNumber })
+const detonation = record<Detonation>({ radius: positiveWholeNumber, damage: positiveWholeNumber }, { hits: literal("enemies", "buildings"), triggerRange: positiveWholeNumber })
 /** An ability as content names it: its kind and its own numbers, checked by its kind (`src/engine/abilities/`). */
 const abilityUse: Shape<AbilityUse> = {
   check(value: unknown, at: string, say: Say): value is AbilityUse {

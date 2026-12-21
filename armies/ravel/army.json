@@ -94,6 +94,59 @@
       },
       "glyph": ["o"],
       "notes": "The owner's yes, 2026-10-21: it runs at the thickest knot of enemies and bursts there. As fast as a runner and as frail (20 health, a runner's speed and initiative), with no weapon: touching its target, it bursts (a contact detonation, triggerRange 1), and it bursts the same way if it is killed first. Radius 4 reaches 4 columns across and 2 rows up and down. 36 damage, where the proposal said about 30: a trooper (40) survives one burst and a runner (16) or a slinger (18) does not, so a block of troopers is hurt all over and a second bomber finishes it, and a loose line loses one or two. It aims at the enemy with the most of its side round it, not the nearest (aim: crowd), and hunts units and workers, never a building. A backliner in the march (the owner, 2026-10-21): it runs ahead at its own pace, waits on no line, and keeps its aim at the thickest knot. First numbers, to be measured."
+    },
+    "unit.ravel.corsair",
+    {
+      "id": "building.ravel.roost",
+      "layer": "obstacles",
+      "size": [3, 2],
+      "maxHp": 90,
+      "salvage": 25,
+      "constructionRadius": 8,
+      "detonation": {"radius": 2, "damage": 16},
+      "card": {
+        "title": "Roost",
+        "subtitle": "Sends corsairs",
+        "description": "A scrap mast the flyers nest on. Sends three corsairs each Battle Round, once a Den stands. They fly over rock and walls."
+      },
+      "glyph": ["/^\\", "|#|"],
+      "notes": "Milestone 12's first content pass: the air threat. The corsair's building, of the second tier after the Den as the Chop Shop and the Fuse Shed are; it bursts when it falls, as every Ravel shed does. First guesses, measured by the counter sandboxes."
+    },
+    {
+      "id": "building.ravel.wreckyard",
+      "layer": "obstacles",
+      "size": [3, 2],
+      "maxHp": 90,
+      "salvage": 25,
+      "constructionRadius": 8,
+      "detonation": {"radius": 2, "damage": 16},
+      "card": {
+        "title": "Wreck Yard",
+        "subtitle": "Sends sappers",
+        "description": "Where the crews strap charges to anything that rolls. Sends two sappers each Battle Round, once a Den stands."
+      },
+      "glyph": ["[%]", "/_\\"],
+      "notes": "Milestone 12's first content pass: the answer to a wall. The sapper's building, of the second tier after the Den. First guesses, measured by the counter sandboxes."
+    },
+    {
+      "id": "unit.ravel.sapper",
+      "layer": "units",
+      "size": [1, 1],
+      "maxHp": 40,
+      "movementRate": {"numerator": 3, "denominator": 1},
+      "speedTier": 1,
+      "salvage": 12,
+      "supplyCost": 1,
+      "detonation": {"radius": 2, "damage": 60, "triggerRange": 1, "hits": "buildings"},
+      "targetLayers": ["obstacles"],
+      "line": "flanker",
+      "card": {
+        "title": "Sapper",
+        "subtitle": "From your Wreck Yard",
+        "description": "Runs past the enemy's troops for their nearest building and bursts against it. The charge breaks buildings only: it never hurts a unit, yours or theirs."
+      },
+      "glyph": ["%"],
+      "notes": "Milestone 12's first content pass: what beats a wall. No weapon: touching a building it bursts (a contact detonation, triggerRange 1), and it bursts the same way if it is killed first, but its charge is shaped (hits: buildings): only the other side's buildings take it, so a sapper killed among troops harms nobody. 60 within 2: a Turret (60) falls to one, two Turrets side by side to one between them, and the Nexus (400) takes seven. It hunts buildings only (targetLayers) and goes round the front as a flanker, so what stops it is what shoots or strikes it on the way: a trooper line, marksmen, a Turret, the Nexus's own gun. 40 health, a trooper's; faster than a trooper, slower than a runner. Measured by the counter sandboxes: four of them (90 credits) break five of a six-Turret wall that thirteen runners (the same credits) do not scratch, and die to nine troopers and marksmen without harming one. First numbers."
     }
   ],
   "buildings": [
@@ -148,6 +201,30 @@
       "spawns": {"unit": "unit.ravel.bomber", "perWave": 2, "waves": 1, "secondsBetween": 10},
       "actions": [{"id": "hold", "kind": "order", "label": "Hold production", "order": "hold"}],
       "notes": "Two bombers a wave once a Den stands, for a little more than a Den. A bomber has no weapon, so the battle's measure of strength (health times damage a second) counts it as none and no scripted player picks it yet: a player chooses it against a tight army. First numbers, to be measured."
+    },
+    {
+      "id": "roost",
+      "contentId": "building.ravel.roost",
+      "rarity": "uncommon",
+      "role": "troops",
+      "cost": 60,
+      "tier": 2,
+      "requires": ["den"],
+      "spawns": {"unit": "unit.ravel.corsair", "perWave": 3, "waves": 1, "secondsBetween": 10},
+      "actions": [{"id": "hold", "kind": "order", "label": "Hold production", "order": "hold"}],
+      "notes": "Three corsairs a wave once a Den stands: the air threat of milestone 12's first pass. A corsair flies over rock and walls, and no melee from the ground can reach it, so a wall of troopers and pikemen cannot answer it; a Flak Nest, a marksman, a Turret and the Nexus can. First guesses, to be measured."
+    },
+    {
+      "id": "wreck-yard",
+      "contentId": "building.ravel.wreckyard",
+      "rarity": "uncommon",
+      "role": "offense",
+      "cost": 45,
+      "tier": 2,
+      "requires": ["den"],
+      "spawns": {"unit": "unit.ravel.sapper", "perWave": 2, "waves": 1, "secondsBetween": 10},
+      "actions": [{"id": "hold", "kind": "order", "label": "Hold production", "order": "hold"}],
+      "notes": "Two sappers a wave once a Den stands: what beats a wall in milestone 12's first pass. A sapper has no weapon, so the battle's strength measure counts it as none: a player buys it against Turrets and a dug-in base. First guesses, to be measured."
     }
   ],
   "powers": [

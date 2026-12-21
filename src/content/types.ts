@@ -19,6 +19,16 @@ export type UnitClass = "tank" | "fighter" | "support" | "siege"
  * once a second use needed it: an attack's `splash` and a death's `detonation` are the same mechanism
  * at two different trigger moments, not two mechanisms that happen to share a shape.
  */
+/** Who an area hurts (`AreaDamage.hits`): the other side only, or the other side's buildings only. */
+export type AreaHits = "enemies" | "buildings"
+
+/** Whether an area that `hits` so hurts `victim`, struck from `source`'s side. */
+export function areaHurts(hits: AreaHits | undefined, source: Readonly<{ player: string }>, victim: Readonly<{ player: string; definition: Readonly<{ layer: EntityLayer }> }>): boolean {
+  if (hits === undefined) return true
+  if (victim.player === source.player) return false
+  return hits === "enemies" || victim.definition.layer === "obstacles"
+}
+
 export type AreaDamage = Readonly<{
   /** How far it reaches, measured as range is (`footprintWithin`, src/engine/geometry/coords.ts): from the impact point to the
    *  nearest occupied tile of each victim, a row counting two columns. 1 is what touches it along a side; 2 is two
@@ -27,8 +37,9 @@ export type AreaDamage = Readonly<{
   damage: number
   /** Who it hurts: `"enemies"`, only the other side's (the Citizen mortar's shell, the owner, 2026-10-21: "the
    *  explosion only deals damage to enemies while the fire becomes a terrain effect that affects everyone"). Absent:
-   *  friend and foe alike, as a Ravel bomber's burst. */
-  hits?: "enemies"
+   *  friend and foe alike, as a Ravel bomber's burst. `"buildings"`: only the other side's buildings, a charge shaped to
+   *  break walls and nothing else (the Ravel sapper, milestone 12's first content pass). */
+  hits?: AreaHits
 }>
 
 /** Ground set burning by a landing hit (`AttackDef.burn`): how far round the impact tile, measured as range is; the
@@ -118,6 +129,17 @@ export type Detonation = AreaDamage & {
    * spike). Absent (default) preserves every existing detonation as death-only.
    */
   triggerRange?: number
+}
+
+/**
+ * **A melee attack from the ground never reaches a flyer** (milestone 12's first content pass, pulse.md;
+ * `src/engine/pulse/perception.ts` holds every target to it): a unit on
+ * the ground whose attack is melee never takes a unit in the air as its target, whatever its `targetLayers` say. A
+ * flyer's own melee reaches the air, and every ranged attack, a heal and a contact detonation reach it as they always
+ * did. What a flyer is for: a wall of melee cannot answer it, and something that shoots must.
+ */
+export function reachesAir(definition: ContentDef): boolean {
+  return definition.layer === "air" || definition.attack?.kind !== "melee"
 }
 
 /** Whether something is a building: buildings, and only buildings, sit on the `obstacles` layer. */

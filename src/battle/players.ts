@@ -119,6 +119,8 @@ export const turtle: Player = (brief) => {
  *   brought under half, holds a lead on Nexus health in the last round, and attacks when behind on it. A side whose
  *   rally point was anywhere but the enemy's Nexus held;
  * - **a Turret when the enemy reached its Nexus** (it is hurt, or an enemy came within 8 tiles), placed by the Nexus, first;
+ * - **the answer to what it sees** (`answerOf`): a building whose units go for flyers alone against flyers, or for
+ *   buildings alone against a wall of guns, bought next;
  * - **apart against area damage**: its buildings that train units set apart once the enemy has a building standing
  *   whose units aim at the thickest knot; otherwise each where `balanced` puts it (a block was tried, and on the
  *   Pocket's small build range it left credits unspent).
@@ -168,14 +170,17 @@ export const reactive: Player = (brief) => {
   const turret = brief.buildings.find((building) => building.spawns === undefined && building.supply === undefined && building.open)
   const first = threatened && turret !== undefined && turret.cost <= brief.credits ? turret : undefined
   if (first !== undefined) why.push("a Turret by the Nexus, since the enemy reached it")
-  const buildActions = balanced({ ...brief, credits: brief.credits - (first?.cost ?? 0) })
+  const answer = answerOf(brief, brief.credits - (first?.cost ?? 0))
+  if (answer !== undefined) why.push(answer.because)
+  const buildActions = balanced({ ...brief, credits: brief.credits - (first?.cost ?? 0) - (answer?.building.cost ?? 0) })
+  const firsts = [...(first === undefined ? [] : [{ building: first.id, at: "nexus" as const }]), ...(answer === undefined ? [] : [{ building: answer.building.id, at: "forward" as const }])]
 
   const knots = brief.enemy.trains.filter((line) => /thickest knot/u.test(line)).map((line) => line.slice(0, line.indexOf(":")))
   const facesArea = knots.some((name) => brief.enemy.buildings.some((standing) => standing.startsWith(`${name} at`)))
   if (facesArea) why.push("apart, against their area damage")
   return {
     ...buildActions,
-    build: first === undefined ? buildActions.build : [{ building: first.id, at: "nexus" }, ...buildActions.build],
+    build: [...firsts, ...buildActions.build],
     ...(facesArea ? { layout: "apart" as const } : {}),
     rally: decided.rally,
     note: `reactive: ${why.join("; ")}`,
@@ -190,8 +195,24 @@ export const reactive: Player = (brief) => {
  * ever buys one (the owner, 2026-10-21: "let's start testing area of damage versus clamping").
  */
 export function withArea(player: Player): Player {
+  return buyingFirst(player, (building) => building.area === true, "for area damage")
+}
+
+/**
+ * A player that plays `player`'s build actions with flyers (`balanced-air`): each round it buys one building whose units
+ * fly (`BriefBuilding.flies`: the Ravels' Roost) first, or what that building needs standing, as `withArea` does. The
+ * scripts value a building by health times damage a credit, and a corsair scores low on it, so without this none of
+ * them ever sends air, and an answer to air is never asked a question (milestone 12's first content pass).
+ */
+export function withAir(player: Player): Player {
+  return buyingFirst(player, (building) => building.flies === true, "for flyers")
+}
+
+/** `player`, buying first each round the building `wanted` picks when it is open and affordable, or else what it needs
+ *  standing so it opens next round, placed where `player` puts its producers; `why`, what the note says it is for. */
+function buyingFirst(player: Player, wanted: (building: BriefBuilding) => boolean, why: string): Player {
   return (brief) => {
-    const area = brief.buildings.find((building) => building.area === true)
+    const area = brief.buildings.find(wanted)
     if (area === undefined) return player(brief)
     // Open: buy it. Locked: buy what it needs standing (the Barracks for a Battery, the Den for a Fuse Shed), so it opens
     // next round, unless that already stands.
@@ -199,9 +220,26 @@ export function withArea(player: Player): Player {
     if (first === undefined || first.cost > brief.credits) return player(brief)
     const rest = player({ ...brief, credits: brief.credits - first.cost })
     const at = rest.build.find((placement) => brief.buildings.find((building) => building.id === placement.building)?.spawns !== undefined)?.at ?? "forward"
-    const words = first === area ? `one ${area.name} first, for area damage` : `a ${first.name} first, so a ${area.name} can follow`
+    const words = first === area ? `one ${area.name} first, ${why}` : `a ${first.name} first, so a ${area.name} can follow`
     return { ...rest, build: [{ building: first.id, at }, ...rest.build], note: rest.note === undefined ? words : `${rest.note}; ${words}` }
   }
+}
+
+/**
+ * **The answer to what it sees** (`reactive`, milestone 12's first content pass): the building whose units go for flyers
+ * alone while the enemy has flyers or a building standing that sends them, else the one whose units go for buildings
+ * alone while the enemy has two buildings or more standing that shoot (a wall); open and within `credits`, with the
+ * reason. Nothing when there is nothing to answer, or no answer it can buy this round.
+ */
+export function answerOf(brief: BriefData, credits: number): Readonly<{ building: BriefBuilding; because: string }> | undefined {
+  const open = (hunts: BriefBuilding["hunts"]): BriefBuilding | undefined =>
+    brief.buildings.find((building) => building.hunts === hunts && building.open && building.cost <= credits)
+  const air = brief.enemy.air.units + brief.enemy.air.buildings
+  const flak = air > 0 ? open("air") : undefined
+  if (flak !== undefined) return { building: flak, because: `a ${flak.name} against their flyers` }
+  const breaker = brief.enemy.guns >= 2 ? open("buildings") : undefined
+  if (breaker !== undefined) return { building: breaker, because: `a ${breaker.name} against their ${brief.enemy.guns} guns` }
+  return undefined
 }
 
 /**
@@ -229,8 +267,8 @@ export function withUpgrades(player: Player): Player {
   }
 }
 
-/** Every scripted player, by name: each script, each with area damage (`rush-area`), and each upgrading its buildings
- *  with what is left (`balanced-upgrade`). */
+/** Every scripted player, by name: each script, each with area damage (`rush-area`), two with flyers (`balanced-air`),
+ *  and each upgrading its buildings with what is left (`balanced-upgrade`). */
 export const SCRIPTED: Readonly<Record<string, Player>> = {
   balanced,
   rush,
@@ -239,6 +277,8 @@ export const SCRIPTED: Readonly<Record<string, Player>> = {
   "balanced-area": withArea(balanced),
   "rush-area": withArea(rush),
   "turtle-area": withArea(turtle),
+  "balanced-air": withAir(balanced),
+  "rush-air": withAir(rush),
   "balanced-upgrade": withUpgrades(balanced),
   "rush-upgrade": withUpgrades(rush),
   "turtle-upgrade": withUpgrades(turtle),
