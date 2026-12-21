@@ -58,7 +58,7 @@ test("Start Battle makes the cursor the rally point at once: no panel, no stance
   assert.equal(planted.name, "ground in front of your base")
   assert.deepEqual(state.cursor, planted.tile, "the cursor did not go to the rally point")
   const text = screenText(side)
-  assert.match(text, /\[s\] Start round 1/, "the card's Start is not kept")
+  assert.match(text, /\[s\] Start Battle/, "the card's Start is not kept")
   for (const gone of ["Change Target", "Stance", "Aggressive", "Defensive"]) assert.ok(!text.includes(gone), gone)
   // No words on the map but the notice, which says the two actions and names no place (the owner, 2026-11-26).
   assert.equal(noticeText(side), "[arrows] Set Rally Point. [enter] Start battle.")
@@ -135,7 +135,7 @@ test("keys, clicks, the Start Battle button and a driver place the same rally po
   const byStartRow = rallySide()
   keys(byStartRow, "s")
   clickTile(byStartRow, tile)
-  clickPanelRow(byStartRow, panelRowWith(byStartRow, "[s] Start round 1"))
+  clickPanelRow(byStartRow, panelRowWith(byStartRow, "[s] Start Battle"))
 
   const bySecondS = rallySide()
   keys(bySecondS, "s", RIGHT, RIGHT, RIGHT, "s")

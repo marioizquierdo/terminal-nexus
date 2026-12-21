@@ -396,7 +396,7 @@ test("a Nexus power is picked only in its own popup, or with none open: every ot
   assert.equal(bare.build.state.nexusPick, 0)
 })
 
-test("while the rally point is placed, a click on the map moves it, the panel offers only Start round, and Back goes back", () => {
+test("while the rally point is placed, a click on the map moves it, the panel offers only Start Battle, and Back goes back", () => {
   const side = session()
   side.build.dispatch({ kind: "pick-nexus", index: 0 })
   const before = side.build.state
@@ -410,18 +410,18 @@ test("while the rally point is placed, a click on the map moves it, the panel of
   // Every other key waits while the rally point is placed, so the panel has nothing else to click.
   const { layout } = side
   const card = screenText(side).split("\n").map((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim())
-  assert.deepEqual(card.filter((row) => /^\[[A-Za-z]+\]/.test(row)), ["[s] Start round 1"])
+  assert.deepEqual(card.filter((row) => /^\[[A-Za-z]+\]/.test(row)), ["[s] Start Battle"])
   side.build.handleData(ESC, side.layout)
   assert.equal(side.build.state.popup, null)
   assert.equal(side.build.state.committed, false)
   assert.deepEqual([side.build.state.cursor, side.build.state.camera], [before.cursor, before.camera])
 })
 
-test("mouse: the rally point is placed and the round starts by a click on Start round, or a second click on its tile", () => {
+test("mouse: the rally point is placed and the round starts by a click on Start Battle, or a second click on its tile", () => {
   const yes = session()
   yes.build.dispatch({ kind: "pick-nexus", index: 0 })
   yes.build.handleData("p", yes.layout)
-  yes.build.handleData(clickCardRowBytes(yes, "[s] Start round 1"), yes.layout)
+  yes.build.handleData(clickCardRowBytes(yes, "[s] Start Battle"), yes.layout)
   assert.equal(yes.build.state.committed, true)
 
   const again = session()
@@ -487,7 +487,7 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   assert.deepEqual(byMouse.build.state.cursor, second)
   clickTile(second)
   byMouse.build.handleData("p", byMouse.layout)
-  byMouse.build.handleData(clickCardRowBytes(byMouse, "[s] Start round 1"), byMouse.layout)
+  byMouse.build.handleData(clickCardRowBytes(byMouse, "[s] Start Battle"), byMouse.layout)
 
   const script: readonly BuildCommand[] = [
     { kind: "open-nexus-powers" },

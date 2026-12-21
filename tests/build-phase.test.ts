@@ -89,8 +89,7 @@ function clickTileBytes(
 test("the same build actions by hotkeys, by clicks, and from a script is the same build actions and the same screen", () => {
   // Two barracks, one behind the other, at tiles that are on screen from the start: 1 arms it where the
   // cursor is, the cursor walks to 26,13 (south of the standing Barracks, inside the build range), Enter
-  // places, and the cursor moves beside it to where another would fit — 29,10, on ground the standing
-  // Barracks's range reaches (the first gives no range until it stands); 1 arms it there, and one more Enter
+  // places, and the cursor moves to the tile beside it toward the enemy — 30,13; 1 arms it there, and one more Enter
   // places the second.
   // An armed click scrolls the view inside its edge zones and an arrow scrolls at the margin; the
   // parity asserted here is the whole state, camera included, so the tiles are ones where the two
@@ -100,7 +99,7 @@ test("the same build actions by hotkeys, by clicks, and from a script is the sam
   for (let step = 0; step < 8; step += 1) byKeyboard.build.handleData(RIGHT, byKeyboard.layout)
   byKeyboard.build.handleData(ENTER, byKeyboard.layout)
   byKeyboard.build.dispatch({ kind: "arm", index: 0 })
-  assert.deepEqual(byKeyboard.build.state.cursor, { x: 29, y: 10 })
+  assert.deepEqual(byKeyboard.build.state.cursor, { x: 30, y: 13 })
   byKeyboard.build.handleData(ENTER, byKeyboard.layout)
 
   const byMouse = session()
@@ -117,8 +116,8 @@ test("the same build actions by hotkeys, by clicks, and from a script is the sam
   clickTile({ x: 26, y: 13 })
   clickTile({ x: 26, y: 13 })
   byMouse.build.dispatch({ kind: "arm", index: 0 })
-  // Placing already put the cursor on 29,10, so one click there is the confirming second click.
-  clickTile({ x: 29, y: 10 })
+  // Placing already put the cursor on 30,13, so one click there is the confirming second click.
+  clickTile({ x: 30, y: 13 })
 
   const script: readonly BuildCommand[] = [
     { kind: "arm", index: 0 },
@@ -746,7 +745,7 @@ test("Enter on open ground gives the panel's actions the keyboard on Build, in t
   for (const cursor of [far, { x: 18, y: 13 }]) {
     const build = open(cursor)
     assert.equal(build.state.popup, "actions")
-    assert.equal(build.state.popupHighlight, 0, "on Build")
+    assert.equal(build.state.popupHighlight, 2, "on Build, the last main action")
     assert.notEqual(build.state.status.text, OUTSIDE_BASE)
     assert.deepEqual(build.state.cursor, cursor, "Enter moved the cursor")
   }

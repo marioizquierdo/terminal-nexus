@@ -73,7 +73,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   if (state.armed !== null) {
     const item = context.buildMenu[state.armed]
     if (item === undefined) return null
-    // Its Place is in the panel's actions, at the panel's foot, as a building's actions are (`panelBuildingActions`).
+    // Its Place is in the panel's actions, under the main actions, as a building's actions are (`panelBuildingActions`).
     return rangeSays(entityCard(context, item.contentId, state), nextRound)
   }
   const building = buildingAtTile(context, state.planned, state.cursor)

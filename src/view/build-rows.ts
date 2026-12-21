@@ -18,7 +18,7 @@ type Bar = Readonly<{ role: StyleRole; bold: boolean; underline: boolean }>
 /** The **highlight bar**: the row is hovered — the cursor is on it — drawn in reverse video, in one role. */
 export const HIGHLIGHT_BAR: Bar = { role: "chrome.title", bold: false, underline: false }
 
-/** The **button look**: a standing button, Start round in the info panel — filled in the popups' frame
+/** The **button look**: a standing button, Start Battle in the info panel — filled in the popups' frame
  *  colour, bold, so it reads as a thing to press and never as a hovered row. */
 export const BUTTON_LOOK: Bar = { role: "chrome.frame", bold: true, underline: false }
 

@@ -1,8 +1,7 @@
-// **The panel's actions** (the owner, 2026-12-20, and round 8: "the top side of the left menu will be the main actions"):
-// the main actions on the info panel's first rows, always there in the Build Phase, a line under them; and at the
-// panel's foot, a line over them, the context's actions: the building actions of the player's building under the
-// cursor (or Place, while a building is armed; Undo power, while the hand shows the power kept). The card, the build
-// menu or the hand sits between. Each row's key is drawn by `drawHotkeyLabel`
+// **The panel's actions** (the owner, 2026-12-20, and round 9: "main actions, contextual actions, and then info"): the
+// main actions on the info panel's first rows, always there in the Build Phase, a line under them; then the context's
+// actions and a line: the building actions of the player's building under the cursor (or Place, while a building is
+// armed; Undo power, while the hand shows the power kept). The card, the build menu or the hand is under them. Each row's key is drawn by `drawHotkeyLabel`
 // (`hotkey-label.ts`). Where they sit is `panelSplit` (`src/build/build-list.ts`), which the mouse and the pointer read too.
 
 import { panelSplit } from "../build/build-list.ts"
@@ -67,14 +66,14 @@ export function drawPanelActions(cells: BandCell[], input: BuildCompositionInput
     if (row === undefined) return
     const lit = holding && state.popupHighlight === index
     const pressed = isPressed(input, action.command, action.hotkey, lit) || (lit && input.listFlash === true)
-    const start = action.command.kind === "open-battle-round"
     const bar = pressed ? PRESSED_LOOK : lit ? (action.dim === true ? { ...HIGHLIGHT_BAR, role: "chrome.muted" as const } : HIGHLIGHT_BAR) : null
     if (bar !== null) drawHighlightBar(cells, column - 1, row, limit + 2, bar)
     const part = rowParts(cells, row, bar)
     const said = action.value ?? ""
     const quiet = action.dim === true
     const room = limit - (said === "" ? 0 : said.length + 1)
-    drawHotkeyLabel(part, column, action.hotkey, action.label, pack, { role: start ? "chrome.title" : "chrome.value", bold: start, quiet, limit: room })
+    // Every main action in one shade (the owner, round 9: "It's better if all the main actions have the same shade").
+    drawHotkeyLabel(part, column, action.hotkey, action.label, pack, { role: "chrome.value", quiet, limit: room })
     if (said !== "") part(column + limit - said.length, said, quiet ? "chrome.muted" : "chrome.value", { limit: said.length })
   })
 }
@@ -82,7 +81,7 @@ export function drawPanelActions(cells: BandCell[], input: BuildCompositionInput
 /**
  * **The main action the cursor's `<` is on**, which lights its part of the map (the owner, 2026-12-20: "Hovering the
  * build action displays the buildable area ... Hovering the nexus powers action, should highlight the nexus ...
- * Hovering the Start round action should highlight the rally point"): the highlighted row of the panel's actions, and
+ * Hovering the Start [Battle] action should highlight the rally point"): the highlighted row of the panel's actions, and
  * Build or Nexus powers themselves while the build menu or the hand holds the keyboard. `null` on the map.
  */
 export function hoveredAction(input: Pick<BuildCompositionInput, "context" | "state">): BuildCommand["kind"] | null {

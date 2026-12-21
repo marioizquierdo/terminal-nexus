@@ -2,6 +2,7 @@
 // reveal when the card changes. What a card says is data built elsewhere (`src/build/card.ts`, from
 // `src/content/cards.ts`); this file only draws it.
 
+import { buildListShown } from "../build/state.ts"
 import { CARD_TEXT } from "../content/cards.ts"
 import { portraitOf } from "./commander-moments.ts"
 import type { Card, CardIcon } from "../build/card.ts"
@@ -19,7 +20,6 @@ import { placementLook, placementSchedule } from "./placement.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import { rightAlign, drawHighlightBar, rowParts, HIGHLIGHT_BAR, PRESSED_LOOK, BUTTON_LOOK } from "./build-rows.ts"
 import { buildListActions, drawBuildList } from "./build-list.ts"
-import { showsBuildList } from "../build/build-list.ts"
 import { isPressed } from "./pressed.ts"
 import type { BuildCommand } from "../build/types.ts"
 import { drawPanelActions, panelActionRows, shownActions, shownSplit } from "./panel-actions.ts"
@@ -120,7 +120,7 @@ function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: Gl
   // The main actions at the top and the context's at the foot, always (`panel-actions.ts`); between them the build menu
   // or the hand while one holds the keyboard, or else the card.
   drawPanelActions(cells, input, pack)
-  if (showsBuildList(state)) {
+  if (buildListShown(context, state)) {
     drawBuildList(cells, input, pack)
     return
   }
@@ -268,7 +268,7 @@ function drawCardBody(
 export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card | null): { row: number; command: BuildCommand }[] {
   // The panel's actions, always; between them the build menu's rows while it holds the keyboard, or the card's.
   const actions = panelActionRows(input)
-  if (showsBuildList(input.state)) return [...buildListActions(input), ...actions]
+  if (buildListShown(input.context, input.state)) return [...buildListActions(input), ...actions]
   if (card === null || input.state.popup !== null) return actions
   const rows: { row: number; command: BuildCommand }[] = []
   drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, cardTop(input), card, finishedCard("monochrome"), rows)

@@ -47,7 +47,7 @@ export function adjustSetting(settings: Settings, field: PlayerField, step: -1 |
 /**
  * The game menu's rows, in order, all of them for what is outside the battle (the owner, round 8: Start Battle there "we
  * no longer need ... keep the ESC settings menu for things that are related to outside of the game"; Enter on the map
- * reaches Start round): Settings on `[o]` (the owner, earlier: "When pressing
+ * reaches Start Battle): Settings on `[o]` (the owner, earlier: "When pressing
  * [esc] or explicitly opening the main menu, there should be an option for '[s] Settings' along with '[q] Quit'";
  * `s` went to Start Battle, as everywhere else on the screen), `[c] Controls and
  * hotkeys` right after Settings, `[a] Activity logs` after it, `[v] Save game` (a Skirmish, at its Build Phase;

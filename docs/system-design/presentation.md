@@ -167,15 +167,15 @@ What differs between the phases is what the info panel holds:
 
 | | Info panel carries |
 | --- | --- |
-| **Build Phase** | one card: what is under the cursor, or the building being armed, with its quick actions at the bottom (*The screen* and *Cards* in [`ui-patterns.md`](ui-patterns.md)); the buildings are bought from the build menu, which is the panel on open ground, the Nexus powers from their own popup |
+| **Build Phase** | the main actions, the context's actions, then one card — what is under the cursor, or the building being armed — or the build menu or the hand (*The screen* and *The panel's actions* in [`ui-patterns.md`](ui-patterns.md)) |
 | **Battle Round** | round number, both Nexus states, force totals, playback controls, and — when something is selected — that entity's live state |
 
 **Drawing and hit-testing read one placed geometry** (RULE — `tests/build-card.test.ts`, `tests/build-popups.test.ts`):
-the card's quick actions come from `buildLayout` (`src/build/layout.ts`) and a popup from the placed shape in
+the panel's actions come from `panelSplit` (`src/build/build-list.ts`) and a popup from the placed shape in
 `src/build/popup.ts`, the same ones the mouse adapter hit-tests, so a click can never land on anything the frame drew
 somewhere else.
 
-**The notice** answers "what just happened, or why not", and says nothing when nothing did: the card's quick actions
+**The notice** answers "what just happened, or why not", and says nothing when nothing did: the panel's actions
 already say what can be done. A refusal names its tile, affordability first (RULE for what it is —
 `tests/build-help.test.ts`, `tests/build-view.test.ts`). Its messages are typed values (text, a **tone**, optionally
 the tile): a tone resolves onto existing style roles in exactly one place (`src/view/status.ts`) and never names a

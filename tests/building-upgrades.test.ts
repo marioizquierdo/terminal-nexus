@@ -72,7 +72,7 @@ test("c on a Barracks buys its production line at once: 15 spent, its card says 
   assert.equal(remaining(side.build.round, side.build.state), before - 15)
   assert.equal(side.build.state.status.text, "Barracks: Production line, 15 spent. It keeps it for the rest of the battle.")
   const card = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(actionRows(side.build.round, side.build.state), [{ hotkey: "z", label: "Hold production" }, { hotkey: "c", label: "Production line", value: "undo" }])
+  assert.deepEqual(actionRows(side.build.round, side.build.state), [{ hotkey: "c", label: "Production line", value: "undo" }, { hotkey: "z", label: "Hold production" }])
   assert.equal(card?.stats.find((stat) => stat.label === "WAVE")?.value, "5 troopers at 5s")
   // On screen, at 80 x 24: the row and the wave.
   const screen = frameToText(compose(side))
@@ -102,7 +102,7 @@ test("the Activity logs record each action taken and taken back, by building, la
 
 test("an upgrade the credits cannot pay for is dim on the card and refused with why, as a building the menu cannot sell", () => {
   const side = onBarracks(10)
-  assert.deepEqual(actionRows(side.build.round, side.build.state)[1], { hotkey: "c", label: "Production line", value: "15", dim: true })
+  assert.deepEqual(actionRows(side.build.round, side.build.state)[0], { hotkey: "c", label: "Production line", value: "15", dim: true })
   keys(side, "c")
   assert.deepEqual(side.build.state.fitted, [])
   assert.equal(side.build.state.status.text, "Production line costs 15, 10 left.")

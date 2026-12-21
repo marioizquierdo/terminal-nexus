@@ -22,11 +22,13 @@ import { entityGlyph, playerRole } from "./theme.ts"
  *  first click points); the highlighted one is armed. */
 export function buildListActions(input: Pick<BuildCompositionInput, "context" | "state" | "layout">): { row: number; command: BuildCommand }[] {
   const { context, state, layout } = input
-  const placed = buildListPlacement(layout, context.buildMenu.length, state.popupHighlight)
+  // Shown under Build before it holds the keyboard, no building is highlighted: a click points at one.
+  const highlight = state.popup === "build" ? state.popupHighlight : -1
+  const placed = buildListPlacement(layout, context.buildMenu.length, highlight)
   return placed.rows.flatMap(({ index, row }) =>
     Array.from({ length: LIST_ROW_HEIGHT }, (_, line) => ({
       row: row + line,
-      command: (state.popupHighlight === index ? { kind: "arm", index } : { kind: "open-build", row: index }) as BuildCommand,
+      command: (highlight === index ? { kind: "arm", index } : { kind: "open-build", row: index }) as BuildCommand,
     })),
   )
 }
@@ -37,7 +39,8 @@ export function drawBuildList(cells: BandCell[], input: BuildCompositionInput, p
   const band = BANDS.chrome
   const column = layout.panelColumn
   const limit = layout.panelLimit
-  const highlight = state.popupHighlight
+  // Under Build before it holds the keyboard (`buildListShown`), no building is highlighted yet.
+  const highlight = state.popup === "build" ? state.popupHighlight : -1
   const placed = buildListPlacement(layout, context.buildMenu.length, highlight)
 
   // The heading: the units at its left, the credits at its right, as the top bar says them.

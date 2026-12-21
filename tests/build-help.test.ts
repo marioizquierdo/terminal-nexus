@@ -138,7 +138,7 @@ test("the game menu lists [c] Controls and hotkeys right after Settings", () => 
   const side = buildSide()
   keys(side, ESC)
   const text = screenText(side)
-  assert.match(text, /\[s\] Start round 1[\s\S]*\[o\] Settings[\s\S]*\[c\] Controls and hotkeys[\s\S]*\[a\] Activity logs[\s\S]*\[v\] Save game[\s\S]*\[w\] Watch last battle[\s\S]*\[r\] Restart/)
+  assert.match(text, /\[s\] Start Battle[\s\S]*\[o\] Settings[\s\S]*\[c\] Controls and hotkeys[\s\S]*\[a\] Activity logs[\s\S]*\[v\] Save game[\s\S]*\[w\] Watch last battle[\s\S]*\[r\] Restart/)
   assert.match(text, new RegExp(CONTROLS_DESCRIPTION))
 })
 

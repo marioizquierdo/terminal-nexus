@@ -70,7 +70,7 @@ test("no credits on a card — open ground's, a building's being placed or plann
   }
 })
 
-test("a building's card: its glyphs, its title and subtitle, its description, its numbers with the cost first, then Place at the panel's foot", () => {
+test("a building's card: its glyphs, its title and subtitle, its description, its numbers with the cost first, Place under the main actions", () => {
   for (const terminal of [MINIMUM, ROOMY]) {
     const side = buildSide({ terminal })
     keys(side, ARM(1)) // the Barracks
@@ -78,7 +78,7 @@ test("a building's card: its glyphs, its title and subtitle, its description, it
     const lines = cardLines(side, frame)
     const card = lines.join("\n")
     // The main actions the panel always opens with, a line under them.
-    assert.deepEqual(panelLines(side, frame).slice(0, 3).map((line) => line.trimEnd()), ["[b] Build", "[n] Nexus powers", "[s] Start round 1"])
+    assert.deepEqual(panelLines(side, frame).slice(0, 3).map((line) => line.trimEnd()), ["[s] Start Battle", "[n] Nexus powers", "[b] Build"])
     assert.match(lines[0] as string, /^\[b\] +Barracks/)
     // The subtitle beside the icon's second row (owner: "use that subtitle space for the subtitle").
     assert.match(lines[1] as string, /^\|_\| +Trains troopers +$/)
@@ -88,10 +88,10 @@ test("a building's card: its glyphs, its title and subtitle, its description, it
     assert.match(card, /^SIZE +3x2$/m)
     // Cost first, as the owner listed them ("cost, health, size, attack").
     assert.ok(card.indexOf("COST") < card.indexOf("HEALTH"))
-    // Place, the context's action while it is armed, at the panel's foot under a line; no Cancel: Esc cancels.
-    assert.deepEqual(lines.slice(-2).map((line) => line.trimEnd()), ["-".repeat(lines.at(-2)?.trimEnd().length ?? 0), "[enter] Place"])
+    // Place, the context's action while it is armed, under the main actions and a line; no Cancel: Esc cancels.
+    assert.deepEqual(panelLines(side, frame).slice(4, 5).map((line) => line.trimEnd()), ["[enter] Place"])
     assert.doesNotMatch(card, /Cancel/)
-    assert.doesNotMatch(lines.slice(0, -2).join("\n"), /\[\d\]|\[n\]|\[s\]|\[b\] Build|\[enter\]/)
+    assert.doesNotMatch(card, /\[\d\]|\[n\]|\[s\]|\[b\] Build|\[enter\]/)
     assert.doesNotMatch(card, /undo|remove|bksp/)
   }
 })

@@ -44,5 +44,8 @@ the card shows the new value (`WAVES 5 at 5s, 15s`). A refused one keeps the key
 > at the end of this round, before merging, please remember to do an extra round of reviewing the UX documents and
 > specs, because we significantly have changed them.
 
-**Scheduled**, the last thing before merge: a read of `ui-patterns.md`, `input.md` and the glossary's screen words
-against the game as built.
+**Built** (2026-12-21, after the fourth pass). `ui-patterns.md`, `input.md`, `presentation.md`, `architecture.md` and the
+glossary were read against the game as built. Two words changed: **quick action** is retired (a card has no buttons;
+what can be done is the panel's actions), and a building's own first upgrade is its **main building action**, so
+"main actions" keeps meaning the panel's three. Two principles were added from what the rounds taught: what is
+highlighted is previewed, and after an action the cursor is where the next one starts.

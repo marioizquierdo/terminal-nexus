@@ -3,7 +3,7 @@
 // as data a person can read top to bottom, so a new key is one line added in one place.
 //
 // Pure: no view, no clock. The words for keys are the screen's own: `[enter]`, `[esc]`, `[b]` in brackets, as the
-// quick actions and the top bar write them; arrows, up/down and left/right as plain words, since they are directions.
+// panel's actions and the top bar write them; arrows, up/down and left/right as plain words, since they are directions.
 
 import type { StatusMessage } from "./status.ts"
 import { status } from "./status.ts"
@@ -110,7 +110,7 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "n", text: "Nexus powers: the hand" },
         { keys: "g", text: "back to base" },
         { keys: "e", text: "the enemy Nexus" },
-        { keys: "s", text: "Start round (or p)" },
+        { keys: "s", text: "Start Battle (or p)" },
         { keys: "u", text: "undo: this building, or last" },
         { keys: "z c v f t", text: "a building's actions" },
         { keys: "bksp/delete/x", text: "back; stops at the map" },

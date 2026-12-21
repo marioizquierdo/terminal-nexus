@@ -56,7 +56,7 @@ export function pointerRow(input: Pick<BuildCompositionInput, "context" | "state
   if (popup === "nexus-powers") {
     const spec = popupSpec(context, { ...state, popup: "nexus-powers", popupHighlight: highlight })
     const heights = (spec?.rows ?? []).map((entry) => 1 + handDescription(entry, layout.panelLimit).length)
-    return handPlacement(layout, heights).rows.find((each) => each.index === highlight)?.row ?? null
+    return handPlacement(layout, heights, spec?.panel?.building ?? 0).rows.find((each) => each.index === highlight)?.row ?? null
   }
   return null
 }

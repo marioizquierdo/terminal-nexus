@@ -33,10 +33,9 @@ test("a tap at a list of choices' end comes round, a page that scrolls stops, an
   // The owner, 2026-12-05: "Pressing up from the top option on the modal should go to the bottom (cycle), so it is
   // easy to always find the close option."
   const choices: readonly (readonly [string, readonly string[], number])[] = [
-    // name, how to open it, its last row. Three dealt and War Chest beside them; the build menu's buildings, and no Start
-    // Battle while a building is chosen (the owner, 2026-12-19). A popup holds only its choices: no Close row.
+    // name, how to open it, its last row. Three dealt and War Chest beside them. A popup holds only its choices: no
+    // Close row. The build menu is one menu with the panel's actions (tests/build-list.test.ts).
     ["the Nexus Pulse", ["n"], 3],
-    ["the build menu", ["b"], STARTER_BUILD_MENU.length - 1],
     ["the game menu", [ESC], GAME_MENU_ROWS.length - 1],
   ]
   for (const [name, open, last] of choices) {
@@ -54,11 +53,10 @@ test("a tap at a list of choices' end comes round, a page that scrolls stops, an
     keys(side, HOME)
     assert.equal(side.build.state.popupHighlight, 0, `${name}: Home`)
   }
-  // The build menu: Up from its first building is its last building.
+  // The build menu: Up from its first building is Build, over it (the owner, round 9: one menu).
   const build = buildSide()
   keys(build, "b", UP)
-  const last = placed(build).spec.rows.find((row) => row.kind === "option" && row.highlighted === true)
-  assert.equal(last?.kind === "option" ? last.label : undefined, STARTER_BUILD_MENU.at(-1)?.label)
+  assert.equal(build.build.state.popup, "actions")
   // A page that scrolls stops at its ends: the Controls page.
   const page = buildSide()
   keys(page, "?", UP)

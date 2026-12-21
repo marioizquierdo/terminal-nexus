@@ -2,6 +2,7 @@
 // "more map this way" signal as their weight, and the top bar (the title, where the player is, what Esc
 // does).
 
+import { buildListShown } from "../build/state.ts"
 import { isPressed } from "./pressed.ts"
 import { drawTopBarCredits } from "./build-rows.ts"
 import { edgeMarkers } from "../build/camera.ts"
@@ -188,7 +189,7 @@ export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack
   // The subtitle stops a space short of the Esc label; one that does not fit is left off, never run into the label.
   // Map-first: the credits and the supply on the top bar, before the Esc label, while a Build Phase is planned.
   // While the build menu holds the keyboard they head the list instead, beside the buildings they pay for.
-  const creditsFrom = input.pulse === undefined && !state.committed && state.popup !== "build" ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
+  const creditsFrom = input.pulse === undefined && !state.committed && !buildListShown(input.context, state) ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
   const room = (escText === "" ? limit : creditsFrom - left - 1) - 15
   if (subtitle !== "" && subtitle.length <= room) text(cells, band, left + 15, headerRow, subtitle, "chrome.muted", { limit: room })
   const name = escText.slice(0, escText.length - ESC_KEY.length)

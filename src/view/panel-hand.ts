@@ -24,7 +24,7 @@ export function drawHand(cells: BandCell[], input: BuildCompositionInput): void 
   const band = BANDS.chrome
   const column = layout.panelColumn
   const limit = layout.panelLimit
-  const placed = handPlacement(layout, spec.rows.map((entry) => 1 + handDescription(entry, limit).length))
+  const placed = handPlacement(layout, spec.rows.map((entry) => 1 + handDescription(entry, limit).length), spec.panel?.building ?? 0)
   if (spec.rows.length === 0) {
     text(cells, band, column, placed.heading, "NEXUS POWERS", "chrome.title", { bold: true, limit })
     text(cells, band, column, placed.heading + 2, NOTHING_WAITING.slice(0, limit), "chrome.muted", { limit })

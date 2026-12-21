@@ -563,7 +563,7 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       const kept = state.nexusPick === null ? undefined : context.nexusDraft[state.nexusPick]
       if (kept !== undefined) {
         const row: PopupRow = { kind: "option", hotkey: "", label: kept.name, command: { kind: "cancel" }, highlighted: true, description: kept.description, ...tagOf(kept) }
-        return { title: "NEXUS POWERS", dock: "list", panel: { part: "hand" }, rows: [row] }
+        return { title: "NEXUS POWERS", dock: "list", panel: { part: "hand", building: 1 }, rows: [row] }
       }
       const rows: PopupRow[] = nexusPowers(context, state).pending.map(({ index, option }, position) => {
         const highlighted = position === state.popupHighlight
@@ -809,7 +809,7 @@ function placeBuildList(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
       if (row !== undefined) rows.push({ row, spec: entry, secondLine: false })
     })
   } else if (part === "hand") {
-    const hand = handPlacement(layout, spec.rows.map((entry) => handHeight(entry, layout.panelLimit)))
+    const hand = handPlacement(layout, spec.rows.map((entry) => handHeight(entry, layout.panelLimit)), spec.panel?.building ?? 0)
     for (const { index, row, height } of hand.rows) {
       const entry = spec.rows[index]
       if (entry === undefined) continue
