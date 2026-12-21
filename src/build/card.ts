@@ -108,7 +108,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
     const stats = held ? entity.stats.map((stat) => (stat.label === "WAVE" ? { ...stat, value: "held this round" } : stat)) : entity.stats
     const card = { ...entity, stats: [...stats, ...carriedStats(context, building), ...onItsRoof(context, building)], ...(actions.length === 0 ? {} : { actions }) }
     if (building.planned) return rangeSays(card, nextRound)
-    return linkedHere(context, state, building) ? card : rangeSays(card, cutOff)
+    return linkedHere(context, building) ? card : rangeSays(card, cutOff)
   }
   // A unit of either side, what the next round brings, rock: nothing to do with them yet; the card is all there is.
   const field = (context.field ?? []).find((entity) => covers(context, entity, state.cursor))
@@ -248,7 +248,7 @@ const cutOff = (stat: CardStat): CardStat => ({ label: stat.label, value: "cut o
 
 /** Whether the standing building under the cursor is linked to the Nexus, so its build range counts — or,
  *  cut off from it, gives none (`src/build/territory.ts`). */
-function linkedHere(context: BuildContext, state: BuildState, building: Readonly<{ contentId: string; anchor: Coord }>): boolean {
+function linkedHere(context: BuildContext, building: Readonly<{ contentId: string; anchor: Coord }>): boolean {
   const member = buildRange(context).members.find(
     (candidate) => candidate.contentId === building.contentId && candidate.anchor.x === building.anchor.x && candidate.anchor.y === building.anchor.y,
   )

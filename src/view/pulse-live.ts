@@ -354,12 +354,11 @@ export class PulsePresenter {
    * its last seconds begin (or the stop, when there is no warning) — "the camera is centred at the nexus",
    * so the next Build Phase starts where the base is. Each once per run.
    *
-   * **The prelude's camera**: given the view's size (`reveals`), a round with a
-   * prelude starts by looking at the view that shows the most of the enemy's new buildings (`lookAtMost`), as they
-   * come in, and goes back to the Nexus as the fight's first tick comes. Given `null`, or with nothing new, the view
-   * goes to the Nexus at once, as it always did.
+   * **The prelude's camera**: given the view's size (`reveals`), a round with a prelude starts by looking at the view
+   * that shows the most of the enemy's new buildings (`lookAtMost`), as they come in, and goes back to the Nexus as the
+   * fight's first tick comes. With nothing new, the view goes to the Nexus at once.
    */
-  due(reveals: Viewport | null = null): BuildCommand[] {
+  due(reveals: Viewport): BuildCommand[] {
     const commands: BuildCommand[] = []
     // Straight on: the next Build Phase begins as the fight stops, its opening showing the survivors regroup.
     if (this.straight && !this.fired.has("next") && this.timeMs >= this.times.stopMs) {
@@ -374,7 +373,7 @@ export class PulsePresenter {
       this.fired.add("start")
       const opening = this.resolved.timeline.states[0]
       const reveal =
-        reveals === null || opening === undefined ? null : lookAtMost(this.prelude.steps.map((step) => step.anchor), reveals, opening.terrain)
+        opening === undefined ? null : lookAtMost(this.prelude.steps.map((step) => step.anchor), reveals, opening.terrain)
       if (reveal === null) commands.push(look)
       else {
         this.fired.add("reveals")

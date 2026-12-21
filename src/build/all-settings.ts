@@ -130,7 +130,7 @@ export const ALL_SETTINGS = {
 
   /** How far a tap of an arrow moves on the map, and each move of a held arrow. A list always moves one row. The
    *  owner's settings export (2026-09-30); an Experiment again while he tried Shift as the slow move, settled back
-   *  with the other keyboard Experiments (2026-12-20: "We don't need to have experiment flags either"). */
+   *  with the other keyboard Experiments on 2026-12-20. */
   tapStep: { tier: "tuned", unit: "tiles", default: 1 },
   /** How far the fast move goes left or right — Shift or Option with Left or Right, Home/End. The owner's
    *  9 (2026-10-09: "shift jump can be updated to 9 horizontally and 6 vertically"); 10 before, one number
@@ -249,19 +249,6 @@ export const ALL_SETTINGS = {
    *  which is gone: the survivors regroup in the Build Phase, `src/between-rounds/regroup.ts`). */
   endWalkPauseMs: { tier: "tuned", default: 500 },
 
-  // --- The mission's loop ------------------------------------------------------------------
-  // Settings opens at the first of them while a Pulse is on screen (`d`). When a fight stops and the battle goes on,
-  // the next Build Phase begins at once (the owner, 2026-11-25: "When the battle ends, it will be nice that it goes
-  // directly to build mode"); the Next round Experiment that also offered waiting for Enter or a few seconds is gone.
-
-  /** How much Vasse, the Commander, can take (the Commander step): how often her fall, a round of absence
-   *  and her return come into play at all. First guess: 80, twice a trooper. Measured again once buildings sent
-   *  their units in waves (the Commander round 5): at every value she comes out of PERIMETER's first two rounds
-   *  in every set of build actions tried, the Barracks's wave in front of her, and build actions that build nothing hold the last
-   *  round, where she falls; with something built she lives through it in four build actions of five from 60 up, and in
-   *  two of five at 20 and 40. Before the waves she fell in the last round of every set of build actions, and build actions that built
-   *  nothing lost it (docs/history/reports/2026-10-01-commander-vasse.md has those outcomes). */
-
   // --- A building's waves (the Commander round 5) ----------------------------------------------------
   // The owner: units a building spawns "should happen simultaneously at the beginning of the round, creating a
   // more predictable squad formation. The first wave is at 5 seconds." How many a wave, how many waves and the
@@ -272,16 +259,6 @@ export const ALL_SETTINGS = {
   /** How far into a Battle Round every building's first wave comes; the owner's (2026-10-05). Read when a
    *  battle starts (`src/cli/pulse-run.ts`), in the battle engine's ticks. */
   firstWave: { tier: "tuned", unit: "seconds", default: 5 },
-
-  // --- The Nexus Pulse (the Commander step 8B) -------------------------------------------------------
-  // The owner made the pick optional for testing (round 5: "Nexus Powers should be optional for now, it's easier
-  // for testing if I can just start a round"). A required pick was an Experiment until 2026-12-20, when the owner asked
-  // to clear the Experiments out: the pick stays optional, as he has always played it, with nothing to set.
-
-  // --- Units walk out over the roofs (the pathfinding milestone, step 16H) ---------------------------------
-  // The owner: units appear on the roof of the building that made them and "will just keep walking on the rooftops on
-  // the natural direction where their destination is, this will help keep the troop waves together when they spawn".
-  // His idea is the only way off a roof since 2026-12-20; stepping down the nearest way was an Experiment until then.
 
   // --- The rally point (the owner, 2026-11-25, after playing it in a Skirmish) -------------------------
   // The troops gather at the rally point and hold it (the owner settled it, 2026-11-26, with the stance folded into
@@ -294,7 +271,7 @@ export const ALL_SETTINGS = {
   // "Instead of by default having the rally at the enemy nexus, I think it would be better to have it 10% of the
   // distance or 30% of the distance. So basically in front of your base ... I always start by leaving the units in
   // front of the base so I can form an army." A Skirmish's rally point starts this far along the way from the
-  // player's Nexus to the enemy's (an open question between his two numbers; 100 is the enemy Nexus as before).
+  // player's Nexus to the enemy's (`defaultRallyTile`).
 
   /** Where a Skirmish's rally point starts each battle, as a share of the way from your Nexus to the enemy's. The owner,
    *  2026-11-25 after playing it: "30% looks good"; settled 2026-12-20. */

@@ -468,7 +468,6 @@ export function playRound(
 ): Readonly<{ state: BattleState; report: RoundReport; regroup: RegroupResult | null }> {
   if (state.result !== null) throw new Error("the battle is over")
   const map = mapOf(state)
-  const terrain = battleTerrain(map)
   const round = state.round
 
   // Each side's Build Phase, blind to the other's.

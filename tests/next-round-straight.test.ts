@@ -43,7 +43,7 @@ function movesOn(presenter: PulsePresenter): readonly number[] {
   const at: number[] = []
   for (let now = 0; now <= presenter.prelude.lengthMs + presenter.times.homeMs + 10_000; now += 100) {
     presenter.advance(now)
-    if (presenter.due().some((command) => command.kind === "next-round")) at.push(presenter.timeMs)
+    if (presenter.due({ width: 40, height: 12 }).some((command) => command.kind === "next-round")) at.push(presenter.timeMs)
   }
   return at
 }

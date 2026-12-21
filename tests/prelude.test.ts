@@ -228,15 +228,10 @@ test("the prelude's camera: to the view that shows the new buildings at Enter, b
   assert.deepEqual(presenter.due(VIEWPORT), [look])
 })
 
-test("the Prelude camera Experiment off, or nothing new: the view goes to the Nexus at once, as it always did", () => {
+test("nothing new: the view goes to the Nexus at once", () => {
   const nexus = ROUND.resolved.nexus!
   const home = { kind: "look-at", x: nexus.x, y: nexus.y }
-  const stays = new PulsePresenter(ROUND.resolved, undefined, { known: ROUND.known })
-  stays.advance(0)
-  assert.deepEqual(stays.due(null), [home])
-  stays.advance(stays.prelude.lengthMs + 100)
-  assert.deepEqual(stays.due(null), [], "it looked at the Nexus again with nothing to come back from")
-  // No prelude (no map to compare with): nothing to look at, even asked to.
+  // No prelude (no map to compare with): nothing to look at.
   const none = new PulsePresenter(ROUND.resolved)
   assert.equal(none.prelude.lengthMs, 0)
   none.advance(0)

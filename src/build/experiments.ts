@@ -6,7 +6,8 @@
 // of that tier: its defaults, one step of a value, and how a value reads.
 //
 // **Every Experiment names the question it serves, and is normally settled before its pull request is
-// accepted**: its tier becomes `tuned` and his value its default, with who chose it and when. Nothing
+// accepted**: deleted, the code keeping only his answer, a number moving where its rule lives (a feel value of the
+// interface with no better home stays as a tuned one, with who chose it and when). Nothing
 // here is saved: the values live in `BuildState.experiments` for as long as the screen is open, and
 // leave only through the export.
 //
@@ -16,10 +17,10 @@
 //   tuned tap and jump numbers how big a move the input path sends (`src/build/motion.ts`), and the
 //   reducer only ever sees an ordinary `move-cursor` of the size it chose. Key releases also tells the
 //   live loop whether to ask the terminal for key events at all (`src/cli/build-phase.ts`), switched on
-//   and off as it changes;
-// - the prelude camera is presentation alone: where the view stands as the enemy's new buildings come in;
-// - the battle's: the build range (`src/build/territory.ts`), whether a Nexus power must be picked, and
-//   how a wave leaves its building's roof.
+//   and off as it changes.
+//
+// A session preparing a playtest adds its own here for a while; each is settled and deleted once the owner has
+// felt it (DEVELOPMENT.md, "The feedback loop").
 //
 // None of them reaches the simulation engine (`src/engine/pulse`, `src/engine/state`) as a setting: a number the battle engine
 // reads arrives as content when a Pulse starts (`src/cli/pulse-run.ts`), like any other.
@@ -53,8 +54,8 @@ export const DEFAULT_EXPERIMENTS: Experiments = defaultsOn("experiment")
 
 /** The values a screen opens with: this build's defaults. (The owner settled every other Experiment —
  *  the smart cursor's and "Opens on"'s first; twenty-eight more later, then the focus arrow and the
- *  card reveal, then on 2026-12-20 the keyboard steps and paces, the popup pulse, the rally point's start and
- *  the next round — and they moved onto the tuned tier, or were deleted.) */
+ *  card reveal, then on 2026-12-20 every one but the terminal's two — and they moved onto the tuned tier, into
+ *  content, or were deleted.) */
 export function defaultExperiments(): Experiments {
   return { ...DEFAULT_EXPERIMENTS }
 }
