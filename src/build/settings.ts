@@ -45,8 +45,9 @@ export function adjustSetting(settings: Settings, field: PlayerField, step: -1 |
 // --- The game menu ----------------------------------------------------------------------------------
 
 /**
- * The game menu's rows, in order: `[s] Start Battle` first, so Esc, Enter starts a round from the keyboard (the owner,
- * 2026-12-14: "Let's add start button to the ESC menu"), then Settings on `[o]` (the owner, earlier: "When pressing
+ * The game menu's rows, in order, all of them for what is outside the battle (the owner, round 8: Start Battle there "we
+ * no longer need ... keep the ESC settings menu for things that are related to outside of the game"; Enter on the map
+ * reaches Start round): Settings on `[o]` (the owner, earlier: "When pressing
  * [esc] or explicitly opening the main menu, there should be an option for '[s] Settings' along with '[q] Quit'";
  * `s` went to Start Battle, as everywhere else on the screen), `[c] Controls and
  * hotkeys` right after Settings, `[a] Activity logs` after it, `[v] Save game` (a Skirmish, at its Build Phase;
@@ -56,7 +57,7 @@ export function adjustSetting(settings: Settings, field: PlayerField, step: -1 |
  * and a click outside close it, as they close every popup. `popupHighlight` indexes this list while the
  * game menu is open.
  */
-export const GAME_MENU_ROWS = ["start", "settings", "controls", "activity", "save", "replay", "restart", "quit"] as const
+export const GAME_MENU_ROWS = ["settings", "controls", "activity", "save", "replay", "restart", "quit"] as const
 export type GameMenuRow = (typeof GAME_MENU_ROWS)[number]
 
 /** What the game menu's `[c] Controls and hotkeys` row says under its name. */

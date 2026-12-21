@@ -37,22 +37,22 @@ function placing(session: Session): Session {
   return session
 }
 
-test("Start round is the last of the main actions at the foot of the panel, under every card and every part of the panel, never dim; no popup but the game menu has it", () => {
+test("Start round is the last of the main actions at the top of the panel, over every card and every part of the panel, never dim; no popup has it, the game menu neither", () => {
   // The owner, round 5: "Nexus Powers should be optional for now, it's easier for testing if I can just start
   // a round." A power still waiting holds nothing back.
   const waiting = newSession()
   const row = startRow(waiting)
-  assert.equal(row, waiting.layout.panelLastRow, "Start round is not the panel's last row")
+  assert.equal(row, waiting.layout.panelRow + 2, "Start round is not the panel's third row")
   const label = (screenText(waiting).split("\n")[row] ?? "").indexOf("[S]")
   assert.notEqual(cellAt(frameOf(waiting), label + 4, row).style.dim, true, "the button looks refused with a pick waiting")
   for (const popup of ["n", "b", ESC]) {
     const side = ready()
     side.build.handleData(popup, side.layout)
-    // The main actions stay under the build menu and the hand (the owner, 2026-12-20: "The left-menu should always show
-    // those options at the bottom").
-    assert.equal(startRow(side), side.layout.panelLastRow, `${JSON.stringify(popup)}: Start round went away under it`)
+    // The main actions stay over the build menu and the hand (the owner, round 8: "the top side of the left menu will be
+    // the main actions").
+    assert.equal(startRow(side), side.layout.panelRow + 2, `${JSON.stringify(popup)}: Start round went away over it`)
     const inPopup = screenText(side).split("\n").filter((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("Start round"))
-    assert.equal(inPopup.length, popup === ESC ? 1 : 0, `${JSON.stringify(popup)}: Start round in the popup`)
+    assert.equal(inPopup.length, 0, `${JSON.stringify(popup)}: Start round in the popup`)
     assert.doesNotMatch(screenText(side), /Close/, `${JSON.stringify(popup)}: a Close row`)
   }
   // Held down, the button is drawn pressed.
@@ -66,14 +66,13 @@ test("Start round is the last of the main actions at the foot of the panel, unde
   assert.notDeepEqual(cellAt(down, at + 4, startRow(held)).style, up, "a mouse button held on it does not look pressed")
 })
 
-test("s, p, Esc then Enter or s, and a click on the button all make the cursor the rally point, with a pick waiting or made", () => {
+test("s, p, Enter on the map then Up to Start and Enter, and a click on the button all make the cursor the rally point, with a pick waiting or made", () => {
   const presses: readonly (readonly [string, (session: Session) => void])[] = [
     ["s", (session) => session.build.handleData("s", session.layout)],
     ["p", (session) => session.build.handleData("p", session.layout)],
     ["a click on the button's label", (session) => click(session, session.layout.panelColumn + Math.floor(session.layout.panelLimit / 2), startRow(session))],
     ["a click at the button's far end", (session) => click(session, session.layout.panelColumn + session.layout.panelLimit - 1, startRow(session))],
-    ["Esc, Enter: the game menu's first row", (session) => [ESC, ENTER].forEach((key) => session.build.handleData(key, session.layout))],
-    ["Esc, s", (session) => [ESC, "s"].forEach((key) => session.build.handleData(key, session.layout))],
+    ["Enter, Up, Enter: the panel's actions come round to Start", (session) => [ENTER, "\u001b[A", ENTER].forEach((key) => session.build.handleData(key, session.layout))],
     ["s in the Nexus popup", (session) => ["n", "s"].forEach((key) => session.build.handleData(key, session.layout))],
     ["s in the build popup", (session) => ["b", "s"].forEach((key) => session.build.handleData(key, session.layout))],
   ]
@@ -148,11 +147,13 @@ test("a click on the map points the rally point there, a second click on it star
   assert.ok(byRow.build.pulse !== null)
 })
 
-test("in the game menu s is Start Battle and o is Settings, and pressing Start during a Pulse only says it is committed", () => {
+test("in the game menu s does nothing and o is Settings, and pressing Start during a Pulse only says it is committed", () => {
   const menu = ready()
   menu.build.handleData(ESC, menu.layout) // at rest, Esc opens the game menu
   assert.equal(menu.build.state.popup, "game-menu")
-  assert.equal(menu.build.state.popupHighlight, 0, "the game menu does not open on Start Battle")
+  assert.equal(menu.build.state.popupHighlight, 0, "the game menu does not open on Settings")
+  menu.build.handleData("s", menu.layout)
+  assert.equal(menu.build.state.popup, "game-menu", "s left the game menu: Start is not in it")
   menu.build.handleData("o", menu.layout)
   assert.equal(menu.build.state.popup, "settings")
 

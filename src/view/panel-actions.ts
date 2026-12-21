@@ -1,8 +1,8 @@
-// **The panel's actions** (the owner, 2026-12-20: "The left menu should split in two parts: the bottom actions are the
-// main actions: build, nexus, start, with extra actions if hovering or selecting a building"): the main actions on the
-// info panel's last rows, always there in the Build Phase; over them, with a line between, the building actions of the
-// player's building under the cursor (or Place, while a building is armed; Undo power, while the hand shows the power
-// kept); and a line over all of them, under the card or the list above. Each row's key is drawn by `drawHotkeyLabel`
+// **The panel's actions** (the owner, 2026-12-20, and round 8: "the top side of the left menu will be the main actions"):
+// the main actions on the info panel's first rows, always there in the Build Phase, a line under them; and at the
+// panel's foot, a line over them, the context's actions: the building actions of the player's building under the
+// cursor (or Place, while a building is armed; Undo power, while the hand shows the power kept). The card, the build
+// menu or the hand sits between. Each row's key is drawn by `drawHotkeyLabel`
 // (`hotkey-label.ts`). Where they sit is `panelSplit` (`src/build/build-list.ts`), which the mouse and the pointer read too.
 
 import { panelSplit } from "../build/build-list.ts"
@@ -28,7 +28,7 @@ export function shownActions(input: Pick<BuildCompositionInput, "context" | "sta
   const { context, state } = input
   if (state.committed || input.pulse !== undefined) return []
   const building = state.popup === "build" ? [] : panelBuildingActions(context, state)
-  return [...building, ...mainActions(context, state)]
+  return [...mainActions(context, state), ...building]
 }
 
 /** Where the panel's parts sit now (`panelSplit`) for the actions it shows. */
@@ -91,6 +91,6 @@ export function hoveredAction(input: Pick<BuildCompositionInput, "context" | "st
   if (state.popup === "build") return "open-build"
   if (state.popup === "nexus-powers") return "open-nexus-powers"
   if (state.popup !== "actions") return null
-  const row = [...panelBuildingActions(context, state), ...mainActions(context, state)][state.popupHighlight]
+  const row = [...mainActions(context, state), ...panelBuildingActions(context, state)][state.popupHighlight]
   return row?.main === true ? row.command.kind : null
 }

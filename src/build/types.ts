@@ -286,9 +286,9 @@ export type Popup =
 export const CONTEXT_POPUPS: ReadonlySet<Popup> = new Set<Popup>()
 
 /**
- * **The panel's parts that hold the keyboard**, which draw no box: the info panel is their list. `actions`: the actions at
- * the panel's bottom, a building's over the main actions (Build, Nexus powers, Start round), which Enter on the map
- * gives the keyboard; `build`: the build menu in the panel's top part; `nexus-powers`: the hand, there too. While one
+ * **The panel's parts that hold the keyboard**, which draw no box: the info panel is their list. `actions`: the main
+ * actions at the panel's top (Build, Nexus powers, Start round) and a building's at its foot, which Enter on the map
+ * gives the keyboard; `build`: the build menu under the main actions; `nexus-powers`: the hand, there too. While one
  * holds the keyboard the cursor is a `<` just right of the panel, level with the row it points at (the owner,
  * 2026-12-20: "the cursor always stays on the map, but this time it is 'hovering' and pointing to the right option on
  * the left").

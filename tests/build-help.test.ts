@@ -134,7 +134,7 @@ test("a refused placement is said in red with its tile, then — lapsed — quie
 
 test("the game menu lists [c] Controls and hotkeys right after Settings", () => {
   // Activity logs and Save game sit between Controls and Restart.
-  assert.deepEqual(GAME_MENU_ROWS, ["start", "settings", "controls", "activity", "save", "replay", "restart", "quit"])
+  assert.deepEqual(GAME_MENU_ROWS, ["settings", "controls", "activity", "save", "replay", "restart", "quit"])
   const side = buildSide()
   keys(side, ESC)
   const text = screenText(side)

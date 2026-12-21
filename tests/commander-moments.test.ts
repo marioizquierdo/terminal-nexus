@@ -35,7 +35,7 @@ import {
 } from "../src/view/commander-moments.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import { lineLength } from "../src/view/pulse-voice.ts"
-import { buildSide, compose, keys, panelLines } from "./build-helpers.ts"
+import { buildSide, compose, keys, panelLines, cardLines } from "./build-helpers.ts"
 
 const VASSE = "unit.citizen.vasse"
 
@@ -178,7 +178,7 @@ test("the cursor on her shows her portrait on her card, every number kept at 80 
   const context = starterContext()
   const side = buildSide({ context, cursor: herTile(context) })
   const frame = compose(side, {}, "truecolor")
-  const lines = panelLines(side, frame)
+  const lines = cardLines(side, frame)
   assert.match(lines[0] ?? "", /^ _@_ +Vasse/)
   assert.match(lines[1] ?? "", /^\(-_-\)/)
   for (const label of ["HEALTH", "ATTACK", "RANGE"]) assert.ok(lines.some((line) => line.startsWith(label)), `${label} is cut from her card`)

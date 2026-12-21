@@ -105,7 +105,7 @@ function noteText(side: BuildSide): string {
 // --- The game menu's row ----------------------------------------------------------------------------
 
 test("the game menu has [a] Activity logs between Controls and Save game, saying what it is for", () => {
-  assert.deepEqual(GAME_MENU_ROWS, ["start", "settings", "controls", "activity", "save", "replay", "restart", "quit"])
+  assert.deepEqual(GAME_MENU_ROWS, ["settings", "controls", "activity", "save", "replay", "restart", "quit"])
   const side = session()
   keys(side, ESC)
   const text = screenText(side)

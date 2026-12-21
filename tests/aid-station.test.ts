@@ -23,7 +23,7 @@ import { placementRun } from "../src/view/placement.ts"
 import { COLOR_DEPTHS, DEFAULT_PRESENTATION, EFFECT_RECIPES, MEND_GLYPH, STYLE_ROLES, cellAt, mendTile } from "../src/view/index.ts"
 import type { EffectContext, EffectInstance, EffectRecipe } from "../src/view/index.ts"
 import { battleRoundScreen } from "./battle-round-frame.ts"
-import { ARM, MAXIMUM, MINIMUM, buildSide, compose, keys, panelLines } from "./build-helpers.ts"
+import { ARM, MAXIMUM, MINIMUM, buildSide, compose, keys, panelLines, cardLines } from "./build-helpers.ts"
 import { loadSandbox, playSandbox } from "./helpers.ts"
 
 const AID = "building.citizen.aidstation"
@@ -400,7 +400,7 @@ function withAidStation(): BuildContext {
   return { ...context, buildMenu: [...context.buildMenu, { hotkey, contentId: AID, label: CARD_TEXT[AID]?.title ?? AID, cost: 25 }] }
 }
 
-test("the Aid Station's card fits the panel whole — its subtitle on one line, its description never cut, Place over the main actions — at 80x24 and 104x32, in ASCII and Unicode", () => {
+test("the Aid Station's card fits the panel whole — its subtitle on one line, its description never cut, Place at the panel's foot — at 80x24 and 104x32, in ASCII and Unicode", () => {
   for (const terminal of [MINIMUM, MAXIMUM]) {
     for (const pack of ["ascii", "unicode"] as const) {
       const where = `${terminal.columns}x${terminal.rows}, ${pack}`
@@ -410,7 +410,7 @@ test("the Aid Station's card fits the panel whole — its subtitle on one line, 
       const card = currentCard(side.context, side.build.state)
       assert.ok(card !== null && card.icon.kind === "entity" && card.icon.contentId === AID, `${where}: the Aid Station's card is not showing`)
       assert.equal(card.title, "Aid Station")
-      const lines = panelLines(side, compose(side, { glyphPack: pack }))
+      const lines = cardLines(side, compose(side, { glyphPack: pack }))
       assert.match(lines[0] as string, /^\+ +Aid Station/, `${where}: the icon and title`)
       assert.equal(lines[1]?.trim().endsWith(card.subtitle), true, `${where}: the subtitle is not on one line under the title`)
       const body = lines.slice(2).map((line) => line.trim()).filter((line) => line !== "")
@@ -421,8 +421,8 @@ test("the Aid Station's card fits the panel whole — its subtitle on one line, 
       for (const label of ["COST", "HEALTH", "SIZE", "RANGE", "BUILD RANGE"]) {
         assert.ok(card.stats.some((stat) => stat.label === label), `${where}: no ${label} row`)
       }
-      // Its Place is the panel's actions', over the main actions.
-      assert.ok(body.includes("[enter] Place"), `${where}: no Place over the main actions`)
+      // Its Place is the context's action, at the panel's foot.
+      assert.ok(body.includes("[enter] Place"), `${where}: no Place at the panel's foot`)
       assert.ok(!body.includes("[esc] Cancel"), `${where}: a Cancel row: Esc cancels, with no row`)
     }
   }

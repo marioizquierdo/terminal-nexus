@@ -18,7 +18,7 @@ import { TUNING } from "../src/build/tuning.ts"
 import type { CardReveal } from "../src/view/build.ts"
 import { BuildAnimation, livePresentation } from "../src/view/build-live.ts"
 import { terrainGlyph } from "../src/view/theme.ts"
-import { ENTER, ESC, MAXIMUM, MINIMUM, OPEN_GROUND, ROOMY, buildSide, compose, keys, panelLines, screenText, ARM } from "./build-helpers.ts"
+import { ENTER, ESC, MAXIMUM, MINIMUM, OPEN_GROUND, ROOMY, buildSide, cardLines, compose, keys, panelLines, screenText, ARM } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
 /** The card reveal `progress` of the way through its default length. */
@@ -45,14 +45,14 @@ function onIncoming(side: Side, contentId: string): void {
 
 // --- The card ----------------------------------------------------------------------------------------
 
-test("a card opens on the panel's first line: its icon, its title, its subtitle — no header row above it", () => {
+test("a card opens under the main actions and their line: its icon, its title, its subtitle — no header row above it", () => {
   // Open ground's panel is the build menu (tests/build-list.test.ts); a card is everything else.
   for (const [name, open, title] of [
     ["a building being placed", [ARM(1)], /^\[b\] +Barracks/],
   ] as const) {
     const side = buildSide()
     keys(side, ...open)
-    assert.match(panelLines(side, compose(side))[0] as string, title, name)
+    assert.match(cardLines(side, compose(side))[0] as string, title, name)
   }
 })
 
@@ -70,12 +70,15 @@ test("no credits on a card — open ground's, a building's being placed or plann
   }
 })
 
-test("a building's card: its glyphs, its title and subtitle, its description, its numbers with the cost first, then Place over the main actions", () => {
+test("a building's card: its glyphs, its title and subtitle, its description, its numbers with the cost first, then Place at the panel's foot", () => {
   for (const terminal of [MINIMUM, ROOMY]) {
     const side = buildSide({ terminal })
     keys(side, ARM(1)) // the Barracks
-    const lines = panelLines(side, compose(side))
+    const frame = compose(side)
+    const lines = cardLines(side, frame)
     const card = lines.join("\n")
+    // The main actions the panel always opens with, a line under them.
+    assert.deepEqual(panelLines(side, frame).slice(0, 3).map((line) => line.trimEnd()), ["[b] Build", "[n] Nexus powers", "[s] Start round 1"])
     assert.match(lines[0] as string, /^\[b\] +Barracks/)
     // The subtitle beside the icon's second row (owner: "use that subtitle space for the subtitle").
     assert.match(lines[1] as string, /^\|_\| +Trains troopers +$/)
@@ -85,11 +88,10 @@ test("a building's card: its glyphs, its title and subtitle, its description, it
     assert.match(card, /^SIZE +3x2$/m)
     // Cost first, as the owner listed them ("cost, health, size, attack").
     assert.ok(card.indexOf("COST") < card.indexOf("HEALTH"))
-    // Place, the panel's action while it is armed, a line, then the main actions the panel always ends on; no Cancel:
-    // Esc cancels.
-    assert.deepEqual(lines.slice(-5).map((line) => line.trimEnd()).filter((line) => !/^-+$/u.test(line)), ["[enter] Place", "[b] Build", "[n] Nexus powers", "[s] Start round 1"])
+    // Place, the context's action while it is armed, at the panel's foot under a line; no Cancel: Esc cancels.
+    assert.deepEqual(lines.slice(-2).map((line) => line.trimEnd()), ["-".repeat(lines.at(-2)?.trimEnd().length ?? 0), "[enter] Place"])
     assert.doesNotMatch(card, /Cancel/)
-    assert.doesNotMatch(lines.slice(0, -5).join("\n"), /\[\d\]|\[n\]|\[s\]|\[b\] Build|\[enter\]/)
+    assert.doesNotMatch(lines.slice(0, -2).join("\n"), /\[\d\]|\[n\]|\[s\]|\[b\] Build|\[enter\]/)
     assert.doesNotMatch(card, /undo|remove|bksp/)
   }
 })
@@ -152,7 +154,7 @@ test("a unit that fights hand to hand says melee for its range; one that shoots 
 
 test("the panel says what is under the cursor as it moves: open ground's card, the Nexus and its numbers, a planned building and its cost", () => {
   const side = buildSide()
-  assert.match(panelLines(side, compose(side))[0] ?? "", /Open ground/)
+  assert.match(cardLines(side, compose(side))[0] ?? "", /Open ground/)
   side.build.run([{ kind: "move-cursor", dx: 0, dy: -2 }]) // onto the Nexus
   const nexus = screenText(side)
   assert.match(nexus, /Citizen Nexus/)
@@ -170,7 +172,7 @@ test("the panel says what is under the cursor as it moves: open ground's card, t
   assert.match(text, /COST {2,}40/)
   assert.match(text, /Trains troopers/)
   planned.build.run([{ kind: "move-cursor", dx: 0, dy: 4 }])
-  assert.match(panelLines(planned, compose(planned))[0] ?? "", /Open ground/)
+  assert.match(cardLines(planned, compose(planned))[0] ?? "", /Open ground/)
 })
 
 test("a building's build range is one number: now for one standing, for next round for one being placed or planned, none for one cut off", () => {
@@ -260,7 +262,7 @@ test("every card fits the panel whole — its subtitle on one line beside the ic
         if (showsBuildList(side.build.state)) continue
         const card = currentCard(side.context, side.build.state)
         assert.ok(card !== null, `${where}: no card`)
-        const lines = panelLines(side, compose(side, { glyphPack: pack }))
+        const lines = cardLines(side, compose(side, { glyphPack: pack }))
         assert.equal(lines[1]?.trim().endsWith(card.subtitle), true, `${where}: the subtitle is not on one line under the title`)
         // The description, read back off the panel, is all there, word for word.
         // Under the icon: two rows (title and subtitle), or a Commander's portrait, three.
@@ -297,12 +299,12 @@ test("arming reveals the card: its words typed in reading order, more as it goes
   const side = buildSide()
   keys(side, ARM(1)) // the Barracks, whose placement frames are authored
   const still = compose(side, {}, "truecolor")
-  const typed = (progress: number): number => panelLines(side, compose(side, { cardReveal: reveal(progress) }, "truecolor")).join("").replace(/\s+/gu, "").length
+  const typed = (progress: number): number => cardLines(side, compose(side, { cardReveal: reveal(progress) }, "truecolor")).join("").replace(/\s+/gu, "").length
   assert.ok(typed(0.05) < typed(0.5), "nothing more was typed halfway")
-  assert.ok(typed(0.5) < panelLines(side, still).join("").replace(/\s+/gu, "").length, "the card was whole halfway")
+  assert.ok(typed(0.5) < cardLines(side, still).join("").replace(/\s+/gu, "").length, "the card was whole halfway")
   // The icon goes up: early on it is not yet the finished building.
   const icon = (lines: readonly string[]): string => lines.slice(0, 2).join("|")
-  assert.notEqual(icon(panelLines(side, compose(side, { cardReveal: reveal(0.05) }, "truecolor"))), icon(panelLines(side, still)), "the icon is already finished")
+  assert.notEqual(icon(cardLines(side, compose(side, { cardReveal: reveal(0.05) }, "truecolor"))), icon(cardLines(side, still)), "the icon is already finished")
   assert.deepEqual(compose(side, { cardReveal: reveal(1) }, "truecolor"), still)
 })
 

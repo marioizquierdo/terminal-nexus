@@ -184,7 +184,7 @@ test("no popup has a row that only goes back: every popup carries [x] in its tit
     return spec.rows.flatMap((row) => (row.kind === "option" ? [row] : []))
   }
   // Start Battle leads the game menu; then Settings, Controls, Activity logs, Save game, Watch last battle.
-  assert.deepEqual(optionsOf([ESC]).map((option) => option.hotkey), ["s", "o", "c", "a", "v", "w", "r", "q"])
+  assert.deepEqual(optionsOf([ESC]).map((option) => option.hotkey), ["o", "c", "a", "v", "w", "r", "q"])
   for (const begin of [["d", "e"], ["?"]]) assert.deepEqual(optionsOf(begin), [], JSON.stringify(begin))
   // The export is its text, to its last row.
   const exported = buildSide()

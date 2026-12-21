@@ -20,7 +20,7 @@ import { wrapWords } from "../terminal/wrap-words.ts"
 import type { Section } from "./all-settings.ts"
 import { SECTIONS, SHOWN_SETTINGS, setting, shownSetting } from "./all-settings.ts"
 import type { BuildLayout } from "./layout.ts"
-import { START_KEY, cellForTile } from "./layout.ts"
+import { cellForTile } from "./layout.ts"
 import type { Camera } from "./camera.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { CONTROLS_TITLE, controlsPage } from "./help.ts"
@@ -41,7 +41,7 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, exportText, nexusPowers, remaining, missingFor, saveRefusal, panelActions, panelBuildingActions, startRoundLabel } from "./state.ts"
+import { NO_REPLAY, exportText, nexusPowers, remaining, missingFor, saveRefusal, panelActions, panelBuildingActions } from "./state.ts"
 import { cardText, currentCard } from "./card.ts"
 import { LIST_ROW_HEIGHT, buildListPlacement, handPlacement, panelSplit } from "./build-list.ts"
 import type { BuildCommand, DialogLine, NexusPowerOption, PopupMessage } from "./types.ts"
@@ -147,7 +147,7 @@ export type PopupSpec = Readonly<{
   /** A narrower box than the usual, for a short list. */
   width?: number
   /** With `dock: "list"`, which of the panel's lists it is: the build menu, the hand, or the actions (`building` of them
-   *  a building's, over the main actions). */
+   *  the context's, after the main actions). */
   panel?: Readonly<{ part: "build" | "hand" | "actions"; building?: number }>
   click?: BuildCommand
 }>
@@ -230,7 +230,7 @@ function settingsSpec(state: BuildState): PopupSpec {
   }
 }
 
-/** The game menu: Start Battle, Settings, Controls and hotkeys, Activity logs, Save game, Watch last battle, Restart, Quit. Every row is an option, and the
+/** The game menu, for what is outside the battle (the owner, round 8: Start "no longer" in it): Settings, Controls and hotkeys, Activity logs, Save game, Watch last battle, Restart, Quit. Every row is an option, and the
  *  highlight is `GAME_MENU_ROWS`'s index. Save game is dimmed where nothing can be saved, its description saying why. No row
  *  goes back to the game: Esc, `x`, the top bar's `close [esc]` and a click outside do, as for every popup. */
 function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
@@ -240,17 +240,6 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
     title: "MENU",
     rows: [
       { kind: "blank" },
-      // First, and the row the menu opens on: with the arrows, Enter and Esc alone the Battle Round is Esc, Enter (the
-      // owner, 2026-12-14: Start Battle "in the ESC menu ... will at least keep the rule"). `s` here as on the map.
-      {
-        kind: "option",
-        hotkey: START_KEY,
-        label: startLabel(context, state),
-        command: { kind: "open-battle-round" },
-        highlighted: on("start"),
-        description: startSays(context, state),
-        ...(state.committed || context.battleOver !== undefined ? { muted: true } : {}),
-      },
       {
         kind: "option",
         hotkey: "o",
@@ -311,18 +300,6 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
       },
     ],
   }
-}
-
-/** Start's words, on its main action at the bottom of the info panel and its row in the game menu (`startRoundLabel`). */
-export function startLabel(context: Pick<BuildContext, "spectating">, state: Pick<BuildState, "roundNumber">): string {
-  return startRoundLabel(context, state)
-}
-
-/** What the game menu's Start Battle row says under its name. */
-function startSays(context: BuildContext, state: BuildState): string {
-  if (context.battleOver !== undefined) return "The battle is over."
-  if (state.committed) return "The Battle Round is playing."
-  return context.spectating === true ? "Both scripts' build actions, revealed and played." : "The rally point, then the Battle Round"
 }
 
 /** The export: where the text also went, then the text itself — a list of its lines with a highlight
@@ -617,7 +594,7 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     case "rally-point":
       return null
     case "actions": {
-      // The panel's actions (`panelActions`): a building's, over the main actions. A click on one does it, as its key does.
+      // The panel's actions (`panelActions`): the main actions, then a building's. A click on one does it, as its key does.
       const building = panelBuildingActions(context, state).length
       return {
         title: "Actions",

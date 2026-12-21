@@ -1397,7 +1397,8 @@ export function anythingToBuild(context: BuildContext, state: BuildState): boole
 }
 
 /**
- * **The main actions**, at the bottom of the info panel and always there in the Build Phase (the owner, 2026-12-20: "The
+ * **The main actions**, at the top of the info panel (the owner, round 8: "moving ... build Nexus powers and start round
+ * ... all the way to the top of the left menu") and always there in the Build Phase (the owner, 2026-12-20: "The
  * main actions during a build phase are '[B]uild', '[N]exus powers', and '[S]tart round N' ... always available"). **A main
  * action is grey when it has nothing left to do, and still taken** (the owner, round 7): Build once nothing in the menu
  * can be bought (the credits spent; `u` gives them back) or while a building is being placed; Nexus powers once the
@@ -1419,7 +1420,7 @@ const UNDO_POWER: PanelAction = { hotkey: "u", label: "Undo power", command: { k
 /** The row while a building is armed: Enter places it (Esc, as everywhere, cancels, and needs no row). */
 const PLACE: PanelAction = { hotkey: "enter", label: "Place", command: { kind: "place" }, main: false }
 
-/** **The context's actions**, which the panel lists over the main actions, a line between: those of the player's building
+/** **The context's actions**, which the panel lists at its foot, under the card and a line: those of the player's building
  *  under the cursor; while a building is armed, Place; while the hand shows this round's power, Undo power. None once
  *  the build actions are handed in. */
 export function panelBuildingActions(context: BuildContext, state: BuildState): PanelAction[] {
@@ -1436,22 +1437,29 @@ export function panelBuildingActions(context: BuildContext, state: BuildState): 
   }))
 }
 
-/** **The panel's actions**, top to bottom, in the order Up and Down walk them while they hold the keyboard (the `actions`
- *  popup): the building's own, then the main actions. */
+/** **The panel's actions**, in the order Up and Down walk them while they hold the keyboard (the `actions` popup): the
+ *  main actions at the panel's top, then the context's at its foot. */
 export function panelActions(context: BuildContext, state: BuildState): PanelAction[] {
-  return [...panelBuildingActions(context, state), ...mainActions(context, state)]
+  return [...mainActions(context, state), ...panelBuildingActions(context, state)]
 }
 
-/** **The default action**, which Enter on the map puts the panel's actions on: Build, unless what is under the cursor
+/** **The default action**, the row Enter on the map puts the panel's actions on: Build, unless what is under the cursor
  *  names its own (the owner, round 7: "the default pre-selected action is always build, unless the selected tile ... has
- *  a defaultAction override"). The player's own Nexus names Nexus powers. */
-function defaultAction(context: BuildContext, state: BuildState): BuildCommand["kind"] {
-  return nexusUnder(context, state.planned, state.cursor) ? "open-nexus-powers" : "open-build"
-}
-
+ *  a defaultAction override"). The player's own Nexus names Nexus powers; a building of the player's names its first
+ *  upgrade still to buy (round 8: "The default action should be production line, which is the default upgrade"), grey
+ *  or not. */
 function firstActionRow(context: BuildContext, state: BuildState): number {
-  const kind = defaultAction(context, state)
-  return Math.max(0, panelActions(context, state).findIndex((row) => row.command.kind === kind))
+  const rows = panelActions(context, state)
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  const upgrade =
+    building === null || nexusUnder(context, state.planned, state.cursor)
+      ? undefined
+      : buildingActions(context, state, building).find((row) => row.action.kind === "upgrade" && row.value !== "undo")
+  const at = (match: (row: PanelAction) => boolean): number => rows.findIndex(match)
+  const own = upgrade === undefined ? -1 : at((row) => row.command.kind === "building-action" && row.command.key === upgrade.hotkey)
+  if (own >= 0) return own
+  const kind = nexusUnder(context, state.planned, state.cursor) ? "open-nexus-powers" : "open-build"
+  return Math.max(0, at((row) => row.command.kind === kind))
 }
 
 /** The build menu's rows in the info panel, in the order Up/Down walk them: every building in the build menu, and
@@ -2235,10 +2243,13 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
   }
 }
 
-/** A building's action done from its row in the panel's actions: done as its key does on the map, and the actions keep
- *  the keyboard on the same row. */
+/** A building's action done from its row in the panel's actions: done as its key does on the map, then the keyboard
+ *  back on the map; refused, the actions keep it on the same row. */
 function underActions(context: BuildContext, state: BuildState, command: BuildCommand): BuildState {
   const done = applyCommand(context, { ...state, popup: null, popupUnder: [] }, command)
+  // Taken, the keyboard goes back to the map, the building's card showing what changed (the owner, round 8: "You press
+  // enter, and it goes back to the barracks, which is still showing the barracks information"). Refused, it stays.
+  if (done.fitted !== state.fitted || done.held !== state.held) return { ...done, popupHighlight: 0 }
   const reopened: BuildState = { ...done, popup: "actions", popupUnder: state.popupUnder, popupHighlight: state.popupHighlight }
   return { ...reopened, popupHighlight: Math.min(state.popupHighlight, panelActions(context, reopened).length - 1) }
 }

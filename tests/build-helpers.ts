@@ -267,6 +267,14 @@ export function panelLines(side: Pick<Side, "layout">, frame: ReadonlyCellFrame)
   return rows
 }
 
+/** The info panel's lines under the main actions and the line under them: the card, the build menu or the hand, then
+ *  the context's actions at the foot. The whole panel when it has no line (the build actions handed in). */
+export function cardLines(side: Pick<Side, "layout">, frame: ReadonlyCellFrame): string[] {
+  const lines = panelLines(side, frame)
+  const line = lines.findIndex((text) => /^[-─━═]+\s*$/u.test(text))
+  return line < 0 ? lines : lines.slice(line + 1)
+}
+
 /** The info panel's cells on one frame row, left to right. */
 export function panelCells(side: Pick<Side, "layout">, frame: ReadonlyCellFrame, row: number): Cell[] {
   const cells: Cell[] = []

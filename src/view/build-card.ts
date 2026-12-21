@@ -113,12 +113,12 @@ export function drawCard(cells: BandCell[], input: BuildCompositionInput, pack: 
   })
 }
 
-/** The info panel: the card of what is under the cursor (`currentCard`), or of the building armed, from the panel's
- *  first row. */
+/** The info panel: the card of what is under the cursor (`currentCard`), or of the building armed, under the main
+ *  actions. */
 function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, look: CardLook): void {
   const { context, state, layout } = input
-  // The actions at the bottom, always (`panel-actions.ts`); over them the build menu or the hand while one holds the
-  // keyboard, or else the card.
+  // The main actions at the top and the context's at the foot, always (`panel-actions.ts`); between them the build menu
+  // or the hand while one holds the keyboard, or else the card.
   drawPanelActions(cells, input, pack)
   if (showsBuildList(state)) {
     drawBuildList(cells, input, pack)
@@ -129,7 +129,13 @@ function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: Gl
     return
   }
   const card = currentCard(context, state)
-  if (card !== null) drawCardBody(cells, input, pack, layout.panelRow, card, look)
+  if (card !== null) drawCardBody(cells, input, pack, cardTop(input), card, look)
+}
+
+/** The card's first row: under the main actions and their line (`panelSplit`), or the panel's first once the build
+ *  actions are handed in and there are none. */
+function cardTop(input: Pick<BuildCompositionInput, "context" | "state" | "layout" | "pulse">): number {
+  return shownActions(input).length === 0 ? input.layout.panelRow : shownSplit(input).topFirst
 }
 
 /**
@@ -260,12 +266,12 @@ function drawCardBody(
  * actions, and a building's icon is its own art.
  */
 export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card | null): { row: number; command: BuildCommand }[] {
-  // The panel's actions at the bottom, always; over them the build menu's rows while it holds the keyboard, or the card's.
+  // The panel's actions, always; between them the build menu's rows while it holds the keyboard, or the card's.
   const actions = panelActionRows(input)
   if (showsBuildList(input.state)) return [...buildListActions(input), ...actions]
   if (card === null || input.state.popup !== null) return actions
   const rows: { row: number; command: BuildCommand }[] = []
-  drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, input.layout.panelRow, card, finishedCard("monochrome"), rows)
+  drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, cardTop(input), card, finishedCard("monochrome"), rows)
   return [...rows, ...actions]
 }
 

@@ -1,7 +1,7 @@
 // The info panel's actions and the build menu in it (docs/system-design/ui-patterns.md, "The info panel's actions" and
-// "The build menu"; the owner, 2026-12-18 to 2026-12-20). The panel ends in the main actions, `[b] Build`, `[n] Nexus
-// powers` and `[s] Start round 1`, a line over them; Enter on the map gives them the keyboard on the default action, and the
-// cursor becomes a `<` just right of the panel, level with that row. Build puts the build menu in the panel's top part:
+// "The build menu"; the owner, 2026-12-18 to 2026-12-20). The panel opens with the main actions, `[b] Build`, `[n] Nexus
+// powers` and `[s] Start round 1`, a line under them; Enter on the map gives them the keyboard on the default action, and
+// the cursor becomes a `<` just right of the panel, level with that row. Build puts the build menu under them:
 // each building its picture, its name and cost, and a blank row, the highlighted one's subtitle on that row; Up and Down
 // come round inside it; Enter arms one. Esc goes back to the map from either. Driven through raw bytes into the real
 // adapters.
@@ -17,7 +17,7 @@ import { shownBuildRange } from "../src/view/build-areas.ts"
 import { hotkeyLabel } from "../src/view/panel-actions.ts"
 import { TUNING } from "../src/build/tuning.ts"
 import { cellAt } from "../src/view/frame.ts"
-import { DOWN, ENTER, ESC, MAXIMUM, OPEN_GROUND, UP, buildSide, clickPanelRow, compose, keys, noticeText, panelLines, screenText } from "./build-helpers.ts"
+import { ARM, DOWN, ENTER, ESC, MAXIMUM, OPEN_GROUND, UP, buildSide, cardLines, clickPanelRow, compose, keys, noticeText, panelLines, screenText } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
 /** Open ground far outside the starter base. */
@@ -40,13 +40,13 @@ function pointer(side: Side): number | null {
 /** What the map shows of the build range now. */
 const rangeShown = (side: Side): unknown => shownBuildRange({ context: side.context, state: side.build.state } as never)
 
-test("the panel ends in the main actions, a line over them: [b] Build, [n] Nexus powers, [s] Start round 1", () => {
+test("the panel opens with the main actions, a line under them: [b] Build, [n] Nexus powers, [s] Start round 1, then the card", () => {
   for (const terminal of [undefined, MAXIMUM]) {
     const side = buildSide(terminal === undefined ? {} : { terminal })
     const lines = panel(side).split("\n")
-    assert.match(lines[0] ?? "", /Open ground/, "the card on top")
-    assert.deepEqual(lines.slice(-3), ["[b] Build", "[n] Nexus powers", "[s] Start round 1"])
-    assert.match(lines.at(-4) ?? "", /^-+$/u, "a line over them")
+    assert.deepEqual(lines.slice(0, 3), ["[b] Build", "[n] Nexus powers", "[s] Start round 1"])
+    assert.match(lines[3] ?? "", /^-+$/u, "a line under them")
+    assert.match(lines[4] ?? "", /Open ground/, "the card under it")
     for (const item of side.context.buildMenu) assert.ok(!lines.join("\n").includes(item.label), `no ${item.label}: the list waits for Build`)
   }
   assert.equal(hotkeyLabel("s", "Start round 2").text, "[s] Start round 2")
@@ -64,7 +64,7 @@ test("one component draws a hotkey: with Unicode symbols the key's letter is und
   const side = buildSide()
   const frame = compose(side, { glyphPack: "unicode" })
   const lines = panelLines(side, frame).map((line) => line.trimEnd())
-  assert.deepEqual(lines.slice(-3), ["Build", "Nexus powers", "Start round 1"])
+  assert.deepEqual(lines.slice(0, 3), ["Build", "Nexus powers", "Start round 1"])
   const row = panelSplit(side.layout, 0).actionRows[0]!
   assert.equal(cellAt(frame, side.layout.panelColumn, row).style.underline, true, "the B underlined")
   assert.notEqual(cellAt(frame, side.layout.panelColumn + 1, row).style.underline, true, "and only the B")
@@ -92,14 +92,15 @@ test("Enter on the map gives the actions the keyboard on Build: the cursor is a 
   assert.deepEqual(side.build.state.cursor, OPEN_GROUND, "the cursor where it was")
 })
 
-test("Build opens the build menu over the actions: the units and credits on top, each building its picture, name and cost, a blank row under all but the highlighted one", () => {
+test("Build opens the build menu under the main actions: the units and credits on top, each building its picture, name and cost, a blank row under all but the highlighted one", () => {
   for (const terminal of [undefined, MAXIMUM]) {
     const side = buildSide(terminal === undefined ? {} : { terminal })
     keys(side, ENTER, ENTER)
     assert.equal(side.build.state.popup, "build")
     const text = panel(side)
     const lines = text.split("\n")
-    assert.match(lines[0] ?? "", /^units \d+\/\d+ +\S \d+$/u, "the units at the left, the credits at the right")
+    assert.deepEqual(lines.slice(0, 3), ["[b] Build", "[n] Nexus powers", "[s] Start round 1"], "the main actions stay over it")
+    assert.match(lines[4] ?? "", /^units \d+\/\d+ +\S \d+$/u, "the units at the left, the credits at the right")
     assert.doesNotMatch(screenText(side), /TERMINAL NEXUS.*units/u, "not on the top bar while the list is open")
     const placed = buildListPlacement(side.layout, side.context.buildMenu.length, 0)
     for (const { index, row } of placed.rows) {
@@ -111,7 +112,6 @@ test("Build opens the build menu over the actions: the units and credits on top,
       if (index === 0) assert.ok(second.startsWith(subtitle), `${item.label}, highlighted: its subtitle`)
       else assert.equal(second.trim(), "", `${item.label}: a blank row under it`)
     }
-    assert.deepEqual(lines.slice(-3), ["[b] Build", "[n] Nexus powers", "[s] Start round 1"], "the main actions stay under it")
     assert.equal(pointer(side), placed.rows[0]!.row, "the < on the highlighted building")
   }
 })
@@ -275,15 +275,16 @@ test("Build is grey once nothing can be bought, still opens the build menu, and 
   assert.equal(mainActions(spending.context, spending.build.state)[0]?.dim, undefined, "undone: Build lights again")
 })
 
-test("an armed building's actions are Place over the main actions, Build grey; b goes back to the build menu on the same building", () => {
+test("an armed building's action is Place at the panel's foot, Build grey; b goes back to the build menu on the same building", () => {
   const side = buildSide()
   keys(side, "b", DOWN, ENTER)
   const armed = side.build.state.armed
   assert.notEqual(armed, null)
   assert.deepEqual(panelBuildingActions(side.context, side.build.state).map((row) => `${row.hotkey} ${row.label}`), ["enter Place"])
   const lines = panel(side).split("\n")
-  assert.deepEqual(lines.slice(-5), ["[enter] Place", lines.at(-4), "[b] Build", "[n] Nexus powers", "[s] Start round 1"])
-  assert.match(lines.at(-4) ?? "", /^-+$/u, "a line between")
+  assert.deepEqual(lines.slice(0, 3), ["[b] Build", "[n] Nexus powers", "[s] Start round 1"])
+  assert.equal(lines.at(-1), "[enter] Place")
+  assert.match(lines.at(-2) ?? "", /^-+$/u, "a line over it")
   assert.ok(!lines.join("\n").includes("Cancel"), "no Cancel row: Esc cancels")
   assert.equal(mainActions(side.context, side.build.state)[0]?.dim, true, "Build grey while armed")
   keys(side, "b")
@@ -291,6 +292,28 @@ test("an armed building's actions are Place over the main actions, Build grey; b
   assert.equal(side.build.state.popup, "build")
   assert.equal(side.build.state.popupHighlight, armed, "on the same building")
   assert.ok(!noticeText(side).includes("first"), "no refusal")
+})
+
+test("Enter on a Barracks lands on Production line, its first upgrade; Enter takes it and the keyboard goes back to the map, the card saying the new wave", () => {
+  // The owner, round 8: "You press enter, and it goes back to the barracks, which is still showing the barracks
+  // information. So you will see the updated value."
+  const side = buildSide()
+  keys(side, ARM(1)) // the Barracks
+  side.build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }])
+  const barracks = side.build.state.planned[0]!
+  const { cursor } = side.build.state
+  side.build.run([{ kind: "move-cursor", dx: barracks.anchor.x - cursor.x, dy: barracks.anchor.y - cursor.y }])
+  assert.match(cardLines(side, compose(side)).join("\n"), /^WAVE +4 troopers at 5s$/m)
+  keys(side, ENTER)
+  const rows = panelActions(side.context, side.build.state)
+  assert.equal(rows[side.build.state.popupHighlight]?.label, "Production line", "the default action is its upgrade")
+  keys(side, ENTER)
+  assert.equal(side.build.state.popup, null, "back to the map")
+  assert.deepEqual(side.build.state.cursor, barracks.anchor, "on the Barracks still")
+  assert.match(cardLines(side, compose(side)).join("\n"), /^WAVE +5 troopers at 5s$/m, "the card says the new wave")
+  // Bought, it is no longer the default: Enter is on Build again.
+  keys(side, ENTER)
+  assert.equal(panelActions(side.context, side.build.state)[side.build.state.popupHighlight]?.label, "Build")
 })
 
 test("placing outside the build range says Can't build here beside the cursor, and nothing is placed", () => {

@@ -535,7 +535,7 @@ test("no top bar line or quick action is cut off at the 80-column floor", () => 
   // The round on open ground's card; the main actions under it, whole.
   assert.match(text, /\| Build Phase, round 1 of 8\. +[|+]/)
   assert.match(text, /\| \[b\] Build +[|+]/)
-  assert.match(text, /\| \[s\] Start round 1 +\|/)
+  assert.match(text, /\| \[s\] Start round 1 +[|+]/)
 })
 
 test("a building that costs more than is left cannot be armed: the notice says why", () => {
@@ -601,7 +601,7 @@ test("on a small battlefield the ground's card and the main actions are drawn wh
     // No base on this battlefield, so the cursor is outside one: Build is there, quiet, whole, and the button.
     assert.match(text, /\| Build Phase, round 1 of 8\. +[|+]/, `${width}x${height}: the round`)
     assert.match(text, /\| \[b\] Build +[|+]/, `${width}x${height}: [b] Build`)
-    assert.match(text, /\| \[s\] Start round 1 +\|/, `${width}x${height}: Start round`)
+    assert.match(text, /\| \[s\] Start round 1 +[|+]/, `${width}x${height}: Start round`)
   }
 })
 

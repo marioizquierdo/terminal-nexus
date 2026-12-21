@@ -201,17 +201,17 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
   description, numbers), and a button at its bottom. No card has one now: an armed building's Place is one of the
   panel's actions.
-- **the panel's actions**, **main actions**, **default action** — the info panel's bottom rows: the context's actions
-  (the building under the cursor's, Undo building among them while it is planned; Place while a building is armed;
-  Undo power while the hand shows the power kept), a line, then the main actions, Build, Nexus powers and Start round
-  N, always the last three, grey when they have nothing left to do and still taken. Enter on the map gives them the
-  keyboard on the default action: Build, unless what is under the cursor names its own (the player's Nexus: Nexus
-  powers). The cursor waits as a `<` beside the row, `>>` beside the hand. _Avoid_: building popup, context popup
+- **the panel's actions**, **main actions**, **default action** — the info panel's rows to press: at its top the main
+  actions, Build, Nexus powers and Start round N, always the first three, grey when they have nothing left to do and
+  still taken; at its foot the context's actions (the building under the cursor's, Undo building among them while it
+  is planned; Place while a building is armed; Undo power while the hand shows the power kept). Enter on the map gives
+  them the keyboard on the default action: Build, unless what is under the cursor names its own (the player's Nexus:
+  Nexus powers; a building of the player's: its first upgrade still to buy). The cursor waits as a `<` beside the row, `>>` beside the hand. _Avoid_: building popup, context popup
   (both retired 2026-12-20).
-- **hand** — the Nexus powers dealt this round, listed in the info panel's top part while Nexus powers has the
+- **hand** — the Nexus powers dealt this round, listed in the info panel under the main actions while Nexus powers has the
   keyboard; the powers kept so far are in the **Nexus box** at the map's top left beside it.
 - **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start row. A
-  **modal popup** opens in the middle; the **game menu** is the modal popup Esc opens, Start its first row; a
+  **modal popup** opens in the middle; the **game menu** is the modal popup Esc opens, for what is outside the battle; a
   **message** has nothing to choose. **Highlight** is the chosen row of a popup, of the panel's actions or of the build
   menu, and only that. _Avoid_: build popup, tile popup (both retired 2026-12-18).
 - **title menu** — the first screen.
