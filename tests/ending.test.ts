@@ -244,15 +244,6 @@ test("the result says what happened in words: won, lost, drawn or timed out — 
   assert.equal(resultOf(outcome("B", "annihilation"), "B").headline, "VICTORY")
 })
 
-test("the mission's Experiments need no restart, and each names the question it serves", () => {
-  const mission = EXPERIMENT_FIELDS.filter((candidate) => candidate.section === "mission")
-  assert.ok(mission.some((spec) => spec.field === ("buildRange" satisfies keyof Experiments)), "Build range is not an Experiment")
-  for (const spec of mission) {
-    assert.equal(spec.applies, "now", `${spec.field} needs a restart`)
-    assert.ok(spec.question.length > 30, `${spec.field} does not say what it is for`)
-  }
-})
-
 test("the result's line for a Commander who fell says when she is back: next round, or the rounds she is out for", () => {
   const vasse = (returnsInRound: number, fellInRound = 1, player: "A" | "B" = "A") => [{ player, contentId: "unit.citizen.vasse", fellInRound, returnsInRound }]
   const going = { verdict: { kind: "continue" as const }, round: 1, of: 3 }

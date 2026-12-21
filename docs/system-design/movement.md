@@ -144,8 +144,7 @@ restarts and lines up with the round: a Barracks sends four troopers, a Den five
 building's own roof**, on the tiles nearest where the side is heading, so a base's units come out on the side facing
 the combat.
 
-- **Off the roof**: a unit on its own side's roofs walks the roofs toward the enemy and steps down where its way goes
-  (the "Way off the roof" Experiment: `route`, the default, or `nearest`, stepping down at once).
+- **Off the roof**: a unit on its own side's roofs walks the roofs toward the enemy and steps down where its way goes.
 - **A wave with no room waits**: the building owes the rest and sets each unit down the first tick there is room;
   meanwhile anything idle on its side's roofs makes way, to the nearest ground off them. A wave the army's supply holds
   back moves nobody.

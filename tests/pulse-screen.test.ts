@@ -575,7 +575,7 @@ test("Replay plays it from the top and frames the view again", () => {
   assert.deepEqual(played.build.state.cursor, nexusTile(played.context), "the view was not framed again")
 })
 
-test("the last three seconds warn, and `d` over a Pulse opens Settings at the mission's Experiments", () => {
+test("the last three seconds warn, and `d` over a Pulse opens Settings at the first Experiment", () => {
   const played = victorious()
   const moments = times(played)
   at(played, moments.stopMs - 1500)
@@ -585,9 +585,8 @@ test("the last three seconds warn, and `d` over a Pulse opens Settings at the mi
 
   played.build.handleData("d", played.layout)
   assert.equal(played.build.state.popup, "settings")
-  assert.equal(played.build.state.popupHighlight, settingRow("buildRange"), "d did not open at the mission's Experiments")
-  assert.match(screenText(played), /Build range\s+<\s+6 tiles\s+>/)
-  // Before a Pulse it is still the first Experiment.
+  assert.equal(played.build.state.popupHighlight, FIRST_EXPERIMENT_ROW)
+  // Before a Pulse it is the first Experiment too.
   const before = newSession()
   before.build.handleData("d", before.layout)
   assert.equal(before.build.state.popupHighlight, FIRST_EXPERIMENT_ROW)

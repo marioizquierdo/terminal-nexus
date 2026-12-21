@@ -418,17 +418,8 @@ test("a power kept lasts: the next round lists it as active, and the round's han
 
 // --- Optional, or required ---------------------------------------------------------------------------------------
 
-test("the Nexus pick Experiment: required refuses Start Battle Round until a power is kept; optional starts without one", () => {
+test("the Nexus pick is optional: Start Battle Round goes on with no power kept", () => {
   const optional = buildSide()
   keys(optional, "s")
   assert.equal(optional.build.state.popup, "rally-point", "an optional pick held the round back")
-
-  const required = buildSide()
-  required.build.dispatch({ kind: "experiment-adjust", field: "powerPick", step: 1 })
-  assert.equal(required.build.state.experiments.powerPick, "required")
-  keys(required, "s")
-  assert.equal(required.build.state.popup, null, "the round opened with the pick still waiting")
-  assert.equal(required.build.state.status.text, "Pick a Nexus power first: [n].")
-  keys(required, "n", "1", "s")
-  assert.equal(required.build.state.popup, "rally-point")
 })

@@ -33,7 +33,7 @@ node scripts/playtest.mjs --keys "Esc Down Down Space*4" --print all # every ste
 node scripts/playtest.mjs --keys "Esc n 1 Tab S-Left*5" --png final  # one PNG
 node scripts/playtest.mjs --keys "Esc Down Down Space*4" --gif --name hatchery-run
 node scripts/playtest.mjs --file flow.keys --size 104x30 --colors monochrome --png all
-node scripts/playtest.mjs --settings "buildRange=8 powerPick=required" --keys "Esc 1 Enter"  # start from an export
+node scripts/playtest.mjs --settings "holdWindowMs=250 keyReleases=off" --keys "Esc 1 Enter"  # start from an export
 node scripts/playtest.mjs --keys "Esc n 1 1 Enter" --activity Interactions   # what the run recorded
 node scripts/playtest.mjs --load saves/starter.save.json --png final    # the starter map: bigger than the view
 node scripts/playtest.mjs --load saves/crossing-round-4.save.json --png final   # round 4, no keys at all
@@ -123,7 +123,7 @@ which skips it (`Enter` reads the next line; `--keys "Enter Enter Enter" --png a
   menu first). `Esc s Right` switches the background to light; `d` opens the Experiments.
 - `Esc a`: the Activity logs window (`Right` steps the filter, `e` exports).
 - `click@3,7`: click a screen cell (0-based column, row); `click:22,9` clicks tile 22,9.
-- `--settings "buildRange=8 powerPick=required"`: start from an export, or just pairs; a name that
+- `--settings "holdWindowMs=250 keyReleases=off"`: start from an export, or just pairs; a name that
   is no longer an Experiment is skipped with a note on stderr.
 - `--activity [filter]`: print what the run recorded in the Activity Logs (Everything when no filter
   is named; `Interactions`, `Problems`) and save `<name>-activity.txt`, with times on the script's own

@@ -247,8 +247,8 @@ export type ContentDef = Readonly<{
    * Construction territory (pulse.md): a building with this projects a build range — its player may build
    * within this many tiles of it, measured as range is (`footprintWithin`), to the nearest tile of its footprint, a
    * row counting two columns — while it is linked to its side's Nexus. Absent: it projects none. Only the Build Phase reads it
-   * (`src/build/territory.ts`); the battle engine never does. While the "Build range" Experiment is being felt, its
-   * value replaces this number on every building that has one.
+   * (`src/build/territory.ts`); the battle engine never does. The tuned build range (`buildRange`)
+   * replaces this number on every building that has one.
    */
   constructionRadius?: number
   /**
@@ -292,12 +292,6 @@ export type ProductionRecipe = Readonly<{
   firstTicks: number
   /** Ticks from one wave to the next. */
   intervalTicks: number
-  /**
-   * How its units leave its roof (pulse.md, units walk out over the roofs): absent, by their ordinary route toward
-   * where they are going, stepping down on the side that faces it; `"ground"`, to the nearest open ground first, then
-   * on their way. The "Way off the roof" Experiment sets it on every building that makes units.
-   */
-  exit?: "ground"
 }>
 
 /**

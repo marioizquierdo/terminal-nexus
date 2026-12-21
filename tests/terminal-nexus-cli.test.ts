@@ -130,7 +130,7 @@ test("--help documents --at with every place and level, and the one tuning flag"
   assert.match(result.stdout, /--p1 <who>, --p2 <who>/)
   assert.doesNotMatch(result.stdout, /story|mission/iu)
   assert.match(result.stdout, /--scroll-margin/)
-  assert.match(result.stdout, /buildRange=8&reducedMotion=true/)
+  assert.match(result.stdout, /keyReleases=off&reducedMotion=true/)
 })
 
 test("--load opens a save at its Build Phase, with --p1 and --p2 as the skirmish command takes them, and refuses what the screen cannot play", () => {

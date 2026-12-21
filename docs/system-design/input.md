@@ -147,7 +147,7 @@ and tuned values*. Reading an export back is this page's, because it is an input
 - **`--settings "<text>"`** (the terminal game and the scripted playtest) and `#settings=` (the browser
   page) read an export back, skipping an unknown name or a bad value one at a time, so an agent sees
   exactly what the owner saw. Pairs may be separated by spaces, lines or `&`, as a route's query is
-  (`buildRange=8&reducedMotion=true`), and every on/off setting takes on/off, true/false, yes/no and
+  (`keyReleases=off&reducedMotion=true`), and every on/off setting takes on/off, true/false, yes/no and
   1/0 — a yes/no one, and one whose values hold an "off" (Key releases' `true` is `auto`; the popup
   pulse's `false` is 0); a yes word with several "on" values to choose from is skipped, not guessed. An
   old export's names are read by the tier each setting is on now: a settled one is skipped quietly, a

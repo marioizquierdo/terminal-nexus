@@ -354,7 +354,7 @@ export class PulsePresenter {
    * its last seconds begin (or the stop, when there is no warning) — "the camera is centred at the nexus",
    * so the next Build Phase starts where the base is. Each once per run.
    *
-   * **The prelude's camera**: given the view's size (`reveals`, the Prelude camera Experiment on), a round with a
+   * **The prelude's camera**: given the view's size (`reveals`), a round with a
    * prelude starts by looking at the view that shows the most of the enemy's new buildings (`lookAtMost`), as they
    * come in, and goes back to the Nexus as the fight's first tick comes. Given `null`, or with nothing new, the view
    * goes to the Nexus at once, as it always did.

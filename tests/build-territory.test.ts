@@ -9,8 +9,8 @@
 import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { defaultValue, shownSetting } from "../src/build/all-settings.ts"
-import { formatSettingsExport } from "../src/build/settings-export.ts"
+import { defaultValue } from "../src/build/all-settings.ts"
+import { TUNING } from "../src/build/tuning.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { anchorForCursor, armingSpot, buildRange, legalityAt } from "../src/build/state.ts"
 import { territoryOf } from "../src/build/territory.ts"
@@ -190,25 +190,14 @@ test("removing and undoing a planned building is never refused: nothing planned 
   assert.equal(side.build.state.planned.length, 0)
 })
 
-test("the build range is an Experiment: 4, 6 or 8 tiles, felt at once, and written into the export", () => {
-  const spec = shownSetting("buildRange")
-  assert.equal(spec.tier, "experiment")
-  assert.equal(spec.section, "mission")
-  assert.deepEqual(spec.values, [4, 6, 8])
-  assert.equal(spec.applies, "now")
-  assert.doesNotMatch(spec.question, /\((F|Q)\d+\)/)
-  // A Turret eight tiles from the Barracks (two columns and three rows off its corner): refused at 6, placed once
-  // the range is 8, without a restart.
+test("the build range is a tuned 6 tiles: a Turret eight tiles from the Barracks is refused", () => {
+  assert.equal(TUNING.buildRange, 6)
+  // Two columns and three rows off the Barracks's corner: beyond 6.
   const side = buildSide({ context: { ...testBase(), allotment: 1000 } })
   keys(side, "3")
   moveTo(side, { x: 23, y: 14 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 0)
-  side.build.dispatch({ kind: "experiment-adjust", field: "buildRange", step: 1 })
-  assert.equal(side.build.state.experiments.buildRange, 8)
-  keys(side, ENTER)
-  assert.equal(side.build.state.planned.length, 1, side.build.state.status.text)
-  assert.match(formatSettingsExport({ settings: side.build.state.settings, experiments: side.build.state.experiments }), /^buildRange = 8\b/m)
   // And a Hatchery is one of the buildings that project one: every building the player places does.
   assert.equal(FIXTURE_REGISTRY.get(HATCHERY).constructionRadius, 6)
 })

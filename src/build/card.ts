@@ -227,7 +227,7 @@ export function fittedSpawns(context: Pick<BuildContext, "registry" | "buildMenu
 /** The label of the number a building that projects a build range shows. */
 const BUILD_RANGE = "BUILD RANGE"
 
-/** How far a building lets its player build from it — the "Build range" Experiment's value while it is felt —
+/** How far a building lets its player build from it — the tuned `buildRange` —
  *  as any range is said, one number: a standing building gives it now. `null` for one that projects none (the
  *  raid's, today). */
 function buildRangeStat(context: Pick<BuildContext, "registry">, contentId: string, state?: SettingSource): CardStat | null {

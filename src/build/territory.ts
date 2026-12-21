@@ -5,9 +5,8 @@
 // - **Every building that projects** (its content has a `constructionRadius`) lets its player build within
 //   that many tiles of it, measured as range is measured (`footprintWithin`, `src/engine/geometry/coords.ts`): to the
 //   nearest tile of its footprint, a row counting two columns, so a build range of 6 reaches 6 columns either side
-//   of the building and 3 rows above and below it — as far on screen either way. While the "Build range"
-//   Experiment is being felt, its value is every projecting building's radius (it replaces the number on the
-//   content).
+//   of the building and 3 rows above and below it — as far on screen either way. The tuned build
+//   range (`buildRange`) is every projecting building's radius (it replaces the number on the content).
 // - **The player's Nexus roots a network.** Two of the player's buildings are linked when their build
 //   ranges meet — share a tile, so their footprints are at most the two radii apart (`footprintDistance`): exactly
 //   so for build ranges of whole rows, an even number of columns, as every build range is — and the network is
@@ -61,7 +60,7 @@ export type Territory = Readonly<{
 export type TerritorySource = Readonly<{ terrain: MapTerrain; registry: ContentRegistry; standing: readonly StandingBuilding[] }>
 
 /**
- * How far a building lets its player build from it — `override` (the "Build range" Experiment's value)
+ * How far a building lets its player build from it — `override` (the tuned `buildRange`)
  * for every building that projects at all, its own `constructionRadius` without one — or `null` for one
  * that projects nothing.
  */
@@ -72,10 +71,9 @@ export function constructionRadiusOf(definition: ContentDef, override?: number):
 
 /**
  * The build range a Build Phase opens with, and keeps: the standing buildings linked from the Nexus as far
- * as their build ranges meet, and every tile within the radius of a linked one. `radius` is the "Build range"
- * Experiment's value (`constructionRadiusOf`). Nothing planned is part of it, so it is worked out once for a
- * context and a radius and kept (the context never changes while its screen is open; the radius is an
- * Experiment that may).
+ * as their build ranges meet, and every tile within the radius of a linked one. `radius` is the tuned
+ * `buildRange` (`constructionRadiusOf`). Nothing planned is part of it, so it is worked out once for a
+ * context and a radius and kept (the context never changes while its screen is open, and a test may hand in another radius).
  */
 export function territoryOf(source: TerritorySource, radius?: number): Territory {
   let kept = TERRITORIES.get(source)

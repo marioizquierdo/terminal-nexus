@@ -1,6 +1,6 @@
 // Building layouts (src/measure/layouts.ts): the owner's test of units walking out over the roofs — four Barracks built
 // three ways, their troopers coming off the roofs and marching on the enemy. Where a player builds decides how tight
-// the army stands when it meets the enemy; and the "Way off the roof" Experiment changes it. The whole simulation,
+// the army stands when it meets the enemy. The whole simulation,
 // over many seeds, is `node bin/measure.ts layouts` and the report in docs/history/reports/.
 
 import { test } from "node:test"
@@ -9,28 +9,24 @@ import { layoutRegistry, layoutOpening, SHAPES } from "../src/measure/index.ts"
 import type { Shape } from "../src/measure/index.ts"
 import { measureSave } from "../src/measure/index.ts"
 
-/** How tight `shape` stands at first contact against its mirror, on one seed, leaving the roofs by `exit`. */
-function spread(shape: Shape, exit: "route" | "ground"): number {
-  const { battle } = measureSave(layoutOpening(shape, shape), 1, layoutRegistry(exit))
+/** How tight `shape` stands at first contact against its mirror, on one seed. */
+function spread(shape: Shape): number {
+  const { battle } = measureSave(layoutOpening(shape, shape), 1, layoutRegistry())
   const west = battle.sides.A.spreadAtContact
   assert.ok(west !== null, `${shape} never met the enemy`)
   return west
 }
 
 test("where the Barracks stand decides how tight the army meets the enemy: a block tightest, a line next, set apart loosest", () => {
-  const [block, apart, line] = SHAPES.map((shape) => spread(shape, "route"))
+  const [block, apart, line] = SHAPES.map((shape) => spread(shape))
   assert.deepEqual(SHAPES, ["block", "apart", "line"])
   assert.ok((block as number) < (line as number) && (line as number) < (apart as number), `block ${block}, line ${line}, apart ${apart}`)
   // Set apart is more than twice as loose as a block.
   assert.ok((apart as number) > 2 * (block as number))
 })
 
-test("walking the roofs keeps a block's wave together; stepping down the nearest way spills it off every side", () => {
-  assert.ok(spread("block", "ground") > 2 * spread("block", "route"), "the way off the roof did not change how a block's army stands")
-})
-
 test("a layout battle is the same battle every time, and ends with a Nexus falling", () => {
-  const play = () => measureSave(layoutOpening("block", "line"), 1, layoutRegistry("route")).battle
+  const play = () => measureSave(layoutOpening("block", "line"), 1, layoutRegistry()).battle
   const once = play()
   assert.deepEqual(play(), once)
   assert.equal(once.reason, "nexus-destroyed")

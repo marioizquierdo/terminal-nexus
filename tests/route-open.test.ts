@@ -211,8 +211,8 @@ test("the scripted playtest opens a battle at a round, and refuses a title menu 
   assert.match(frameToText(third.frames[0]!.frame), /build phase - round 3 of 8/u)
   assert.equal(third.context.round?.number, 3)
   // With a settings text, the rounds on the way are played with its Experiments too.
-  const settled = runBuildPlaytest({ steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 2 }, experiments: { buildRange: 8 } })
-  assert.equal(settled.frames[0]!.state.experiments.buildRange, 8)
+  const settled = runBuildPlaytest({ steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 2 }, experiments: { holdWindowMs: 250 } })
+  assert.equal(settled.frames[0]!.state.experiments.holdWindowMs, 250)
   assert.throws(() => playtestOpening({ at: "settings" }), /--at settings is on the title menu, and the scripted playtest plays a Build Phase/u)
   assert.throws(() => playtestOpening({ at: "story" }), /Story waits until Skirmish is solid/u)
   // A Skirmish opens on its seed, or a save file at its round, and slots the screen cannot play are refused.
@@ -225,10 +225,10 @@ test("the scripted playtest opens a battle at a round, and refuses a title menu 
   assert.throws(() => playtestOpening({}, "--keys", { load: "saves/crossing-round-4.save.json", slots: { p1: "script:rush", p2: "build:" } }), /p2 as the player is not built yet/u)
   assert.throws(() => playtestOpening({ at: "settings" }, "--keys", { load: "x.save.json" }), /give one of them/u)
   // Without --at, the starter map's first round; its keys are read as the game reads --keys, and refused by name.
-  const opening = playtestOpening({ keys: "Esc n 1", settings: "buildRange=8" })
+  const opening = playtestOpening({ keys: "Esc n 1", settings: "holdWindowMs=250" })
   assert.equal(formatRoute(opening.at), "skirmish?load=saves/starter.save.json")
   assert.deepEqual(opening.steps, parseKeyScript("Esc n 1"))
-  assert.equal(opening.settings, "buildRange=8")
+  assert.equal(opening.settings, "holdWindowMs=250")
   assert.throws(() => playtestOpening({ keys: "Esc Dwn" }), /^Error: --keys: unknown key "Dwn"/u)
   assert.throws(() => playtestOpening({ keys: "Esc Dwn" }, "my-flow.keys"), /^Error: my-flow\.keys: unknown key "Dwn"/u)
 })

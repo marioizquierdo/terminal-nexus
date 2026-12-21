@@ -50,13 +50,11 @@ import { COLOR_DEPTHS, GLYPH_PACKS, THEMES } from "../terminal/display.ts"
 export type Tier = "player" | "experiment" | "tuned"
 
 /** The titled groups Settings lists its rows under, in order, with a blank line between them. */
-export type Section = "display" | "keyboard" | "effects" | "mission"
+export type Section = "display" | "keyboard"
 
 export const SECTIONS: readonly Readonly<{ section: Section; title: string }>[] = [
   { section: "display", title: "DISPLAY" },
   { section: "keyboard", title: "KEYBOARD NAVIGATION" },
-  { section: "effects", title: "EFFECTS" },
-  { section: "mission", title: "THE BATTLE" },
 ]
 
 /** When a change is seen: at once, or only once the Build Phase starts over. */
@@ -85,14 +83,6 @@ type Description = Readonly<{
  *  unless it says). A shown one (player or experiment) must be described; a tuned one may be. */
 type SettingSpec = Readonly<{ default: Value; unit?: Unit }> &
   (Readonly<{ tier: "tuned" } & Partial<Description>> | (Readonly<{ tier: "player" | "experiment" }> & Description))
-
-const POWER_PICK = ["optional", "required"] as const
-
-/** Where the view stands through the prelude (`preludeCamera`): on the enemy's new buildings, or on your Nexus. */
-const PRELUDE_CAMERA = ["reveals", "stay"] as const
-
-/** How a building's units leave its roof (`roofExit`): along their route, or to the nearest open ground. */
-const ROOF_EXIT = ["route", "ground"] as const
 
 export const ALL_SETTINGS = {
   // --- Display: the player's own, saved with the title menu's Settings -----------------------------
@@ -223,18 +213,6 @@ export const ALL_SETTINGS = {
    *  guess of two seconds), and became every popup's when the menus were merged; played since 2026-09-30 and
    *  settled 2026-12-20. An old export's `battleRoundPulseMs` is this one (`RENAMED_SETTINGS`, `src/build/tuning.ts`). */
   popupPulseMs: { tier: "tuned", default: 2000 },
-  /** Where the view stands while the prelude reveals the enemy's new buildings (`PulsePresenter.due`): on them, since
-   *  the owner's "the first thing to show ... is the enemy buildings or units that appear", or where it was, on your
-   *  Nexus, as the prelude first played (on a map wider than the view they came in off screen). First guess: on them. */
-  preludeCamera: {
-    tier: "experiment",
-    section: "effects",
-    label: "Prelude camera",
-    question: "Where the view is as the enemy's new buildings come in. Enemy: on them, then back. Yours: it stays on your Nexus.",
-    values: PRELUDE_CAMERA,
-    names: { reveals: "enemy", stay: "yours" },
-    default: "reveals",
-  },
   /** How long each arrow of the raid's intent trail takes to go a column's distance on toward what the raid goes
    *  for, a row taking twice as long — the owner's "a slow-moving line of arrows". A first guess he has not felt
    *  yet: about a raider's pace (a step across every 5 ticks, 417 ms) and slower than a runner's or a slinger's
@@ -291,22 +269,14 @@ export const ALL_SETTINGS = {
 
   /** How far the Nexus and every building linked to it let the player build from them, in tiles, as range
    *  is measured (`src/build/territory.ts`): a row counts two columns, so 6 reaches 6 columns either side and 3
-   *  rows up and down. It replaces each projecting building's own `constructionRadius` while it is felt. Every
+   *  rows up and down. It replaces each projecting building's own `constructionRadius`. Every
    *  value is a whole number of rows, so two buildings' ranges meet exactly where the buildings are no further
    *  apart than the two ranges. Measured on PERIMETER's starter map at the start of round 1, where the Barracks
    *  beside the Nexus is linked at every value: at 4, 66 tiles are buildable, a Barracks fits in 55 places and the
    *  best Turret reaches 5 of the probe's 19 steps; at 6, 112 tiles (109 places for a Barracks) and the best
    *  Turret 6; at 8, 166 tiles (160) and 7. Reaching the ridge takes four chained Turrets at 4, three at 6, two
    *  at 8. First guess: 6. */
-  buildRange: {
-    tier: "experiment",
-    section: "mission",
-    label: "Build range",
-    question: "How far from the Nexus and linked buildings you may build. Buildings link where their build ranges meet.",
-    values: [4, 6, 8],
-    unit: "tiles",
-    default: 6,
-  },
+  buildRange: { tier: "tuned", unit: "tiles", default: 6 },
 
   // --- A building's waves (the Commander round 5) ----------------------------------------------------
   // The owner: units a building spawns "should happen simultaneously at the beginning of the round, creating a
@@ -321,39 +291,13 @@ export const ALL_SETTINGS = {
 
   // --- The Nexus Pulse (the Commander step 8B) -------------------------------------------------------
   // The owner made the pick optional for testing (round 5: "Nexus Powers should be optional for now, it's easier
-  // for testing if I can just start a round"), and the Nexus Pulse's step was to settle with him whether it stays so
-  // once the powers are real. It asks him to feel both.
-
-  /** Whether a round may start with its Nexus power still unpicked: optional, or required — Start Battle Round
-   *  refused until one is kept, as the draft was first designed (a power dealt is a power gained). First guess:
-   *  optional, as it is. */
-  powerPick: {
-    tier: "experiment",
-    section: "mission",
-    label: "Nexus pick",
-    question: "Optional: a round may start with its Nexus power unpicked. Required: one is kept before every round.",
-    values: POWER_PICK,
-    default: "optional",
-  },
+  // for testing if I can just start a round"). A required pick was an Experiment until 2026-12-20, when the owner asked
+  // to clear the Experiments out: the pick stays optional, as he has always played it, with nothing to set.
 
   // --- Units walk out over the roofs (the pathfinding milestone, step 16H) ---------------------------------
   // The owner: units appear on the roof of the building that made them and "will just keep walking on the rooftops on
   // the natural direction where their destination is, this will help keep the troop waves together when they spawn".
-  // His idea is the default; the simulated game the step set (src/measure/layouts.ts) did not settle it on its
-  // own, so he feels the other way too.
-
-  /** How a building's units leave its roof: along their route toward where they are going, stepping down on the
-   *  side facing it (his idea), or to the nearest open ground first, so a wave spills off every side of a block.
-   *  Read when a battle starts (`src/cli/pulse-run.ts`). First guess: along the route. */
-  roofExit: {
-    tier: "experiment",
-    section: "mission",
-    label: "Way off the roof",
-    question: "Units come out on their building's roof. Route: they walk the roofs toward the enemy. Nearest: they step down at once.",
-    values: ROOF_EXIT,
-    names: { route: "route", ground: "nearest" },
-    default: "route",
-  },
+  // His idea is the only way off a roof since 2026-12-20; stepping down the nearest way was an Experiment until then.
 
   // --- The rally point (the owner, 2026-11-25, after playing it in a Skirmish) -------------------------
   // The troops gather at the rally point and hold it (the owner settled it, 2026-11-26, with the stance folded into

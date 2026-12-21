@@ -50,8 +50,8 @@ function neutralContext(): ReturnType<typeof testBase> {
 function screenAt(
   terminal: { columns: number; rows: number },
   drive: (build: BuildSession, layout: ReturnType<typeof buildLayout>) => void = () => {},
+  context: BuildContext = neutralContext(),
 ) {
-  const context: BuildContext = neutralContext()
   const layout = buildLayout(terminal, context.terrain)
   const build = readyBuildSession({ context, cursor: { x: 18, y: 13 }, viewport: layout.viewport })
   drive(build, layout)
@@ -347,12 +347,13 @@ test("the panel says nothing about a building until one is armed", () => {
 test("the notice says why a placement would be refused, and which tile it means", () => {
   // Moved off the info panel, where the owner never looked for it (2026-09-26), to the bottom row, and with map-first
   // to the notice over the map's corner (2026-12-04). The card keeps what the armed building does, and nothing else.
+  // A Barracks standing under the north-west wall, so the build range reaches the wall's rock.
+  const base = neutralContext()
+  const underTheWall = { ...base, standing: [...base.standing, { contentId: "building.citizen.barracks", anchor: { x: 13, y: 7 } }] }
   const onRock = screenAt(MINIMUM, (build, layout) => {
-    // At a build range of 4 the Nexus's own range reaches the row under the north-west wall's rock.
-    build.dispatch({ kind: "experiment-adjust", field: "buildRange", step: 1 })
     build.handleData("1", layout)
     build.run([{ kind: "move-cursor", dx: 19 - build.state.cursor.x, dy: 5 - build.state.cursor.y }])
-  })
+  }, underTheWall)
   assert.equal(noticeOf(onRock), "Cannot build here: rock in the way at 18,5.")
   assert.doesNotMatch(onRock.text, /CANNOT BUILD HERE/, "not shouted, and not on the panel as well")
   assert.match(onRock.text, /Trains troopers/, "the panel still says what the armed building does")

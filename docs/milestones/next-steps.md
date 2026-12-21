@@ -26,9 +26,8 @@ A new ask replaces an old one or waits its turn. Asks retired on 2026-11-12, and
   fighting army steps back for 2 seconds and forms up where it stands, and stragglers head for their army or their
   building. Try a home rally point against `--p2 script:agro`: does the army answer raids on the base, and does the
   enemy step back out of it between rounds? Do the ranks read as an army holding ground? Between rounds, read what the battle destroyed; the game menu's `w` replays the
-  last battle. A round that settles fast-forwards, labelled; any key slows it back. The view now goes to the enemy's
-  new buildings while they come in and back to your Nexus for the fight: press `d`, find Prelude camera, and flip
-  `enemy` (the default) against `yours` (the old view, on your Nexus). Which do you want?
+  last battle. A round that settles fast-forwards, labelled; any key slows it back. The view goes to the enemy's
+  new buildings while they come in and back to your Nexus for the fight.
 - **Watch, five minutes: troops at a narrow door.** `npm run skirmish -- --load sandboxes/engage/engage-gap2-melee-vs-mix.save.json --play-to next --show 0,60,120,240,end`,
   then the same with `engage-gap2-airmix-vs-mix`: twelve troopers lose at a door two rows wide, and the same
   number with half of them in the air win. Does that read as good ground (a choice that matters) or as air too strong

@@ -62,6 +62,12 @@ const SETTLED_CHOICES = [
   // (2026-11-25: "When the battle ends, it will be nice that it goes directly to build mode"); waiting for Enter and
   // going on after a few seconds are gone (2026-12-20).
   "nextRound",
+  // Settled 2026-12-20, when the owner asked to clear the Experiments out, each at the way he had always played it: the
+  // Nexus power pick stays optional; the prelude's camera goes to the enemy's new buildings, then back; a wave walks
+  // its building's roofs toward where it is going (his idea), never stepping down the nearest way.
+  "powerPick",
+  "preludeCamera",
+  "roofExit",
 ] as const
 
 /** Tuned values since retired, because the rule they tuned is gone: the held-key ramp's hold step,

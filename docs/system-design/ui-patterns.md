@@ -288,8 +288,7 @@ contract):
 - **A row's states are the three of *States***: hovered is an inverse bar across the row, in one colour, only while
   its list has the keyboard; pressed is a stronger bar in the hotkey colour while its key or the mouse button is down.
   (RULE — `tests/build-lists.test.ts`)
-- **Disabled** rows (a building that cannot be afforded, Start Battle before the Nexus pick where the pick is required,
-  or Start on a battle that is over: "The battle is over: there is no next round.", the words the `skirmish` command
+- **Disabled** rows (a building that cannot be afforded, or Start on a battle that is over: "The battle is over: there is no next round.", the words the `skirmish` command
   refuses with) are drawn quietly, and pressing one is refused with its reason in the notice. (RULE —
   `tests/build-start.test.ts`, `tests/build-view.test.ts`)
 - **A building's actions are on its card and in its building popup** (the owner, 2026-10-16: "When a building is
@@ -365,10 +364,9 @@ actions and the context popups.
   first row, the one it opens on, so the arrows, Enter and Esc reach it (Esc, Enter; the owner, 2026-12-14, "that will
   at least keep the rule"). In the game menu Settings is `[o]`, so `s` means Start Battle everywhere. It makes the
   cursor the rally point (*The rally point*).
-  A Nexus power still waiting holds nothing back — for now the pick is optional (the owner: "it's easier for testing
-  if I can just start a round") — so it is never dim. With the Nexus pick Experiment on required, it is refused until
-  a power is kept: "Pick a Nexus power first: [n]." (RULE — `tests/build-start.test.ts`, `tests/build-nexus.test.ts`,
-  `tests/nexus-draft.test.ts`)
+  A Nexus power still waiting holds nothing back — the pick is optional (the owner: "it's easier for testing
+  if I can just start a round", settled 2026-12-20) — so it is never dim. (RULE — `tests/build-start.test.ts`,
+  `tests/build-nexus.test.ts`, `tests/nexus-draft.test.ts`)
 - ***The Nexus Pulse in its popup*** (`[n]`, from anywhere: the cursor glides to the Nexus and the popup opens when it
   lands): titled `NEXUS PULSE`, it reads `PICK ONE - or start without`, then the hand dealt this round — three
   powers, each its name under its digit with its rarity in a quiet word at the end of the row (`common`,
@@ -940,9 +938,8 @@ that way.
   settings flag and the export — `tests/build-experiments.test.ts`; how to ask is in the manual.)
 - **Once he settles one it moves to the tuned tier**: his value becomes its default, with who chose it
   and when, and it leaves Settings, so a new one stands out; it can come back the same way when a later
-  round wants to feel it again. Some stay on purpose: a number that depends on the player's keyboard or terminal (the
-  hold window, key releases), or a choice he has not felt yet (the prelude camera, the build range, the Nexus pick, the
-  way off the roof). The rest were settled on 2026-12-20, when the owner asked to clear the Experiments out. An Experiment can also be settled
+  round wants to feel it again. Two stay on purpose, as they depend on the player's keyboard or terminal: the
+  hold window and key releases. The rest were settled on 2026-12-20, when the owner asked to clear the Experiments out. An Experiment can also be settled
   by his words rather than an export (the one that could hide the incoming raid: "the enemy units should be
   visible without nexus powers"). A renamed setting keeps its old name readable in old exports.
   (RULE for the old names — `tests/build-all-settings.test.ts`)

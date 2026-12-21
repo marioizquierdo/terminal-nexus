@@ -102,7 +102,7 @@ then measures an orbit rather than a route.
   cosmetic draw taken from the gameplay stream.
 - Soak runs over many maps and seeds terminate, stay within a time budget, and never deadlock a contested
   corridor.
-- Answers to Q5 and Q7 in [`open-questions.md`](open-questions.md), earned rather than assumed.
+- An answer to Q7 in [`open-questions.md`](open-questions.md), earned rather than assumed.
 
 ## The battle screen (Mario, 2026-10-01)
 

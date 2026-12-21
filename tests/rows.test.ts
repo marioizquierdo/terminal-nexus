@@ -572,9 +572,7 @@ test("every range the content and the Experiments offer is a whole number of row
     // and a corner its card's words do not say.
     if (definition.attack?.kind === "melee" && definition.attack.range !== 1) odd.push(`${id} melee range ${definition.attack.range}`)
   }
-  for (const name of ["buildRange"] as const) {
-    for (const value of ALL_SETTINGS[name].values) if (!whole(value)) odd.push(`the ${name} Experiment offers ${value}`)
-  }
+  if (!whole(ALL_SETTINGS.buildRange.default)) odd.push(`the build range ${ALL_SETTINGS.buildRange.default}`)
   assert.deepEqual(odd, [])
   // Whatever the content says: an attack that reached 7 would turn its unit at 8, and send a worker running at 10.
   const seven: ContentDef = { ...FIXTURE_REGISTRY.get(TROOPER), attack: { kind: "ranged", range: 7, damage: 1, cooldownTicks: 12 } }

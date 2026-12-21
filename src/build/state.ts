@@ -29,7 +29,6 @@ import { DEFAULT_SETTINGS } from "../settings/types.ts"
 import type { GameMenuRow } from "./settings.ts"
 import {
   FIRST_EXPERIMENT_ROW,
-  FIRST_PULSE_EXPERIMENT_ROW,
   FIRST_SETTING_ROW,
   GAME_MENU_ROWS,
   SETTINGS_EXPORT_ROW,
@@ -315,9 +314,8 @@ export type BuildState = Readonly<{
   roundNumber: number
   /**
    * The Experiments (every setting on the experiment tier, `src/build/all-settings.ts`). State
-   * rather than context because they change while the screen is open; the input path reads keyboard
-   * navigation's, the view the prelude camera, and the battle the build range, the Nexus pick and the
-   * way off the roof — each through `setting(state, name)` where it may move between tiers. Survive a restart; not saved
+   * rather than context because they change while the screen is open; the input path reads them, the
+   * terminal's two — each through `setting(state, name)` where it may move between tiers. Survive a restart; not saved
    * anywhere else.
    */
   experiments: Experiments
@@ -829,7 +827,7 @@ export function costOf(context: BuildContext, contentId: string): number {
 
 /**
  * **The build range** in force: the construction territory the standing buildings give the player at the
- * "Build range" Experiment's radius (`src/build/territory.ts`) — what a new building must have a tile inside,
+ * tuned `buildRange` radius (`src/build/territory.ts`) — what a new building must have a tile inside,
  * and what the map shows while one is armed. Nothing planned adds to it: a building gives its range from the
  * round after it is planned, so the range is the same all phase long.
  */
@@ -863,8 +861,7 @@ export function buildingsOn(context: BuildContext, planned: readonly PlannedPlac
  * (`src/build/territory.ts`); when none is, the first of its tiles on the battlefield is named. Then each tile's own
  * problem — off the battlefield, rock, a building already there (a unit, anyone's, walks out from under a new building as the
  * round begins). Buildings may touch: one that makes units sets them on its
- * roof (pulse.md), so it keeps no room round it. `radius` is the "Build range" Experiment's value — its default when
- * the caller has no state to read it from.
+ * roof (pulse.md), so it keeps no room round it. `radius` is the tuned `buildRange`, unless a test hands in another.
  */
 export function legalityAt(
   context: BuildContext,
@@ -1193,9 +1190,8 @@ function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState 
 
 /** `s`, or the Start Battle Round entry: open the Battle Round confirmation over the battlefield, the menu lit behind
  *  it. Its row flashes "pressed" however it was reached — or, refused (a popup or a committed build actions hold
- *  it), a flicker beside the notice's reason. A Nexus power still waiting is no reason while the pick is
- *  optional (the "Nexus pick" Experiment): the screen says it is waiting, and the round can start without it;
- *  required, it is refused until one is kept. With a building armed, the building comes first
+ *  it), a flicker beside the notice's reason. A Nexus power still waiting is no reason: the pick is
+ *  optional, the screen says it is waiting, and the round can start without it. With a building armed, the building comes first
  *  (`refuseWhileArmed`). */
 function openBattleRound(context: BuildContext, state: BuildState): BuildState {
   // A battle over has no next round: refused, the reason in a notice.
@@ -1214,9 +1210,6 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
   if (refused !== null) return refused
   const lock = editLock(state)
   if (lock !== null) return { ...state, status: lock }
-  if (setting(state, "powerPick") === "required" && pendingPicks(context, state) > 0) {
-    return { ...state, status: status("Pick a Nexus power first: [n].", "warning") }
-  }
   return moveRallyPoint(context, state)
 }
 
@@ -1571,11 +1564,7 @@ function goBack(state: BuildState): BuildState {
  * committed Build Phase, since starting over from there is exactly what a playtest wants.
  */
 function openSettings(state: BuildState, section: "settings" | "experiments"): BuildState {
-  // While the Battle Round is on screen, `d` opens the Experiments already at the placeholder Pulse's —
-  // the raid and the crew, which someone watching it wants to change — rather than at the
-  // Build Phase's first.
-  const experiments = state.committed ? FIRST_PULSE_EXPERIMENT_ROW : FIRST_EXPERIMENT_ROW
-  return openFromGameMenu(state, "settings", "settings", section === "settings" ? FIRST_SETTING_ROW : experiments)
+  return openFromGameMenu(state, "settings", "settings", section === "settings" ? FIRST_SETTING_ROW : FIRST_EXPERIMENT_ROW)
 }
 
 /**

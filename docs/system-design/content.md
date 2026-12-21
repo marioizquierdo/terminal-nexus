@@ -87,7 +87,7 @@ interface ProductionRecipe {
 ```
 
 The sketch's `buildRadius` is built as `constructionRadius` on `ContentDef`: every building the player places
-has one, the battle engine never reads it, and while the "Build range" Experiment is felt its value stands in for
+has one, the battle engine never reads it, and the tuned build range (`buildRange`, 6) stands in for
 each ([`pulse.md`](pulse.md), construction territory).
 
 Supply: `supplyProvided`, how many more units a building lets its side field at once (the Nexus 12, a Supply

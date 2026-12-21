@@ -353,9 +353,8 @@ export class BuildSession {
     }
     if (this.presenter === null) return
     this.presenter.advance(now, hold)
-    // The Prelude camera Experiment: the view's size when the prelude should be looked at, `null` to stay on the Nexus.
-    const reveals = setting(this.buildState, "preludeCamera") === "reveals" ? this.buildState.viewport : null
-    for (const command of this.presenter.due(reveals)) this.dispatch(command)
+    // The prelude is looked at, with the view's size, then the view goes back to the Nexus for the fight.
+    for (const command of this.presenter.due(this.buildState.viewport)) this.dispatch(command)
     this.noteVoice()
     this.noteResult()
   }

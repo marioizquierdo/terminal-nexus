@@ -137,7 +137,7 @@ The page reads its address after `#` (`src/web/address.ts`):
 | Part | Is | Example |
 | --- | --- | --- |
 | `at=` | where to open: a route | `#at=skirmish?map=pocket&seed=3` |
-| `settings=` | a settings text for a Build Phase, as `--settings` takes it | `&settings=buildRange=8&reducedMotion=true` |
+| `settings=` | a settings text for a Build Phase, as `--settings` takes it | `&settings=keyReleases=off&reducedMotion=true` |
 | `keys=` | a key script played first on a Build Phase, as `--keys` takes it | `&keys=Esc n 1` |
 
 **A route and a settings text have `&` and `=` of their own**, so a part runs until the next `&at=`,

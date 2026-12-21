@@ -57,8 +57,9 @@ const RXVT_SHIFT_RIGHT = `${ESC}[c`
 
 function session(
   terminal = MINIMUM,
+  base: ReturnType<typeof testBase> = testBase(),
 ): { build: BuildSession; layout: ReturnType<typeof buildLayout>; context: ReturnType<typeof testBase> } {
-  const context = { ...testBase(), nexusDraft: NEUTRAL_NEXUS_DRAFT }
+  const context = { ...base, nexusDraft: NEUTRAL_NEXUS_DRAFT }
   const layout = buildLayout(terminal, context.terrain)
   const build = readyBuildSession({
     context,
@@ -387,12 +388,16 @@ test("a misclick costs one undo, which is what makes a two-click placement revis
   assert.equal(build.state.planned.length, 0)
 })
 
+/** The starter base with a Barracks standing under the north-west wall, so the build range reaches the wall's rock. */
+function underTheWall(): ReturnType<typeof testBase> {
+  const base = testBase()
+  return { ...base, standing: [...base.standing, { contentId: "building.citizen.barracks", anchor: { x: 13, y: 7 } }] }
+}
+
 test("legality: an illegal placement is refused with a reason and nothing is moved to fit", () => {
-  const { build, layout } = session()
+  // A Barracks standing under the north-west wall, so the build range reaches the wall's rock.
+  const { build, layout } = session(MINIMUM, underTheWall())
   const context = testBase()
-  // A build range of 4, so the Nexus's own range reaches the row under the north-west wall: no rock stands
-  // inside the range the map opens with at 3, and a building planned now gives none until it stands.
-  build.dispatch({ kind: "experiment-adjust", field: "buildRange", step: 1 })
   build.handleData("1", layout)
 
   // The north-west wall: rock at 8,5 through 21,5.

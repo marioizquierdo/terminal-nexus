@@ -175,7 +175,7 @@ test("the card says what is under the cursor as it moves: open ground, the Nexus
 
 test("a building's build range is one number: now for one standing, for next round for one being placed or planned, none for one cut off", () => {
   // Only what stands gives build range; a building planned this round gives its own once it stands. The number is
-  // the "Build range" Experiment's value, said as any range is, whatever the value is.
+  // the tuned build range, said as any range is.
   const range = (side: Side) => currentCard(side.context, side.build.state)?.stats.find((stat) => stat.label === "BUILD RANGE")
   const side = buildSide()
   const radius = setting(side.build.state, "buildRange")
@@ -189,20 +189,13 @@ test("a building's build range is one number: now for one standing, for next rou
   moveTo(side, { x: 26, y: 10 })
   assert.deepEqual(range(side), { label: "BUILD RANGE", value: String(radius) }, "the card of the standing Barracks")
   assert.match(panelLines(side, compose(side)).join("\n"), new RegExp(`^BUILD RANGE +${radius}$`, "m"), "the standing Barracks's build range is not on its row")
-  // A Barracks standing beyond the range of every building linked to the Nexus is cut off, and gives none, at
-  // every build range offered.
+  // A Barracks standing beyond the range of every building linked to the Nexus is cut off, and gives none.
   const far = { x: 34, y: 18 }
   const apart = buildSide({
     context: testBase(undefined, { standing: [...STARTER_STANDING, { contentId: "building.citizen.barracks", anchor: far }] }),
   })
   moveTo(apart, far)
-  const cutOff = (): void =>
-    assert.deepEqual(range(apart), { label: "BUILD RANGE", value: "cut off" }, `at a build range of ${setting(apart.build.state, "buildRange")}`)
-  cutOff()
-  for (const step of [1, -1, -1] as const) {
-    apart.build.dispatch({ kind: "experiment-adjust", field: "buildRange", step })
-    cutOff()
-  }
+  assert.deepEqual(range(apart), { label: "BUILD RANGE", value: "cut off" })
 })
 
 /** Every card the Build Phase can show: each building being placed, and the cursor over open ground, rock, a deposit,

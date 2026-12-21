@@ -22,7 +22,6 @@ milestone or backlog entry named, and nothing in the current milestone is blocke
 
 | Id | Question | Status | Waits on |
 | --- | --- | --- | --- |
-| [Q5](#q5--what-is-the-default-construction-radius) | What is the default construction radius? | OBSERVABLE | Mario's playtest of the Build range Experiment |
 | [Q7](#q7--do-workers-carry-or-produce-in-place) | Do workers carry, or produce in place? | OPEN | Milestone 7 (worker economy), for the storage half |
 | [Q13](#q13--where-do-workers-flee-and-what-counts-as-annihilation-on-a-battlefield-with-no-nexus) | Where do workers flee, and what counts as annihilation, with no Nexus? | OPEN | Milestone 16 (pathfinding) and the worker economy |
 | [Q19](#q19--where-should-a-sandbox-placement-mode-rewind-and-fast-forward-and-a-feedback-replay-engine-live) | Where do a sandbox, rewind and a feedback replay live? | OPEN | Backlog: replay format |
@@ -44,28 +43,10 @@ milestone or backlog entry named, and nothing in the current milestone is blocke
 | [Q67](#q67--do-buildings-get-letter-hotkeys-or-stay-on-digits) | Do buildings get letter hotkeys, or stay on digits? | OPEN | Mario, now |
 | [Q69](#q69--should-units-be-able-to-hold-withdraw-or-head-for-a-place-so-a-scripted-group-can-follow-an-order) | Should units be able to hold, withdraw or head for a place? | OPEN (heading for a place built) | Posts, in the backlog |
 | [Q73](#q73--how-strong-should-by-the-book-vasses-aura-be) | How strong should By the Book, Vasse's aura, be? | OBSERVABLE | The By the Book Experiment |
-| [Q74](#q74--should-picking-a-nexus-power-stay-optional) | Should picking a Nexus power stay optional? | OBSERVABLE | The Nexus pick Experiment |
 | [Q75](#q75--how-long-is-a-match) | How long is a match? | OPEN | Milestone 7 (worker economy), when a match with an economy can be timed |
 | [Q76](#q76--should-the-engines-pulse-be-renamed-in-code-and-in-a-missions-data) | Should the engine's "pulse" be renamed in code and in a mission's data? | OPEN | Before modding opens; any step that changes the mission format |
 
 ## Open
-
-### Q5 — What is the default construction radius?
-
-**Status:** OBSERVABLE — built 2026-10-04 as the Build range Experiment; waits on Mario's playtest of it.
-
-[`pulse.md`](../system-design/pulse.md) said two tiles. The builder concept art shows `RADIUS +4`. One
-of the two is stale.
-
-Construction territory is built (Mario, 2026-10-04: buildings "can only be built within the build-range of the
-other buildings"), with the radius as the **Build range** Experiment: 4, 6 or 8, 6 to begin with, measured as
-range is, from the footprint, a row counting two columns (so 6 reaches 6 columns across and 3 rows up and down).
-Measured on PERIMETER at the start of round 1, the Barracks linked at every value: at 4, 66 tiles are buildable,
-the best Turret reaches 5 of the raid's 19 steps in, and four chained Turrets reach the ridge; at 6, 112 tiles,
-6 steps and three Turrets; at 8, 166 tiles, 7 steps and two.
-
-**Recommendation:** 6, the middle value: the starting base is linked and chaining still matters; treat `+4` as an
-outpost value, which is what the art is actually showing — it is drawn on an Outpost.
 
 ### Q7 — Do workers carry, or produce in place?
 
@@ -510,23 +491,6 @@ Measured on PERIMETER's last round, beside the level's target for the player's t
 | D. 40% less | Nearly every plan holds; nothing built still loses, by a second |
 
 **Recommendation: C**, and play D and A once each to feel the difference.
-
-### Q74 — Should picking a Nexus power stay optional?
-
-**Status:** OBSERVABLE — registered 2026-10-07; the "Nexus pick" Experiment shows each answer.
-
-The owner made the pick optional while the powers were placeholders: "Nexus Powers should be optional for now, it's
-easier for testing if I can just start a round." The powers are real now, and War Chest is offered beside every
-hand, so a pick is one key away whatever is dealt.
-
-| Option | What it means |
-| --- | --- |
-| A. **Optional** (as it is) | A round may start with the pick unmade; the Battle Round screen says one is waiting |
-| B. Required | Start Battle Round is refused until a power is kept: "Pick a Nexus power first: [n]." |
-
-**Recommendation: B.** A power dealt is a power gained — none of PERIMETER's four has a cost — so nothing is lost
-by keeping one, and a round that starts without one is a power forgotten rather than declined. War Chest beside
-every hand keeps testing one key away. Play a mission with the Experiment on required and say if it nags.
 
 ### Q75 — How long is a match?
 
