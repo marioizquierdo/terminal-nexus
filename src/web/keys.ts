@@ -148,13 +148,12 @@ export const KEY_BAR: Readonly<Record<"common" | "menu" | "build", readonly KeyB
     { name: "q", label: "q" },
   ],
   build: [
-    // Map-first: `b` is Build at the cursor; the digits arm a building; `u` undoes; `x` is back.
+    // The panel's main actions first: `n` opens the hand of Nexus powers, `b` the build menu (its
+    // buildings are chosen with Up, Down and Enter, or their letter); `u` undoes; `x` is back.
+    { name: "n", label: "n powers" },
     { name: "b", label: "b build" },
-    { name: "1", label: "1" },
-    { name: "2", label: "2" },
-    { name: "3", label: "3" },
-    { name: "u", label: "u" },
-    { name: "x", label: "x" },
+    { name: "u", label: "u undo" },
+    { name: "x", label: "x back" },
     // `s` starts the Battle Round (and, in the game menu that Esc opens, is Settings); Enter or Space
     // in the popup that asks confirms it.
     { name: "s", label: "s start" },
