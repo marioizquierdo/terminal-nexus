@@ -363,6 +363,8 @@ Faction asymmetry reduces the number of options each player must understand whil
 
 For a game meant to feel light, keep the hard counters few (GUIDANCE): with plans hidden, a hard counter turns a wrong guess into a lost battle, and a soft one into a lost round.
 
+**The first hard counters** (milestone 12's first pass, 2026-12-21; first guesses, [the milestone](../milestones/milestone-12-content-iteration.md) has the table). Air against a wall of melee, the Flak Nest against air, a swarm against flak; the Wreck Yard's sappers against a wall of Turrets, and any army against sappers. What the pass learned: a counter is cheapest to make legible as **one rule a player can say in a sentence** ("melee can't reach a flyer", "a sapper only breaks buildings") rather than a table of numbers; a counter whose blast also hurts units stops being a counter (the sapper's first version, which burst on troops that struck it, beat the army meant to stop it); and each answer is a building every player can reach — the Flak Nest is first tier on purpose, since air comes from a second-tier Roost a round after its Den stands, readable on the battlefield before it flies.
+
 **When two players meet** (GUIDANCE — for multiplayer, which nothing builds yet): both are dealt the same hand each round, so the better pick wins rather than the luckier deal, the way Mechabellum shows both players the same cards; and each side's kept powers are shown to the other once the Battle Round starts, as its buildings already are. Luck stays a choice a player makes by choosing an army: variance is doctrine (section 4.2).
 
 ## 4. Faction mechanical identities — direction

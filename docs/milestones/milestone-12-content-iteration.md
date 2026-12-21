@@ -1,7 +1,7 @@
 # Milestone 12 — Content and Balance Iteration
 
 **Status:** CURRENT
-**Current step:** none open — 12A waits on Mario's word (Milestone 17 closed on 2026-11-13).
+**Current step:** 12A's first pass — units that counter each other: built, waits for Mario's review.
 **Depends on:** Milestone 17 (Skirmish, to play new content in); this milestone repeats rather than closing once
 
 Content comes after the experience, on purpose. Mario's brief: "Once we create some vocabulary and
@@ -38,6 +38,31 @@ improves the sandboxes and the `skirmish` command, so the next unit is cheaper t
   ([its record](../history/milestones/milestone-13-nexus-pulse.md)): Countersigned as Standing Order's upgrade, Mutual
   Support Standard, Field Triage, Plating Revision, Emergency Procedure, Restoration Order, Early Warning, with the effect
   kinds they need (`modifyRule`, `reveal`).
+
+## The first pass: units that counter each other (built 2026-12-21)
+
+Started on Mario's word from the project's setup card. Three new cards and two rule shapes, every number a first guess,
+each counter measured by a sandbox at equal credits (`sandboxes/units/counter-*.save.json`, `tests/counters.test.ts`):
+
+| Threat | What it is | Its answer | And what beats the answer |
+| --- | --- | --- | --- |
+| A swarm | Ravel runners from a Den | a wall (Turrets), or area damage (the mortar, the bomber: already built) | sappers break the wall |
+| A wall | Turrets and buildings holding a line | the Ravel **Wreck Yard**'s sappers (tier 2, 45): they ignore units and burst on the nearest building, a charge that breaks buildings only | any army in their way: they hurt no unit |
+| Air | the Ravel **Roost**'s corsairs (tier 2, 60): fly over rock, and no melee from the ground reaches them | the Citizen **Flak Nest**'s flak gunners (tier 1, 40): range 8, flyers only | a swarm: a gunner never aims at the ground |
+
+The two rule shapes: **a melee attack from the ground never reaches a flyer**, and **an area may hit only the enemy's
+buildings** ([`pulse.md`](../system-design/pulse.md)). The brief says what flies and what goes for one kind of thing
+alone; `script:reactive` buys the answer to the air and the walls it sees (`answerOf`), and `balanced-air` and
+`rush-air` send flyers, so scripted battles ask the question. Measured (2026-12-21, seeds 1 to 12 on both maps, each
+Commander from both ends, 8 rounds): every counter sandbox goes the counter's way on eight seeds of eight; the `steady`
+tallies are unchanged, since no script but these buys the new cards; Dob sending air (`balanced-air`) against Vasse's
+`reactive` won 10 of 24 on the Crossing when she did not answer it and 6 when she bought Flak Nests (the Pocket: Vasse
+all 24 both ways, it ends before air arrives); Dob's `reactive` buying Wreck Yards against Vasse's `turtle` changed no
+result and no count of Turrets lost (494 against 488), since his runners already broke the turtle's Turrets: the
+script's wall is not yet a wall a swarm cannot break, which only the sandbox shows ([the record](../history/reports/2026-12-21-counters.md)).
+
+Left for the next pass: a Citizen flyer and a Ravel answer to air; whether the hard counters should stay this hard
+(a Flak Nest against no air is a round lost); the brief's strength still undersells what hits an area or a building.
 
 ## Question
 

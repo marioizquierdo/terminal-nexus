@@ -857,3 +857,17 @@ session had that last bug, and only a test that sent a repeat between press and 
 The rally point's call (four arrows round it) was taken off the screen, but its timing was still asked for every frame,
 so the live loop kept drawing at the full rate while nothing moved. A frame-rate test (`busyUntil`) caught it. When a
 visual goes, remove its clock and its Experiment in the same change, and check that an idle screen goes quiet.
+
+### A counter whose blast hurts units stops being a counter
+
+The first sapper (milestone 12's first content pass, 2026-12-21) burst on a building and, like every Ravel blast, on
+anyone near it when it was killed first. Against a wall of Turrets it did its job; against the troopers meant to stop
+it, every sapper struck in melee burst among them, and the army that should have been its answer lost six of nine.
+Shaping the charge (`hits: "buildings"`) made the counter web close. Play each counter against its own answer, not only
+against its target, before tuning its numbers.
+
+### A whole-game tally can say nothing about a counter
+
+Dob's sappers against the `turtle` script changed no result and no count of Turrets lost, because his runners already
+broke the turtle's two Turrets a round; the sandbox at equal credits was the only place the wall held against a swarm
+and fell to sappers. Read what the scripts build before reading a tally as a verdict on a card.
