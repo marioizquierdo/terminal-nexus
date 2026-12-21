@@ -227,8 +227,8 @@ test("spectating: with no player the panel offers only Start next round, and the
   const session = new BuildSession({ context, cursor: nexusTile(context) ?? { x: 0, y: 0 }, viewport, startPulse: level.play.startPulse, nextRound: level.play.nextRound })
   const layout = buildLayout({ columns: 80, rows: 24 }, context.terrain)
   const text = frameToText(sessionFrame(session, layout))
-  assert.match(text, /\[S\]tart next round/u)
-  assert.doesNotMatch(text, /\[B\]uild|\[N\]exus/u)
+  assert.match(text, /\[s\] Start next round/u)
+  assert.doesNotMatch(text, /\[b\] Build|\[n\] Nexus/u)
   session.handleData("n", layout)
   assert.match(session.state.status.text, /scripts pick their own powers/u)
   session.handleData("s", layout)
@@ -275,7 +275,7 @@ test("the game's playtest walks from the title menu through New game into the Bu
     const run = runGamePlaytest({
       start: { kind: "title", place: "menu" },
       savesFolder: folder,
-      steps: parseKeyScript("1 1 1 s Esc n 1 Esc v Bksp*40 m i n e Enter"),
+      steps: parseKeyScript("1 1 1 s Esc n Enter Enter Esc v Bksp*40 m i n e Enter"),
     })
     const screensSeen = run.frames.map((frame) => frame.title ?? frame.screen)
     assert.deepEqual(screensSeen.slice(0, 4), ["top", "skirmish", "new-game", "new-game"])

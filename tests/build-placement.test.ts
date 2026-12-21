@@ -36,9 +36,9 @@ const FLAGS = TUNING
 const BARRACKS = "building.citizen.barracks"
 /** The Nexus power picked, then the Barracks armed from the build menu and placed with Space where the cursor opens,
  *  on open ground beside the Nexus. */
-const PLACE_BARRACKS = "n 1 build:1 Space"
+const PLACE_BARRACKS = "n Enter build:1 Space"
 /** The same, armed and not yet placed. */
-const ARMED = "n 1 build:1"
+const ARMED = "n Enter build:1"
 /** The Barracks just placed (its anchor 21,9), deleted: the cursor onto it (placing moved it beside, where the next
  *  would go), Select for its popup, and `[d] Delete`. */
 const DELETE_BARRACKS = `${PLACE_BARRACKS} click:21,9 Enter u`
@@ -454,13 +454,13 @@ test("removal sparks under reduced motion are a still mark", () => {
 test("the build actions are identical with the placement effects played or reduced, the removal's sparks included", () => {
   // Reduced motion on — the player's own setting, the fourth in Settings — then the same Barracks placed
   // and undone.
-  const reduced = placed("n 1 Esc o Down*3 Right Esc Esc build:1 Space")
+  const reduced = placed("n Enter Enter Esc o Down*3 Right Esc Esc build:1 Space")
   const plain = placed()
   assert.equal(reduced.state.settings.reducedMotion, true)
   assert.deepEqual(reduced.state.planned, plain.state.planned)
   assert.equal(reduced.state.cursor.x, plain.state.cursor.x)
   assert.equal(reduced.state.cursor.y, plain.state.cursor.y)
-  const reducedUndone = placed("n 1 Esc o Down*3 Right Esc Esc build:1 Space u")
+  const reducedUndone = placed("n Enter Enter Esc o Down*3 Right Esc Esc build:1 Space u")
   const plainUndone = placed(`${PLACE_BARRACKS} u`)
   assert.deepEqual(reducedUndone.state.planned, plainUndone.state.planned)
 })
@@ -477,11 +477,11 @@ test("every colour depth draws the same glyphs and styles mid-animation; only th
 })
 
 test("keyboard and mouse placements animate identically", () => {
-  const keyboard = placed("n 1 build:1 Enter")
+  const keyboard = placed("n Enter build:1 Enter")
   // The mouse clicks the tile the keyboard placed on: arming put the cursor there, so one click on it is the second
   // click that places. (Another would select the building just placed, where the cursor stays, and open its popup.)
   const cursor = placed(ARMED).state.cursor
-  const mouse = placed(`n 1 build:1 click:${cursor.x},${cursor.y}`)
+  const mouse = placed(`n Enter build:1 click:${cursor.x},${cursor.y}`)
   assert.deepEqual(mouse.state.planned, keyboard.state.planned)
   const ordinal = lastPlacement(keyboard.state).ordinal
   for (const t of [0, 250, 500]) {

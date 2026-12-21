@@ -44,7 +44,7 @@ import type { BuildContext, BuildState } from "./state.ts"
 import { NO_REPLAY, exportText, nexusPowers, remaining, missingFor, saveRefusal, panelActions, panelBuildingActions, startRoundLabel } from "./state.ts"
 import { cardText, currentCard } from "./card.ts"
 import { LIST_ROW_HEIGHT, buildListPlacement, handPlacement, panelSplit } from "./build-list.ts"
-import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
+import type { BuildCommand, DialogLine, NexusPowerOption, PopupMessage } from "./types.ts"
 
 export type PopupRow =
   | Readonly<{ kind: "blank" }>
@@ -576,23 +576,21 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
   switch (state.popup) {
     case "nexus-powers": {
       // The hand, in the panel's top part (`src/view/panel-hand.ts`), as the build menu is; the powers kept so far are
-      // in a box at the map's top left. Its key, Enter on it, or a click on either of its rows keeps one.
-      const powers = nexusPowers(context, state)
-      const rows: PopupRow[] = powers.pending.map(({ index, option }, position) => {
+      // in a box at the map's top left. Enter on it, or a click on either of its rows, keeps one: no digits (the owner,
+      // round 7: "Hotkeys only make sense when they do a reliable action that is always available at that time").
+      // How rare each dealt power is, so the schedule's ramp shows; War Chest, beside every hand, says nothing.
+      // A card from another Nexus says whose it is instead (Averno's leak: "Ravel").
+      const tagOf = (option: NexusPowerOption): { tag?: string } =>
+        option.card.always === true ? {} : { tag: option.card.from === undefined ? option.card.rarity : `${option.card.from.charAt(0).toUpperCase()}${option.card.from.slice(1)}` }
+      // Once one is kept the hand shows it alone, added to the Nexus: Enter on it closes the hand, `u` gives it back.
+      const kept = state.nexusPick === null ? undefined : context.nexusDraft[state.nexusPick]
+      if (kept !== undefined) {
+        const row: PopupRow = { kind: "option", hotkey: "", label: kept.name, command: { kind: "cancel" }, highlighted: true, description: kept.description, ...tagOf(kept) }
+        return { title: "NEXUS POWERS", dock: "list", panel: { part: "hand" }, rows: [row] }
+      }
+      const rows: PopupRow[] = nexusPowers(context, state).pending.map(({ index, option }, position) => {
         const highlighted = position === state.popupHighlight
-        return {
-          kind: "option",
-          hotkey: option.hotkey,
-          label: option.name,
-          command: { kind: "pick-nexus", index },
-          highlighted,
-          description: option.description,
-          // How rare each dealt power is, so the schedule's ramp shows; War Chest, beside every hand, says nothing.
-          // A card from another Nexus says whose it is instead (Averno's leak: "Ravel").
-          ...(option.card.always === true
-            ? {}
-            : { tag: option.card.from === undefined ? option.card.rarity : `${option.card.from.charAt(0).toUpperCase()}${option.card.from.slice(1)}` }),
-        }
+        return { kind: "option", hotkey: "", label: option.name, command: { kind: "pick-nexus", index }, highlighted, description: option.description, ...tagOf(option) }
       })
       return { title: "NEXUS POWERS", dock: "list", panel: { part: "hand" }, rows }
     }

@@ -827,9 +827,9 @@ test("the live screen redraws on a timer while the view slides, and once still o
     exit: () => {},
   })
   await wait(40)
-  // A power picked (the Nexus's shine stops), then a building armed by its hotkey: the pick's answer types in the
-  // notice and the card's reveal plays; then nothing moves but the cursor's blink, a frame every beat at most.
-  for (const key of ["n", "\r", "1"]) stdin.emit("data", Buffer.from(key))
+  // A power picked (the Nexus's shine stops) and the hand closed by Enter again: the pick's answer types in the
+  // notice; then nothing moves but the cursor's blink, a frame every beat at most.
+  for (const key of ["n", "\r", "\r"]) stdin.emit("data", Buffer.from(key))
   await wait(Math.max(TUNING.cardRevealMs, 40 * NOTICE_CHAR_MS) + 100) // both have come and gone
   const idle = stdout.frames
   await wait(120)

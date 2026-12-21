@@ -133,7 +133,8 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "arrows", text: "move the building" },
         { keys: "enter/space", text: "place it" },
         { keys: "esc/x", text: "cancel" },
-        { keys: "b s", text: "wait: place or cancel first" },
+        { keys: "b", text: "back to the build menu" },
+        { keys: "s", text: "wait: place or cancel first" },
       ],
     },
     {
@@ -151,6 +152,16 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "up/down", text: "choose a building" },
         { keys: "enter/space", text: "take it to the map" },
         { keys: "click", text: "choose; again to take it" },
+        { keys: "esc/x", text: "back to the map" },
+      ],
+    },
+    {
+      // The hand, beside the Nexus box; the cursor is a `>>` pointing the power into it.
+      heading: "THE NEXUS POWERS",
+      lines: [
+        { keys: "up/down", text: "choose a power" },
+        { keys: "enter/space", text: "add it; again to close" },
+        { keys: "u", text: "undo it, to pick again" },
         { keys: "esc/x", text: "back to the map" },
       ],
     },

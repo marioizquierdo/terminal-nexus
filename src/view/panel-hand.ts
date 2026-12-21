@@ -30,7 +30,9 @@ export function drawHand(cells: BandCell[], input: BuildCompositionInput): void 
     text(cells, band, column, placed.heading + 2, NOTHING_WAITING.slice(0, limit), "chrome.muted", { limit })
     return
   }
-  text(cells, band, column, placed.heading, HAND_HEADING, "chrome.title", { bold: true, limit })
+  // Once kept, the hand is this round's power alone, named as the Nexus box names it.
+  const heading = state.nexusPick === null ? HAND_HEADING : `ROUND ${state.roundNumber} POWER`
+  text(cells, band, column, placed.heading, heading, "chrome.title", { bold: true, limit })
   for (const { index, row, height } of placed.rows) {
     const entry = spec.rows[index]
     if (entry === undefined || entry.kind !== "option") continue

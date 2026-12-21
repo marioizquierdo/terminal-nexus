@@ -70,7 +70,7 @@ test("no credits on a card — open ground's, a building's being placed or plann
   }
 })
 
-test("a building's card: its glyphs, its title and subtitle, its description, its numbers with the cost first, then Place and Cancel", () => {
+test("a building's card: its glyphs, its title and subtitle, its description, its numbers with the cost first, then Place over the main actions", () => {
   for (const terminal of [MINIMUM, ROOMY]) {
     const side = buildSide({ terminal })
     keys(side, ARM(1)) // the Barracks
@@ -85,12 +85,11 @@ test("a building's card: its glyphs, its title and subtitle, its description, it
     assert.match(card, /^SIZE +3x2$/m)
     // Cost first, as the owner listed them ("cost, health, size, attack").
     assert.ok(card.indexOf("COST") < card.indexOf("HEALTH"))
-    // Its quick actions are the two that placing has, and nothing of the rest of the game.
-    assert.match(card, /^\[enter\] Place *$/m)
-    assert.match(card, /^\[esc\] Cancel *$/m)
-    // Only the main actions below them, which the panel always ends on.
-    assert.deepEqual(lines.slice(-3).map((line) => line.trimEnd()), ["[B]uild", "[N]exus powers", "[S]tart round 1"])
-    assert.doesNotMatch(lines.slice(0, -3).join("\n"), /\[\d\]|\[n\]|\[s\]|\[N\]|\[S\]|\[B\]uild/)
+    // Place, the panel's action while it is armed, a line, then the main actions the panel always ends on; no Cancel:
+    // Esc cancels.
+    assert.deepEqual(lines.slice(-5).map((line) => line.trimEnd()).filter((line) => !/^-+$/u.test(line)), ["[enter] Place", "[b] Build", "[n] Nexus powers", "[s] Start round 1"])
+    assert.doesNotMatch(card, /Cancel/)
+    assert.doesNotMatch(lines.slice(0, -5).join("\n"), /\[\d\]|\[n\]|\[s\]|\[b\] Build|\[enter\]/)
     assert.doesNotMatch(card, /undo|remove|bksp/)
   }
 })

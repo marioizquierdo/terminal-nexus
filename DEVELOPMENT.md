@@ -40,7 +40,7 @@ node bin/measure.ts run --spec quick --jobs 4
 ./bin/terminal-nexus.ts --note ~/.terminal-nexus/notes/<note>.note.json     # a playtest note (!), at its moment
 ./bin/terminal-nexus.ts --load saves/starter.save.json                       # the starter map: the Build Phase's test base
 ./bin/terminal-nexus.ts --load saves/crossing-new.save.json --settings "$(pbpaste)"   # start from a pasted settings export (or 'jumpStep=12&reducedMotion=true')
-./bin/terminal-nexus.ts --load saves/crossing-new.save.json --keys "Esc n 1 build:1 Enter"  # open already in a state (Esc skips the opening lines)
+./bin/terminal-nexus.ts --load saves/crossing-new.save.json --keys "Esc n Enter build:1 Enter"  # open already in a state (Esc skips the opening lines)
 
 bun scripts/build-web.mjs                                             # the browser playtest page
 ```
@@ -214,9 +214,9 @@ run recorded in the Activity Logs, as the game's window would export it; `--size
 `click:X,Y`, `Right/release`) are at the top of `src/playtest/keys.ts`.
 
 ```bash
-node scripts/playtest.mjs --keys "Esc n 1 build:1 Enter"                         # a Skirmish from a save: a power, a Hatchery
-node scripts/playtest.mjs --keys "Esc n 1 build:1 Enter" --gif --png final --name hatchery-run
-node scripts/playtest.mjs --keys "Esc n 2 s s wait~1000*20"                # a Battle Round, twenty seconds in
+node scripts/playtest.mjs --keys "Esc n Enter build:1 Enter"                         # a Skirmish from a save: a power, a Hatchery
+node scripts/playtest.mjs --keys "Esc n Enter build:1 Enter" --gif --png final --name hatchery-run
+node scripts/playtest.mjs --keys "Esc n Down Enter s s wait~1000*20"                # a Battle Round, twenty seconds in
 node scripts/playtest.mjs --at skirmish?setup=new --keys "1 3 s Esc s"     # the setup screen: the Pocket, both scripts, watched
 node scripts/playtest.mjs --load saves/crossing-round-4.save.json --png final   # round 4 as it opens
 node scripts/playtest.mjs --note ~/.terminal-nexus/notes/note-20261112-153012.note.json   # a note, at its moment

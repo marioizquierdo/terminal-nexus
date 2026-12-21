@@ -216,7 +216,7 @@ test("a building held this round trains nothing (Hold production)", { timeout: 6
 test("a Skirmish plays on the Build Phase screen: place a building, start the Battle Round, reach the next round", { timeout: 60_000 }, () => {
   // From the route, as the game, the page and `scripts/playtest.mjs --at 'skirmish?seed=1'` open it: its words skipped,
   // the first power picked, the menu's first building armed and placed, the Battle Round started and watched to its end.
-  const steps = parseKeyScript("Esc n 1 build:1 Enter s s wait~1000*32 Enter")
+  const steps = parseKeyScript("Esc n Enter build:1 Enter s s wait~1000*32 Enter")
   // Next round on manual: the round's result, then Enter (the default goes straight on).
   const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at, experiments: { nextRound: "key" } })
   const opening = frameToText(run.frames[0]!.frame)
@@ -298,7 +298,7 @@ test("Save game on the screen writes the file the player names, and opening it w
     const name = join(folder, "mine")
     const erase = Array.from({ length: "vasse-dob-1-round-1".length }, () => "Backspace").join(" ")
     const typed = [...name].map((char) => (char === " " ? "Space" : char)).join(" ")
-    const steps = parseKeyScript(`Esc n 1 build:1 Enter Esc v ${erase} ${typed} Enter`)
+    const steps = parseKeyScript(`Esc n Enter build:1 Enter Esc v ${erase} ${typed} Enter`)
     const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at, savesFolder: folder })
     const saved = run.frames[run.frames.length - 1]!
     assert.equal(saved.state.popup, null, "the popups stay open after saving")

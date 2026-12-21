@@ -227,7 +227,7 @@ test("a number stops at its ends and says so; a choice comes round", () => {
 
 test("the restart keeps every flag and starts the build actions over, the cursor back where the round began", () => {
   const side = buildSide()
-  keys(side, "n", "1", ARM(1), ENTER) // pick a power, place a Barracks where it is armed, two rows below the Nexus
+  keys(side, "n", ENTER, ENTER, ARM(1), ENTER) // pick a power, place a Barracks where it is armed, two rows below the Nexus
   assert.equal(side.build.state.planned.length, 1)
   keys(side, "d")
   goToExperiment(side, "nextRound")
@@ -258,7 +258,7 @@ test("the restart keeps every flag and starts the build actions over, the cursor
 
 test("Settings open on a committed Build Phase too, so a playtest can start over from there", () => {
   const side = buildSide()
-  keys(side, "n", "1", "p", "s")
+  keys(side, "n", ENTER, ENTER, "p", "s")
   assert.equal(side.build.state.committed, true)
   keys(side, "d")
   assert.equal(side.build.state.popup, "settings")
@@ -297,10 +297,10 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   clickEscLabel(byMouse)
   assert.equal(byMouse.build.state.popup, "game-menu")
   clickPopupOption(byMouse, "r")
-  // A click on the panel's `[B]uild` opens the build menu on its first building; a click on that row, already
+  // A click on the panel's `[b] Build` opens the build menu on its first building; a click on that row, already
   // highlighted, arms it; a click on the tile the cursor is on places it.
-  const buildRow = panelLines(byMouse, compose(byMouse)).findIndex((line) => line.startsWith("[B]uild"))
-  assert.ok(buildRow >= 0, "no [B]uild in the panel")
+  const buildRow = panelLines(byMouse, compose(byMouse)).findIndex((line) => line.startsWith("[b] Build"))
+  assert.ok(buildRow >= 0, "no [b] Build in the panel")
   clickPanelRow(byMouse, byMouse.layout.panelRow + buildRow)
   assert.equal(byMouse.build.state.popup, "build")
   const barracks = buildListPlacement(byMouse.layout, byMouse.context.buildMenu.length, 0).rows[0]!

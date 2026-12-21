@@ -124,6 +124,12 @@ export function buildMouseCommand(
     if (event.button !== MOUSE_LEFT) return null
     const hit = popupHitAt(ui.popup, event.column, event.row)
     if (hit.kind === "command") return hit.command
+    // A part of the info panel (the build menu, the hand) covers the panel but not its actions under it: a click on one
+    // of those rows is that action, Undo power among them.
+    if (hit.kind === "none" && ui.popup.spec.dock === "list") {
+      const action = ui.actions?.find((each) => each.row === event.row)
+      if (action !== undefined) return action.command
+    }
     // The dialog reads on wherever the click lands, so a stray one never skips the scene; any other popup
     // closes, and nothing more — on the map the cursor also moves to where the click landed.
     if (hit.kind === "outside") {

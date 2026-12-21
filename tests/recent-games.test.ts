@@ -32,7 +32,7 @@ test("a game played is recorded on its own: a note a round, as it opened, with e
     const opening = playtestOpening({}, "--keys", { load: "saves/crossing-round-4.save.json" })
     // Round 4: a power, the rally point placed, the battle played to its end; then round 5 opens and the player quits
     // (Esc opens the game menu, q quits: since army groups, this save's round 5 opens with no popup to close first).
-    runGamePlaytest({ start: opening.at, recorder, steps: parseKeyScript("Esc n 1 s Enter wait~1000*200 Esc q") })
+    runGamePlaytest({ start: opening.at, recorder, steps: parseKeyScript("Esc n Enter s Enter wait~1000*200 Esc q") })
     const games = readdirSync(folder)
     assert.equal(games.length, 1, "one game, one folder")
     assert.match(games[0]!, /^20261203-020200-crossing-/u)

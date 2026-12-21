@@ -24,7 +24,7 @@ import starterSave from "../saves/starter.save.json" with { type: "json" }
 import { tileDistance } from "../src/engine/geometry/coords.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import { frameToText } from "../src/view/frame.ts"
-import { buildSide, compose, ENTER, keys, panelLines, screenText, TAB, ARM } from "./build-helpers.ts"
+import { buildSide, clickPanelRow, compose, DOWN, ENTER, keys, panelLines, panelRowWith, screenText, TAB, ARM } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
 /** Every Nexus power Vasse's army offers: what her hands are dealt from. */
@@ -47,13 +47,17 @@ const starterOn = (seed: number): PlayableLevel => {
   return skirmishLevel({ ...save, setup: { ...save.setup, seed } })
 }
 
-/** **A starter map's Skirmish whose round-1 hand deals `id`**: the first seed that does, and the digit it is under, so a
+/** The keys that keep the hand's power at `index` and close the hand: Down to it, Enter to keep it, Enter again to close
+ *  (the hand has no digits; the owner, round 7). */
+const pickKeys = (index: number): string[] => [...Array.from({ length: index }, () => DOWN), ENTER, ENTER]
+
+/** **A starter map's Skirmish whose round-1 hand deals `id`**: the first seed that does, and the keys that keep it, so a
  *  test picks what it means to — the battle keeps the card at that place in its own hand. */
-function dealt(id: string): Readonly<{ level: PlayableLevel; digit: string }> {
+function dealt(id: string): Readonly<{ level: PlayableLevel; pick: string[] }> {
   for (let seed = 1; seed < 200; seed += 1) {
     const level = starterOn(seed)
     const index = level.firstRound().nexusDraft.findIndex((option) => option.card.id === id)
-    if (index >= 0) return { level, digit: String(index + 1) }
+    if (index >= 0) return { level, pick: pickKeys(index) }
   }
   throw new Error(`no seed deals ${id} in round 1`)
 }
@@ -272,7 +276,7 @@ test("the hand says how rare each dealt power is, at the right of its rows, and 
   assert.deepEqual(options, ["Reserve Callup common", "Aid Station Permit uncommon", "Standing Order uncommon"])
   const shown = side()
   keys(shown, "n")
-  assert.match(screenText(shown), /\[3\] Standing Order +uncommon/)
+  assert.match(screenText(shown), /Standing Order +uncommon/)
   // War Chest, beside every hand where a level offered it: a Skirmish deals none.
   const chest: BuildContext = { ...context, nexusDraft: nexusDraftOf({ powers: [...context.nexusDraft.map((option) => option.card), power("war-chest")] }) }
   const chestRows = powers(popupSpec(chest, { ...opened(chest), popup: "nexus-powers" as const })?.rows ?? [])
@@ -282,9 +286,9 @@ test("the hand says how rare each dealt power is, at the right of its rows, and 
 // --- What each power does once kept ----------------------------------------------------------------------------
 
 test("Aid Station Permit puts the Aid Station at the end of the build menu at once, for the rest of the battle", () => {
-  const { level, digit } = dealt("aid-station-permit")
+  const { level, pick } = dealt("aid-station-permit")
   const permit = side(level)
-  keys(permit, "n", digit)
+  keys(permit, "n", ...pick)
   assert.deepEqual(
     permit.build.round.buildMenu.map((item) => `${item.hotkey} ${item.label} ${item.cost}`),
     ["1 Hatchery 30", "2 Turret 15", "3 Barracks 40", "4 Supply Depot 30", "5 Garrison 100", "6 Battery 50", "7 Aid Station 25"],
@@ -303,17 +307,60 @@ test("Aid Station Permit puts the Aid Station at the end of the build menu at on
   assert.ok(!next.nexusDraft.some((option) => option.card.id === "aid-station-permit"), "a permit kept was dealt again")
 })
 
-test("the Aid Station's card says what one heal mends and how far it reaches", () => {
-  const { level, digit } = dealt("aid-station-permit")
+test("the hand stays open on the pick: ROUND 1 POWER and the power kept; Enter closes it, u gives it back and takes back what it added", () => {
+  const { level, pick } = dealt("aid-station-permit")
   const permit = side(level)
-  keys(permit, "n", digit, ARM(7))
+  const before = permit.build.round.buildMenu.length
+  keys(permit, "n", ...pick.slice(0, -1))
+  assert.equal(permit.build.state.popup, "nexus-powers", "the hand stays open on the pick")
+  assert.notEqual(permit.build.state.nexusPick, null)
+  const panel = panelLines(permit, compose(permit)).join("\n")
+  assert.match(panel, /ROUND 1 POWER/)
+  assert.match(panel, /Aid Station Permit/)
+  assert.match(panel, /\[u\] Undo power/, "Undo power among the panel's actions")
+  assert.equal(permit.build.round.buildMenu.length, before + 1, "the Aid Station added")
+  // u gives it back: the hand again, and the round as it was.
+  keys(permit, "u")
+  assert.equal(permit.build.state.nexusPick, null)
+  assert.equal(permit.build.state.popup, "nexus-powers")
+  assert.equal(permit.build.round.buildMenu.length, before, "the Aid Station taken back")
+  // Picked again and closed; reopened later, the same view, and u still works.
+  keys(permit, ...pick)
+  assert.equal(permit.build.state.popup, null, "Enter on the kept power closes the hand")
+  keys(permit, "n")
+  assert.match(panelLines(permit, compose(permit)).join("\n"), /ROUND 1 POWER/)
+  keys(permit, "u")
+  assert.equal(permit.build.state.nexusPick, null)
+  // A click on Undo power, under the hand, is its key.
+  keys(permit, ENTER)
+  const row = panelRowWith(permit, "[u] Undo power")
+  assert.ok(row > 0, "no Undo power row")
+  clickPanelRow(permit, row)
+  assert.equal(permit.build.state.nexusPick, null, "the click did not undo the power")
+})
+
+test("Undo power is refused while a building the power added is planned", () => {
+  const { level, pick } = dealt("aid-station-permit")
+  const permit = side(level)
+  keys(permit, "n", ...pick, ARM(7), ENTER)
+  const planned = permit.build.state.planned.length
+  assert.ok(planned > 0, "the Aid Station placed")
+  keys(permit, "n", "u")
+  assert.notEqual(permit.build.state.nexusPick, null, "refused")
+  assert.match(permit.build.state.status.text, /Undo the Aid Station first/)
+})
+
+test("the Aid Station's card says what one heal mends and how far it reaches", () => {
+  const { level, pick } = dealt("aid-station-permit")
+  const permit = side(level)
+  keys(permit, "n", ...pick, ARM(7))
   assert.match(panelLines(permit, compose(permit)).join("\n"), /^HEAL +4\nRANGE +2$/m)
 })
 
 test("Drill Schedule sends every Barracks a second wave: its card says so, and the battle runs on it", () => {
   // A Barracks standing as round 2 opens deals it (it needs one): round 1 builds one beside the Nexus, and a Supply
   // Depot so the army has room for a second wave, and keeps nothing.
-  let found: Readonly<{ level: PlayableLevel; round: BuildContext; digit: string }> | null = null
+  let found: Readonly<{ level: PlayableLevel; round: BuildContext; pick: string[] }> | null = null
   for (let seed = 1; seed < 200 && found === null; seed += 1) {
     const level = starterOn(seed)
     const first = level.firstRound()
@@ -327,10 +374,10 @@ test("Drill Schedule sends every Barracks a second wave: its card says so, and t
     const resolved = level.play.startPulse(first, state)
     const round = resolved === null ? null : level.play.nextRound(first, state, resolved)
     const index = round?.nexusDraft.findIndex((option) => option.card.id === "drill-schedule") ?? -1
-    if (round !== null && round !== undefined && index >= 0) found = { level, round, digit: String(index + 1) }
+    if (round !== null && round !== undefined && index >= 0) found = { level, round, pick: pickKeys(index) }
   }
   assert.ok(found !== null, "no seed deals Drill Schedule in round 2")
-  const { level, round, digit } = found
+  const { level, round, pick } = found
   const battle = (context: BuildContext, state = opened(context)) => {
     const resolved = level.play.startPulse(context, state)
     assert.ok(resolved !== null)
@@ -340,7 +387,7 @@ test("Drill Schedule sends every Barracks a second wave: its card says so, and t
     timeline.events.filter((event) => event.kind === "entity.spawned" && event.trainedBy !== undefined).length
   const drill = side(level, round)
   const without = battle(drill.build.round)
-  keys(drill, "n", digit)
+  keys(drill, "n", ...pick)
   assert.deepEqual(wavesStat(drill.build.round, BARRACKS, drill.build.state), { label: "WAVES", value: "4 at 5s, 15s" })
   assert.ok(trained(without) > 0, "the Barracks trains nothing in round 2")
   const doubled = battle(drill.build.round, drill.build.state)
@@ -350,10 +397,10 @@ test("Drill Schedule sends every Barracks a second wave: its card says so, and t
 })
 
 test("Standing Order doubles By the Book's range: her card says range 8, and the battle runs on it", () => {
-  const { level, digit } = dealt("standing-order")
+  const { level, pick } = dealt("standing-order")
   const order = side(level)
   const aura = auraOf(order.build.round.registry.get(VASSE))?.radius
-  keys(order, "n", digit)
+  keys(order, "n", ...pick)
   assert.equal(auraOf(order.build.round.registry.get(VASSE))?.radius, (aura ?? 0) * 2)
   assert.equal(aura, 4)
   // Her card, explored where she arrives.
@@ -367,10 +414,10 @@ test("Standing Order doubles By the Book's range: her card says range 8, and the
 })
 
 test("Reserve Callup: two troopers join at the Nexus — shown arriving the moment it is picked, set down as the round starts", () => {
-  const { level, digit } = dealt("reserve-callup")
+  const { level, pick } = dealt("reserve-callup")
   const callup = side(level)
   const before = callup.build.round
-  keys(callup, "n", digit)
+  keys(callup, "n", ...pick)
   const after = callup.build.round
   const troopers = (context: BuildContext) => (context.incoming ?? []).filter((entity) => entity.player === "A" && entity.contentId === TROOPER)
   assert.equal(troopers(after).length, troopers(before).length + 2, "the two troopers are not shown arriving")
@@ -402,19 +449,19 @@ test("Reserve Callup: two troopers join at the Nexus — shown arriving the mome
 })
 
 test("a power kept lasts: the next round lists it as active, and the round's hand is dealt without it", () => {
-  const { level, digit } = dealt("standing-order")
+  const { level, pick } = dealt("standing-order")
   const order = side(level)
-  keys(order, "n", digit)
+  keys(order, "n", ...pick)
   const resolved = level.play.startPulse(order.build.round, order.build.state)
   assert.ok(resolved !== null)
   const next = level.play.nextRound(order.build.round, order.build.state, resolved)
   assert.ok(next !== null)
   assert.equal(auraOf(next.registry.get(VASSE))?.radius, 8, "Standing Order did not last into the next round")
-  // In the Nexus box beside the hand, under ACTIVE.
+  // In the Nexus box beside the hand, under the round it was kept in.
   const layout = buildLayout({ columns: 80, rows: 24 }, next.terrain)
   const state = { ...createBuildState(next, nexusTile(next) ?? { x: 0, y: 0 }, layout.viewport), popup: "nexus-powers" as const }
   const text = frameToText(composeBuildFrame({ context: next, state, layout }, "monochrome"))
-  assert.match(text, /ACTIVE[\s\S]*Standing Order/, "the kept power is not listed as active")
+  assert.match(text, /Round 1 +Standing Order/, "the kept power is not listed by its round")
   assert.ok(!next.nexusDraft.some((option) => option.card.id === "standing-order"))
 })
 
@@ -431,6 +478,6 @@ test("the Nexus pick Experiment: required refuses Start Battle Round until a pow
   keys(required, "s")
   assert.equal(required.build.state.popup, null, "the round opened with the pick still waiting")
   assert.equal(required.build.state.status.text, "Pick a Nexus power first: [n].")
-  keys(required, "n", "1", "s")
+  keys(required, "n", ENTER, "s")
   assert.equal(required.build.state.popup, "rally-point")
 })

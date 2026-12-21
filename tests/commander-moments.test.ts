@@ -197,7 +197,7 @@ test("the Nexus box says what the Pulse did for her: restored, or out and when s
   const layout = buildLayout({ columns: 80, rows: 24 }, out.terrain)
   const state = { ...createBuildState(out, nexusTile(out) ?? { x: 0, y: 0 }, layout.viewport), popup: "nexus-powers" as const }
   const text = frameToText(composeBuildFrame({ context: out, state, layout }, "monochrome"))
-  assert.match(text, /COMMANDER/)
+  // Under the Nexus art, before the rounds.
   assert.match(text, /Vasse is out; back for/)
 })
 

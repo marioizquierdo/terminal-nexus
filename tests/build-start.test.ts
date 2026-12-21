@@ -22,12 +22,12 @@ function ready(size = MINIMUM): Session {
   return session
 }
 
-/** The frame row the panel's `[S]tart round 1` is on, or -1. */
+/** The frame row the panel's `[s] Start round 1` is on, or -1. */
 function startRow(session: Session): number {
   const { layout } = session
   return screenText(session)
     .split("\n")
-    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim() === "[S]tart round 1")
+    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim() === "[s] Start round 1")
 }
 
 /** Makes the cursor the rally point the quickest way: `s`. */

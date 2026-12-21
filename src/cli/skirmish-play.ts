@@ -234,6 +234,7 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
     ...(watching ? { spectating: true } : {}),
     ...(battle.result === null ? {} : { battleOver: BATTLE_OVER_REFUSAL }),
     kept: battle.sides.A.kept.flatMap((id) => army.powers.find((card) => card.id === id) ?? []),
+    keptRounds: battle.history.flatMap((report) => (report.sides.A.kept === null ? [] : [report.round])),
     buildingCards: army.buildings,
     callups: [],
     commander: { contentId: army.commander.unit, name: army.commander.name, portrait: army.commander.portrait },

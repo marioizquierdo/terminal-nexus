@@ -54,9 +54,6 @@ export type Card = Readonly<{
  *  what it says now (a price, `on`, `undo`), dim when taking it now is refused. */
 export type CardAction = Readonly<{ hotkey: string; label: string; value?: string; dim?: true; command: BuildCommand }>
 
-/** A card's own quick actions are the armed building's alone, Place and Cancel: what can be done with the thing under the
- *  cursor is the panel's actions, under the card (`panelActions`, the owner, 2026-12-20). */
-const withActions = (card: Card, actions: readonly CardAction[]): Card => ({ ...card, actions })
 
 /** A thing's words, or — for content nobody has written a card for yet — its short name and nothing
  *  more, so a new piece of content still shows a card rather than breaking one. */
@@ -76,10 +73,8 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   if (state.armed !== null) {
     const item = context.buildMenu[state.armed]
     if (item === undefined) return null
-    return withActions(rangeSays(entityCard(context, item.contentId, state), nextRound), [
-      { hotkey: "enter", label: "Place", command: { kind: "place" } },
-      { hotkey: "esc", label: "Cancel", command: { kind: "cancel" } },
-    ])
+    // Its Place is in the panel's actions, over the main actions, as a building's actions are (`panelBuildingActions`).
+    return rangeSays(entityCard(context, item.contentId, state), nextRound)
   }
   const building = buildingAtTile(context, state.planned, state.cursor)
   if (building !== null) {

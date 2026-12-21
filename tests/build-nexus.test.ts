@@ -85,11 +85,16 @@ test("the popup holds the keyboard until a pick or Esc: arrows work its list, an
   assert.equal(build.state.popupHighlight, 1, "Down did not move the popup's own highlight")
   assert.deepEqual(build.state.cursor, cursor, "Down moved the battlefield cursor behind the popup")
   for (const key of ["u", "\t", "2"]) build.handleData(key, layout)
-  // "2" is the popup's own second option — digits address the popup's list while it is open.
+  // No digits in the hand (the owner, round 7): Up, Down and Enter choose.
+  assert.equal(build.state.nexusPick, null, "a digit picked")
+  build.handleData("\r", layout)
   assert.equal(build.state.nexusPick, 1)
   assert.equal(build.state.planned.length, 0)
-  // The pick closes the popup (owner, 2026-09-27), and leaves what was behind it as it was.
-  assert.equal(build.state.popup, null, "picking left the popup open")
+  // The hand stays open on the pick, showing it (the owner, round 7); Enter again closes it, and leaves what was
+  // behind it as it was.
+  assert.equal(build.state.popup, "nexus-powers", "picking closed the hand")
+  build.handleData("\r", layout)
+  assert.equal(build.state.popup, null, "Enter on the kept power did not close the hand")
   assert.equal(build.state.armed, 0, "the pick disarmed what was armed behind the popup")
   // Esc closes it without a pick, and x closes it as Esc does.
   build.handleData("n", layout)
@@ -101,27 +106,26 @@ test("the popup holds the keyboard until a pick or Esc: arrows work its list, an
   assert.equal(build.state.popup, null)
 })
 
-test("the popup picks by Up/Down and Enter too, closes, and lists the pick as active when reopened", () => {
+test("the hand picks by Up/Down and Enter, stays on the pick, and shows it as this round's power when reopened", () => {
   const { build, layout } = session()
   build.handleData("n", layout)
   build.handleData(`${ESC}[B`, layout)
   build.handleData(" ", layout)
   assert.equal(build.state.nexusPick, 1)
+  assert.equal(build.state.popup, "nexus-powers")
+  build.handleData("\r", layout)
   assert.equal(build.state.popup, null)
   const picked = build.round.nexusDraft[1]!.name
   build.handleData("n", layout)
   const text = frameToText(composeBuildFrame({ context: build.round, state: build.state, layout }, "monochrome"))
-  // The hand in the panel, nothing in it now; the powers kept in the box beside it.
-  assert.match(text, /NEXUS POWERS/)
-  assert.match(text, /Nothing waiting/)
+  // The hand in the panel: this round's power, Undo power under it; the box beside it says it was added.
+  assert.match(text, /ROUND 1 POWER/)
   assert.match(text, /NEXUS/)
-  assert.match(text, /ACTIVE/)
   assert.match(text, new RegExp(picked))
+  assert.match(text, /\[u\] Undo power/)
+  assert.match(text, /Added/)
   assert.match(text, /\[esc\]/)
-  // With nothing left to pick, the popup has no row to press: Enter only says so, and Back closes it.
-  build.handleData("\r", layout)
-  assert.equal(build.state.popup, "nexus-powers")
-  assert.equal(build.state.status.text, "No Nexus power waiting.")
+  // Back closes it, as Enter does.
   build.handleData("x", layout)
   assert.equal(build.state.popup, null)
 })
@@ -285,19 +289,13 @@ test("starting the Pulse outside the Battle Round screen — a stray y — chang
   assert.deepEqual(build.state, before)
 })
 
-test("keyboard: a digit picks from the Nexus Pulse popup while it is open, and means nothing on the map", () => {
+test("keyboard: a digit means nothing in the hand or on the map; Enter picks the highlighted power, u gives it back", () => {
   const side = session()
   side.build.dispatch({ kind: "open-nexus-powers" })
   const popupContext = { itemCount: 3, armed: false, popup: "nexus-powers" as const, popupSpec: popupSpec(testBase(), side.build.state) }
-  assert.deepEqual(buildKeyboardCommand("1", popupContext), { kind: "pick-nexus", index: 0 })
-  assert.deepEqual(buildKeyboardCommand("2", popupContext), { kind: "pick-nexus", index: 1 })
-  // Three dealt, War Chest beside them: a fifth digit picks nothing.
-  assert.deepEqual(buildKeyboardCommand("3", popupContext), { kind: "pick-nexus", index: 2 })
-  assert.deepEqual(buildKeyboardCommand("4", popupContext), { kind: "pick-nexus", index: 3 })
-  assert.equal(buildKeyboardCommand("5", popupContext), null, "a fifth popup digit picks nothing")
-  side.build.dispatch({ kind: "pick-nexus", index: 0 })
-  side.build.dispatch({ kind: "open-nexus-powers" })
-  assert.equal(buildKeyboardCommand("1", { ...popupContext, popupSpec: popupSpec(testBase(), side.build.state) }), null)
+  for (const digit of ["1", "2", "3", "4"]) assert.equal(buildKeyboardCommand(digit, popupContext), null, `${digit} picked`)
+  assert.deepEqual(buildKeyboardCommand("\r", popupContext), { kind: "pick-nexus", index: 0 })
+  assert.deepEqual(buildKeyboardCommand("u", popupContext), { kind: "undo" })
 
   // On the map a digit arms nothing: the build menu is walked with the arrows (the owner, 2026-12-18).
   const builtContext = { itemCount: 3, armed: false }
@@ -353,7 +351,11 @@ test("mouse: inside a popup a click picks or closes; outside it, a click closes 
   const second = popup.rows.filter((row) => row.spec.kind === "option" && row.spec.command.kind === "pick-nexus" && row.spec.command.index === 1).at(-1)!
   side.build.handleData(clickBytes(MOUSE_LEFT, popup.textColumn + 6, second.row + 1), side.layout)
   assert.equal(side.build.state.nexusPick, 1)
-  assert.equal(side.build.state.popup, null, "a pick closes the popup")
+  assert.equal(side.build.state.popup, "nexus-powers", "a pick keeps the hand open on it")
+  // A click on the power kept closes it.
+  const kept = placed(side).rows.find((row) => row.spec.kind === "option")!
+  side.build.handleData(clickBytes(MOUSE_LEFT, placed(side).textColumn + 2, kept.row + 1), side.layout)
+  assert.equal(side.build.state.popup, null, "a click on the kept power closes the hand")
   // The top bar's "close [esc]" closes it without a pick.
   side.build.handleData("n", side.layout)
   side.build.handleData(clickPopupCloseBytes(side), side.layout)
@@ -408,7 +410,7 @@ test("while the rally point is placed, a click on the map moves it, the panel of
   // Every other key waits while the rally point is placed, so the panel has nothing else to click.
   const { layout } = side
   const card = screenText(side).split("\n").map((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim())
-  assert.deepEqual(card.filter((row) => /^\[[A-Za-z]+\]/.test(row)), ["[S]tart round 1"])
+  assert.deepEqual(card.filter((row) => /^\[[A-Za-z]+\]/.test(row)), ["[s] Start round 1"])
   side.build.handleData(ESC, side.layout)
   assert.equal(side.build.state.popup, null)
   assert.equal(side.build.state.committed, false)
@@ -419,7 +421,7 @@ test("mouse: the rally point is placed and the round starts by a click on Start 
   const yes = session()
   yes.build.dispatch({ kind: "pick-nexus", index: 0 })
   yes.build.handleData("p", yes.layout)
-  yes.build.handleData(clickCardRowBytes(yes, "[S]tart round 1"), yes.layout)
+  yes.build.handleData(clickCardRowBytes(yes, "[s] Start round 1"), yes.layout)
   assert.equal(yes.build.state.committed, true)
 
   const again = session()
@@ -451,7 +453,8 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   // parity here is the build actions and the camera, so every tile clicked is clear of both, and neither scrolls.
   const byKeyboard = session()
   byKeyboard.build.handleData("n", byKeyboard.layout) // open the Nexus Powers
-  byKeyboard.build.handleData("1", byKeyboard.layout) // pick Reserve Fund, which closes the popup
+  byKeyboard.build.handleData("\r", byKeyboard.layout) // pick the first power, the hand staying open on it
+  byKeyboard.build.handleData("\r", byKeyboard.layout) // and close it
   byKeyboard.build.dispatch({ kind: "arm", index: 0 }) // arm Barracks
   // Eight tiles east, clear of the scroll margin and of the click's edge zones.
   for (let step = 0; step < 8; step += 1) byKeyboard.build.handleData(`${ESC}[C`, byKeyboard.layout)
@@ -468,6 +471,7 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   // The Nexus powers open by their shortcut, which both players share; a pick is a click in the popup.
   byMouse.build.handleData("n", byMouse.layout)
   byMouse.build.handleData(clickPopupBytes(byMouse, (c) => c.kind === "pick-nexus" && c.index === 0), byMouse.layout)
+  byMouse.build.handleData(clickPopupBytes(byMouse, (c) => c.kind === "cancel"), byMouse.layout)
   // Digits are the hotkey path both players share; the rest is clicks.
   byMouse.build.dispatch({ kind: "arm", index: 0 })
   // A click only arms the preview at a tile; a second click on that same tile places it.
@@ -483,11 +487,12 @@ test("the same pick-build-commit script produces an identical state by hotkeys, 
   assert.deepEqual(byMouse.build.state.cursor, second)
   clickTile(second)
   byMouse.build.handleData("p", byMouse.layout)
-  byMouse.build.handleData(clickCardRowBytes(byMouse, "[S]tart round 1"), byMouse.layout)
+  byMouse.build.handleData(clickCardRowBytes(byMouse, "[s] Start round 1"), byMouse.layout)
 
   const script: readonly BuildCommand[] = [
     { kind: "open-nexus-powers" },
     { kind: "pick-nexus", index: 0 },
+    { kind: "cancel" },
     { kind: "arm", index: 0 },
     { kind: "move-cursor", dx: 8, dy: 0 },
     { kind: "place" },

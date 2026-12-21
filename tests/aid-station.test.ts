@@ -400,7 +400,7 @@ function withAidStation(): BuildContext {
   return { ...context, buildMenu: [...context.buildMenu, { hotkey, contentId: AID, label: CARD_TEXT[AID]?.title ?? AID, cost: 25 }] }
 }
 
-test("the Aid Station's card fits the panel whole — its subtitle on one line, its description never cut, its quick actions still on the panel — at 80x24 and 104x32, in ASCII and Unicode", () => {
+test("the Aid Station's card fits the panel whole — its subtitle on one line, its description never cut, Place over the main actions — at 80x24 and 104x32, in ASCII and Unicode", () => {
   for (const terminal of [MINIMUM, MAXIMUM]) {
     for (const pack of ["ascii", "unicode"] as const) {
       const where = `${terminal.columns}x${terminal.rows}, ${pack}`
@@ -421,8 +421,9 @@ test("the Aid Station's card fits the panel whole — its subtitle on one line, 
       for (const label of ["COST", "HEALTH", "SIZE", "RANGE", "BUILD RANGE"]) {
         assert.ok(card.stats.some((stat) => stat.label === label), `${where}: no ${label} row`)
       }
-      // Its quick actions close the card, on the panel's own rows.
-      assert.ok(body.includes("[esc] Cancel"), `${where}: the card runs past the panel`)
+      // Its Place is the panel's actions', over the main actions.
+      assert.ok(body.includes("[enter] Place"), `${where}: no Place over the main actions`)
+      assert.ok(!body.includes("[esc] Cancel"), `${where}: a Cancel row: Esc cancels, with no row`)
     }
   }
 })

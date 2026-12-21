@@ -133,7 +133,7 @@ test("a right click walks back as x does, and never opens a menu", () => {
 
 test("on a committed build actions x, Backspace and a right click do nothing; Esc, q and the top bar's label open the game menu", () => {
   const side = buildSide()
-  keys(side, "n", "1", "s", "s")
+  keys(side, "n", ENTER, ENTER, "s", "s")
   assert.equal(side.build.state.committed, true)
   assert.equal(escLabel(side.build.state), "menu [esc]")
   // Nothing changes but the notice: the commit's own answer lapses, as it does at any command that says nothing.

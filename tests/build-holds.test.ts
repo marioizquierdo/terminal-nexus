@@ -14,8 +14,14 @@ import { ENTER, ESC, buildSide, goToPopupRow, keys, noticeText, ARM } from "./bu
 
 const PLACE_OR_CANCEL = "Place the Barracks or cancel it first: [enter] or [esc]."
 
-test("while a building is armed, another building's key, s and p are refused: nothing changes, and the notice says to place it or cancel it", () => {
-  for (const key of ["b", "s", "p"]) {
+test("while a building is armed, s and p are refused: nothing changes, and the notice says to place it or cancel it; b goes back to the build menu", () => {
+  const back = buildSide()
+  keys(back, ARM(1))
+  keys(back, "b")
+  assert.equal(back.build.state.armed, null, "b cancelled the placement")
+  assert.equal(back.build.state.popup, "build", "and opened the build menu")
+  assert.equal(back.build.state.popupHighlight, 0, "on the same building")
+  for (const key of ["s", "p"]) {
     const side = buildSide()
     keys(side, ARM(1))
     const before = side.build.state

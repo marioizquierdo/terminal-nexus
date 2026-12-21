@@ -534,8 +534,8 @@ test("no top bar line or quick action is cut off at the 80-column floor", () => 
   assert.match(top, /units 5\/12 {2}\* 100 {3}menu \[esc\] \|$/, "the army's supply, the credits and the Esc label, whole")
   // The round on open ground's card; the main actions under it, whole.
   assert.match(text, /\| Build Phase, round 1 of 8\. +[|+]/)
-  assert.match(text, /\| \[B\]uild +[|+]/)
-  assert.match(text, /\| \[S\]tart round 1 +\|/)
+  assert.match(text, /\| \[b\] Build +[|+]/)
+  assert.match(text, /\| \[s\] Start round 1 +\|/)
 })
 
 test("a building that costs more than is left cannot be armed: the notice says why", () => {
@@ -571,10 +571,10 @@ test("on a battlefield short enough to shrink the panel, the card and the notice
   assert.equal(noticeOf(screen), "Test Pick picked.")
   build.dispatch({ kind: "arm", index: 0 })
   const armed = screenOf(context, build, layout)
-  // The building's card is still there, its quick actions too.
+  // The building's card is still there, and Place under it.
   assert.match(armed.text, /\[b\] +Barracks/)
   assert.match(armed.text, /\[enter\] Place/)
-  assert.match(armed.text, /\[esc\] Cancel/)
+  assert.doesNotMatch(armed.text, /Cancel/, "no Cancel row: Esc cancels")
   // Every line is still exactly the width it should be: nothing was written over anything.
   for (const row of armed.text.split("\n")) assert.ok(row.length <= 80, `a row ran past 80: "${row}"`)
 })
@@ -600,8 +600,8 @@ test("on a small battlefield the ground's card and the main actions are drawn wh
     const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
     // No base on this battlefield, so the cursor is outside one: Build is there, quiet, whole, and the button.
     assert.match(text, /\| Build Phase, round 1 of 8\. +[|+]/, `${width}x${height}: the round`)
-    assert.match(text, /\| \[B\]uild +[|+]/, `${width}x${height}: [B]uild`)
-    assert.match(text, /\| \[S\]tart round 1 +\|/, `${width}x${height}: Start round`)
+    assert.match(text, /\| \[b\] Build +[|+]/, `${width}x${height}: [b] Build`)
+    assert.match(text, /\| \[s\] Start round 1 +\|/, `${width}x${height}: Start round`)
   }
 })
 
@@ -726,7 +726,7 @@ test("Start makes the cursor the rally point on the battlefield: no popup, the f
     build.dispatch({ kind: "open-battle-round" })
   })
   assert.equal(built.build.state.popup, "rally-point")
-  assert.doesNotMatch(built.text, /Battle Round 1|\[s\] Start\b(?! Battle)/, "a confirmation popup")
+  assert.doesNotMatch(built.text, /Battle Round 1|\[s\] Start\b(?! Battle| round)/, "a confirmation popup")
   const cell = cellForTile(built.layout, built.build.state.camera, built.build.state.cursor)
   assert.equal(cellAt(built.frame, cell.x, cell.y).glyph, "!", "no flag at the cursor")
   assert.match(built.text, /back \[esc\]/)

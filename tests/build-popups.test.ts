@@ -288,7 +288,7 @@ test("a message popup: a title and its text, nothing to choose, closed by Esc or
 
 test("the game menu's Restart: r, Enter on its row, and a click on it start the Build Phase over, keeping every setting", () => {
   const buildActions = (side: Side): void => {
-    keys(side, "n", "1", ARM(1), ENTER) // pick a power, place a Barracks
+    keys(side, "n", ENTER, ENTER, ARM(1), ENTER) // pick a power, place a Barracks
     side.build.dispatch({ kind: "experiment-adjust", field: "nextRound", step: 1 })
     side.build.dispatch({ kind: "setting-adjust", field: "theme", step: 1 })
     assert.equal(side.build.state.planned.length, 1)
@@ -476,8 +476,8 @@ test("the top bar's right end says what Esc does: menu, back, close", () => {
     ["the Nexus Pulse popup", ["n"], "close [esc]"],
     ["the game menu", [ESC], "close [esc]"],
     ["Settings", ["d"], "close [esc]"],
-    ["the rally point being placed", ["n", "1", "p"], "back [esc]"],
-    ["a committed Build Phase", ["n", "1", "p", "s"], "menu [esc]"],
+    ["the rally point being placed", ["n", ENTER, ENTER, "p"], "back [esc]"],
+    ["a committed Build Phase", ["n", ENTER, ENTER, "p", "s"], "menu [esc]"],
   ]
   for (const size of SIZES) {
     for (const [name, steps, label] of cases) {
@@ -510,8 +510,8 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
     [ESC],
     [ESC, "o"], // Settings over the game menu: back one level, not everything closed
     ["d", "e"], // the export over Settings
-    ["n", "1", "p"],
-    ["n", "1", "p", "s"],
+    ["n", ENTER, ENTER, "p"],
+    ["n", ENTER, ENTER, "p", "s"],
   ]
   for (const steps of openings) {
     const byKey = buildSide()

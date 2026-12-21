@@ -74,7 +74,7 @@ function session(terminal = MINIMUM): ActivitySide {
 }
 
 /** A Nexus power picked, a Barracks and a Turret placed from the menu, and the game menu open. */
-const BUILT = ["n", "1", ARM(1), ENTER, ARM(3), ENTER, ESC] as const
+const BUILT = ["n", ENTER, ENTER, ARM(1), ENTER, ARM(3), ENTER, ESC] as const
 
 /** The window, open on a Build Phase that did `BUILT` first. */
 function opened(terminal = MINIMUM): ActivitySide {
@@ -142,7 +142,7 @@ test("the window opens from the game menu by a, by Enter on its row and by a cli
 
 test("it opens over a committed build actions too, so what a Pulse logged can be exported", () => {
   const side = session()
-  keys(side, "n", "1", "s", "s", ESC, "a")
+  keys(side, "n", ENTER, ENTER, "s", "s", ESC, "a")
   assert.ok(side.build.state.committed)
   assert.equal(side.build.state.popup, "activity-logs")
 })
@@ -509,7 +509,7 @@ test("a timed cursor key records how far it moved and why", () => {
 
 test("the Pulse records its start and, once, its result", () => {
   const side = buildSide({ activity: activityLog(), startPulse })
-  keys(side, "n", "2", "s", "s")
+  keys(side, "n", DOWN, ENTER, ENTER, "s", "s")
   const home = (side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.homeMs ?? 0) + 100
   side.build.advance(0)
   side.build.advance(home)
@@ -532,7 +532,7 @@ test("a Pulse that cannot start records the error", () => {
       throw new Error("no room for the units")
     },
   })
-  keys(side, "n", "1", "s", "s")
+  keys(side, "n", ENTER, ENTER, "s", "s")
   const errors = side.activity.entries().filter((entry) => entry.event === "session.error")
   assert.deepEqual(errors.map((entry) => entry.props), [{ where: "pulse", message: "no room for the units" }])
   assert.equal(errors[0]?.level, "error")
@@ -540,7 +540,7 @@ test("a Pulse that cannot start records the error", () => {
 
 test("every entry a scripted run records passes the schema", () => {
   const side = buildSide({ activity: activityLog(), startPulse })
-  keys(side, "n", "2", ARM(1), ENTER, ARM(3), ENTER, "u", "e", ESC, TAB)
+  keys(side, "n", DOWN, ENTER, ENTER, ARM(1), ENTER, ARM(3), ENTER, "u", "e", ESC, TAB)
   timed(side, [
     [RIGHT, 1000],
     [RIGHT, 1100],
@@ -568,7 +568,7 @@ test("what the reducer does never depends on what was logged", () => {
   const silentLog = activityLog()
   silentLog.log = (() => {}) as typeof silentLog.log
   const silent = buildSide({ activity: silentLog, startPulse })
-  const script = ["n", "1", ARM(1), ENTER, ARM(3), RIGHT, ENTER, "u", "e", ESC, TAB, RIGHT, ARM(2), ENTER, ESC, "o", RIGHT, ESC, ESC, "d", LEFT, ESC, "s", "s"]
+  const script = ["n", ENTER, ENTER, ARM(1), ENTER, ARM(3), RIGHT, ENTER, "u", "e", ESC, TAB, RIGHT, ARM(2), ENTER, ESC, "o", RIGHT, ESC, ESC, "d", LEFT, ESC, "s", "s"]
   const comparable = (state: BuildState) => ({ ...state })
   for (const key of script) {
     keys(recording, key)

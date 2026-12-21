@@ -93,7 +93,7 @@ test("Esc on the map, q anywhere, and the top bar's menu [esc] all open the game
   keys(placing, ESC)
   assert.equal(placing.build.state.popup, "game-menu")
   const committed = session()
-  keys(committed, "n", "1", "p", "s", ESC)
+  keys(committed, "n", ENTER, ENTER, "p", "s", ESC)
   assert.equal(committed.build.state.popup, "game-menu")
 })
 

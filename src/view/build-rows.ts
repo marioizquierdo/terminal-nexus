@@ -41,7 +41,7 @@ export function drawHighlightBar(cells: BandCell[], column: number, row: number,
 }
 
 /** Draws one part of a row — a hotkey, a label, a value — at column `x`, in its own role and weight. */
-type RowPart = (x: number, value: string, role: StyleRole, extra?: DrawExtra) => void
+export type RowPart = (x: number, value: string, role: StyleRole, extra?: DrawExtra) => void
 
 /**
  * How the parts of `row` are drawn on `bar` (drawn first, by `drawHighlightBar`): every part in the

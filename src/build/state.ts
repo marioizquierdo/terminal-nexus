@@ -113,6 +113,8 @@ export type BuildContext = Readonly<{
    * arrives), applied by the shell when the pick was made (`MissionPlay.keep`, `src/cli/pulse-run.ts`). Absent: none.
    */
   kept?: readonly PowerCard[]
+  /** The round each of `kept` was kept in, in the same order, for the Nexus box's list of rounds. Absent: unnumbered. */
+  keptRounds?: readonly number[]
   /** The building cards a Nexus power can add, and those the level offers: what keeping a power that names a
    *  building reads (Aid Station Permit, Drill Schedule). Absent: none. */
   buildingCards?: readonly BuildingCard[]
@@ -1388,25 +1390,42 @@ export function startRoundLabel(context: Pick<BuildContext, "spectating">, state
 /** The keys of the main actions, which no building action may take. */
 export const MAIN_ACTION_KEYS = ["b", "n", "s"] as const
 
+/** Whether any building in the build menu can be bought now: affordable, and reached by the tech tree. */
+export function anythingToBuild(context: BuildContext, state: BuildState): boolean {
+  const left = remaining(context, state)
+  return context.buildMenu.some((item) => item.cost <= left && missingFor(context, item).length === 0)
+}
+
 /**
  * **The main actions**, at the bottom of the info panel and always there in the Build Phase (the owner, 2026-12-20: "The
- * main actions during a build phase are '[B]uild', '[N]exus powers', and '[S]tart round N' ... always available"): Build,
- * grey outside the build range but still taken (it opens the build menu, and choosing a building there moves the cursor
- * into the base); Nexus powers; Start round. Watching two scripts, only Start.
+ * main actions during a build phase are '[B]uild', '[N]exus powers', and '[S]tart round N' ... always available"). **A main
+ * action is grey when it has nothing left to do, and still taken** (the owner, round 7): Build once nothing in the menu
+ * can be bought (the credits spent; `u` gives them back) or while a building is being placed; Nexus powers once the
+ * power is kept, where it still opens to look or to undo. Start round. Watching two scripts, only Start.
  */
 export function mainActions(context: BuildContext, state: BuildState): PanelAction[] {
   const start: PanelAction = { hotkey: "s", label: startRoundLabel(context, state), command: { kind: "open-battle-round" }, main: true }
   // Watching, and while the rally point is placed — when every other key waits — Start alone.
   if (context.spectating === true || state.popup === "rally-point") return [start]
-  const build: PanelAction = { hotkey: "b", label: "Build", command: { kind: "open-build" }, main: true, ...(nearBase(context, state, state.cursor) ? {} : { dim: true as const }) }
-  const nexus: PanelAction = { hotkey: "n", label: "Nexus powers", command: { kind: "open-nexus-powers" }, main: true }
+  const buildDone = state.armed !== null || !anythingToBuild(context, state)
+  const build: PanelAction = { hotkey: "b", label: "Build", command: { kind: "open-build" }, main: true, ...(buildDone ? { dim: true as const } : {}) }
+  const nexus: PanelAction = { hotkey: "n", label: "Nexus powers", command: { kind: "open-nexus-powers" }, main: true, ...(pendingPicks(context, state) === 0 ? { dim: true as const } : {}) }
   return [build, nexus, start]
 }
 
-/** The building actions the panel lists over the main actions: those of the player's building under the cursor, none while
- *  a building is armed (the card is the armed building's) or the build actions are handed in. */
+/** The undo row while the hand shows the power kept this round: `u` gives it back, to pick another. */
+const UNDO_POWER: PanelAction = { hotkey: "u", label: "Undo power", command: { kind: "undo" }, main: false }
+
+/** The row while a building is armed: Enter places it (Esc, as everywhere, cancels, and needs no row). */
+const PLACE: PanelAction = { hotkey: "enter", label: "Place", command: { kind: "place" }, main: false }
+
+/** **The context's actions**, which the panel lists over the main actions, a line between: those of the player's building
+ *  under the cursor; while a building is armed, Place; while the hand shows this round's power, Undo power. None once
+ *  the build actions are handed in. */
 export function panelBuildingActions(context: BuildContext, state: BuildState): PanelAction[] {
-  if (state.armed !== null || state.committed || context.spectating === true) return []
+  if (state.committed || context.spectating === true) return []
+  if (state.popup === "nexus-powers") return state.nexusPick === null ? [] : [UNDO_POWER]
+  if (state.armed !== null) return [PLACE]
   return tileActions(context, state).map(({ hotkey, label, value, refusal, command }) => ({
     hotkey,
     label,
@@ -1423,11 +1442,16 @@ export function panelActions(context: BuildContext, state: BuildState): PanelAct
   return [...panelBuildingActions(context, state), ...mainActions(context, state)]
 }
 
-/** The row Enter on the map puts the panel's actions on: the top one — a building's first action, or Build (the owner,
- *  2026-12-20: "it always moves to top action by default") — and on the player's own Nexus, Nexus powers, its own. */
+/** **The default action**, which Enter on the map puts the panel's actions on: Build, unless what is under the cursor
+ *  names its own (the owner, round 7: "the default pre-selected action is always build, unless the selected tile ... has
+ *  a defaultAction override"). The player's own Nexus names Nexus powers. */
+function defaultAction(context: BuildContext, state: BuildState): BuildCommand["kind"] {
+  return nexusUnder(context, state.planned, state.cursor) ? "open-nexus-powers" : "open-build"
+}
+
 function firstActionRow(context: BuildContext, state: BuildState): number {
-  if (nexusUnder(context, state.planned, state.cursor)) return Math.max(0, panelActions(context, state).findIndex((row) => row.command.kind === "open-nexus-powers"))
-  return 0
+  const kind = defaultAction(context, state)
+  return Math.max(0, panelActions(context, state).findIndex((row) => row.command.kind === kind))
 }
 
 /** The build menu's rows in the info panel, in the order Up/Down walk them: every building in the build menu, and
@@ -1520,9 +1544,9 @@ function openBuild(context: BuildContext, state: BuildState, row?: number): Buil
   if (state.committed || context.spectating === true) return state
   if (state.popup === "build") return row === undefined ? state : { ...state, popupHighlight: stepListIndex(row, buildRowCount(context), 0) }
   if (state.popup !== null && state.popup !== "actions" && state.popup !== "nexus-powers") return state
-  const refused = refuseWhileArmed(context, state)
-  if (refused !== null) return refused
-  const highlight = row ?? Math.min(state.buildRow, context.buildMenu.length - 1)
+  // While a building is armed, Build takes it back to the list, on its own row (the owner, round 7: "pressing b should
+  // still work, it should just go back to the selection screen").
+  const highlight = row ?? (state.armed ?? Math.min(state.buildRow, context.buildMenu.length - 1))
   return { ...pushPopup(closePopups(disarm(state)), "build", Math.max(0, highlight)), status: NO_STATUS }
 }
 
@@ -1605,6 +1629,18 @@ function openPopup(state: BuildState, popup: Popup): BuildState {
   return pushPopup(closePopups(state), popup, 0)
 }
 
+/** **Undo power**: this round's pick given back, the hand open to pick again. Refused while what it gave is spent — War
+ *  Chest's credits on buildings since placed. What it changed in the round's context the shell takes back
+ *  (`BuildSession`). */
+function unpickNexus(context: BuildContext, state: BuildState): BuildState {
+  if (state.committed) return { ...state, status: editLock(state) ?? state.status }
+  const picked = state.nexusPick === null ? undefined : context.nexusDraft[state.nexusPick]
+  if (picked === undefined) return { ...state, status: status("Nothing to undo.", "warning") }
+  const back = { ...state, nexusPick: null, bonusAllotment: 0, popupHighlight: state.nexusPick ?? 0 }
+  if (remaining(context, back) < 0) return { ...state, status: status(`Undo a building first: ${picked.name}'s credits are spent.`, "warning") }
+  return { ...back, status: status(`${picked.name} undone.`) }
+}
+
 function pickNexus(context: BuildContext, state: BuildState, index: number): BuildState {
   // Defensively guarded like every other command: a driver script is free to send one anywhere, and
   // the answer must be the same refusal a player pressing an unavailable key gets. A pick is made in
@@ -1616,10 +1652,12 @@ function pickNexus(context: BuildContext, state: BuildState, index: number): Bui
   if (state.nexusPick !== null) return { ...state, status: status("Already picked.", "warning") }
   const option = context.nexusDraft[index]
   if (option === undefined) return state
-  // The popup closes on the pick: open, pick, and the player is
-  // back where they were. The confirmation is the notice, and the menu's "(1)" going out.
+  // The hand stays open on the pick, shown added to the Nexus: Enter closes it, `u` gives it back (the owner, round 7:
+  // "after selecting the right power, the screen should show the power added to the nexus, then the user can press "u"
+  // to undo, or enter again to close the panel"). A driver's pick with nothing open leaves nothing open.
   return {
-    ...closePopups(state),
+    ...state,
+    popupHighlight: 0,
     nexusPick: index,
     bonusAllotment: option.bonusAllotment,
     status: status(`${option.name} picked.`, "success"),
@@ -2028,6 +2066,8 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       return buildingAction(context, state, command.key)
 
     case "undo": {
+      // In the hand, `u` gives back this round's power, to pick another.
+      if (state.popup === "nexus-powers") return unpickNexus(context, state)
       // The planned building under the cursor, or else the last one placed (the owner, 2026-12-20: "just doing 'u' would
       // undo the last building, but hovering over another building and doing 'u' would undo that building
       // specifically"). From the panel's actions, the keyboard goes back to the map: what they were for is gone.
@@ -2108,8 +2148,9 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     case "activate": {
       // In a popup, Enter/Space send what the highlighted row names (`src/build/keyboard.ts`); this is
       // what is left when there is no row to press — the Nexus powers once the pick is made.
+      // Enter on the power kept closes the hand; with nothing dealt it only says so.
       if (state.popup === "nexus-powers" && nexusPowers(context, state).pending.length === 0) {
-        return { ...state, status: status("No Nexus power waiting.", "warning") }
+        return state.nexusPick === null ? { ...state, status: status("No Nexus power waiting.", "warning") } : closePopups(state)
       }
       return state
     }

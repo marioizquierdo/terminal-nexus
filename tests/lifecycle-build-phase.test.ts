@@ -241,15 +241,15 @@ test("--keys opens the Build Phase already in the state those keys reach, then h
     exit: (code) => {
       exits.push(code)
     },
-    // A power picked, a Barracks placed, and the Nexus popup opened again to show the power active.
-    startKeys: parseKeyScript("n 1 build:1 Enter n"),
+    // A power picked, a Barracks placed, and the hand opened again to show this round's power.
+    startKeys: parseKeyScript("n Enter build:1 Enter n"),
     ...AT_TEST_BATTLE,
   })
   await new Promise((resolve) => setTimeout(resolve, 30))
   // eslint-disable-next-line no-control-regex
   const plain = stdout.lastWrite.replace(/\u001b\[[0-9;?]*[A-Za-z]/gu, "")
   assert.match(plain, /\* 60 /, "the start keys did not place the Barracks: its 40 credits are not spent")
-  assert.match(plain, /ACTIVE[^]*Reserve Callup/, "the start keys did not pick the power")
+  assert.match(plain, /POWER[^]*Reserve Callup/, "the start keys did not pick the power")
   // The keyboard is the player's now: Ctrl+C still leaves through the one disposer.
   stdin.emit("data", Buffer.from([3]))
   await new Promise((resolve) => setTimeout(resolve, 30))

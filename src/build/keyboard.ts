@@ -131,8 +131,8 @@ function popupOwnKey(key: string, popup: Popup): BuildCommand | null {
       if (key === "d") return { kind: "open-settings", section: "experiments" }
       return key === HELP_KEY ? { kind: "open-controls" } : null
     case "nexus-powers":
-      // Its own key closes it; Build's goes across to the build menu.
-      return key === "n" ? close : key === "b" ? { kind: "open-build" } : null
+      // Its own key closes it; Build's goes across to the build menu; `u` gives back the power kept this round.
+      return key === "n" ? close : key === "b" ? { kind: "open-build" } : key === "u" ? { kind: "undo" } : null
     case "settings":
       // `d` closes what `d` opened, the way `n` closes the Nexus Pulse popup.
       return key === "d" ? close : null

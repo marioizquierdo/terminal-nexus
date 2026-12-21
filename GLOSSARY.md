@@ -199,12 +199,16 @@ where ui-patterns and this page disagree, ui-patterns wins.
   line, bottom bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as
   where the keyboard is).
 - **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
-  description, numbers), and a button at its bottom: only an armed building's card has them, Place and Cancel.
-- **the panel's actions**, **main actions** — the info panel's bottom rows: the building's own actions under the
-  cursor (Undo building among them while it is planned), a line, then the main actions, `[B]uild`, `[N]exus powers`
-  and `[S]tart round N`, always the last three. Enter on the map gives them the keyboard, and the cursor waits as a `<`
-  beside the row. _Avoid_: building popup, context popup (both retired 2026-12-20).
-- **hand** — the Nexus powers dealt this round, listed in the info panel's top part while `[N]exus powers` has the
+  description, numbers), and a button at its bottom. No card has one now: an armed building's Place is one of the
+  panel's actions.
+- **the panel's actions**, **main actions**, **default action** — the info panel's bottom rows: the context's actions
+  (the building under the cursor's, Undo building among them while it is planned; Place while a building is armed;
+  Undo power while the hand shows the power kept), a line, then the main actions, Build, Nexus powers and Start round
+  N, always the last three, grey when they have nothing left to do and still taken. Enter on the map gives them the
+  keyboard on the default action: Build, unless what is under the cursor names its own (the player's Nexus: Nexus
+  powers). The cursor waits as a `<` beside the row, `>>` beside the hand. _Avoid_: building popup, context popup
+  (both retired 2026-12-20).
+- **hand** — the Nexus powers dealt this round, listed in the info panel's top part while Nexus powers has the
   keyboard; the powers kept so far are in the **Nexus box** at the map's top left beside it.
 - **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start row. A
   **modal popup** opens in the middle; the **game menu** is the modal popup Esc opens, Start its first row; a

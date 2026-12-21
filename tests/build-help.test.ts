@@ -86,7 +86,7 @@ test("the notice shows a command's answer over the map's corner, and after a com
 })
 
 test("the answers players rely on still show right after their command, and lapse at the next silent one", () => {
-  /** The Barracks placed, then taken back from its actions: the cursor onto it, Select, `[U]ndo building`. */
+  /** The Barracks placed, then taken back from its actions: the cursor onto it, Select, `[u] Undo building`. */
   const deleted = (side: Side): void => {
     keys(side, ARM(1), ENTER)
     const barracks = side.build.state.planned[0]
@@ -96,7 +96,7 @@ test("the answers players rely on still show right after their command, and laps
   }
   const cases: ReadonlyArray<readonly [name: string, drive: (side: Side) => void, text: RegExp, tone?: string]> = [
     ["a placement", (side) => keys(side, ARM(1), ENTER), /^Barracks placed \(credits: 60\) - \[u\] undo$/, "success"],
-    ["a pick", (side) => keys(side, "n", "1"), new RegExp(`^${testBase().nexusDraft[0]!.name} picked\\.$`), "success"],
+    ["a pick", (side) => keys(side, "n", ENTER), new RegExp(`^${testBase().nexusDraft[0]!.name} picked\\.$`), "success"],
     ["undo", (side) => keys(side, ARM(1), ENTER, "u"), /^Barracks undone, 40 refunded\.$/],
     ["undo on the building", deleted, /^Barracks undone, 40 refunded\.$/],
     ["cancel", (side) => keys(side, ARM(1), ESC), /^Cancelled\.$/],
@@ -167,13 +167,13 @@ test("the Controls page opens from the game menu by c, by Enter on its row and b
   assert.match(text, /close \[esc\]/)
 
   // `?` from the game, at rest, placing, and while build actions are committed — never from inside another popup.
-  for (const before of [[], ["1"], ["n", "1", "s", "s"]]) {
+  for (const before of [[], ["1"], ["n", ENTER, ENTER, "s", "s"]]) {
     const side = buildSide()
     keys(side, ...before, "?")
     assert.equal(side.build.state.popup, "controls", `${JSON.stringify(before)} then ? did not open it`)
     assert.deepEqual(side.build.state.popupUnder, [])
   }
-  for (const popup of [["n"], ["d"], ["n", "1", "s"], ["d", "e"]]) {
+  for (const popup of [["n"], ["d"], ["n", ENTER, ENTER, "s"], ["d", "e"]]) {
     const side = buildSide()
     keys(side, ...popup)
     const open = side.build.state.popup
@@ -260,7 +260,7 @@ test("the page is one table: every situation, every line fits at the floor, and 
   const sections = controlsPage()
   assert.deepEqual(
     sections.map((section) => section.heading),
-    ["THE MAP", "THE GROUND", "PLACING A BUILDING", "THE PANEL", "THE BUILD MENU", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
+    ["THE MAP", "THE GROUND", "PLACING A BUILDING", "THE PANEL", "THE BUILD MENU", "THE NEXUS POWERS", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
   )
   for (const size of SIZES) {
     const side = buildSide({ terminal: size })

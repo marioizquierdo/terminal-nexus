@@ -1,10 +1,9 @@
 // **The panel's actions** (the owner, 2026-12-20: "The left menu should split in two parts: the bottom actions are the
 // main actions: build, nexus, start, with extra actions if hovering or selecting a building"): the main actions on the
 // info panel's last rows, always there in the Build Phase; over them, with a line between, the building actions of the
-// player's building under the cursor; and a line over all of them, under the card or the list above. Each row's
-// hotkey is bracketed inside its word where the word starts with it, `[B]uild`, `[S]tart round 2` ("We should try this
-// hotkey style"), and otherwise stands before it, `[z] Hold production`. Where they sit is `panelSplit`
-// (`src/build/build-list.ts`), which the mouse and the `<` pointer read too.
+// player's building under the cursor (or Place, while a building is armed; Undo power, while the hand shows the power
+// kept); and a line over all of them, under the card or the list above. Each row's key is drawn by `drawHotkeyLabel`
+// (`hotkey-label.ts`). Where they sit is `panelSplit` (`src/build/build-list.ts`), which the mouse and the pointer read too.
 
 import { panelSplit } from "../build/build-list.ts"
 import type { PanelSplit } from "../build/build-list.ts"
@@ -17,25 +16,18 @@ import type { BandCell } from "./frame.ts"
 import { BANDS } from "./frame.ts"
 import { put } from "./draw.ts"
 import { isPressed } from "./pressed.ts"
+import { drawHotkeyLabel } from "./hotkey-label.ts"
 import type { GlyphPack } from "./theme.ts"
 import { chromeGlyph } from "./theme.ts"
 
-/** A row's words with its hotkey in them: `[B]uild` where the label starts with the key's letter, else `[z] Hold
- *  production`. `key` is where the bracketed key starts and how long it is, for its colour. */
-export function hotkeyLabel(hotkey: string, label: string): Readonly<{ text: string; key: Readonly<{ from: number; length: number }> }> {
-  const first = label.charAt(0)
-  if (hotkey.length === 1 && first.toLowerCase() === hotkey.toLowerCase()) {
-    return { text: `[${first.toUpperCase()}]${label.slice(1)}`, key: { from: 0, length: 3 } }
-  }
-  return { text: `[${hotkey}] ${label}`, key: { from: 0, length: hotkey.length + 2 } }
-}
+export { hotkeyLabel } from "./hotkey-label.ts"
 
 /** The actions the panel shows now: a building's only while the card is showing or they hold the keyboard — the build
  *  menu and the hand take the top part, and the building actions with it. Nothing once the build actions are handed in. */
 export function shownActions(input: Pick<BuildCompositionInput, "context" | "state" | "pulse">): readonly PanelAction[] {
   const { context, state } = input
   if (state.committed || input.pulse !== undefined) return []
-  const building = state.popup === "build" || state.popup === "nexus-powers" ? [] : panelBuildingActions(context, state)
+  const building = state.popup === "build" ? [] : panelBuildingActions(context, state)
   return [...building, ...mainActions(context, state)]
 }
 
@@ -80,14 +72,9 @@ export function drawPanelActions(cells: BandCell[], input: BuildCompositionInput
     if (bar !== null) drawHighlightBar(cells, column - 1, row, limit + 2, bar)
     const part = rowParts(cells, row, bar)
     const said = action.value ?? ""
-    const { text, key } = hotkeyLabel(action.hotkey, action.label)
     const quiet = action.dim === true
     const room = limit - (said === "" ? 0 : said.length + 1)
-    part(column + key.from, text.slice(key.from, key.from + key.length), quiet ? "chrome.muted" : "chrome.hotkey", { bold: !quiet, limit: room })
-    part(column + key.from + key.length, text.slice(key.from + key.length), quiet ? "chrome.muted" : start ? "chrome.title" : "chrome.value", {
-      ...(start && !quiet ? { bold: true } : {}),
-      limit: Math.max(0, room - key.length),
-    })
+    drawHotkeyLabel(part, column, action.hotkey, action.label, pack, { role: start ? "chrome.title" : "chrome.value", bold: start, quiet, limit: room })
     if (said !== "") part(column + limit - said.length, said, quiet ? "chrome.muted" : "chrome.value", { limit: said.length })
   })
 }

@@ -96,8 +96,15 @@ export function drawBuildGlide(cells: BandCell[], input: BuildCompositionInput):
   }
 }
 
-/** The `<` itself while a part of the panel holds the keyboard: once any glide to it has landed, and out while Enter is
- *  down — the blink every Enter gives. */
+/** What the pointer is beside the panel: `<`, pointing at the row; `>>` beside the hand, sending the power highlighted
+ *  into the Nexus box (the owner, round 7: "it could be ">>" that hints the selected power is going to be added to the
+ *  nexus"). */
+export function pointerGlyphs(popup: Popup): string {
+  return popup === "nexus-powers" ? ">>" : "<"
+}
+
+/** The pointer itself while a part of the panel holds the keyboard: once any glide to it has landed, and out while Enter
+ *  is down — the blink every Enter gives. */
 export function drawPanelPointer(cells: BandCell[], input: BuildCompositionInput): void {
   const spot = spotOf(input.state)
   if (spot === null || spot.kind !== "panel" || input.state.committed) return
@@ -105,5 +112,7 @@ export function drawPanelPointer(cells: BandCell[], input: BuildCompositionInput
   if (input.pressed?.label === "enter") return
   const cell = spotCell(input, spot)
   if (cell === null) return
-  cells.push({ band: BANDS.chrome, x: cell.x, y: cell.y, cell: { glyph: "<", style: { inverse: true, bold: true, dim: false, fgRole: CURSOR_ROLE } } })
+  ;[...pointerGlyphs(spot.popup)].forEach((glyph, offset) => {
+    cells.push({ band: BANDS.chrome, x: cell.x + offset, y: cell.y, cell: { glyph, style: { inverse: true, bold: true, dim: false, fgRole: CURSOR_ROLE } } })
+  })
 }
