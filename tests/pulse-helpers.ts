@@ -53,10 +53,12 @@ export function warChest(context: Pick<BuildContext, "nexusDraft">): number | nu
   return index < 0 ? null : index
 }
 
-/** The same build actions as a key script: each spot's building armed by its digit and placed by two clicks on its tile — for
- *  the tests, screenshots and playtests that press keys rather than drive commands. It fits the starter round's
- *  credits, so it needs no power picked. */
-export const DEFENCE_KEYS = DEFENCE.map(([index, x, y]) => `${index + 1} click:${x},${y} click:${x},${y}`).join(" ")
+/** The same build actions as a key script: for each spot, a click points the cursor at its tile, the build menu arms its
+ *  building there, and a click on the tile places it — for the tests, screenshots and playtests that press keys rather
+ *  than drive commands. The click comes first because the cursor stays on a building just placed, where `b` is that
+ *  building's own key when it has one (a Turret's Units first). It fits the starter round's credits, so it needs no
+ *  power picked. */
+export const DEFENCE_KEYS = DEFENCE.map(([index, x, y]) => `click:${x},${y} build:${index + 1} click:${x},${y}`).join(" ")
 
 export type RaidSize = "none" | "probe" | "heavy"
 export type CrewSize = "some" | "none"

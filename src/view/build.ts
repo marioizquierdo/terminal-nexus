@@ -11,7 +11,8 @@
 // and its reveal (`build-card.ts`), the notice (`notice.ts`) and popups (`build-popup.ts`).
 
 import type { BuildCommand } from "../build/types.ts"
-import { drawNexusShine } from "./nexus-shine.ts"
+import { drawNexusHalo, drawNexusShine } from "./nexus-shine.ts"
+import { drawNexusBox } from "./nexus-box.ts"
 import { drawNotice } from "./notice.ts"
 import { commanderHidden, drawAppearance, drawExploredCommander, drawOutInBattle, drawOutInBuild, drawVignette } from "./commander-moments.ts"
 import { footprintCentre } from "../engine/geometry/coords.ts"
@@ -33,6 +34,8 @@ import type { PlacementClock, PlacementTuning, RemovalClock } from "./placement.
 import { drawChrome, drawTopBar } from "./build-frame.ts"
 import { animatingPlacements, drawMapTiles, drawEffects, drawPreview, drawCursor, drawRefusedTry, drawRaidIntent } from "./build-map.ts"
 import type { CardReveal } from "./build-card.ts"
+import type { BuildGlide } from "./build-glide.ts"
+import { drawBuildGlide, drawPanelPointer } from "./build-glide.ts"
 import { drawCard } from "./build-card.ts"
 import type { PopupBorder } from "./build-popup.ts"
 import { drawPopup } from "./build-popup.ts"
@@ -80,6 +83,11 @@ export type BuildCompositionInput = Readonly<{
   /** The card of a building just armed typing in (the "Card reveal" Experiment): the live loop's clock on it, from
    *  the frame it was armed. Absent — every still frame — the finished card. */
   cardReveal?: CardReveal
+  /** The cursor gliding to the build menu's highlighted row as Enter opens it, or back to the building as Enter arms
+   *  it (`src/view/build-glide.ts`): the live loop's clock on it. Absent — every still frame — no glide. */
+  buildGlide?: BuildGlide
+  /** The highlighted building's row flashing once as the glide to the list lands. Absent — every still frame — none. */
+  listFlash?: boolean
   /**
    * The open popup's border moving (the tuned `popupPulseMs`): the live loop's clock on it,
    * from the frame the popup first showed, with the opening it plays first (the Battle Round screen's
@@ -220,6 +228,7 @@ export function composeBuildFrame(
   drawRaidIntent(cells, input, pack)
   drawRallyPoint(cells, input, pack)
   drawNexusShine(cells, input)
+  drawNexusHalo(cells, input, pack)
   drawEffects(cells, input, animating, colors)
   drawPreview(cells, input, preview)
   drawCursor(cells, input)
@@ -235,7 +244,12 @@ export function composeBuildFrame(
   else drawCard(panel, input, pack, colors)
   for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
   drawNotice(cells, input, preview)
+  // The powers kept so far, beside the hand while it holds the keyboard.
+  drawNexusBox(cells, input, pack)
   if (input.popupHeld !== true) drawPopup(cells, input, pack)
+  // The cursor's `<` beside the panel, and its glide between the map and the panel, over both.
+  drawPanelPointer(cells, input)
+  drawBuildGlide(cells, input)
   // The dialog's speaker on its border, and its light on the map.
   drawDialog(cells, input, colors)
   // Her appearance as the round opens: over the map, under nothing but the frame.

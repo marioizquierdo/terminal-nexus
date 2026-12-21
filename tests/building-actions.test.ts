@@ -8,9 +8,8 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { currentCard } from "../src/build/card.ts"
-import type { CardAction } from "../src/build/card.ts"
 import { buildLayout } from "../src/build/layout.ts"
-import { createBuildState, withoutScene } from "../src/build/state.ts"
+import { createBuildState, panelBuildingActions, withoutScene } from "../src/build/state.ts"
 import { barracksLevel } from "./starter-fixture.ts"
 const DEFAULT_LEVEL = barracksLevel()
 import { frameToText } from "../src/view/frame.ts"
@@ -31,9 +30,9 @@ function onBarracks() {
   return side
 }
 
-/** A card's own actions as a player reads them, without Enter's `[enter] Actions` and without their commands. */
-function actionRows(card: Readonly<{ actions?: readonly CardAction[] }> | null | undefined): readonly Readonly<Record<string, unknown>>[] {
-  return (card?.actions ?? []).filter((action) => action.hotkey !== "enter").map(({ command: _command, ...shown }) => shown)
+/** The building's actions in the panel as a player reads them, without their commands. */
+function actionRows(side: ReturnType<typeof onBarracks>): readonly Readonly<Record<string, unknown>>[] {
+  return panelBuildingActions(side.build.round, side.build.state).map(({ command: _command, main: _main, ...shown }) => shown)
 }
 
 test("the cursor on a Barracks lists Hold production under z; z holds its wave, and z again trains it", () => {
@@ -41,12 +40,12 @@ test("the cursor on a Barracks lists Hold production under z; z holds its wave, 
   const card = currentCard(side.build.round, side.build.state)
   assert.equal(card?.title, "Barracks")
   // Hold production first, then the Barracks's own upgrade, its production line (`tests/building-upgrades.test.ts`).
-  assert.deepEqual(actionRows(card), [{ hotkey: "z", label: "Hold production" }, { hotkey: "c", label: "Production line", value: "15" }])
+  assert.deepEqual(actionRows(side), [{ hotkey: "c", label: "Production line", value: "15" }, { hotkey: "z", label: "Hold production" }])
   keys(side, "z")
   assert.deepEqual(side.build.state.held, ["25,10"])
   assert.equal(side.build.state.status.text, "Barracks holds its wave this round: it trains again the round after.")
   const held = currentCard(side.build.round, side.build.state)
-  assert.deepEqual(actionRows(held), [{ hotkey: "z", label: "Resume production" }, { hotkey: "c", label: "Production line", value: "15" }])
+  assert.deepEqual(actionRows(side), [{ hotkey: "c", label: "Production line", value: "15" }, { hotkey: "z", label: "Resume production" }])
   assert.equal(held?.stats.find((stat) => stat.label === "WAVE")?.value, "held this round")
   keys(side, "z")
   assert.deepEqual(side.build.state.held, [])

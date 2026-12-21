@@ -33,7 +33,7 @@ function screens(colors: ColorDepth): readonly ReadonlyCellFrame[] {
   const context = testBase()
   const layout = buildLayout({ columns: 80, rows: 24 }, context.terrain)
   const frames: ReadonlyCellFrame[] = [composeMenuFrame({ state: createMenuList(TOP_LEVEL_ITEMS), notice: null }, colors)]
-  for (const script of [[], ["n", "1"]]) {
+  for (const script of [[], ["n", "Enter", "Enter"]]) {
     const build = new BuildSession({ context, cursor: STARTER_START_CURSOR, viewport: layout.viewport })
     for (const name of script) build.handleData(keyBytes(name), layout)
     frames.push(composeBuildFrame({ context, state: build.state, layout }, colors))

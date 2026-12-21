@@ -49,7 +49,7 @@ const BUILT_IN_CARD_TEXT: Readonly<Record<string, CardText>> = {
   },
   "building.bench.beamturret": {
     title: "Turret",
-    subtitle: "Shoots what comes close",
+    subtitle: "Shoots what comes near",
     description: "A gun on one tile. Its beam hits harder the longer it holds a target.",
   },
 

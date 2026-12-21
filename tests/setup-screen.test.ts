@@ -214,7 +214,7 @@ test("the screen plays a round exactly as playNext plays it headless: the same s
   assert.deepEqual(onScreen.battle.setup.income, { A: 1.5, B: 2.5 })
 })
 
-test("spectating: with no player the card offers only Start next round, and the round is both scripts' build actions", { timeout: 120_000 }, () => {
+test("spectating: with no player the panel offers only Start Battle, and the round is both scripts' build actions", { timeout: 120_000 }, () => {
   const setup: SaveSetup = { ...RICH, slots: { p1: { commander: "vasse", controller: "script:defensive" }, p2: { commander: "dob", controller: "script:agro" } } }
   assert.equal(screenProblem(setup), null)
   const save: SaveFile = { format: SAVE_FORMAT, setup }
@@ -227,12 +227,12 @@ test("spectating: with no player the card offers only Start next round, and the 
   const session = new BuildSession({ context, cursor: nexusTile(context) ?? { x: 0, y: 0 }, viewport, startPulse: level.play.startPulse, nextRound: level.play.nextRound })
   const layout = buildLayout({ columns: 80, rows: 24 }, context.terrain)
   const text = frameToText(sessionFrame(session, layout))
-  assert.match(text, /\[s\] Start next round/u)
+  assert.match(text, /\[s\] Start Battle/u)
   assert.doesNotMatch(text, /\[b\] Build|\[n\] Nexus/u)
   session.handleData("n", layout)
   assert.match(session.state.status.text, /scripts pick their own powers/u)
   session.handleData("s", layout)
-  assert.equal(session.state.committed, true, "Start next round begins it at once")
+  assert.equal(session.state.committed, true, "Start Battle begins it at once")
   const played = session.pulse === null ? undefined : playedOf(session.pulse.resolved)
   assert.ok(played !== undefined)
   assert.deepEqual(played.battle, playNext(setup, battleOf(save, SHIPPED_PROFILES), {}, SHIPPED_PROFILES).state)
@@ -275,7 +275,7 @@ test("the game's playtest walks from the title menu through New game into the Bu
     const run = runGamePlaytest({
       start: { kind: "title", place: "menu" },
       savesFolder: folder,
-      steps: parseKeyScript("1 1 1 s Esc n 1 Esc v Bksp*40 m i n e Enter"),
+      steps: parseKeyScript("1 1 1 s Esc n Enter Enter Esc v Bksp*40 m i n e Enter"),
     })
     const screensSeen = run.frames.map((frame) => frame.title ?? frame.screen)
     assert.deepEqual(screensSeen.slice(0, 4), ["top", "skirmish", "new-game", "new-game"])

@@ -268,7 +268,7 @@ every building that makes units; the Barracks's **production line**, 15 credits 
 again a Barracks's price per trooper per round: a wave that needs no new ground, no build range and no second building
 to guard); the Turret's **heavy rounds**, 10 credits for damage 6 to 9 (a little worse per credit than a second
 Turret, since what it buys is one spot made to hold); and the Turret's two modes, **Nearest first** (as it is written)
-and **Units first** (units before buildings), free to switch. First guesses, not measured. The first building to give
+and **Units first** (units before buildings), free to switch, one Target row that `t` toggles. First guesses, not measured. The first building to give
 a mode of its own after the Turret: the Aid Station, mending troops or mending buildings.
 
 **The Commander is worth about the first round's credits** as she first arrives, and grows only through her army's powers and what her lean gives her (section 2.4). Coming back the round after she falls is part of that worth; a Commander who sits rounds out (`roundsOut`) is worth less, and her army is paid for it elsewhere on the curve.

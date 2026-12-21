@@ -46,6 +46,7 @@ import { cardActionRows } from "./build-card.ts"
 import { SHOWN_SETTINGS, setting } from "../build/all-settings.ts"
 import { activityExportText, loggedTile, shownEntries } from "../build/activity.ts"
 import { TUNING } from "../build/tuning.ts"
+import { status } from "../build/status.ts"
 import type { BuildCommand, ExportKind, RaidForecast } from "../build/types.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { Settings } from "../settings/types.ts"
@@ -202,6 +203,8 @@ export class BuildSession {
   private buildState: BuildState
   /** This round's context — replaced when the mission moves on to its next round. */
   private context: BuildContext
+  /** The round's context before this round's Nexus power was kept, for Undo power to go back to. */
+  private beforePick: BuildContext | null = null
   /** Round 1's, which Restart and "Play again" go back to. */
   private readonly firstContext: BuildContext
   private readonly onQuit: () => void
@@ -406,7 +409,24 @@ export class BuildSession {
     // A Nexus power was just picked: it is kept, and what it does is in the round's context from now on.
     if (before.nexusPick === null && this.buildState.nexusPick !== null) {
       const picked = this.context.nexusDraft[this.buildState.nexusPick]
-      if (picked !== undefined) this.context = this.keep(this.context, picked.card)
+      if (picked !== undefined) {
+        this.beforePick = this.context
+        this.context = this.keep(this.context, picked.card)
+      }
+    }
+    // Given back (Undo power): the round's context as it was before the pick — unless a building it added is planned,
+    // which goes first.
+    if (command.kind === "restart") this.beforePick = null
+    if (command.kind === "undo" && before.nexusPick !== null && this.buildState.nexusPick === null && this.beforePick !== null) {
+      const menu = new Set(this.beforePick.buildMenu.map((item) => item.contentId))
+      const added = this.buildState.planned.find((placement) => !menu.has(placement.contentId))
+      if (added !== undefined) {
+        const name = this.context.buildMenu.find((item) => item.contentId === added.contentId)?.label ?? "that building"
+        this.buildState = { ...before, status: status(`Undo the ${name} first: the power added it.`, "warning") }
+      } else {
+        this.context = this.beforePick
+        this.beforePick = null
+      }
     }
     // Side effects the reducer only records, handed to the adapter that owns them.
     if (this.buildState.settings !== before.settings) this.onSettingsChange(this.buildState.settings)
@@ -648,6 +668,7 @@ export class BuildSession {
   private startRound(context: BuildContext): void {
     const before = this.buildState
     this.context = context
+    this.beforePick = null
     const cursor = nexusTile(this.context) ?? before.startCursor
     const fresh = createBuildState(this.context, cursor, before.viewport, before.experiments, before.settings)
     // The refused try's sequence keeps counting up, so the live loop never mistakes a new one for one it has shown.

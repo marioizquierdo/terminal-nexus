@@ -9,10 +9,10 @@ import assert from "node:assert/strict"
 import vasse from "../armies/vasse/army.json" with { type: "json" }
 import { ARMY_FILES, ArmyError, loadArmies } from "../src/armies/index.ts"
 import { commanderFallsLevel } from "./commander-fixture.ts"
-import { popupSpec } from "../src/build/popup.ts"
+import { commanderLines } from "../src/build/popup.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { createBuildState, nexusTile } from "../src/build/state.ts"
-import { cellForTile } from "../src/build/layout.ts"
+import { buildLayout, cellForTile } from "../src/build/layout.ts"
 import { starterContext } from "../src/cli/starter.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { ACTIVITY_FILTERS, filteredEntries } from "../src/log/activity.ts"
@@ -20,6 +20,7 @@ import { parseKeyScript } from "../src/playtest/keys.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
 import type { BuildPlaytest } from "../src/playtest/build.ts"
 import { BuildAnimation } from "../src/view/build-live.ts"
+import { composeBuildFrame } from "../src/view/build.ts"
 import {
   APPEAR,
   appearanceLine,
@@ -34,7 +35,7 @@ import {
 } from "../src/view/commander-moments.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import { lineLength } from "../src/view/pulse-voice.ts"
-import { buildSide, compose, panelLines } from "./build-helpers.ts"
+import { buildSide, compose, cardLines } from "./build-helpers.ts"
 
 const VASSE = "unit.citizen.vasse"
 
@@ -53,15 +54,13 @@ function problemsWith(change: object): readonly string[] {
 /** The Skirmish she falls in (`commanderFallsLevel`), from its round 2, as a player who builds nothing, with the keys
  *  given after the loaded save's line is read past. */
 function cadence(keys: string): BuildPlaytest {
-  // Next round on manual: these walks read the result before Enter (the default goes straight on).
   return runBuildPlaytest({ steps: parseKeyScript(`Esc ${keys}`), at: { kind: "level", level: commanderFallsLevel(), round: 1 } })
 }
 
-/** Two rounds of it played through, nothing built and no power picked: the Battle Round's result stands at the end
- *  of each, and Enter goes on; round 3 opens on the Nexus Pulse restoring her, which Esc closes. 34 seconds a round,
- *  past the 30 of a round that runs to its time: since army groups answer a fight in their alert range, round 2 no
- *  longer ends early, and 24 seconds left the Enter mid-battle. */
-const TWO_ROUNDS = "s s wait~1000*34 Enter Esc s s wait~1000*34 Enter"
+/** Two rounds of it played through, nothing built and no power picked: as each fight stops the next Build Phase opens
+ *  on its lines, which Esc skips. 34 seconds a round, past the 30 of a round that runs to its time: since army groups
+ *  answer a fight in their alert range, round 2 no longer ends early. */
+const TWO_ROUNDS = "s s wait~1000*34 Esc s s wait~1000*34"
 
 /** Her tile as the starter map's first round opens: she arrives beside the Nexus with her troops. */
 function herTile(context: BuildContext) {
@@ -177,7 +176,7 @@ test("the cursor on her shows her portrait on her card, every number kept at 80 
   const context = starterContext()
   const side = buildSide({ context, cursor: herTile(context) })
   const frame = compose(side, {}, "truecolor")
-  const lines = panelLines(side, frame)
+  const lines = cardLines(side, frame)
   assert.match(lines[0] ?? "", /^ _@_ +Vasse/)
   assert.match(lines[1] ?? "", /^\(-_-\)/)
   for (const label of ["HEALTH", "ATTACK", "RANGE"]) assert.ok(lines.some((line) => line.startsWith(label)), `${label} is cut from her card`)
@@ -185,16 +184,19 @@ test("the cursor on her shows her portrait on her card, every number kept at 80 
   assert.equal(cellAt(frame, beside.x, beside.y).style.seeThrough?.role, "fx.flash", "no ring of light round her")
 })
 
-test("the Nexus Pulse popup says what it did for her: restored, or out and when she is back", () => {
+test("the Nexus box says what the Pulse did for her: restored, or out and when she is back", () => {
   const context = starterContext()
-  const state = { ...createBuildState(context, nexusTile(context) ?? { x: 0, y: 0 }, { width: 49, height: 18 }), popup: "nexus-powers" as const }
-  const rows = (given: BuildContext) => (popupSpec(given, state)?.rows ?? []).filter((row) => row.kind === "heading" || row.kind === "text").map((row) => ("text" in row ? row.text : ""))
-  assert.ok(!rows(context).includes("COMMANDER"), "a Pulse with her standing says nothing of her")
-  assert.deepEqual(rows({ ...context, round: { number: 3, of: 3 }, restored: [{ player: "A", contentId: VASSE }] }).slice(0, 2), ["COMMANDER", "Vasse restored beside the Nexus."])
-  assert.deepEqual(
-    rows({ ...context, round: { number: 2, of: 3 }, absent: [{ player: "A", contentId: VASSE, fellInRound: 1, returnsInRound: 3 }] }).slice(0, 2),
-    ["COMMANDER", "Vasse is out; back for round 3."],
-  )
+  const rows = (given: BuildContext) => commanderLines(given).map((line) => line.text)
+  assert.deepEqual(rows(context), [], "a Pulse with her standing says nothing of her")
+  assert.deepEqual(rows({ ...context, round: { number: 3, of: 3 }, restored: [{ player: "A", contentId: VASSE }] }), ["Vasse restored beside the Nexus."])
+  const out: BuildContext = { ...context, round: { number: 2, of: 3 }, absent: [{ player: "A", contentId: VASSE, fellInRound: 1, returnsInRound: 3 }] }
+  assert.deepEqual(rows(out), ["Vasse is out; back for round 3."])
+  // On screen, in the box beside the hand.
+  const layout = buildLayout({ columns: 80, rows: 24 }, out.terrain)
+  const state = { ...createBuildState(out, nexusTile(out) ?? { x: 0, y: 0 }, layout.viewport), popup: "nexus-powers" as const }
+  const text = frameToText(composeBuildFrame({ context: out, state, layout }, "monochrome"))
+  // Under the Nexus art, before the rounds.
+  assert.match(text, /Vasse is out; back for/)
 })
 
 test("the Activity Logs record her life across the battle, under the Commander filter", () => {

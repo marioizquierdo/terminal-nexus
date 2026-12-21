@@ -5,7 +5,7 @@
 import type { Supply } from "../content/supply.ts"
 import { supplyOf } from "../content/supply.ts"
 import type { LogEntry } from "../log/logger.ts"
-import { footprintCentre, footprintExtent, inBounds, tilesOf } from "../engine/geometry/coords.ts"
+import { footprintCentre, footprintExtent, inBounds, tileDistance, tilesOf } from "../engine/geometry/coords.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import { baseContentId, fittedId, fittingsOf } from "../content/fitted.ts"
 import { stepListIndex } from "../terminal/list-keys.ts"
@@ -13,7 +13,7 @@ import type { Coord, MapTerrain } from "../engine/geometry/types.ts"
 import { TERRAIN } from "../engine/geometry/types.ts"
 import type { BattlefieldState } from "../engine/state/types.ts"
 import type { BuildingActionCard, BuildingCard, PowerCard, Schedule } from "../armies/types.ts"
-import { ORDERS, actionKey, fittingsWith, modeIn, modeSet } from "../armies/actions.ts"
+import { ORDERS, actionKey, fittingsWith, modeIn, modeSet, setLabel } from "../armies/actions.ts"
 import { lasts as effectLasts } from "../armies/effects.ts"
 import type { StatusMessage } from "./status.ts"
 import { NO_STATUS, status } from "./status.ts"
@@ -71,7 +71,7 @@ import type {
   StandingBuilding,
   DialogLine,
 } from "./types.ts"
-import { CONTEXT_POPUPS } from "./types.ts"
+import { PANEL_POPUPS } from "./types.ts"
 import { rallyCandidate, capitalised, currentRallyPoint, defaultRallyPoint, enemyNexusTile } from "./rally-point.ts"
 import { isBuilding } from "../content/types.ts"
 
@@ -112,6 +112,8 @@ export type BuildContext = Readonly<{
    * arrives), applied by the shell when the pick was made (`MissionPlay.keep`, `src/cli/pulse-run.ts`). Absent: none.
    */
   kept?: readonly PowerCard[]
+  /** The round each of `kept` was kept in, in the same order, for the Nexus box's list of rounds. Absent: unnumbered. */
+  keptRounds?: readonly number[]
   /** The building cards a Nexus power can add, and those the level offers: what keeping a power that names a
    *  building reads (Aid Station Permit, Drill Schedule). Absent: none. */
   buildingCards?: readonly BuildingCard[]
@@ -135,13 +137,17 @@ export type BuildContext = Readonly<{
   buildId?: string
   /**
    * Which round of a mission this Build Phase build actions, and how many the mission has: the Battle
-   * Round screen's number and the top bar's "round 2 of 3". Absent: round 1 of a Build Phase with no
+   * Round screen's number and the info panel's "round 2 of 3". Absent: round 1 of a Build Phase with no
    * mission — every context the tests build by hand.
    */
   round?: Readonly<{
     number: number
     of: number
   }>
+  /** The battle in one line — "Edda Vasse against Dob Hunter on The Crossing." — said on bare ground's card after the
+   *  round (the owner, 2026-12-19: "perhaps a small brief of the mission saying they are fighting versus the other
+   *  player"). Not the brief, which is everything a player reads before a round. Absent: nothing said. */
+  battleLine?: string
   /**
    * What the mode playing this round keeps between its rounds — a Skirmish's setup and the battle in
    * play — handed back to the shell untouched, as `carried` is: the reducer and the view never read it, so nothing
@@ -239,6 +245,9 @@ export type BuildState = Readonly<{
   /** Index into `build menu` of the building **armed** — picked and waiting to be placed, its ghost at the cursor — or
    *  `null` for nothing armed. */
   armed: number | null
+  /** **The build menu's remembered row**: the building armed last, which the list in the info panel opens on (the owner,
+   *  2026-12-18: "it should be in the one you build last"), 0 until one is. */
+  buildRow: number
   /**
    * Arming found no spot for the building within range of the cursor (`TUNING.armSearchTiles`), so the
    * cursor stepped one tile right and one down and the preview is drawn as the building itself rather
@@ -428,6 +437,7 @@ export function createBuildState(
     camera: followCursor({ x: 0, y: 0 }, start, viewport, context.terrain, marginOf(context, viewport)),
     viewport,
     armed: null,
+    buildRow: 0,
     noSpotFound: false,
     refusedTry: null,
     popup: null,
@@ -606,6 +616,9 @@ export type Refusal = Readonly<{ reason: string; tile?: Coord }>
  * the reason is about one (the rule in docs/system-design/presentation.md: the player can fix it rather than guess).
  */
 export function refusalText(refusal: Refusal): string {
+  // Outside the build range, the answer is beside the cursor and short (the owner, 2026-12-20: "The in-line red message
+  // 'Can't build here' should show when trying to place the ghost building (xxx) outside of bounds").
+  if (refusal.reason === OUTSIDE_RANGE) return OUTSIDE_BASE
   return refusal.tile === undefined
     ? `Cannot build here: ${refusal.reason}.`
     : `Cannot build here: ${refusal.reason} at ${refusal.tile.x},${refusal.tile.y}.`
@@ -795,14 +808,15 @@ export function buildingActions(context: BuildContext, state: BuildState, buildi
       rows.push({ action, hotkey, label: action.label, value: String(action.cost ?? 0), ...(refusal === null ? {} : { refusal }) })
       continue
     }
-    // A mode: the one in force says so; another says its price, when switching to it costs.
-    if (modeIn(actions, now, modeSet(action)) === action.id) {
-      rows.push({ action, hotkey, label: action.label, value: "on" })
-      continue
-    }
-    const cost = action.cost ?? 0
-    const refusal = modeIn(actions, carried, modeSet(action)) === action.id ? null : actionRefusal(context, state, actions, now, action)
-    rows.push({ action, hotkey, label: action.label, ...(cost === 0 ? {} : { value: String(cost) }), ...(refusal === null ? {} : { refusal }) })
+    // A set of modes: one row under its key, at its first mode, saying the mode in force; its key steps to the set's
+    // next mode, which is what the row's action is (with its price in the notice, and its refusal).
+    const set = modeSet(action)
+    const modes = actions.filter((each) => each.kind === "mode" && modeSet(each) === set)
+    if (modes[0] !== action) continue
+    const current = modes.findIndex((each) => each.id === modeIn(actions, now, set))
+    const next = modes[(current + 1) % modes.length] ?? action
+    const refusal = modeIn(actions, carried, set) === next.id ? null : actionRefusal(context, state, actions, now, next)
+    rows.push({ action: next, hotkey, label: setLabel(set), value: modes[current]?.label ?? action.label, ...(refusal === null ? {} : { refusal }) })
   }
   return rows
 }
@@ -870,7 +884,7 @@ export function legalityAt(
   const tiles = tilesOf(anchor, footprint)
   if (!anyInside(territory, anchor, footprint)) {
     const first = tiles.find((tile) => inBounds(context.terrain, tile))
-    return { ok: false, reason: "outside your build range", ...(first === undefined ? {} : { tile: first }) }
+    return { ok: false, reason: OUTSIDE_RANGE, ...(first === undefined ? {} : { tile: first }) }
   }
   const claimed = claimedTiles(context, planned)
   for (const tile of tiles) {
@@ -1143,7 +1157,7 @@ function armItem(context: BuildContext, state: BuildState, index: number): Build
       status: status(refusalText({ reason: `costs ${item.cost}, ${left} left` }), "warning"),
     }
   }
-  const armed: BuildState = { ...state, armed: index }
+  const armed: BuildState = { ...state, armed: index, buildRow: index }
   const footprint = context.registry.get(item.contentId).footprint
   const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context) })
   const moved = withCursor(context, armed, spot.tile)
@@ -1172,7 +1186,7 @@ function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState 
   if (item === undefined) return null
   return {
     ...state,
-    status: status(`Place the ${item.label} or cancel it first: [${item.hotkey}] or [esc].`, "warning"),
+    status: status(`Place the ${item.label} or cancel it first: [enter] or [esc].`, "warning"),
   }
 }
 
@@ -1292,45 +1306,172 @@ function openGround(context: BuildContext, planned: readonly PlannedPlacement[],
 /** The nearest open ground to a tile, ring by ring, or the tile itself when there is none near. */
 export function openGroundNear(context: BuildContext, planned: readonly PlannedPlacement[], from: Coord, rings = 8): Coord {
   if (rings === 0) return openGround(context, planned, from) ? from : { x: -1, y: -1 }
+  return nearestTile(from, rings, (tile) => openGround(context, planned, tile)) ?? from
+}
+
+/** The nearest tile to `from` that passes `test`, ring by ring out to `rings`, or `null`. East first, then round: the
+ *  side the eye looks to from the Nexus. */
+function nearestTile(from: Coord, rings: number, test: (tile: Coord) => boolean): Coord | null {
   for (let ring = 1; ring <= rings; ring += 1) {
-    // East first, then round: the side the eye looks to from the Nexus.
     for (let dy = -ring; dy <= ring; dy += 1) {
       for (const dx of [ring, -ring]) {
         const tile = { x: from.x + dx, y: from.y + dy }
-        if (openGround(context, planned, tile)) return tile
+        if (test(tile)) return tile
       }
     }
     for (let dx = -ring + 1; dx <= ring - 1; dx += 1) {
       for (const dy of [ring, -ring]) {
         const tile = { x: from.x + dx, y: from.y + dy }
-        if (openGround(context, planned, tile)) return tile
+        if (test(tile)) return tile
       }
     }
   }
-  return from
+  return null
 }
 
-/** The rows a building of the player's under the cursor offers: its actions, and Remove while it is only planned. */
+/**
+ * **Where the cursor goes after a placement**: the open tile touching the building just placed on the side its units walk
+ * out (the owner, round 9: "the cursor will move to the closest thing adjacent to it. It doesn't need to go 2 steps
+ * away ... the direction where the units walk out"): of the tiles beside its footprint, the one nearest the enemy's
+ * Nexus (`outwardTile`, where a wave heads with no rally area), then nearest where the cursor stood. Failing that, the
+ * nearest open ground inside the build range; failing that, the building itself.
+ */
+function afterPlacing(context: BuildContext, state: BuildState, contentId: string, anchor: Coord, from: Coord): Coord {
+  const covered = tilesOf(anchor, context.registry.get(contentId).footprint)
+  const on = new Set(covered.map((tile) => `${tile.x},${tile.y}`))
+  const outward = outwardTile(context)
+  const beside = covered
+    .flatMap((tile) => [
+      { x: tile.x + 1, y: tile.y },
+      { x: tile.x - 1, y: tile.y },
+      { x: tile.x, y: tile.y + 1 },
+      { x: tile.x, y: tile.y - 1 },
+    ])
+    .filter((tile) => !on.has(`${tile.x},${tile.y}`) && openGround(context, state.planned, tile))
+    .sort((a, b) => tileDistance(a, outward) - tileDistance(b, outward) || tileDistance(a, from) - tileDistance(b, from) || a.y - b.y || a.x - b.x)
+  const inBase = (tile: Coord): boolean => openGround(context, state.planned, tile) && nearBase(context, tile)
+  return beside[0] ?? nearestTile(from, 12, inBase) ?? from
+}
+
+/** **A building's main action**: its first upgrade, bought or not (the owner, round 9: on a Barracks, "the main building
+ *  action, which in this case will be production line"). `undefined` for a building with none (a Garrison). */
+export function mainBuildingAction(rows: readonly BuildingAction[]): BuildingAction | undefined {
+  return rows.find((row) => row.action.kind === "upgrade")
+}
+
+/** A building's actions with its main building action first, the others after in their card's order. */
+function mainFirst(rows: readonly BuildingAction[]): BuildingAction[] {
+  const main = mainBuildingAction(rows)
+  return main === undefined ? [...rows] : [main, ...rows.filter((row) => row !== main)]
+}
+
+/** The rows a building of the player's under the cursor offers: its actions, and Undo building while it is only planned
+ *  (the owner, 2026-12-20: "would show the option '[U]ndo building' (instead of 'delete')"). */
 export function tileActions(context: BuildContext, state: BuildState): readonly Readonly<{ hotkey: string; label: string; value?: string; refusal?: string; command: BuildCommand }>[] {
   const building = buildingAtTile(context, state.planned, state.cursor)
   if (building === null || nexusUnder(context, state.planned, state.cursor)) return []
-  const rows = buildingActions(context, state, building).map((row) => ({
+  const rows = mainFirst(buildingActions(context, state, building)).map((row) => ({
     hotkey: row.hotkey,
     label: row.label,
     ...(row.value === undefined ? {} : { value: row.value }),
     ...(row.refusal === undefined ? {} : { refusal: row.refusal }),
     command: { kind: "building-action", key: row.hotkey } as BuildCommand,
   }))
-  return building.planned ? [...rows, { hotkey: "d", label: "Delete", command: { kind: "remove" } as BuildCommand }] : rows
+  return building.planned ? [...rows, { hotkey: "u", label: "Undo building", command: { kind: "undo" } as BuildCommand }] : rows
 }
 
-/** The build popup's rows, in the order Up/Down walk them: every building in the build menu. */
+/** A row of the panel's actions (`panelActions`). `main` marks the three main actions under the line. */
+export type PanelAction = Readonly<{ hotkey: string; label: string; value?: string; dim?: true; command: BuildCommand; main: boolean }>
+
+/** Start's words, on its main action: `Start Battle` (the owner, round 9: "rename it back to [s] Start Battle"). */
+export const START_BATTLE = "Start Battle"
+
+/** The keys of the main actions, which no building action may take. */
+export const MAIN_ACTION_KEYS = ["b", "n", "s"] as const
+
+/** Whether any building in the build menu can be bought now: affordable, and reached by the tech tree. */
+export function anythingToBuild(context: BuildContext, state: BuildState): boolean {
+  const left = remaining(context, state)
+  return context.buildMenu.some((item) => item.cost <= left && missingFor(context, item).length === 0)
+}
+
+/**
+ * **The main actions**, at the top of the info panel and always there in the Build Phase, in this order (the owner,
+ * round 9): Start Battle, "kind of the main action", first; Nexus powers; and Build last, "which works better as the
+ * default enter action", the build menu showing under it. All in one shade. **A main action is grey when it has
+ * nothing left to do, and still taken** (round 7): Build once nothing in the menu can be bought (the credits spent; `u`
+ * gives them back) or while a building is being placed; Nexus powers once the power is kept, where it still opens to
+ * look or to undo. Watching two scripts, only Start.
+ */
+export function mainActions(context: BuildContext, state: BuildState): PanelAction[] {
+  const start: PanelAction = { hotkey: "s", label: START_BATTLE, command: { kind: "open-battle-round" }, main: true }
+  // Watching, and while the rally point is placed — when every other key waits — Start alone.
+  if (context.spectating === true || state.popup === "rally-point") return [start]
+  const buildDone = state.armed !== null || !anythingToBuild(context, state)
+  const build: PanelAction = { hotkey: "b", label: "Build", command: { kind: "open-build" }, main: true, ...(buildDone ? { dim: true as const } : {}) }
+  const nexus: PanelAction = { hotkey: "n", label: "Nexus powers", command: { kind: "open-nexus-powers" }, main: true, ...(pendingPicks(context, state) === 0 ? { dim: true as const } : {}) }
+  return [start, nexus, build]
+}
+
+/** The undo row while the hand shows the power kept this round: `u` gives it back, to pick another. */
+const UNDO_POWER: PanelAction = { hotkey: "u", label: "Undo power", command: { kind: "undo" }, main: false }
+
+/** The row while a building is armed: Enter places it (Esc, as everywhere, cancels, and needs no row). */
+const PLACE: PanelAction = { hotkey: "enter", label: "Place", command: { kind: "place" }, main: false }
+
+/** **The context's actions**, which the panel lists under the main actions and a line, the card under them: those of the player's building
+ *  under the cursor; while a building is armed, Place; while the hand shows this round's power, Undo power. None once
+ *  the build actions are handed in. */
+export function panelBuildingActions(context: BuildContext, state: BuildState): PanelAction[] {
+  if (state.committed || context.spectating === true) return []
+  if (state.popup === "nexus-powers") return state.nexusPick === null ? [] : [UNDO_POWER]
+  if (state.armed !== null) return [PLACE]
+  return tileActions(context, state).map(({ hotkey, label, value, refusal, command }) => ({
+    hotkey,
+    label,
+    command,
+    main: false,
+    ...(value === undefined ? {} : { value }),
+    ...(refusal === undefined ? {} : { dim: true as const }),
+  }))
+}
+
+/** **The panel's actions**, in the order Up and Down walk them while they hold the keyboard (the `actions` popup): the
+ *  main actions at the panel's top, then the context's under them. */
+export function panelActions(context: BuildContext, state: BuildState): PanelAction[] {
+  return [...mainActions(context, state), ...panelBuildingActions(context, state)]
+}
+
+/** **The default action**, the row Enter on the map puts the panel's actions on: Build, unless what is under the cursor
+ *  names its own (the owner, round 7: "the default pre-selected action is always build, unless the selected tile ... has
+ *  a defaultAction override"). The player's own Nexus names Nexus powers; a building of the player's names its main
+ *  action, its first upgrade, bought or not (round 9: "if I am on the barracks, it will keep sending me to the barracks
+ *  action"). */
+function firstActionRow(context: BuildContext, state: BuildState): number {
+  const rows = panelActions(context, state)
+  const building = buildingAtTile(context, state.planned, state.cursor)
+  const main =
+    building === null || nexusUnder(context, state.planned, state.cursor) ? undefined : mainBuildingAction(buildingActions(context, state, building))
+  const at = (match: (row: PanelAction) => boolean): number => rows.findIndex(match)
+  const own = main === undefined ? -1 : at((row) => row.command.kind === "building-action" && row.command.key === main.hotkey)
+  if (own >= 0) return own
+  const kind = nexusUnder(context, state.planned, state.cursor) ? "open-nexus-powers" : "open-build"
+  return Math.max(0, at((row) => row.command.kind === kind))
+}
+
+/** The build menu's rows in the info panel, in the order Up/Down walk them: every building in the build menu, and
+ *  nothing else — Start Battle is not among them while a building is chosen (the owner, 2026-12-19: "During building
+ *  selection, we can remove the bottom Start Battle button"; its `s` still works). */
 export function buildRowCount(context: BuildContext): number {
   return context.buildMenu.length
 }
 
-/** What a tile outside the build range answers Build with; the map shows the build range while it is the answer. */
-export const OUTSIDE_BASE = "This ground is outside your base. Move the cursor into your base to build."
+/** What a tile outside the build range answers Build with, beside the cursor; the map shows the build range while it is
+ *  the answer (the owner, 2026-12-20: "could be simply can't build here ... No need to explain more"). */
+export const OUTSIDE_BASE = "Can't build here."
+
+/** A placement's reason outside the build range, which the player reads as `OUTSIDE_BASE`. */
+const OUTSIDE_RANGE = "outside your build range"
 
 /** Whether a building started at `tile` could reach into the build range: the tile or one beside it is inside
  *  it, as a building's footprint round the cursor would be. */
@@ -1370,40 +1511,40 @@ export function outwardTile(context: BuildContext): Coord {
   return { x: Math.floor(context.terrain.width / 2), y: Math.floor(context.terrain.height / 2) }
 }
 
-/** Map-first: the list of buildings beside the cursor, on Close — `b`, Enter on open ground, Build on the panel. */
-function openBuild(context: BuildContext, state: BuildState): BuildState {
+/**
+ * **The build menu takes the keyboard**, in the panel's top part (the owner, 2026-12-18: "When you press enter, the focus
+ * goes to the left side, and you can see the building, one of the buildings is highlighted already"): the Build action
+ * (Enter on it, or `b` from anywhere), or a click on one of the list's rows. The list is highlighted on the building
+ * armed last (`row`, for a click, on that one); the cursor stays where it is, for the building to start from. **Away
+ * from the base too** (the owner, 2026-12-20: "pressing enter still goes to that option for consistency ... if the
+ * player insists on building, then the cursor would move to the closest buildable area"): choosing a building there
+ * moves the cursor into the base (`arm`).
+ */
+function openBuild(context: BuildContext, state: BuildState, row?: number): BuildState {
   if (state.committed || context.spectating === true) return state
-  // From the tile popup its Build row opens the build menu in its place.
-  const from = state.popup === "tile" ? closePopups(state) : state
-  if (from.popup !== null && from.popup !== "build") return state
-  const refused = refuseWhileArmed(context, from)
-  if (refused !== null) return refused
-  // Outside the base nothing can start: say so, and the map shows the build range while it is said.
-  if (from.popup === null && !nearBase(context, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
-  return { ...pushPopup(closePopups(disarm(from)), "build", 0), status: NO_STATUS }
+  if (state.popup === "build") return row === undefined ? state : { ...state, popupHighlight: stepListIndex(row, buildRowCount(context), 0) }
+  if (state.popup !== null && state.popup !== "actions" && state.popup !== "nexus-powers") return state
+  // While a building is armed, Build takes it back to the list, on its own row (the owner, round 7: "pressing b should
+  // still work, it should just go back to the selection screen").
+  const highlight = row ?? (state.armed ?? Math.min(state.buildRow, context.buildMenu.length - 1))
+  return { ...pushPopup(closePopups(disarm(state)), "build", Math.max(0, highlight)), status: NO_STATUS }
 }
 
 /**
- * Select on the tile under the cursor — Enter, Space, or a second click on it — opens a popup beside it holding **the
- * card's quick actions**, and nothing else (the owner, 2026-12-14: "bring the options that are on the left over to the
- * modal"). The player's Nexus opens the Nexus Pulse; a building of the player's, its actions (Delete among them while
- * it is planned); open ground, the tile popup, whose one row is Build — out of the build range too, where Build then
- * says why it cannot. A tile whose card offers nothing (rock, a unit) opens nothing: its card is already showing.
+ * **The panel's actions take the keyboard** (the `actions` popup): Enter on the map, or a second click on the cursor's
+ * tile (the owner, 2026-12-20: "when pressing enter anywhere on the map, the cursor moves to the main actions on the
+ * left"), on its top row — a building's first action, or Build — or on Nexus powers on the player's own Nexus. Every
+ * tile answers the same way, so Enter always does one thing.
  */
 function selectTile(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null || state.committed) return state
-  const building = buildingAtTile(context, state.planned, state.cursor)
-  if (building !== null) {
-    if (nexusUnder(context, state.planned, state.cursor)) return context.spectating === true ? refuseSpectating(state) : openNexus(state)
-    return tileActions(context, state).length === 0 ? state : pushPopup(state, "building-actions", 0)
-  }
-  if (context.spectating === true) return state
-  return isOpenGround(context, state) ? pushPopup(state, "tile", 0) : state
+  return { ...pushPopup(state, "actions", firstActionRow(context, state)), status: NO_STATUS }
 }
 
-/** Whether the cursor is on open ground a building could start on — in the build range or not: what offers Build. */
+/** Whether the cursor's own tile is open ground a building could start on — in the build range or not — with no
+ *  building, unit or rock on it: where the info panel is the build menu. */
 export function isOpenGround(context: BuildContext, state: BuildState): boolean {
-  return openGround(context, state.planned, state.cursor) || armingSpot(context, state.planned, ONE_TILE, state.cursor).found
+  return openGround(context, state.planned, state.cursor)
 }
 
 /** Select on the map — Enter, Space, or a second click on the cursor's tile: places what is armed, or opens what the
@@ -1468,6 +1609,18 @@ function openPopup(state: BuildState, popup: Popup): BuildState {
   return pushPopup(closePopups(state), popup, 0)
 }
 
+/** **Undo power**: this round's pick given back, the hand open to pick again. Refused while what it gave is spent — War
+ *  Chest's credits on buildings since placed. What it changed in the round's context the shell takes back
+ *  (`BuildSession`). */
+function unpickNexus(context: BuildContext, state: BuildState): BuildState {
+  if (state.committed) return { ...state, status: editLock(state) ?? state.status }
+  const picked = state.nexusPick === null ? undefined : context.nexusDraft[state.nexusPick]
+  if (picked === undefined) return { ...state, status: status("Nothing to undo.", "warning") }
+  const back = { ...state, nexusPick: null, bonusAllotment: 0, popupHighlight: state.nexusPick ?? 0 }
+  if (remaining(context, back) < 0) return { ...state, status: status(`Undo a building first: ${picked.name}'s credits are spent.`, "warning") }
+  return { ...back, status: status(`${picked.name} undone.`) }
+}
+
 function pickNexus(context: BuildContext, state: BuildState, index: number): BuildState {
   // Defensively guarded like every other command: a driver script is free to send one anywhere, and
   // the answer must be the same refusal a player pressing an unavailable key gets. A pick is made in
@@ -1479,10 +1632,12 @@ function pickNexus(context: BuildContext, state: BuildState, index: number): Bui
   if (state.nexusPick !== null) return { ...state, status: status("Already picked.", "warning") }
   const option = context.nexusDraft[index]
   if (option === undefined) return state
-  // The popup closes on the pick: open, pick, and the player is
-  // back where they were. The confirmation is the notice, and the menu's "(1)" going out.
+  // The hand stays open on the pick, shown added to the Nexus: Enter closes it, `u` gives it back (the owner, round 7:
+  // "after selecting the right power, the screen should show the power added to the nexus, then the user can press "u"
+  // to undo, or enter again to close the panel"). A driver's pick with nothing open leaves nothing open.
   return {
-    ...closePopups(state),
+    ...state,
+    popupHighlight: 0,
     nexusPick: index,
     bonusAllotment: option.bonusAllotment,
     status: status(`${option.name} picked.`, "success"),
@@ -1512,13 +1667,11 @@ function place(context: BuildContext, state: BuildState): BuildState {
     planned: [...state.planned, { ordinal: state.nextOrdinal, contentId: item.contentId, anchor }],
     nextOrdinal: state.nextOrdinal + 1,
   }
-  // Disarmed, back on the map at rest.
-  const footprint = context.registry.get(item.contentId).footprint
-  // The cursor steps off what was placed onto the next spot that takes the same building, outward first.
-  const next = armingSpot(context, placed.planned, footprint, state.cursor, { territory: buildRange(context), toward: outwardTile(context) })
-  const back = next.found ? withCursor(context, disarm(placed), next.tile) : disarm(placed)
+  // Disarmed, back on the map at rest, the cursor beside the building just placed, where the next would go (it was on
+  // the building itself until the owner found Enter there opened Hold production rather than the build menu).
+  const back = disarm(placed)
   return {
-    ...back,
+    ...withCursor(context, back, afterPlacing(context, back, item.contentId, anchor, state.cursor)),
     status: status(`${item.label} placed (credits: ${remaining(context, placed)}) - [u] undo`, "success"),
   }
 }
@@ -1723,14 +1876,11 @@ function popupRowCount(context: BuildContext, state: BuildState): number {
       return controlsLineCount()
     case "activity-logs":
       return activityRowCount(state)
-    case "building-actions":
-      // Its actions, Delete among them below the line.
-      return tileActions(context, state).length
+    case "actions":
+      // A building's actions, then the main actions.
+      return panelActions(context, state).length
     case "build":
       return buildRowCount(context)
-    case "tile":
-      // Build, its one row.
-      return 1
     default:
       return 0
   }
@@ -1851,12 +2001,19 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     }
 
     case "arm":
-      // From the build popup the ghost goes to the tile it was opened on.
-      if (state.popup === "build") return armItem(context, closePopups(state), command.index)
+      // From the build menu the ghost goes to the tile it was opened on; a row refused (too dear, or locked by the
+      // tech tree) leaves the list open on it, the reason in the notice.
+      if (state.popup === "build") {
+        // Away from the base the cursor first goes to the nearest open ground in it, where the building is looked for.
+        const inside = nearBase(context, state.cursor) ? null : nearestInBase(context, state, state.cursor)
+        const from = inside === null ? state : withCursor(context, state, inside)
+        const armed = armItem(context, closePopups(from), command.index)
+        return armed.armed === null ? { ...state, status: armed.status } : armed
+      }
       return armItem(context, state, command.index)
 
     case "open-build":
-      return openBuild(context, state)
+      return openBuild(context, state, command.row)
 
     case "place":
       return place(context, state)
@@ -1865,7 +2022,6 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       return select(context, state)
 
     case "remove": {
-      if (state.popup === "building-actions") return underActions(context, state, command)
       const lock = editLock(state)
       if (lock !== null) return { ...state, status: lock }
       const target = plannedAt(context, state.planned, state.cursor)
@@ -1882,19 +2038,35 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     }
 
     case "building-action":
-      if (state.popup === "building-actions") return underActions(context, state, command)
+      if (state.popup === "actions") return underActions(context, state, command)
       return buildingAction(context, state, command.key)
 
     case "undo": {
-      const lock = editLock(state)
+      // In the hand, `u` gives back this round's power, to pick another.
+      if (state.popup === "nexus-powers") return unpickNexus(context, state)
+      // The planned building under the cursor, or else the last one placed (the owner, 2026-12-20: "just doing 'u' would
+      // undo the last building, but hovering over another building and doing 'u' would undo that building
+      // specifically"). From the panel's actions, the keyboard goes back to the map: what they were for is gone.
+      const from = state.popup === "actions" ? closePopups(state) : state
+      const lock = editLock(from)
       if (lock !== null) return { ...state, status: lock }
-      const last = state.planned[state.planned.length - 1]
-      if (last === undefined) return { ...state, status: status("Nothing to undo.", "warning") }
-      const gone = takenOn(context, state, last)
+      const here = plannedAt(context, from.planned, from.cursor)
+      if (here !== null) {
+        const gone = takenOn(context, from, here)
+        return {
+          ...from,
+          ...gone.state,
+          planned: from.planned.filter((placement) => placement.ordinal !== here.ordinal),
+          status: status(`${displayName(context, here.contentId)} undone, ${costOf(context, here.contentId) + gone.refund} refunded.`),
+        }
+      }
+      const last = from.planned[from.planned.length - 1]
+      if (last === undefined) return { ...from, status: status("Nothing to undo.", "warning") }
+      const gone = takenOn(context, from, last)
       return {
-        ...state,
+        ...from,
         ...gone.state,
-        planned: state.planned.slice(0, -1),
+        planned: from.planned.slice(0, -1),
         status: status(`${displayName(context, last.contentId)} undone, ${costOf(context, last.contentId) + gone.refund} refunded.`),
       }
     }
@@ -1917,7 +2089,7 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       // is there: the rally point placed where it stands, and the round started.
       if (state.popup === "rally-point") return placeRallyPoint(context, state)
       // From a popup's own Start Battle row.
-      return openBattleRound(context, state.popup === "nexus-powers" || state.popup === "game-menu" || (state.popup !== null && CONTEXT_POPUPS.has(state.popup)) ? closePopups(state) : state)
+      return openBattleRound(context, state.popup === "game-menu" || (state.popup !== null && PANEL_POPUPS.has(state.popup)) ? closePopups(state) : state)
 
     case "place-rally-point":
       return placeRallyPoint(context, state)
@@ -1941,6 +2113,11 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       }
 
     case "highlight": {
+      // The panel's actions and the build menu are one menu (the owner, round 9: "a unique menu on the left that can
+      // navigate up and down"): Down past the last action into the build menu under Build, Up past its first building
+      // back onto Build. A tap past either end of the whole comes round.
+      const crossed = crossPanel(context, state, command.delta, command.jump === true, command.wrap === true)
+      if (crossed !== null) return crossed
       // A tap past an end comes round (`wrap`), so the last row is one Up from the top; a held key stops at the end — holding
       // a key down "should quickly move to the bottom and stay there" — with no flicker at each auto-repeat. The fast
       // move goes all the way to one end. A popup's window follows its highlight (`src/build/popup.ts`).
@@ -1952,20 +2129,21 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
     case "activate": {
       // In a popup, Enter/Space send what the highlighted row names (`src/build/keyboard.ts`); this is
       // what is left when there is no row to press — the Nexus powers once the pick is made.
+      // Enter on the power kept closes the hand; with nothing dealt it only says so.
       if (state.popup === "nexus-powers" && nexusPowers(context, state).pending.length === 0) {
-        return { ...state, status: status("No Nexus power waiting.", "warning") }
+        return state.nexusPick === null ? { ...state, status: status("No Nexus power waiting.", "warning") } : closePopups(state)
       }
       return state
     }
 
     case "open-nexus-powers": {
       if (context.spectating === true) return refuseSpectating(state)
-      // Map-first: from anywhere on the map, the cursor goes to the Nexus first (the view glides it there and
-      // holds the popup until it lands), so the Pulse always opens on the Nexus it belongs to.
-      const nexus = nexusTile(context)
-      const onIt = nexusUnder(context, state.planned, state.cursor)
-      const there = nexus === null || onIt || state.popup !== null || state.armed !== null ? state : withCursor(context, state, nexus)
-      return openNexus(there)
+      // The hand in the panel's top part, as the build menu is (the owner, 2026-12-20: "the nexus powers now would fit
+      // naturally on the left-menu, just like selecting a building"); the cursor stays where it was, for Esc.
+      if (state.popup === "nexus-powers") return state
+      // Over an armed building too, which it gives back when it closes.
+      if (state.popup === "actions" || state.popup === "build") return openNexus(closePopups(state))
+      return openNexus(state)
     }
 
     case "open-settings":
@@ -2038,13 +2216,46 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
   }
 }
 
-/** A building's action done from its rows on the panel: done as its key does on the map, and the rows stay open on
- *  it — or, the building removed, the keyboard back on the map. */
+/**
+ * **The build menu shows under the main actions** while it holds the keyboard, and while Build is highlighted in the
+ * panel's actions with no context's actions between (the owner, round 9: "having the build selected should already show
+ * the buildings below. If the player presses down, that will move into the next selection").
+ */
+export function buildListShown(context: BuildContext, state: BuildState): boolean {
+  if (state.popup === "build") return true
+  if (state.popup !== "actions" || panelBuildingActions(context, state).length > 0) return false
+  return panelActions(context, state)[state.popupHighlight]?.command.kind === "open-build"
+}
+
+/** Up or Down across the seam between the panel's actions and the build menu under them, or `null` to move inside the
+ *  list as usual. A held key crosses the seam too; only a tap comes round from one end of the whole to the other. */
+function crossPanel(context: BuildContext, state: BuildState, delta: number, jump: boolean, wrap: boolean): BuildState | null {
+  if (jump || delta === 0 || context.buildMenu.length === 0) return null
+  const actions = panelActions(context, state)
+  const buildRow = actions.findIndex((row) => row.command.kind === "open-build")
+  if (state.popup === "actions" && panelBuildingActions(context, state).length === 0 && buildRow === actions.length - 1) {
+    const intoList = (index: number): BuildState => ({ ...pushPopup(closePopups(state), "build", index), status: NO_STATUS })
+    if (delta > 0 && state.popupHighlight === buildRow) return intoList(0)
+    if (delta < 0 && state.popupHighlight === 0 && wrap) return intoList(context.buildMenu.length - 1)
+    return null
+  }
+  if (state.popup === "build") {
+    const back = (row: number): BuildState => ({ ...pushPopup(closePopups(state), "actions", row), status: NO_STATUS })
+    if (delta < 0 && state.popupHighlight === 0) return buildRow < 0 ? null : back(buildRow)
+    if (delta > 0 && state.popupHighlight === context.buildMenu.length - 1 && wrap) return back(0)
+  }
+  return null
+}
+
+/** A building's action done from its row in the panel's actions: done as its key does on the map, then the keyboard
+ *  back on the map; refused, the actions keep it on the same row. */
 function underActions(context: BuildContext, state: BuildState, command: BuildCommand): BuildState {
   const done = applyCommand(context, { ...state, popup: null, popupUnder: [] }, command)
-  const reopened: BuildState = { ...done, popup: "building-actions", popupUnder: state.popupUnder, popupHighlight: state.popupHighlight }
-  if (tileActions(context, reopened).length === 0) return { ...done, popup: null, popupUnder: [] }
-  return { ...reopened, popupHighlight: Math.min(state.popupHighlight, tileActions(context, reopened).length + 1) }
+  // Taken, the keyboard goes back to the map, the building's card showing what changed (the owner, round 8: "You press
+  // enter, and it goes back to the barracks, which is still showing the barracks information"). Refused, it stays.
+  if (done.fitted !== state.fitted || done.held !== state.held) return { ...done, popupHighlight: 0 }
+  const reopened: BuildState = { ...done, popup: "actions", popupUnder: state.popupUnder, popupHighlight: state.popupHighlight }
+  return { ...reopened, popupHighlight: Math.min(state.popupHighlight, panelActions(context, reopened).length - 1) }
 }
 
 /** What was taken on a planned building that is going — its order given, its upgrades bought and its modes switched
@@ -2068,8 +2279,6 @@ function buildingAction(context: BuildContext, state: BuildState, hotkey: string
   if (lock !== null) return { ...state, status: lock }
   const target = state.armed === null ? buildingAtTile(context, state.planned, state.cursor) : null
   const row = target === null ? undefined : buildingActions(context, state, target).find((each) => each.hotkey === hotkey)
-  // Map-first: `b` is Build wherever no building of the player's answers it.
-  if (hotkey === "b" && row === undefined) return openBuild(context, state)
   if (target === null || row === undefined) {
     return { ...state, status: status("Move the cursor onto a building of yours to use its actions.", "warning") }
   }

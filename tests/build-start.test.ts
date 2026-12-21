@@ -22,7 +22,7 @@ function ready(size = MINIMUM): Session {
   return session
 }
 
-/** The frame row the panel's `[s] Start Battle` button is on, or -1. */
+/** The frame row the panel's `[s] Start Battle` is on, or -1. */
 function startRow(session: Session): number {
   const { layout } = session
   return screenText(session)
@@ -37,25 +37,27 @@ function placing(session: Session): Session {
   return session
 }
 
-test("Start Battle is the button at the foot of the panel, under every card and every popup, never dim; no popup but the game menu has it", () => {
+test("Start Battle is the first of the main actions at the top of the panel, over every card and every part of the panel, never dim; no popup has it, the game menu neither", () => {
   // The owner, round 5: "Nexus Powers should be optional for now, it's easier for testing if I can just start
   // a round." A power still waiting holds nothing back.
   const waiting = newSession()
   const row = startRow(waiting)
-  assert.equal(row, waiting.layout.panelLastRow, "the Start Battle button is not the panel's last row")
-  const label = (screenText(waiting).split("\n")[row] ?? "").indexOf("[s]")
+  assert.equal(row, waiting.layout.panelRow, "Start Battle is not the panel's first row")
+  const label = (screenText(waiting).split("\n")[row] ?? "").indexOf("[S]")
   assert.notEqual(cellAt(frameOf(waiting), label + 4, row).style.dim, true, "the button looks refused with a pick waiting")
   for (const popup of ["n", "b", ESC]) {
     const side = ready()
     side.build.handleData(popup, side.layout)
-    assert.equal(startRow(side), side.layout.panelLastRow, `${JSON.stringify(popup)}: the button went away under its popup`)
+    // The main actions stay over the build menu and the hand (the owner, round 8: "the top side of the left menu will be
+    // the main actions").
+    assert.equal(startRow(side), side.layout.panelRow, `${JSON.stringify(popup)}: Start Battle went away over it`)
     const inPopup = screenText(side).split("\n").filter((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("Start Battle"))
-    assert.equal(inPopup.length, popup === ESC ? 1 : 0, `${JSON.stringify(popup)}: Start Battle in the popup`)
+    assert.equal(inPopup.length, 0, `${JSON.stringify(popup)}: Start Battle in the popup`)
     assert.doesNotMatch(screenText(side), /Close/, `${JSON.stringify(popup)}: a Close row`)
   }
   // Held down, the button is drawn pressed.
   const held = ready()
-  const at = (screenText(held).split("\n")[startRow(held)] ?? "").indexOf("[s]")
+  const at = (screenText(held).split("\n")[startRow(held)] ?? "").indexOf("[S]")
   const up = cellAt(frameOf(held), at + 4, startRow(held)).style
   held.build.handleData(`\u001b[<0;${at + 5};${startRow(held) + 1}M`, held.layout)
   const pressed = held.build.pressedLook(undefined)
@@ -64,14 +66,13 @@ test("Start Battle is the button at the foot of the panel, under every card and 
   assert.notDeepEqual(cellAt(down, at + 4, startRow(held)).style, up, "a mouse button held on it does not look pressed")
 })
 
-test("s, p, Esc then Enter or s, and a click on the button all make the cursor the rally point, with a pick waiting or made", () => {
+test("s, p, Enter on the map then Up, Up to Start and Enter, and a click on the button all make the cursor the rally point, with a pick waiting or made", () => {
   const presses: readonly (readonly [string, (session: Session) => void])[] = [
     ["s", (session) => session.build.handleData("s", session.layout)],
     ["p", (session) => session.build.handleData("p", session.layout)],
     ["a click on the button's label", (session) => click(session, session.layout.panelColumn + Math.floor(session.layout.panelLimit / 2), startRow(session))],
     ["a click at the button's far end", (session) => click(session, session.layout.panelColumn + session.layout.panelLimit - 1, startRow(session))],
-    ["Esc, Enter: the game menu's first row", (session) => [ESC, ENTER].forEach((key) => session.build.handleData(key, session.layout))],
-    ["Esc, s", (session) => [ESC, "s"].forEach((key) => session.build.handleData(key, session.layout))],
+    ["Enter, Up, Up, Enter: up from Build to Start", (session) => [ENTER, "\u001b[A", "\u001b[A", ENTER].forEach((key) => session.build.handleData(key, session.layout))],
     ["s in the Nexus popup", (session) => ["n", "s"].forEach((key) => session.build.handleData(key, session.layout))],
     ["s in the build popup", (session) => ["b", "s"].forEach((key) => session.build.handleData(key, session.layout))],
   ]
@@ -127,7 +128,7 @@ test("Enter, Space and s place the rally point and start the Pulse; Esc, x and B
   }
 })
 
-test("a click on the map points the rally point there, a second click on it starts; so does a click on the Start Battle button", () => {
+test("a click on the map points the rally point there, a second click on it starts; so does a click on Start Battle", () => {
   const moved = placing(ready())
   const was = moved.build.state.cursor
   const tile = { x: was.x + 2, y: was.y + 1 }
@@ -146,11 +147,13 @@ test("a click on the map points the rally point there, a second click on it star
   assert.ok(byRow.build.pulse !== null)
 })
 
-test("in the game menu s is Start Battle and o is Settings, and pressing Start during a Pulse only says it is committed", () => {
+test("in the game menu s does nothing and o is Settings, and pressing Start during a Pulse only says it is committed", () => {
   const menu = ready()
   menu.build.handleData(ESC, menu.layout) // at rest, Esc opens the game menu
   assert.equal(menu.build.state.popup, "game-menu")
-  assert.equal(menu.build.state.popupHighlight, 0, "the game menu does not open on Start Battle")
+  assert.equal(menu.build.state.popupHighlight, 0, "the game menu does not open on Settings")
+  menu.build.handleData("s", menu.layout)
+  assert.equal(menu.build.state.popup, "game-menu", "s left the game menu: Start is not in it")
   menu.build.handleData("o", menu.layout)
   assert.equal(menu.build.state.popup, "settings")
 
@@ -164,6 +167,6 @@ test("in the game menu s is Start Battle and o is Settings, and pressing Start d
 
 test("at the floor the armed building's card has room for what it does", () => {
   const session = ready()
-  session.build.handleData("1", session.layout) // arm the Barracks: its card takes the panel
+  session.build.dispatch({ kind: "arm", index: 0 }) // arm the Barracks: its card takes the panel
   assert.match(screenText(session), /home to it after\./, "the card has no room for what the building does")
 })

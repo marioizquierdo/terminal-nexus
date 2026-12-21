@@ -5,13 +5,15 @@
 // real adapters where an adapter is what is claimed, and through the reducer where the reducer is.
 
 import { testBase } from "./starter-fixture.ts"
+import { starterContext } from "../src/cli/starter.ts"
+import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EXPERIMENT_FIELDS, defaultExperiments, stepExperiment } from "../src/build/experiments.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
 import { buildLayout, cellForTile, escLabelSpan, escLabel } from "../src/build/layout.ts"
 import { MOUSE_LEFT, MOUSE_WHEEL_DOWN, buildMouseCommand, formatMouseEvent, parseMouseEvent } from "../src/build/mouse.ts"
-import { SETTINGS_NOTE_LINES, EXPORT_QUESTION, messageSpec, popupSpec, placePopup } from "../src/build/popup.ts"
+import { SETTINGS_NOTE_LINES, EXPORT_QUESTION, commanderLines, messageSpec, popupSpec, placePopup } from "../src/build/popup.ts"
 import type { PopupSpec } from "../src/build/popup.ts"
 import { controlsLineCount } from "../src/build/help.ts"
 import {
@@ -45,9 +47,11 @@ import {
   clickPopupOption,
   compose,
   goToGameMenuRow,
+  goToPopupRow,
   keys,
   placed,
   screenText,
+  ARM,
 } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
@@ -116,7 +120,8 @@ test("Export settings is the scrolling list's last row: no fixed rows, no 'more'
   const last = spec.rows[spec.scroll.to - 1]
   assert.ok(last !== undefined && last.kind === "option" && last.hotkey === "e" && last.label === "Export settings")
   assert.equal(spec.rows.filter((row) => row.kind === "option").length, 1, "no fixed [r] or [e] rows")
-  assert.doesNotMatch(screenText(side), /more/)
+  // On the map side: the panel beside it is the build menu, whose Supply Depot makes "room for 8 more units".
+  assert.doesNotMatch(screenText(side).split("\n").map((line) => line.slice(side.layout.dividerColumn)).join("\n"), /more/)
   // Its hotkey works from anywhere in the list, and Enter on the row does the same.
   keys(side, "e")
   assert.equal(side.build.state.popup, "export")
@@ -282,7 +287,7 @@ test("a message popup: a title and its text, nothing to choose, closed by Esc or
 
 test("the game menu's Restart: r, Enter on its row, and a click on it start the Build Phase over, keeping every setting", () => {
   const buildActions = (side: Side): void => {
-    keys(side, "n", "1", "1", ENTER) // pick a power, place a Barracks
+    keys(side, "n", ENTER, ENTER, ARM(1), ENTER) // pick a power, place a Barracks
     side.build.dispatch({ kind: "experiment-adjust", field: "keyReleases", step: 1 })
     side.build.dispatch({ kind: "setting-adjust", field: "theme", step: 1 })
     assert.equal(side.build.state.planned.length, 1)
@@ -388,7 +393,7 @@ test("no scroll bar where nothing is hidden: a short list, and a popup without o
     scroll: { from: 0, to: 3, highlight: 0, select: () => ({ kind: "cancel" }) },
   }
   assert.equal(placePopup(side.layout, shortList).scrollBar, null)
-  keys(side, "n")
+  keys(side, ESC)
   assert.equal(placed(side).scrollBar, null)
   const frame = compose(side)
   const popup = placed(side)
@@ -465,13 +470,13 @@ test("hit-testing the scroll bar reads the same placement the frame draws: every
 test("the top bar's right end says what Esc does: menu, back, close", () => {
   const cases: ReadonlyArray<readonly [string, readonly string[], string]> = [
     ["the map", [], "menu [esc]"],
-    ["placing", ["1"], "back [esc]"],
+    ["placing", [ARM(1)], "back [esc]"],
     ["the map after a click moved the cursor", ["click-map"], "menu [esc]"],
     ["the Nexus Pulse popup", ["n"], "close [esc]"],
     ["the game menu", [ESC], "close [esc]"],
     ["Settings", ["d"], "close [esc]"],
-    ["the rally point being placed", ["n", "1", "p"], "back [esc]"],
-    ["a committed Build Phase", ["n", "1", "p", "s"], "menu [esc]"],
+    ["the rally point being placed", ["n", ENTER, ENTER, "p"], "back [esc]"],
+    ["a committed Build Phase", ["n", ENTER, ENTER, "p", "s"], "menu [esc]"],
   ]
   for (const size of SIZES) {
     for (const [name, steps, label] of cases) {
@@ -504,8 +509,8 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
     [ESC],
     [ESC, "o"], // Settings over the game menu: back one level, not everything closed
     ["d", "e"], // the export over Settings
-    ["n", "1", "p"],
-    ["n", "1", "p", "s"],
+    ["n", ENTER, ENTER, "p"],
+    ["n", ENTER, ENTER, "p", "s"],
   ]
   for (const steps of openings) {
     const byKey = buildSide()
@@ -531,7 +536,7 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
 })
 
 test("no popup carries [esc] in its border, and its title bar's one click target is its [x]", () => {
-  const openings: readonly (readonly string[])[] = [["n"], [ESC], ["d"], ["d", "e"]]
+  const openings: readonly (readonly string[])[] = [[ESC], ["d"], ["d", "e"]]
   for (const steps of openings) {
     const side = buildSide()
     keys(side, ...steps)
@@ -554,31 +559,28 @@ test("no popup carries [esc] in its border, and its title bar's one click target
   assert.match(drawn[layout.escLabelEnd.row] ?? "", /close \[esc\] /)
 })
 
-test("the Nexus Pulse popup says when a Commander who sits rounds out is back, and never a round already past", () => {
+test("the Nexus box says when a Commander who sits rounds out is back, and never a round already past", () => {
   const context = testBase()
-  const state = { ...createBuildState(context, { x: 0, y: 0 }, { width: 49, height: 18 }), popup: "nexus-powers" as const }
   const out = (number: number, returnsInRound: number) =>
-    (popupSpec({ ...context, round: { number, of: 3 }, absent: [{ player: "A", contentId: "unit.citizen.vasse", fellInRound: 1, returnsInRound }] }, state)?.rows ?? [])
-      .filter((row) => row.kind === "text")
-      .map((row) => ("text" in row ? row.text : ""))[0]
+    commanderLines({ ...context, round: { number, of: 3 }, absent: [{ player: "A", contentId: "unit.citizen.vasse", fellInRound: 1, returnsInRound }] })[0]?.text
   assert.equal(out(2, 3), "Vasse is out; back for round 3.")
   assert.equal(out(2, 4), "Vasse is out for the battle.")
   // Due back and still out: the Nexus had nowhere to set her down.
   assert.equal(out(3, 2), "Vasse is out; nowhere to return to.")
 })
 
-test("a dim row stays dim when highlighted: Build outside the base is drawn on a muted bar, inside it on the bright one", () => {
-  // The owner, 2026-12-14: "When you're out of range, it should show build, and it should not work".
-  const roleOfBuild = (cursor: { x: number; y: number }): string | undefined => {
-    const side = buildSide({ cursor })
-    keys(side, ENTER)
-    assert.equal(side.build.state.popup, "tile")
+test("a dim row stays dim when highlighted: a locked building in the build menu is drawn on a muted bar, one it may build on the bright one", () => {
+  // The owner, 2026-12-14: "it should show build, and it should not work". On the starter map the Garrison waits
+  // for a Barracks standing.
+  const roleOf = (label: string): string | undefined => {
+    const side = buildSide({ context: starterContext(), cursor: STARTER_START_CURSOR })
+    keys(side, "b")
+    goToPopupRow(side, side.context.buildMenu.findIndex((item) => item.label === label))
     const lines = screenText(side).split("\n")
-    const row = lines.findIndex((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("[b] Build"))
-    assert.ok(row > 0, "the tile popup has no [b] Build")
-    const column = (lines[row] as string).indexOf("Build", side.layout.panelColumn + side.layout.panelLimit)
-    return cellAt(compose(side), column, row).style.fgRole
+    const row = lines.findIndex((line) => line.slice(0, side.layout.dividerColumn).includes(label))
+    assert.ok(row > 0, `no ${label} row in the build menu`)
+    return cellAt(compose(side), (lines[row] as string).indexOf(label), row).style.fgRole
   }
-  assert.equal(roleOfBuild({ x: 50, y: 20 }), "chrome.muted")
-  assert.notEqual(roleOfBuild({ x: 18, y: 13 }), "chrome.muted")
+  assert.equal(roleOf("Garrison"), "chrome.muted")
+  assert.notEqual(roleOf("Barracks"), "chrome.muted")
 })

@@ -46,6 +46,11 @@ export function controllerWords(setup: SaveSetup, slot: Slot, profiles?: Profile
   return words === undefined ? `plays the ${script} script` : `plays the ${script} script: it ${words}`
 }
 
+/** A Skirmish in one line, for bare ground's card: who against whom, and where (its battle line). */
+export function battleLineOf(setup: SaveSetup): string {
+  return `${commanderNameOf(setup.slots.p1.commander)} against ${commanderNameOf(setup.slots.p2.commander)} on ${mapNameOf(setup.map)}.`
+}
+
 /** The lines a Skirmish opens with: who against whom, where, for how long, and how the other side plays. */
 export function openingLines(setup: SaveSetup, profiles?: Profiles): string[] {
   const player = commanderNameOf(setup.slots.p1.commander)

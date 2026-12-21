@@ -52,8 +52,9 @@ The words to know first. Every section below builds on them.
   where, its building actions, its building layout and its rally point. _Avoid_: plan (in new formats, commands or
   pages).
 - **Battle Round** — the part that ends each round, where both sides' build actions play out on their own: 360 ticks
-  (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere; the button that starts one
-  reads **Start Battle**. _Avoid_: Pulse, Battle step or wave (for the round's battle).
+  (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere; the main action that starts
+  one reads **Start Battle** (Mario's word, 2026-12-20, back from Start round). _Avoid_: Pulse, Battle step or wave (for
+  the round's battle), Start round (the button's label for a day).
 - **regroup** — the survivors' rest at the start of the Build Phase: 10 in-game seconds, played while the player
   builds (the Build Phase itself has no clock). Army groups within 12 tiles of the enemy step back for 2 seconds, the
   main army group holds, and stragglers march toward a larger army group or their own building. Then each army group
@@ -191,21 +192,34 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **row**, **hotkey** — one line of a list, and its key shown as `[x]`. A hotkey that is not shown does not exist.
 - **hovered**, **pressed**, **armed** — what the pointer is over; a button held down; a building being placed, which
   holds the keyboard. _Avoid_: placing (as a mode).
-- **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, the round, credits and supply,
-  and what Esc does; the panel that always shows one card, over the Start Battle button; the battlefield, at rest when nothing is armed or open (it
-  has no modes); a command's answer, typed over the map's top-left corner for a few seconds. _Avoid_: side panel, bottom
+- **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, credits and supply, and what
+  Esc does; the panel at the left, the panel's actions at its top and under them one card (on bare ground the ground's,
+  which says the round), or the build menu or the hand; the battlefield, at rest when nothing is armed or open (it has no modes); a command's answer, typed over the
+  map's bottom-left corner, or beside the cursor when short and about its tile, for a few seconds. _Avoid_: side panel, bottom
   line, bottom bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as
   where the keyboard is).
-- **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
-  description, numbers), and a button at its bottom; Enter takes the first.
-- **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start Battle
-  row. A **context popup** opens beside the cursor with exactly its card's quick actions (the **build popup**, the
-  **building popup**, the **tile popup**); a **modal popup** opens in the middle; the **game menu** is the modal popup
-  Esc opens, Start Battle its first row; a **message** has nothing to choose. **Highlight** is a popup's chosen row,
-  and only that.
+- **card** — what the info panel shows for the thing under the cursor (icon, title, subtitle, description,
+  numbers). It has no buttons: what can be done is the panel's actions. _Avoid_: quick action (retired 2026-12-20).
+- **the panel's actions**, **main actions**, **default action** — the info panel's rows to press, one menu with the
+  build menu under it: at its top the main actions, Start Battle, Nexus powers and Build, always the first three, grey
+  when they have nothing left to do and still taken; under them the context's actions (the building under the
+  cursor's, its **main building action** first, Undo building last while it is planned; Place while a building is armed; Undo
+  power while the hand shows the power kept). Enter on the map gives them the keyboard on the default action: Build,
+  unless what is under the cursor names its own (the player's Nexus: Nexus powers; a building of the player's: its
+  main building action, its first upgrade, the one it is mostly for). Main actions are the panel's three; a main
+  building action is one building's. The cursor waits as a `<` beside the row, `>>` beside the hand. _Avoid_: building popup, context popup
+  (both retired 2026-12-20).
+- **hand** — the Nexus powers dealt this round, listed in the info panel under the main actions while Nexus powers has the
+  keyboard; the powers kept so far are in the **Nexus box** at the map's top left beside it.
+- **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start row. A
+  **modal popup** opens in the middle; the **game menu** is the modal popup Esc opens, for what is outside the battle; a
+  **message** has nothing to choose. **Highlight** is the chosen row of a popup, of the panel's actions or of the build
+  menu, and only that. _Avoid_: build popup, tile popup (both retired 2026-12-18).
 - **title menu** — the first screen.
-- **build menu** — the buildings that can be placed this round (`buildMenu` in the code). For now it opens in the build
-  popup beside the cursor, an experiment that may move back to the info panel. _Avoid_: catalog, construct menu.
+- **build menu** — the buildings that can be placed this round (`buildMenu` in the code), listed in the info panel
+  under the units and credits once Enter on open ground (or `b`) gives it the keyboard: each its picture, name and cost,
+  the highlighted one's subtitle under them. Up, Down and Enter arm one; meanwhile the map has no cursor. _Avoid_:
+  catalog, construct menu, build popup.
 - **style role** — what a cell carries in place of a colour (`src/view/roles.ts`). A **reserved colour** means one thing
   only (red: the player's own Nexus is hurt).
 - **effect** — a pure function from presentation time to cells, which never touches state. Its **four families** are

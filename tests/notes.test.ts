@@ -34,7 +34,7 @@ test("the note key is ! on every screen, named on the Controls page and the titl
 test("a note made in a Battle Round opens again at exactly that moment: the same screen, the same build actions, the same battle", { timeout: 120_000 }, () => {
   const noter = keeper()
   const opening = playtestOpening({}, "--keys", { load: "saves/crossing-round-4.save.json" })
-  const made = runGamePlaytest({ start: opening.at, noter, steps: parseKeyScript("Esc n 1 1 Enter s s wait~1000*5 ! t o o Space f a s t Enter") })
+  const made = runGamePlaytest({ start: opening.at, noter, steps: parseKeyScript("Esc n Enter build:1 Enter s s wait~1000*5 ! t o o Space f a s t Enter") })
   assert.equal(noter.notes.length, 1)
   const { note, problems } = readNote(noter.notes[0]!, SHIPPED_PROFILES)
   assert.deepEqual(problems, [])
@@ -43,7 +43,8 @@ test("a note made in a Battle Round opens again at exactly that moment: the same
   assert.equal(note.line, "too fast")
   assert.equal(note.at, "skirmish?load=saves/crossing-round-4.save.json")
   assert.equal(note.save?.state?.round, 4, "the save is the round as its Build Phase opened")
-  assert.deepEqual(note.pressed.map((entry) => entry.command.kind), ["cancel", "open-nexus-powers", "pick-nexus", "arm", "select", "open-battle-round", "place-rally-point"])
+  // `build:1` is `b` (a building's action key, which opens the build menu where no building uses it), Home and Enter.
+  assert.deepEqual(note.pressed.map((entry) => entry.command.kind), ["cancel", "open-nexus-powers", "pick-nexus", "open-build", "highlight", "arm", "select", "open-battle-round", "place-rally-point"])
   assert.ok(note.activity.some((line) => /pulse\.start/u.test(line)))
   // The screen is the one `!` found: the Battle Round, no note popup over it.
   const pressedAt = made.frames.findIndex((frame) => frame.label === "!")

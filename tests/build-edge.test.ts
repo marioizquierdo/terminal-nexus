@@ -27,6 +27,7 @@ import { sgrFor } from "./color-helpers.ts"
 import type { GlyphPack } from "../src/view/theme.ts"
 import { chromeGlyph, terrainGlyph } from "../src/view/theme.ts"
 import { MINIMUM } from "./build-helpers.ts"
+import { wrapWords } from "../src/terminal/wrap-words.ts"
 
 const PACKS: readonly GlyphPack[] = ["ascii", "unicode"]
 
@@ -249,11 +250,17 @@ test("a scripted playtest draws every tile where the layout says, and a click on
   // Every tile on screen is drawn where the layout says: a rock is where cellForTile puts it.
   const { context } = run
   const camera = last.state.camera
+  // The notice is typed over the map's bottom-left corner, above what is drawn there; its cells are left out.
+  const noticeLines = wrapWords(last.state.status.text, Math.min(40, run.layout.viewport.width - 2)).filter((line) => line !== "")
+  const noticeWidth = Math.max(0, ...noticeLines.map((line) => line.length))
+  const underNotice = (cell: Readonly<{ x: number; y: number }>): boolean =>
+    cell.y >= run.layout.mapBox.bottom - noticeLines.length && cell.x <= run.layout.origin.column + noticeWidth + 1
   let rocks = 0
   for (let y = camera.y; y < camera.y + run.layout.viewport.height; y += 1) {
     for (let x = camera.x; x < camera.x + run.layout.viewport.width; x += 1) {
       if (context.terrain.tiles[y * context.terrain.width + x] !== "terrain.rock") continue
       const cell = cellForTile(run.layout, camera, { x, y })
+      if (underNotice(cell)) continue
       assert.equal(cellAt(last.frame, cell.x, cell.y).glyph, terrainGlyph("terrain.rock").glyph, `rock at ${x},${y}`)
       rocks += 1
     }

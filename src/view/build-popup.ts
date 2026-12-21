@@ -13,6 +13,7 @@ import type { GlyphPack } from "./theme.ts"
 import type { BuildCompositionInput } from "./build.ts"
 import { HIGHLIGHT_BAR, PRESSED_LOOK, drawHighlightBar, rowParts } from "./build-rows.ts"
 import { isPressed } from "./pressed.ts"
+import { drawHotkeyLabel } from "./hotkey-label.ts"
 
 // --- The popup border's effect ------------------------------------------------------------------------
 //
@@ -153,7 +154,8 @@ export function popupBorderStyle(border: PopupBorder | undefined): Pick<CellStyl
  */
 export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack): void {
   const spec = popupSpec(input.context, input.state)
-  if (spec === null) return
+  // The build menu is the info panel's own list, drawn with the card (`build-list.ts`): no box.
+  if (spec === null || spec.dock === "list") return
   const placed = placePopup(input.layout, spec, input.state.camera)
   const band = BANDS.chrome
   const { box, textColumn, textLimit } = placed
@@ -233,11 +235,8 @@ export function drawPopup(cells: BandCell[], input: BuildCompositionInput, pack:
         const bar = pressed ? PRESSED_LOOK : entry.highlighted === true ? lit : null
         if (bar !== null) drawHighlightBar(cells, textColumn, row, textLimit, bar)
         const part = rowParts(cells, row, bar)
-        const hotkey = `[${entry.hotkey}]`
         const tag = entry.tag ?? ""
-        const labelLimit = textLimit - hotkey.length - 1 - (tag === "" ? 0 : tag.length + 1)
-        part(textColumn, hotkey, "chrome.hotkey", { bold: true, limit: textLimit })
-        part(textColumn + hotkey.length + 1, entry.label, entry.muted === true ? "chrome.muted" : "chrome.value", { limit: labelLimit })
+        drawHotkeyLabel(part, textColumn, entry.hotkey, entry.label, pack, { role: "chrome.value", quiet: entry.muted === true, limit: textLimit - (tag === "" ? 0 : tag.length + 1) })
         if (tag !== "") part(textColumn + textLimit - tag.length, tag, "chrome.muted", { limit: tag.length })
         break
       }

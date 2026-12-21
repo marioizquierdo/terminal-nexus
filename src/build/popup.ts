@@ -20,7 +20,7 @@ import { wrapWords } from "../terminal/wrap-words.ts"
 import type { Section } from "./all-settings.ts"
 import { SECTIONS, SHOWN_SETTINGS, setting, shownSetting } from "./all-settings.ts"
 import type { BuildLayout } from "./layout.ts"
-import { START_KEY, cellForTile } from "./layout.ts"
+import { cellForTile } from "./layout.ts"
 import type { Camera } from "./camera.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { CONTROLS_TITLE, controlsPage } from "./help.ts"
@@ -41,9 +41,10 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, buildingAtTile, tileActions } from "./state.ts"
-import { currentCard } from "./card.ts"
-import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
+import { NO_REPLAY, exportText, nexusPowers, remaining, missingFor, saveRefusal, panelActions, panelBuildingActions } from "./state.ts"
+import { cardText, currentCard } from "./card.ts"
+import { LIST_ROW_HEIGHT, buildListPlacement, handPlacement, panelSplit } from "./build-list.ts"
+import type { BuildCommand, DialogLine, NexusPowerOption, PopupMessage } from "./types.ts"
 
 export type PopupRow =
   | Readonly<{ kind: "blank" }>
@@ -138,12 +139,16 @@ export type PopupSpec = Readonly<{
   valueWidth?: number
   /** `bottom`: at the bottom of the map (the dialog). `panel`: over the info panel, where the menu is, leaving the
    *  map clear to look at (the rally point's panels). */
-  dock?: "bottom" | "panel" | "cursor"
+  dock?: "bottom" | "panel" | "cursor" | "list"
+  /** `list`: the info panel's own list, drawn by the panel rather than as a box (the build menu, `build-list.ts`). */
   /** `cursor`: the tile it opens beside (map-first's contextual popup), right of it unless the map's right edge is
    *  too near, then left of it. */
   near?: Coord
   /** A narrower box than the usual, for a short list. */
   width?: number
+  /** With `dock: "list"`, which of the panel's lists it is: the build menu, the hand, or the actions (`building` of them
+   *  the context's, after the main actions). */
+  panel?: Readonly<{ part: "build" | "hand" | "actions"; building?: number }>
   click?: BuildCommand
 }>
 
@@ -225,7 +230,7 @@ function settingsSpec(state: BuildState): PopupSpec {
   }
 }
 
-/** The game menu: Start Battle, Settings, Controls and hotkeys, Activity logs, Save game, Watch last battle, Restart, Quit. Every row is an option, and the
+/** The game menu, for what is outside the battle (the owner, round 8: Start "no longer" in it): Settings, Controls and hotkeys, Activity logs, Save game, Watch last battle, Restart, Quit. Every row is an option, and the
  *  highlight is `GAME_MENU_ROWS`'s index. Save game is dimmed where nothing can be saved, its description saying why. No row
  *  goes back to the game: Esc, `x`, the top bar's `close [esc]` and a click outside do, as for every popup. */
 function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
@@ -235,17 +240,6 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
     title: "MENU",
     rows: [
       { kind: "blank" },
-      // First, and the row the menu opens on: with the arrows, Enter and Esc alone the Battle Round is Esc, Enter (the
-      // owner, 2026-12-14: Start Battle "in the ESC menu ... will at least keep the rule"). `s` here as on the map.
-      {
-        kind: "option",
-        hotkey: START_KEY,
-        label: startLabel(context),
-        command: { kind: "open-battle-round" },
-        highlighted: on("start"),
-        description: startSays(context, state),
-        ...(state.committed || context.battleOver !== undefined ? { muted: true } : {}),
-      },
       {
         kind: "option",
         hotkey: "o",
@@ -306,19 +300,6 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
       },
     ],
   }
-}
-
-/** Start Battle's words, on its button at the bottom of the info panel and its row in the game menu: watching two
- *  scripts, it starts the next round at once. */
-export function startLabel(context: Pick<BuildContext, "spectating">): string {
-  return context.spectating === true ? "Start next round" : "Start Battle"
-}
-
-/** What the game menu's Start Battle row says under its name. */
-function startSays(context: BuildContext, state: BuildState): string {
-  if (context.battleOver !== undefined) return "The battle is over."
-  if (state.committed) return "The Battle Round is playing."
-  return context.spectating === true ? "Both scripts' build actions, revealed and played." : "The rally point, then the Battle Round"
 }
 
 /** The export: where the text also went, then the text itself — a list of its lines with a highlight
@@ -536,6 +517,12 @@ function noteSpec(context: BuildContext, state: BuildState): PopupSpec {
 
 /** What this Nexus Pulse did for the player's Commander, at the top of its popup: restored her beside the Nexus, or
  *  could not yet — she is out, and the round she is back for. Nothing when she stands. */
+/** What the Nexus Pulse did for the player's Commander: restored her, or she is out and when she is back. Drawn in the
+ *  Nexus box (`src/view/nexus-box.ts`) while the hand is open, under its heading `COMMANDER`; none when she stands. */
+export function commanderLines(context: BuildContext): readonly Readonly<{ text: string; strong: boolean }>[] {
+  return commanderRows(context).flatMap((row) => (row.kind === "text" ? [{ text: row.text, strong: row.strong === true }] : []))
+}
+
 function commanderRows(context: BuildContext): PopupRow[] {
   const back = (context.restored ?? []).filter((entry) => entry.player === "A")
   const out = (context.absent ?? []).filter((absence) => absence.player === "A")
@@ -565,36 +552,24 @@ function commanderRows(context: BuildContext): PopupRow[] {
 export function popupSpec(context: BuildContext, state: BuildState): PopupSpec | null {
   switch (state.popup) {
     case "nexus-powers": {
-      const powers = nexusPowers(context, state)
-      const rows: PopupRow[] = [{ kind: "blank" }, ...commanderRows(context)]
-      if (powers.pending.length > 0) {
-        // Optional for now (the owner, round 5): a round can start with the pick still waiting.
-        rows.push({ kind: "heading", text: "PICK ONE - or start without" })
-        powers.pending.forEach(({ index, option }, position) => {
-          rows.push({
-            kind: "option",
-            hotkey: option.hotkey,
-            label: option.name,
-            command: { kind: "pick-nexus", index },
-            highlighted: position === state.popupHighlight,
-            description: option.description,
-            // How rare each dealt power is, so the schedule's ramp shows; War Chest, beside every hand, says nothing.
-            // A card from another Nexus says whose it is instead (Averno's leak: "Ravel").
-            ...(option.card.always === true
-              ? {}
-              : { tag: option.card.from === undefined ? option.card.rarity : `${option.card.from.charAt(0).toUpperCase()}${option.card.from.slice(1)}` }),
-          })
-        })
-      } else {
-        rows.push({ kind: "heading", text: "PICK" }, { kind: "text", text: "Nothing waiting.", muted: true })
+      // The hand, in the panel's top part (`src/view/panel-hand.ts`), as the build menu is; the powers kept so far are
+      // in a box at the map's top left. Enter on it, or a click on either of its rows, keeps one: no digits (the owner,
+      // round 7: "Hotkeys only make sense when they do a reliable action that is always available at that time").
+      // How rare each dealt power is, so the schedule's ramp shows; War Chest, beside every hand, says nothing.
+      // A card from another Nexus says whose it is instead (Averno's leak: "Ravel").
+      const tagOf = (option: NexusPowerOption): { tag?: string } =>
+        option.card.always === true ? {} : { tag: option.card.from === undefined ? option.card.rarity : `${option.card.from.charAt(0).toUpperCase()}${option.card.from.slice(1)}` }
+      // Once one is kept the hand shows it alone, added to the Nexus: Enter on it closes the hand, `u` gives it back.
+      const kept = state.nexusPick === null ? undefined : context.nexusDraft[state.nexusPick]
+      if (kept !== undefined) {
+        const row: PopupRow = { kind: "option", hotkey: "", label: kept.name, command: { kind: "cancel" }, highlighted: true, description: kept.description, ...tagOf(kept) }
+        return { title: "NEXUS POWERS", dock: "list", panel: { part: "hand", building: 1 }, rows: [row] }
       }
-      rows.push({ kind: "blank" }, { kind: "heading", text: "ACTIVE" })
-      if (powers.active.length === 0) rows.push({ kind: "text", text: "None yet.", muted: true })
-      for (const option of powers.active) {
-        rows.push({ kind: "text", text: option.name, strong: true })
-        rows.push({ kind: "text", text: `    ${option.description}`, muted: true })
-      }
-      return { title: "NEXUS PULSE", rows }
+      const rows: PopupRow[] = nexusPowers(context, state).pending.map(({ index, option }, position) => {
+        const highlighted = position === state.popupHighlight
+        return { kind: "option", hotkey: "", label: option.name, command: { kind: "pick-nexus", index }, highlighted, description: option.description, ...tagOf(option) }
+      })
+      return { title: "NEXUS POWERS", dock: "list", panel: { part: "hand" }, rows }
     }
     case "game-menu":
       return menuSpec(context, state)
@@ -618,72 +593,42 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     // (`src/view/rally-point-marks.ts`) and in the notice.
     case "rally-point":
       return null
-    case "building-actions": {
-      const building = buildingAtTile(context, state.planned, state.cursor)
-      const name = building === null ? "Building" : displayName(context, building.contentId)
-      // Its own actions first; Delete, the one that undoes, below the line. The card's quick actions, the same rows.
-      const actions = tileActions(context, state)
-      const own = actions.filter((row) => row.command.kind !== "remove")
-      const extra = actions.filter((row) => row.command.kind === "remove")
-      const option = (row: (typeof actions)[number], index: number): PopupRow => ({
-        kind: "option",
-        hotkey: row.hotkey,
-        label: row.label,
-        command: row.command,
-        highlighted: state.popupHighlight === index,
-        ...(row.value === undefined ? {} : { tag: row.value }),
-        ...(row.refusal === undefined ? {} : { muted: true }),
-      })
+    case "actions": {
+      // The panel's actions (`panelActions`): the main actions, then a building's. A click on one does it, as its key does.
+      const building = panelBuildingActions(context, state).length
       return {
-        title: name,
-        dock: "cursor",
-        near: state.cursor,
-        width: 30,
-        rows: [
-          ...own.map((row, index) => option(row, index)),
-          ...(own.length > 0 ? [{ kind: "rule" } as PopupRow] : []),
-          ...extra.map((row, index) => option(row, own.length + index)),
-        ],
-      }
-    }
-    case "tile": {
-      // Open ground: the card's quick actions — Build — under the card's title, so the popup says which tile it is
-      // about. Out of the build range Build is dim, and taking it says why.
-      const actions = currentCard(context, state)?.actions ?? []
-      return {
-        title: currentCard(context, state)?.title ?? "Here",
-        dock: "cursor",
-        near: state.cursor,
-        width: 30,
-        rows: actions.map(
-          (action, index): PopupRow => ({
-            kind: "option",
-            hotkey: action.hotkey,
-            label: action.label,
-            command: action.command,
-            highlighted: state.popupHighlight === index,
-            ...(action.value === undefined ? {} : { tag: action.value }),
-            ...(action.dim === true ? { muted: true } : {}),
-          }),
-        ),
+        title: "Actions",
+        dock: "list",
+        panel: { part: "actions", building },
+        rows: panelActions(context, state).map((row, index): PopupRow => ({
+          kind: "option",
+          hotkey: row.hotkey,
+          label: row.label,
+          command: row.command,
+          highlighted: state.popupHighlight === index,
+          ...(row.value === undefined ? {} : { tag: row.value }),
+          ...(row.dim === true ? { muted: true } : {}),
+        })),
       }
     }
     case "build": {
+      // The build menu, in the info panel (`src/build/build-list.ts`): every building. **The first
+      // click points, the second selects** (the owner, 2026-12-18: "the first click should be equivalent of hovering
+      // with the cursor"): a row's click arms it only while it is highlighted, and otherwise highlights it.
       const left = remaining(context, state)
+      const row = (index: number, label: string, command: BuildCommand, extra: Partial<Extract<PopupRow, { kind: "option" }>>): PopupRow => {
+        const highlighted = state.popupHighlight === index
+        return { kind: "option", hotkey: "", label, command: highlighted ? command : { kind: "select-row", row: index }, highlighted, ...extra }
+      }
       return {
         title: "Build",
-        dock: "cursor",
-        near: state.cursor,
-        width: 30,
+        dock: "list",
+        panel: { part: "build" },
         rows: [
-          ...context.buildMenu.map(
-            (item, index): PopupRow => ({
-              kind: "option",
-              hotkey: item.hotkey,
-              label: item.label,
-              command: { kind: "arm", index },
-              highlighted: state.popupHighlight === index,
+          ...context.buildMenu.map((item, index) =>
+            row(index, item.label, { kind: "arm", index }, {
               tag: String(item.cost),
+              description: cardText(context, item.contentId).subtitle,
               ...(item.cost > left || missingFor(context, item).length > 0 ? { muted: true } : {}),
             }),
           ),
@@ -769,6 +714,7 @@ function scrollBarFor(column: number, top: number, bottom: number, window: Scrol
 }
 
 export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera): PlacedPopup {
+  if (spec.dock === "list") return placeBuildList(layout, spec)
   const paneWidth = layout.mapBox.right - layout.mapBox.left - 1
   const paneHeight = layout.paneBottom - layout.mapBox.top - 1
   // Over the info panel: the frame's left border to the divider, from the rule under the top bar down.
@@ -843,6 +789,61 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera
     window,
     scrollBar: window === null || first === undefined || last === undefined ? null : scrollBarFor(right, first, last, window),
   }
+}
+
+/**
+ * The build menu as the mouse sees it: the info panel itself, each building's two rows and the Start Battle row where
+ * the panel draws them (`buildListPlacement`). Its spec's last row is Start Battle; the rest are the buildings.
+ */
+function placeBuildList(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
+  const count = spec.rows.length
+  const highlight = Math.max(0, spec.rows.findIndex((row) => row.kind === "option" && row.highlighted === true))
+  const rows: PlacedRow[] = []
+  let window: ScrollWindow | null = null
+  const part = spec.panel?.part ?? "build"
+  if (part === "actions") {
+    const building = spec.panel?.building ?? 0
+    const split = panelSplit(layout, building, count - building)
+    spec.rows.forEach((entry, index) => {
+      const row = split.actionRows[index]
+      if (row !== undefined) rows.push({ row, spec: entry, secondLine: false })
+    })
+  } else if (part === "hand") {
+    const hand = handPlacement(layout, spec.rows.map((entry) => handHeight(entry, layout.panelLimit)), spec.panel?.building ?? 0)
+    for (const { index, row, height } of hand.rows) {
+      const entry = spec.rows[index]
+      if (entry === undefined) continue
+      for (let line = 0; line < height; line += 1) rows.push({ row: row + line, spec: entry, secondLine: line > 0 })
+    }
+  } else {
+    const list = buildListPlacement(layout, count, highlight)
+    window = list.window
+    for (const { index, row } of list.rows) {
+      const entry = spec.rows[index]
+      if (entry === undefined) continue
+      for (let line = 0; line < LIST_ROW_HEIGHT; line += 1) rows.push({ row: row + line, spec: entry, secondLine: line > 0 })
+    }
+  }
+  return {
+    spec,
+    // From the rule under the top bar, so the close mark's place is on that rule, where nothing is drawn.
+    box: { left: layout.offset.column, top: layout.mapBox.top, right: layout.dividerColumn - 1, bottom: layout.panelLastRow },
+    textColumn: layout.offset.column,
+    textLimit: layout.dividerColumn - layout.offset.column,
+    rows,
+    window,
+    scrollBar: null,
+  }
+}
+
+/** The lines a power of the hand takes in the panel: its name's, then its description wrapped under it, two at most. */
+export function handDescription(entry: PopupRow, panelLimit: number): readonly string[] {
+  if (entry.kind !== "option" || entry.description === undefined) return []
+  return wrapWords(entry.description, Math.max(8, panelLimit - 2)).slice(0, 2)
+}
+
+function handHeight(entry: PopupRow, panelLimit: number): number {
+  return 1 + handDescription(entry, panelLimit).length
 }
 
 /** What a click at a frame cell means with this popup open. `outside` is the caller's to act on: a

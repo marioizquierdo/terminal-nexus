@@ -15,7 +15,7 @@
 // - **Only what stands projects** (the owner, round 5: "building range should only count for buildings already
 //   placed from previous round ... Expansing territory is only done at next round"): a building planned in this
 //   Build Phase gives no build range until it stands, next round. So the range is fixed for the whole phase,
-//   worked out once from what stands (`territoryOf` keeps it), and removing or undoing a planned building can
+//   worked out once from what stands (`buildRange` keeps it), and removing or undoing a planned building can
 //   never leave another outside it.
 // - **A new building may be placed where any tile of its footprint is inside the range** (the owner, round 5:
 //   "should allow to build if at least 1 building tile is within range (not the whole building). This is
@@ -27,7 +27,7 @@
 // that stands buildings at the start of a Build Phase. With no Nexus of the player's standing there is no
 // network, and nothing can be built.
 //
-// Pure: the reducer's legality and the view's drawing all read one answer (`territoryOf`).
+// Pure: the reducer's legality and the view's drawing all read one answer (`buildRange`).
 
 import { footprintDistance, inBounds } from "../engine/geometry/coords.ts"
 import { tilesWithin } from "../engine/geometry/range.ts"

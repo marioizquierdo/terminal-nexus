@@ -68,7 +68,7 @@ const report = (result) =>
   console.log(`${result.written ? "wrote" : "unchanged"} ${relative(repoRoot, result.path)}`)
 
 /** Open the Nexus Powers popup and pick its first power, which closes it. */
-const PICK_FIRST_POWER = "n 1"
+const PICK_FIRST_POWER = "n Enter Enter"
 
 // --- In-process shots ----------------------------------------------------------------------------
 
@@ -513,7 +513,7 @@ scripted(
 scripted(
   "build-nexus-popup-picked",
   "104x30, reopened after a pick (the pick itself closes it): nothing waiting, the pick listed as active with what it does, and the credits above the buildings already counting it",
-  { keys: "n 2 n", expect: "Nothing waiting", cols: 104, rows: 32 },
+  { keys: "n Down Enter Enter n", expect: "ROUND 1 POWER", cols: 104, rows: 32 },
 )
 
 scripted(

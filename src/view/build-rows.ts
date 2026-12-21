@@ -18,7 +18,7 @@ type Bar = Readonly<{ role: StyleRole; bold: boolean; underline: boolean }>
 /** The **highlight bar**: the row is hovered — the cursor is on it — drawn in reverse video, in one role. */
 export const HIGHLIGHT_BAR: Bar = { role: "chrome.title", bold: false, underline: false }
 
-/** The **button look**: a standing button, Start Battle at the bottom of the info panel — filled in the popups' frame
+/** The **button look**: a standing button, Start Battle in the info panel — filled in the popups' frame
  *  colour, bold, so it reads as a thing to press and never as a hovered row. */
 export const BUTTON_LOOK: Bar = { role: "chrome.frame", bold: true, underline: false }
 
@@ -41,7 +41,7 @@ export function drawHighlightBar(cells: BandCell[], column: number, row: number,
 }
 
 /** Draws one part of a row — a hotkey, a label, a value — at column `x`, in its own role and weight. */
-type RowPart = (x: number, value: string, role: StyleRole, extra?: DrawExtra) => void
+export type RowPart = (x: number, value: string, role: StyleRole, extra?: DrawExtra) => void
 
 /**
  * How the parts of `row` are drawn on `bar` (drawn first, by `drawHighlightBar`): every part in the
@@ -66,6 +66,21 @@ export function rowParts(cells: BandCell[], row: number, bar: Bar | null): RowPa
 
 /** The credits and the army's supply on the top bar, ending at `end`: "units 5/12  * 100" — the units bold once the
  *  supply is full. Returns the column they start at. */
+/** The units and the credits as the build menu's heading says them: the units at the panel's left, the credits at its
+ *  right, each as the top bar draws it. */
+export function drawListResources(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, row: number, column: number, limit: number): void {
+  const { context, state } = input
+  const amount = String(remaining(context, state))
+  const deposit = terrainGlyph("terrain.deposit", pack)
+  put(cells, BANDS.chrome, column + limit - amount.length - 2, row, deposit.glyph, deposit.role, { bold: true })
+  text(cells, BANDS.chrome, column + limit - amount.length, row, amount, "chrome.title", { bold: true })
+  const supply = buildSupply(context, state)
+  if (supply.cap === null) return
+  const full = supply.used >= supply.cap
+  text(cells, BANDS.chrome, column, row, "units", "chrome.muted")
+  text(cells, BANDS.chrome, column + 6, row, `${supply.used}/${supply.cap}`, full ? "chrome.title" : "chrome.muted", { bold: full })
+}
+
 export function drawTopBarCredits(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, row: number, end: number): number {
   const { context, state } = input
   const amount = String(remaining(context, state))

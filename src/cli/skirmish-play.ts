@@ -45,7 +45,7 @@ import { controllerKind, battleOf, battleSetupOf, newSetup, saveOf, SLOTS } from
 import { isPlayer, playNext } from "../skirmish/play.ts"
 import { spectating } from "../skirmish/setup.ts"
 import { skirmishRoute } from "./route.ts"
-import { BATTLE_OVER_REFUSAL, commanderNameOf, endedLine, mapNameOf, openingLines, outcomeFor, reasonWords, spectatorReason } from "../skirmish/words.ts"
+import { BATTLE_OVER_REFUSAL, battleLineOf, commanderNameOf, endedLine, mapNameOf, openingLines, outcomeFor, reasonWords, spectatorReason } from "../skirmish/words.ts"
 import type { BattlefieldState } from "../engine/state/types.ts"
 import { resultOf } from "../view/ending.ts"
 import type { MissionEnding, MissionRound, ResolvedPulse } from "../view/pulse-live.ts"
@@ -231,10 +231,12 @@ function roundContext(position: SkirmishPosition, previous: Partial<BuildContext
     ...(watching ? { spectating: true } : {}),
     ...(battle.result === null ? {} : { battleOver: BATTLE_OVER_REFUSAL }),
     kept: battle.sides.A.kept.flatMap((id) => army.powers.find((card) => card.id === id) ?? []),
+    keptRounds: battle.history.flatMap((report) => (report.sides.A.kept === null ? [] : [report.round])),
     buildingCards: army.buildings,
     callups: [],
     commander: { contentId: army.commander.unit, name: army.commander.name, portrait: army.commander.portrait },
     round: { number: battle.round, of: battle.setup.rounds },
+    battleLine: battleLineOf(position.setup),
     carried: restored?.state ?? null,
     absent: restored?.absent ?? [],
     restored: (restored?.restored ?? []).map((restoration) => ({ player: restoration.player, contentId: restoration.contentId })),

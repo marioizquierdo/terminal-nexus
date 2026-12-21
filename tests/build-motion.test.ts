@@ -480,7 +480,7 @@ const SCROLLING_SPOT = { x: 15, y: 8 } as const
 
 test("armed, a click scrolls like an exploring one, and a quick double click places where the first pointed", () => {
   const side = exploring(testBase(), { x: 40, y: 20 })
-  side.build.handleData("1", side.layout)
+  side.build.dispatch({ kind: "arm", index: 0 })
   const camera = side.build.state.camera
   const tile = SCROLLING_SPOT
   const cell = cellForTile(side.layout, camera, tile)
@@ -494,7 +494,7 @@ test("armed, a click scrolls like an exploring one, and a quick double click pla
   assert.equal(side.build.state.planned.length, 1, "the double click did not place")
   // Where Enter would have placed it after the first click alone.
   const reference = exploring(testBase(), { x: 40, y: 20 })
-  reference.build.handleData("1", reference.layout)
+  reference.build.dispatch({ kind: "arm", index: 0 })
   reference.build.handleData(click, reference.layout, { now: 1000 })
   reference.build.dispatch({ kind: "place" })
   assert.deepEqual(side.build.state.planned, reference.build.state.planned)
@@ -504,7 +504,7 @@ test("a double click on the ghost's own tile places once, and its second half ne
   // Armed by its hotkey, the ghost sits at the cursor, so the first half of a double click on it places by the
   // second-click rule. The second half has nothing left to do.
   const side = exploring(testBase(), { x: 40, y: 20 })
-  side.build.handleData("1", side.layout)
+  side.build.dispatch({ kind: "arm", index: 0 })
   assert.equal(side.build.state.armed, 0)
   const cell = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
   const click = formatMouseEvent(MOUSE_LEFT, cell.x + 1, cell.y + 1)
@@ -513,7 +513,8 @@ test("a double click on the ghost's own tile places once, and its second half ne
   assert.equal(side.build.state.planned.length, 1)
   assert.equal(side.build.state.popup, null, "the second half of the double click opened a popup")
   assert.match(side.build.state.status.text, /Barracks placed/)
-  // Out of the window, the same cell is a fresh click on the map again: it points there, and places nothing more.
+  // Out of the window, the same cell is a fresh click on the map again. Placing moved the cursor beside the building,
+  // so the click only points there: nothing more placed, nothing opened.
   side.build.handleData(click, side.layout, { now: 2150 + TUNING.doubleClickMs + 1 })
   assert.equal(side.build.state.planned.length, 1)
   assert.equal(side.build.state.popup, null)
@@ -521,7 +522,7 @@ test("a double click on the ghost's own tile places once, and its second half ne
 
 test("a slow second click on a scrolled spot is a fresh first click, not a place on the wrong tile", () => {
   const side = exploring(testBase(), { x: 40, y: 20 })
-  side.build.handleData("1", side.layout)
+  side.build.dispatch({ kind: "arm", index: 0 })
   const camera = side.build.state.camera
   const tile = SCROLLING_SPOT
   const cell = cellForTile(side.layout, camera, tile)
@@ -667,7 +668,7 @@ test("reduced motion snaps the view and the cursor alike", () => {
 
 test("a gliding cursor is drawn where it is, and the armed preview travels with it", () => {
   const side = exploring(testBase(), { x: 20, y: 20 })
-  side.build.handleData("1", side.layout)
+  side.build.dispatch({ kind: "arm", index: 0 })
   const { layout } = side
   const state = side.build.state
   assert.equal(state.armed, 0)
@@ -694,7 +695,7 @@ test("the frame timer asks for a frame only while something animates", () => {
 
 test("a refused placement flashes the footprint for its tuned time, and moving off it ends the flash", () => {
   const side = exploring()
-  side.build.handleData("1", side.layout)
+  side.build.dispatch({ kind: "arm", index: 0 })
   side.build.dispatch({ kind: "move-cursor", dx: 8 - OPEN_GROUND.x, dy: 5 - OPEN_GROUND.y }) // rock
   side.build.handleData("\r", side.layout)
   assert.equal(side.build.state.refusedTry?.seq, 1)
@@ -751,9 +752,8 @@ test("Esc and a digit or letter in one read are two keys; only the Meta keys som
   assert.deepEqual(keysFromChunk(`${ESC}f`), [`${ESC}f`])
   const side = exploring()
   side.build.handleData("d", side.layout)
-  side.build.handleData(`${ESC}1`, side.layout)
-  assert.equal(side.build.state.popup, null, "Esc did not close Settings")
-  assert.equal(side.build.state.armed, 0, "the 1 after it was lost")
+  side.build.handleData(`${ESC}n`, side.layout)
+  assert.equal(side.build.state.popup, "nexus-powers", "Esc did not close Settings, or the n after it was lost")
 })
 
 // --- The live loop ---------------------------------------------------------------------------------
@@ -802,9 +802,9 @@ test("the live screen redraws on a timer while the view slides, and once still o
     exit: () => {},
   })
   await wait(40)
-  // A power picked (the Nexus's shine stops), then a building armed by its hotkey: the pick's answer types in the
-  // notice and the card's reveal plays; then nothing moves but the cursor's blink, a frame every beat at most.
-  for (const key of ["n", "\r", "1"]) stdin.emit("data", Buffer.from(key))
+  // A power picked (the Nexus's shine stops) and the hand closed by Enter again: the pick's answer types in the
+  // notice; then nothing moves but the cursor's blink, a frame every beat at most.
+  for (const key of ["n", "\r", "\r"]) stdin.emit("data", Buffer.from(key))
   await wait(Math.max(TUNING.cardRevealMs, 40 * NOTICE_CHAR_MS) + 100) // both have come and gone
   const idle = stdout.frames
   await wait(120)

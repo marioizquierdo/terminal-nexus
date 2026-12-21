@@ -2,6 +2,7 @@
 // "more map this way" signal as their weight, and the top bar (the title, where the player is, what Esc
 // does).
 
+import { buildListShown } from "../build/state.ts"
 import { isPressed } from "./pressed.ts"
 import { drawTopBarCredits } from "./build-rows.ts"
 import { edgeMarkers } from "../build/camera.ts"
@@ -177,25 +178,20 @@ export function drawTopBar(cells: BandCell[], input: BuildCompositionInput, pack
   // The top bar: the game's title and where the player is (`presentation.md`), across the whole width.
   const limit = layout.headerLimit
   text(cells, band, left, headerRow, "TERMINAL NEXUS", "chrome.title", { bold: true, limit })
-  // A mission's round, when there is one: its goal is about rounds, so the header counts them
-  // (`docs/game-design/story.md`: a Pulse counter "only when the goal is itself about Pulses").
-  const round = context.round
-  const phase = round === undefined ? "build phase" : `build phase - round ${round.number} of ${round.of}`
-  const subtitle = input.pulse === undefined ? phase : pulseSubtitle(input.pulse)
+  // The Build Phase's round is said on open ground's card (the owner, 2026-12-19: "Perhaps it is better to add that in
+  // the side-menu, instead of on the top bar"); a Battle Round says its own here.
+  const subtitle = input.pulse === undefined ? "" : pulseSubtitle(input.pulse)
   // What Esc does right now, right-aligned: "menu [esc]", "back [esc]", "close [esc]" —
   // the name quiet, the key in the hotkey colour after it, findable without competing with the game's
   // own title. The same text is the click target that sends Esc.
   const escText = escLabel(state)
   const hint = escLabelSpan(layout, escText)
-  // The subtitle stops a space short of the Esc label. On a bar too narrow for it (a small map's), the round
-  // goes before the "build phase" words, and a subtitle that still does not fit is left off, never run into
-  // the label.
+  // The subtitle stops a space short of the Esc label; one that does not fit is left off, never run into the label.
   // Map-first: the credits and the supply on the top bar, before the Esc label, while a Build Phase is planned.
-  const creditsFrom = input.pulse === undefined && !state.committed ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
+  // While the build menu holds the keyboard they head the list instead, beside the buildings they pay for.
+  const creditsFrom = input.pulse === undefined && !state.committed && !buildListShown(input.context, state) ? drawTopBarCredits(cells, input, pack, headerRow, hint.from - 3) : hint.from
   const room = (escText === "" ? limit : creditsFrom - left - 1) - 15
-  const shorter = round === undefined || input.pulse !== undefined ? [subtitle] : [subtitle, `round ${round.number} of ${round.of}`, `round ${round.number}/${round.of}`]
-  const fitted = shorter.find((candidate) => candidate.length <= room)
-  if (fitted !== undefined) text(cells, band, left + 15, headerRow, fitted, "chrome.muted", { limit: room })
+  if (subtitle !== "" && subtitle.length <= room) text(cells, band, left + 15, headerRow, subtitle, "chrome.muted", { limit: room })
   const name = escText.slice(0, escText.length - ESC_KEY.length)
   // A popup that cannot be closed (none now; the retired runs' draft was one) offers no Esc at all.
   if (escText !== "") {

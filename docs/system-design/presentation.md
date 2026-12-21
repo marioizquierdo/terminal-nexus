@@ -151,9 +151,10 @@ The two phases need different amounts of screen, and pretending otherwise wastes
 **Both phases share the same frame**: a **top bar** across the whole first row, an **info panel** 30 columns wide
 counting the divider it shares with the battlefield, and the **map** closed into its own rectangle down to the
 frame's bottom border (see [`battlefield.md`](battlefield.md)) (RULE — `tests/build-view.test.ts`). The top bar
-carries the game's title, where the player is (the phase today; the mission and the round number once there are
-some), the credits and supply, and at its right end what Esc does; the info panel always shows one card; and a
-command's answer is the **notice**, typed over the map's top-left corner, never a line of its own. Both phases
+carries the game's title, the Battle Round's own line while one plays, the credits and supply, and at its right end
+what Esc does; the info panel shows one card — on bare ground the ground's, which says the round — or the build menu or the
+hand while it holds the keyboard, over the panel's actions; and a
+command's answer is the **notice**, typed over the map's bottom-left corner or beside the cursor, never a line of its own. Both phases
 support the cursor, selection, inspection and scrolling: a player watching a Battle Round can hover a unit to read
 its state in real time, and can scroll the battlefield, exactly as they can while building. One composition means
 one cursor, one scroll rule and one set of muscle memory.
@@ -166,15 +167,15 @@ What differs between the phases is what the info panel holds:
 
 | | Info panel carries |
 | --- | --- |
-| **Build Phase** | one card: what is under the cursor, or the building being armed, with its quick actions at the bottom (*The screen* and *Cards* in [`ui-patterns.md`](ui-patterns.md)); the buildings are bought from the build popup, the Nexus powers from their own popup |
+| **Build Phase** | the main actions, the context's actions, then one card — what is under the cursor, or the building being armed — or the build menu or the hand (*The screen* and *The panel's actions* in [`ui-patterns.md`](ui-patterns.md)) |
 | **Battle Round** | round number, both Nexus states, force totals, playback controls, and — when something is selected — that entity's live state |
 
 **Drawing and hit-testing read one placed geometry** (RULE — `tests/build-card.test.ts`, `tests/build-popups.test.ts`):
-the card's quick actions come from `buildLayout` (`src/build/layout.ts`) and a popup from the placed shape in
+the panel's actions come from `panelSplit` (`src/build/build-list.ts`) and a popup from the placed shape in
 `src/build/popup.ts`, the same ones the mouse adapter hit-tests, so a click can never land on anything the frame drew
 somewhere else.
 
-**The notice** answers "what just happened, or why not", and says nothing when nothing did: the card's quick actions
+**The notice** answers "what just happened, or why not", and says nothing when nothing did: the panel's actions
 already say what can be done. A refusal names its tile, affordability first (RULE for what it is —
 `tests/build-help.test.ts`, `tests/build-view.test.ts`). Its messages are typed values (text, a **tone**, optionally
 the tile): a tone resolves onto existing style roles in exactly one place (`src/view/status.ts`) and never names a

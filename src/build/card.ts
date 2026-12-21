@@ -18,7 +18,7 @@ import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { CARD_TEXT, cardTextFor } from "../content/cards.ts"
 import type { CardText } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { anchorKey, buildingAtTile, carriedStats, fittedContentOf, isOpenGround, nearBase, nexusUnder, tileActions } from "./state.ts"
+import { anchorKey, buildingAtTile, carriedStats, fittedContentOf } from "./state.ts"
 import type { BuildingSpawns } from "../armies/types.ts"
 import { baseContentId, fittingsOf, refitted } from "../content/index.ts"
 import { isBuilding } from "../content/types.ts"
@@ -54,11 +54,6 @@ export type Card = Readonly<{
  *  what it says now (a price, `on`, `undo`), dim when taking it now is refused. */
 export type CardAction = Readonly<{ hotkey: string; label: string; value?: string; dim?: true; command: BuildCommand }>
 
-/** Quick actions: what can be done with the thing under the cursor, the same rows Select's popup holds. Start Battle is
- *  no card's: it is the button at the bottom of the info panel, always there (the owner, 2026-12-14). */
-const BUILD_ACTION: CardAction = { hotkey: "b", label: "Build", command: { kind: "open-build" } }
-const NEXUS_ACTION: CardAction = { hotkey: "n", label: "Nexus Pulse", command: { kind: "open-nexus-powers" } }
-const withActions = (card: Card, actions: readonly CardAction[]): Card => ({ ...card, actions })
 
 /** A thing's words, or — for content nobody has written a card for yet — its short name and nothing
  *  more, so a new piece of content still shows a card rather than breaking one. */
@@ -78,35 +73,17 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   if (state.armed !== null) {
     const item = context.buildMenu[state.armed]
     if (item === undefined) return null
-    return withActions(rangeSays(entityCard(context, item.contentId, state), nextRound), [
-      { hotkey: "enter", label: "Place", command: { kind: "place" } },
-      { hotkey: "esc", label: "Cancel", command: { kind: "cancel" } },
-    ])
+    // Its Place is in the panel's actions, under the main actions, as a building's actions are (`panelBuildingActions`).
+    return rangeSays(entityCard(context, item.contentId, state), nextRound)
   }
-  // Watching, moving the rally point, or with the build actions handed in, nothing on the map can be changed: no card
-  // offers anything.
-  const still = state.committed || state.popup === "rally-point" || context.spectating === true
   const building = buildingAtTile(context, state.planned, state.cursor)
   if (building !== null) {
-    // The Nexus: its Pulse. A building of the player's: its actions, Delete among them while it is planned.
-    const nexus = nexusUnder(context, state.planned, state.cursor)
-    const actions: CardAction[] = still
-      ? []
-      : nexus
-        ? [NEXUS_ACTION]
-        : tileActions(context, state).map(({ hotkey, label, value, refusal, command }): CardAction => ({
-            hotkey,
-            label,
-            ...(value === undefined ? {} : { value }),
-            ...(refusal === undefined ? {} : { dim: true as const }),
-            command,
-          }))
     // Its numbers are what it will fight with: what it carries, this Build Phase's upgrades and mode included.
     const entity = entityCard(context, fittedContentOf(context, state, building), state)
     // A building holding its wave says so where its wave is written.
     const held = state.held.includes(anchorKey(building.anchor))
     const stats = held ? entity.stats.map((stat) => (stat.label === "WAVE" ? { ...stat, value: "held this round" } : stat)) : entity.stats
-    const card = { ...entity, stats: [...stats, ...carriedStats(context, building), ...onItsRoof(context, building)], ...(actions.length === 0 ? {} : { actions }) }
+    const card = { ...entity, stats: [...stats, ...carriedStats(context, building), ...onItsRoof(context, building)] }
     if (building.planned) return rangeSays(card, nextRound)
     return linkedHere(context, building) ? card : rangeSays(card, cutOff)
   }
@@ -115,10 +92,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   if (field !== undefined) return fieldCard(context, field, state)
   const incoming = (context.incoming ?? []).find((entity) => covers(context, entity, state.cursor))
   if (incoming !== undefined) return incomingCard(context, incoming, state)
-  const ground = groundCard(context, state.cursor)
-  if (still || !isOpenGround(context, state)) return ground
-  // Open ground: Build — dim outside the build range, where taking it says why.
-  return withActions(ground, [nearBase(context, state.cursor) ? BUILD_ACTION : { ...BUILD_ACTION, dim: true }])
+  return { ...groundCard(context, state.cursor), description: roundSays(context) }
 }
 
 
@@ -276,6 +250,17 @@ export function entityCard(
   const range = buildRangeStat(context, contentId)
   if (range !== null) stats.push(range)
   return { icon: { kind: "entity", contentId: baseContentId(contentId) }, ...cardText(context, contentId), stats }
+}
+
+/**
+ * What bare ground's card says in place of describing the ground (the owner, 2026-12-19: "there's really nothing to
+ * say. That is the space where we can explain that we are in the build phase of round 4 out of 8, and perhaps a small
+ * brief of the mission"): the phase and the round, then the battle in one line. Its subtitle still says what the
+ * ground is.
+ */
+export function roundSays(context: Pick<BuildContext, "round" | "battleLine">): string {
+  const round = context.round === undefined ? "Build Phase." : `Build Phase, round ${context.round.number} of ${context.round.of}.`
+  return context.battleLine === undefined ? round : `${round} ${context.battleLine}`
 }
 
 /** A bare tile's card: what the ground is, and where. */

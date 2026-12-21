@@ -33,6 +33,7 @@ import {
   keys,
   placed,
   screenText,
+  ARM,
 } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 import { DEFENCE, at, play } from "./pulse-helpers.ts"
@@ -69,11 +70,12 @@ test("the top bar and the frame take four rows, so 80 x 24 shows 49 x 20 tiles o
 
 test("the notice shows a command's answer over the map's corner, and after a command that says nothing, nothing", () => {
   const side = buildSide()
-  keys(side, "1", ENTER)
+  keys(side, ARM(1), ENTER)
   assert.equal(noticeText(side), "Barracks placed (credits: 60) - [u] undo")
   assert.equal(answer(side).tone, "success")
-  const row = screenText(side).split("\n")[side.layout.origin.row] ?? ""
-  assert.ok(row.slice(side.layout.origin.column + 1).startsWith("Barracks placed"), "the answer is not over the map's top-left corner")
+  // Over the map's bottom-left corner, on the row above its bottom border (the owner, 2026-12-18).
+  const row = screenText(side).split("\n")[side.layout.mapBox.bottom - 1] ?? ""
+  assert.ok(row.slice(side.layout.origin.column + 1).startsWith("Barracks placed"), "the answer is not over the map's bottom-left corner")
   silence(side)
   assert.equal(side.build.state.status.text, "")
   assert.equal(noticeText(side), "")
@@ -82,22 +84,22 @@ test("the notice shows a command's answer over the map's corner, and after a com
 })
 
 test("the answers players rely on still show right after their command, and lapse at the next silent one", () => {
-  /** The Barracks placed, then deleted from its popup: the cursor onto it, Select, `[d] Delete`. */
+  /** The Barracks placed, then taken back from its actions: the cursor onto it, Select, `[u] Undo building`. */
   const deleted = (side: Side): void => {
-    keys(side, "1", ENTER)
+    keys(side, ARM(1), ENTER)
     const barracks = side.build.state.planned[0]
     assert.ok(barracks !== undefined)
     side.build.dispatch({ kind: "look-at", x: barracks.anchor.x, y: barracks.anchor.y })
-    keys(side, ENTER, "d")
+    keys(side, ENTER, "u")
   }
   const cases: ReadonlyArray<readonly [name: string, drive: (side: Side) => void, text: RegExp, tone?: string]> = [
-    ["a placement", (side) => keys(side, "1", ENTER), /^Barracks placed \(credits: 60\) - \[u\] undo$/, "success"],
-    ["a pick", (side) => keys(side, "n", "1"), new RegExp(`^${testBase().nexusDraft[0]!.name} picked\\.$`), "success"],
-    ["undo", (side) => keys(side, "1", ENTER, "u"), /^Barracks undone, 40 refunded\.$/],
-    ["delete", deleted, /^Barracks removed, 40 refunded\.$/],
-    ["cancel", (side) => keys(side, "1", ESC), /^Cancelled\.$/],
+    ["a placement", (side) => keys(side, ARM(1), ENTER), /^Barracks placed \(credits: 60\) - \[u\] undo$/, "success"],
+    ["a pick", (side) => keys(side, "n", ENTER), new RegExp(`^${testBase().nexusDraft[0]!.name} picked\\.$`), "success"],
+    ["undo", (side) => keys(side, ARM(1), ENTER, "u"), /^Barracks undone, 40 refunded\.$/],
+    ["undo on the building", deleted, /^Barracks undone, 40 refunded\.$/],
+    ["cancel", (side) => keys(side, ARM(1), ESC), /^Cancelled\.$/],
     ["restart", (side) => keys(side, ESC, "r"), /^Build Phase restarted with these settings\.$/],
-    ["a key refused while a building is armed", (side) => keys(side, "1", "s"), /^Place the Barracks or cancel it first: \[1\] or \[esc\]\.$/, "warning"],
+    ["a key refused while a building is armed", (side) => keys(side, ARM(1), "s"), /^Place the Barracks or cancel it first: \[enter\] or \[esc\]\.$/, "warning"],
   ]
   for (const [name, drive, text, tone] of cases) {
     const side = buildSide()
@@ -112,7 +114,7 @@ test("the answers players rely on still show right after their command, and laps
 
 test("a refused placement is said in red with its tile, then — lapsed — quietly, while the ghost still sits there", () => {
   const side = buildSide()
-  keys(side, "1") // the Barracks armed
+  keys(side, ARM(1)) // the Barracks armed
   side.build.dispatch({ kind: "look-at", x: STARTER_START_CURSOR.x, y: STARTER_START_CURSOR.y }) // onto the Nexus
   keys(side, ENTER)
   const tried = answer(side)
@@ -130,7 +132,7 @@ test("a refused placement is said in red with its tile, then — lapsed — quie
 
 test("the game menu lists [c] Controls and hotkeys right after Settings", () => {
   // Activity logs and Save game sit between Controls and Restart.
-  assert.deepEqual(GAME_MENU_ROWS, ["start", "settings", "controls", "activity", "save", "replay", "restart", "quit"])
+  assert.deepEqual(GAME_MENU_ROWS, ["settings", "controls", "activity", "save", "replay", "restart", "quit"])
   const side = buildSide()
   keys(side, ESC)
   const text = screenText(side)
@@ -163,13 +165,13 @@ test("the Controls page opens from the game menu by c, by Enter on its row and b
   assert.match(text, /close \[esc\]/)
 
   // `?` from the game, at rest, placing, and while build actions are committed — never from inside another popup.
-  for (const before of [[], ["1"], ["n", "1", "s", "s"]]) {
+  for (const before of [[], ["1"], ["n", ENTER, ENTER, "s", "s"]]) {
     const side = buildSide()
     keys(side, ...before, "?")
     assert.equal(side.build.state.popup, "controls", `${JSON.stringify(before)} then ? did not open it`)
     assert.deepEqual(side.build.state.popupUnder, [])
   }
-  for (const popup of [["n"], ["d"], ["n", "1", "s"], ["d", "e"]]) {
+  for (const popup of [["n"], ["d"], ["n", ENTER, ENTER, "s"], ["d", "e"]]) {
     const side = buildSide()
     keys(side, ...popup)
     const open = side.build.state.popup
@@ -256,7 +258,7 @@ test("the page is one table: every situation, every line fits at the floor, and 
   const sections = controlsPage()
   assert.deepEqual(
     sections.map((section) => section.heading),
-    ["THE MAP", "THE GROUND", "PLACING A BUILDING", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
+    ["THE MAP", "THE GROUND", "PLACING A BUILDING", "THE PANEL", "THE BUILD MENU", "THE NEXUS POWERS", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
   )
   for (const size of SIZES) {
     const side = buildSide({ terminal: size })
@@ -363,12 +365,10 @@ test("the Controls page says the controller's four actions, where Back stops, ho
   assert.match(mouse("click a tile"), /^point at it/)
   assert.match(mouse("click again"), /^select it/)
   assert.match(mouse("click a [key]"), /^do it at once/)
-  assert.ok(section("PLACING A BUILDING").some((line) => line.keys === "its own key"))
   assert.ok(section("PLACING A BUILDING").some((line) => /place or cancel first/.test(line.text)))
-  assert.deepEqual(
-    section("PLACING A BUILDING").filter((line) => line.keys === "its own key" || line.keys === "esc/x").map((line) => line.text),
-    ["cancel", "cancel"],
-  )
+  assert.deepEqual(section("PLACING A BUILDING").filter((line) => line.keys === "esc/x").map((line) => line.text), ["cancel"])
+  // The build menu: walked with Up, Down and Enter, and left back to the map.
+  assert.equal(section("THE BUILD MENU").find((line) => line.keys === "esc/x")?.text, "back to the map")
   assert.deepEqual(
     section("ANY LIST").map((line) => line.keys),
     ["up/down", "hold up/down", "shift+up/down", "pgup/home", "pgdn/end"],

@@ -47,6 +47,7 @@ import {
   keys,
   placed,
   screenText,
+  ARM,
 } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
@@ -85,13 +86,13 @@ test("Esc on the map, q anywhere, and the top bar's menu [esc] all open the game
   assert.equal(clicked.build.state.popup, "game-menu")
   // Placing, Esc stops placing first; a committed Build Phase opens the game menu too.
   const placing = session()
-  keys(placing, "1", ESC)
+  keys(placing, ARM(1), ESC)
   assert.equal(placing.build.state.popup, null)
   assert.equal(placing.build.state.armed, null)
   keys(placing, ESC)
   assert.equal(placing.build.state.popup, "game-menu")
   const committed = session()
-  keys(committed, "n", "1", "p", "s", ESC)
+  keys(committed, "n", ENTER, ENTER, "p", "s", ESC)
   assert.equal(committed.build.state.popup, "game-menu")
 })
 

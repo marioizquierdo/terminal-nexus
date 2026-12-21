@@ -217,16 +217,16 @@ test("a Skirmish plays on the Build Phase screen: place a building, start the Ba
   // From the route, as the game, the page and `scripts/playtest.mjs --at 'skirmish?seed=1'` open it: its words skipped,
   // the first power picked, the menu's first building armed and placed, the Battle Round started and watched until its
   // fight stops, when the next Build Phase opens.
-  const steps = parseKeyScript("Esc n 1 1 Enter s s wait~1000*40")
+  const steps = parseKeyScript("Esc n Enter build:1 Enter s s wait~1000*40")
   const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at })
   const opening = frameToText(run.frames[0]!.frame)
-  assert.match(opening, /build phase - round 1 of 8/u)
+  assert.match(opening, /Build Phase, round 1 of 8/u)
   assert.match(opening, /A Skirmish on The Crossing, seed 1/u)
-  const placed = run.frames[5]!.state
+  const placed = run.frames[7]!.state // Esc, n, 1, then build:1 (b, Home, Enter) and Enter
   assert.equal(placed.planned.length, 1, "Enter did not place the building")
   const building = placed.planned[0]!
   assert.ok(run.frames.some((frame) => /battle round/u.test(frameToText(frame.frame))), "the Battle Round was never shown")
-  assert.match(frameToText(run.frames[run.frames.length - 1]!.frame), /build phase - round 2 of 8/u)
+  assert.match(frameToText(run.frames[run.frames.length - 1]!.frame), /Build Phase, round 2 of 8/u)
   assert.ok(
     run.context.standing.some((standing) => standing.contentId === building.contentId && standing.anchor.x === building.anchor.x && standing.anchor.y === building.anchor.y),
     "the building placed on the screen is not standing in round 2",
@@ -296,7 +296,7 @@ test("Save game on the screen writes the file the player names, and opening it w
     const name = join(folder, "mine")
     const erase = Array.from({ length: "vasse-dob-1-round-1".length }, () => "Backspace").join(" ")
     const typed = [...name].map((char) => (char === " " ? "Space" : char)).join(" ")
-    const steps = parseKeyScript(`Esc n 1 1 Enter Esc v ${erase} ${typed} Enter`)
+    const steps = parseKeyScript(`Esc n Enter build:1 Enter Esc v ${erase} ${typed} Enter`)
     const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at, savesFolder: folder })
     const saved = run.frames[run.frames.length - 1]!
     assert.equal(saved.state.popup, null, "the popups stay open after saving")
