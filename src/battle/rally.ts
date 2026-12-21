@@ -31,18 +31,16 @@ const middleOf = (building: RallyBuilding): Coord => {
 }
 
 /**
- * **The default rally point** (the owner, 2026-11-25: "in front of your base ... so I can form an army"): `share`
- * percent of the way from the middle of the side's Nexus to the middle of the enemy's, on the nearest tile troops can
- * stand on (ring by ring outward; on a ring, the first in reading order). `null` at 100 or more: the enemy Nexus. The
- * share is the owner's tuned `rallyStart`; a test may hand in another.
+ * **The default rally point** (the owner, 2026-11-25: "in front of your base ... so I can form an army"): the tuned
+ * `rallyStart` percent of the way from the middle of the side's Nexus to the middle of the enemy's, on the nearest tile
+ * troops can stand on (ring by ring outward; on a ring, the first in reading order); `null` on a battlefield of rock.
  */
 export function defaultRallyTile(
   battle: Pick<BattleState, "setup" | "sides">,
   content: Readonly<Record<Side, ContentRegistry>>,
   side: Side,
-  share: number = defaultValue("rallyStart"),
 ): Coord | null {
-  if (share >= 100) return null
+  const share = defaultValue("rallyStart")
   const terrain = battleTerrain(mapIn(battle))
   const from = middleOf(nexusOf(battle, content, side))
   const to = middleOf(nexusOf(battle, content, otherSide(side)))

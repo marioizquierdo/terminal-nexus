@@ -22,7 +22,7 @@ import type { PlayableLevel } from "../src/cli/levels.ts"
 import type { SaveFile } from "../src/skirmish/save.ts"
 import starterSave from "../saves/starter.save.json" with { type: "json" }
 import { tileDistance } from "../src/engine/geometry/coords.ts"
-import { buildSide, compose, ENTER, keys, panelLines, screenText, TAB } from "./build-helpers.ts"
+import { buildSide, compose, keys, panelLines, screenText } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
 /** Every Nexus power Vasse's army offers: what her hands are dealt from. */

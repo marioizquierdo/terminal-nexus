@@ -38,7 +38,7 @@
       "size": [1, 1],
       "maxHp": 60,
       "salvage": 20,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "attack": {"kind": "heal", "range": 2, "damage": 4, "cooldownTicks": 18},
       "targetLayers": ["workers", "units", "air"],
       "behavior": "support",

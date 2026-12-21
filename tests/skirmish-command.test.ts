@@ -91,7 +91,9 @@ test("several rounds, until the battle ends, and each round kept as a save, a re
 
 test("many seeds: a line each and a tally, kept with --out, never --save", { timeout: 60_000 }, () => {
   inTemp((dir) => {
-    const many = run(["--map", "pocket", "--p1", "script:agro", "--p2", "script:defensive", "--play-to", "next", "--seeds", "1-3", "--out", dir])
+    // Seeds 2 to 4, none of which ends in round 1: with build ranges of 8 on the Pocket, seed 1's Hatcheries go up beside
+    // Dob's Nexus and Vasse's base falls at once.
+    const many = run(["--map", "pocket", "--p1", "script:agro", "--p2", "script:defensive", "--play-to", "next", "--seeds", "2-4", "--out", dir])
     assert.equal((many.out.match(/^seed \d: /gm) ?? []).length, 3, many.out)
     assert.match(many.out, /3 seeds: p1 won \d+, p2 won \d+, \d+ drawn, 3 unfinished/)
     assert.ok(existsSync(join(dir, "seed-2-round-1.save.json")))

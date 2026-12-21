@@ -14,7 +14,6 @@ import { MOUSE_WHEEL_DOWN } from "../src/build/mouse.ts"
 import { CONTROLS_DESCRIPTION, GAME_MENU_ROWS } from "../src/build/settings.ts"
 import { armedPreview } from "../src/build/state.ts"
 import { defaultValue } from "../src/build/all-settings.ts"
-import { cellAt } from "../src/view/frame.ts"
 import { statusStyle } from "../src/view/status.ts"
 import {
   DOWN,
@@ -30,7 +29,6 @@ import {
   clickCell,
   clickEscLabel,
   clickPopupOption,
-  compose,
   goToGameMenuRow,
   keys,
   placed,

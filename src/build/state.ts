@@ -19,8 +19,8 @@ import type { StatusMessage } from "./status.ts"
 import { NO_STATUS, status } from "./status.ts"
 import type { Camera, Margin, Viewport } from "./camera.ts"
 import { centreOn, clampToMap, edgeClickCamera, followCursor, marginForView } from "./camera.ts"
-import type { SettingSource, ShownName } from "./all-settings.ts"
-import { defaultValue, setting, shownSetting } from "./all-settings.ts"
+import type { ShownName } from "./all-settings.ts"
+import { setting, shownSetting } from "./all-settings.ts"
 import type { Experiments } from "./experiments.ts"
 import { stepExperiment, defaultExperiments } from "./experiments.ts"
 import { TUNING } from "./tuning.ts"
@@ -40,7 +40,7 @@ import {
 } from "./settings.ts"
 import { formatSettingsExport } from "./settings-export.ts"
 import type { Territory } from "./territory.ts"
-import { anyInside, territoryOf } from "./territory.ts"
+import { anyInside, buildRange } from "./territory.ts"
 import { cardTextFor } from "../content/cards.ts"
 import type { ActivitySource } from "./activity.ts"
 import {
@@ -825,16 +825,6 @@ export function costOf(context: BuildContext, contentId: string): number {
   return buildMenuItem(context, contentId)?.cost ?? 0
 }
 
-/**
- * **The build range** in force: the construction territory the standing buildings give the player at the
- * tuned `buildRange` radius (`src/build/territory.ts`) — what a new building must have a tile inside,
- * and what the map shows while one is armed. Nothing planned adds to it: a building gives its range from the
- * round after it is planned, so the range is the same all phase long.
- */
-export function buildRange(context: BuildContext, state: SettingSource): Territory {
-  return territoryOf(context, setting(state, "buildRange"))
-}
-
 /** A building on the map: what it is, and where. */
 export type Footing = Readonly<{ contentId: string; anchor: Coord }>
 
@@ -861,7 +851,7 @@ export function buildingsOn(context: BuildContext, planned: readonly PlannedPlac
  * (`src/build/territory.ts`); when none is, the first of its tiles on the battlefield is named. Then each tile's own
  * problem — off the battlefield, rock, a building already there (a unit, anyone's, walks out from under a new building as the
  * round begins). Buildings may touch: one that makes units sets them on its
- * roof (pulse.md), so it keeps no room round it. `radius` is the tuned `buildRange`, unless a test hands in another.
+ * roof (pulse.md), so it keeps no room round it.
  */
 export function legalityAt(
   context: BuildContext,
@@ -869,14 +859,13 @@ export function legalityAt(
   contentId: string,
   anchor: Coord,
   remaining?: number,
-  radius: number = defaultValue("buildRange"),
 ): Legality {
   const item = buildMenuItem(context, contentId)
   if (item !== undefined && remaining !== undefined && item.cost > remaining) {
     return { ok: false, reason: `costs ${item.cost}, ${remaining} left` }
   }
   const footprint = context.registry.get(contentId).footprint
-  const territory = territoryOf(context, radius)
+  const territory = buildRange(context)
   if (!territory.rooted) return { ok: false, reason: "there is no Nexus to build from" }
   const tiles = tilesOf(anchor, footprint)
   if (!anyInside(territory, anchor, footprint)) {
@@ -1052,7 +1041,6 @@ export function armedPreview(context: BuildContext, state: BuildState): ArmedPre
     item.contentId,
     anchor,
     remaining(context, state),
-    setting(state, "buildRange"),
   )
   const refusal: Refusal | null =
     legality.ok
@@ -1157,7 +1145,7 @@ function armItem(context: BuildContext, state: BuildState, index: number): Build
   }
   const armed: BuildState = { ...state, armed: index }
   const footprint = context.registry.get(item.contentId).footprint
-  const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context, state) })
+  const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context) })
   const moved = withCursor(context, armed, spot.tile)
   if (!spot.found) {
     // Room nearby, none of it in the build range — or no room at all: said apart, since only the first is
@@ -1346,15 +1334,15 @@ export const OUTSIDE_BASE = "This ground is outside your base. Move the cursor i
 
 /** Whether a building started at `tile` could reach into the build range: the tile or one beside it is inside
  *  it, as a building's footprint round the cursor would be. */
-export function nearBase(context: BuildContext, state: SettingSource, tile: Coord): boolean {
-  const range = buildRange(context, state)
+export function nearBase(context: BuildContext, tile: Coord): boolean {
+  const range = buildRange(context)
   for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (range.has({ x: tile.x + dx, y: tile.y + dy })) return true
   return false
 }
 
 /** The open ground inside the build range nearest `from`, or `null` when there is none. */
 export function nearestInBase(context: BuildContext, state: BuildState, from: Coord): Coord | null {
-  const range = buildRange(context, state)
+  const range = buildRange(context)
   let best: Coord | null = null
   let bestDistance = Infinity
   for (let y = 0; y < context.terrain.height; y += 1) {
@@ -1391,7 +1379,7 @@ function openBuild(context: BuildContext, state: BuildState): BuildState {
   const refused = refuseWhileArmed(context, from)
   if (refused !== null) return refused
   // Outside the base nothing can start: say so, and the map shows the build range while it is said.
-  if (from.popup === null && !nearBase(context, from, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
+  if (from.popup === null && !nearBase(context, from.cursor)) return { ...from, status: status(OUTSIDE_BASE, "warning", from.cursor) }
   return { ...pushPopup(closePopups(disarm(from)), "build", 0), status: NO_STATUS }
 }
 
@@ -1429,7 +1417,7 @@ function select(context: BuildContext, state: BuildState): BuildState {
 function goBase(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null) return state
   const nexus = nexusTile(context)
-  const target = nearBase(context, state, state.cursor) ? nexus : (nearestInBase(context, state, state.cursor) ?? nexus)
+  const target = nearBase(context, state.cursor) ? nexus : (nearestInBase(context, state, state.cursor) ?? nexus)
   if (target === null) return state
   return withCursor(context, { ...state, status: NO_STATUS }, target)
 }
@@ -1527,7 +1515,7 @@ function place(context: BuildContext, state: BuildState): BuildState {
   // Disarmed, back on the map at rest.
   const footprint = context.registry.get(item.contentId).footprint
   // The cursor steps off what was placed onto the next spot that takes the same building, outward first.
-  const next = armingSpot(context, placed.planned, footprint, state.cursor, { territory: buildRange(context, placed), toward: outwardTile(context) })
+  const next = armingSpot(context, placed.planned, footprint, state.cursor, { territory: buildRange(context), toward: outwardTile(context) })
   const back = next.found ? withCursor(context, disarm(placed), next.tile) : disarm(placed)
   return {
     ...back,

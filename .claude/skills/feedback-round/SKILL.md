@@ -88,7 +88,8 @@ Done when each of these holds:
 - "Waiting on Mario" in `docs/milestones/next-steps.md` retires the asks this round answered or made stale and stays at
   five or fewer, each opening with Play, Watch, Decide or Do (the validator checks both).
 - One line is added to the timeline in `docs/history/README.md`.
-- Each Experiment his export answers is settled (DEVELOPMENT.md, "The feedback loop").
+- Each Experiment his export answers is settled and deleted, its other branches and their tests with it, in this pull
+  request; each one still unsettled after its playtest is an ask to settle it (DEVELOPMENT.md, "The feedback loop").
 - A reversed rule has its old sentence grepped (`grep -rn "never scrolls"`): the same fact lives in several documents
   and the stale copy is the one you did not think of.
 

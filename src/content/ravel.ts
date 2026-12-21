@@ -215,7 +215,7 @@ export const RAVEL_CONTENT: readonly ContentDef[] = [
     // A Ravel side builds as a Citizen one does (a battle's, `src/battle/`): a build range and a supply of its own, the
     // Citizen Nexus's numbers. Only the Build Phase reads the range; the raid's own Nexus never produces, so the supply
     // changes no battle it fights.
-    constructionRadius: 6,
+    constructionRadius: 8,
     supplyProvided: 12,
   },
   {
@@ -232,6 +232,6 @@ export const RAVEL_CONTENT: readonly ContentDef[] = [
     detonation: { radius: 1, damage: 12 },
     // The Ravel side's Barracks when it is a player's (the Ravel faction's `den` card): a build range, and a tile of
     // room round it for the runners it sends. Only the Build Phase reads either.
-    constructionRadius: 6,
+    constructionRadius: 8,
   },
 ]

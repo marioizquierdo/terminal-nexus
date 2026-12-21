@@ -14,7 +14,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
-import { STARTER_BUILD_MENU, starterTerrain } from "./starter-fixture.ts"
+import { starterTerrain } from "./starter-fixture.ts"
 import { centreOn } from "../src/build/camera.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
 import type { BuildLayout } from "../src/build/layout.ts"
@@ -63,7 +63,6 @@ import {
   clickEscLabel,
   compose,
   keys,
-  panelCells,
   rightClickMap,
   screenText,
 } from "./build-helpers.ts"

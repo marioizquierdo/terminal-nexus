@@ -11,16 +11,16 @@ import { footprintExtent, tilesOf } from "../engine/geometry/coords.ts"
 import type { AttackDef } from "../content/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 import type { SettingSource } from "./all-settings.ts"
+import { buildRange } from "./territory.ts"
 import { setting } from "./all-settings.ts"
 import type { BuildCommand, FieldEntity, IncomingEntity } from "./types.ts"
 import type { Coord, TerrainId } from "../engine/geometry/types.ts"
 import { CARD_TEXT, cardTextFor } from "../content/cards.ts"
 import type { CardText } from "../content/cards.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { anchorKey, buildRange, buildingAtTile, carriedStats, fittedContentOf, isOpenGround, nearBase, nexusUnder, tileActions } from "./state.ts"
+import { anchorKey, buildingAtTile, carriedStats, fittedContentOf, isOpenGround, nearBase, nexusUnder, tileActions } from "./state.ts"
 import type { BuildingSpawns } from "../armies/types.ts"
 import { baseContentId, fittingsOf, refitted } from "../content/index.ts"
-import { constructionRadiusOf } from "./territory.ts"
 import { isBuilding } from "../content/types.ts"
 
 /** What a card's icon is: a thing's own glyphs, or a bare tile's. The view resolves either to glyphs. */
@@ -118,7 +118,7 @@ export function currentCard(context: BuildContext, state: BuildState): Card | nu
   const ground = groundCard(context, state.cursor)
   if (still || !isOpenGround(context, state)) return ground
   // Open ground: Build — dim outside the build range, where taking it says why.
-  return withActions(ground, [nearBase(context, state, state.cursor) ? BUILD_ACTION : { ...BUILD_ACTION, dim: true }])
+  return withActions(ground, [nearBase(context, state.cursor) ? BUILD_ACTION : { ...BUILD_ACTION, dim: true }])
 }
 
 
@@ -227,12 +227,11 @@ export function fittedSpawns(context: Pick<BuildContext, "registry" | "buildMenu
 /** The label of the number a building that projects a build range shows. */
 const BUILD_RANGE = "BUILD RANGE"
 
-/** How far a building lets its player build from it — the tuned `buildRange` —
- *  as any range is said, one number: a standing building gives it now. `null` for one that projects none (the
- *  raid's, today). */
-function buildRangeStat(context: Pick<BuildContext, "registry">, contentId: string, state?: SettingSource): CardStat | null {
-  const radius = constructionRadiusOf(context.registry.get(contentId), state === undefined ? undefined : setting(state, "buildRange"))
-  return radius === null ? null : { label: BUILD_RANGE, value: String(radius) }
+/** How far a building lets its player build from it — its `constructionRadius` — as any range is said, one number:
+ *  a standing building gives it now. `null` for one that projects none (the raid's, today). */
+function buildRangeStat(context: Pick<BuildContext, "registry">, contentId: string): CardStat | null {
+  const radius = context.registry.get(contentId).constructionRadius
+  return radius === undefined ? null : { label: BUILD_RANGE, value: String(radius) }
 }
 
 /** `card` with its build range said another way: from next round, or cut off. A card with none is as it was. */
@@ -250,7 +249,7 @@ const cutOff = (stat: CardStat): CardStat => ({ label: stat.label, value: "cut o
 /** Whether the standing building under the cursor is linked to the Nexus, so its build range counts — or,
  *  cut off from it, gives none (`src/build/territory.ts`). */
 function linkedHere(context: BuildContext, state: BuildState, building: Readonly<{ contentId: string; anchor: Coord }>): boolean {
-  const member = buildRange(context, state).members.find(
+  const member = buildRange(context).members.find(
     (candidate) => candidate.contentId === building.contentId && candidate.anchor.x === building.anchor.x && candidate.anchor.y === building.anchor.y,
   )
   return member === undefined || member.linked
@@ -274,7 +273,7 @@ export function entityCard(
   if (definition.attack !== undefined) stats.push(...attackStats(definition.attack))
   const waves = state === undefined ? null : wavesStat(context, contentId, state)
   if (waves !== null) stats.push(waves)
-  const range = buildRangeStat(context, contentId, state)
+  const range = buildRangeStat(context, contentId)
   if (range !== null) stats.push(range)
   return { icon: { kind: "entity", contentId: baseContentId(contentId) }, ...cardText(context, contentId), stats }
 }

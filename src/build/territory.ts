@@ -4,9 +4,8 @@
 //
 // - **Every building that projects** (its content has a `constructionRadius`) lets its player build within
 //   that many tiles of it, measured as range is measured (`footprintWithin`, `src/engine/geometry/coords.ts`): to the
-//   nearest tile of its footprint, a row counting two columns, so a build range of 6 reaches 6 columns either side
-//   of the building and 3 rows above and below it — as far on screen either way. The tuned build
-//   range (`buildRange`) is every projecting building's radius (it replaces the number on the content).
+//   nearest tile of its footprint, a row counting two columns, so a build range of 8 reaches 8 columns either side
+//   of the building and 4 rows above and below it — as far on screen either way.
 // - **The player's Nexus roots a network.** Two of the player's buildings are linked when their build
 //   ranges meet — share a tile, so their footprints are at most the two radii apart (`footprintDistance`): exactly
 //   so for build ranges of whole rows, an even number of columns, as every build range is — and the network is
@@ -30,10 +29,9 @@
 //
 // Pure: the reducer's legality and the view's drawing all read one answer (`territoryOf`).
 
-import { footprintDistance, footprintWithin, inBounds } from "../engine/geometry/coords.ts"
+import { footprintDistance, inBounds } from "../engine/geometry/coords.ts"
 import { tilesWithin } from "../engine/geometry/range.ts"
 import type { Coord, Footprint, MapTerrain } from "../engine/geometry/types.ts"
-import type { ContentDef } from "../content/types.ts"
 import type { ContentRegistry } from "../content/index.ts"
 import type { StandingBuilding } from "./types.ts"
 
@@ -60,44 +58,28 @@ export type Territory = Readonly<{
 export type TerritorySource = Readonly<{ terrain: MapTerrain; registry: ContentRegistry; standing: readonly StandingBuilding[] }>
 
 /**
- * How far a building lets its player build from it — `override` (the tuned `buildRange`)
- * for every building that projects at all, its own `constructionRadius` without one — or `null` for one
- * that projects nothing.
+ * **The build range** in force: the standing buildings linked from the Nexus as far as their build ranges meet, and
+ * every tile within the `constructionRadius` of a linked one — what a new building must have a tile inside, and what
+ * the map shows while one is armed. Nothing planned is part of it: a building gives its range from the round after
+ * it is planned, so it is worked out once for a context and kept (the context never changes while its screen is open).
  */
-export function constructionRadiusOf(definition: ContentDef, override?: number): number | null {
-  if (definition.constructionRadius === undefined) return null
-  return override ?? definition.constructionRadius
-}
-
-/**
- * The build range a Build Phase opens with, and keeps: the standing buildings linked from the Nexus as far
- * as their build ranges meet, and every tile within the radius of a linked one. `radius` is the tuned
- * `buildRange` (`constructionRadiusOf`). Nothing planned is part of it, so it is worked out once for a
- * context and a radius and kept (the context never changes while its screen is open, and a test may hand in another radius).
- */
-export function territoryOf(source: TerritorySource, radius?: number): Territory {
-  let kept = TERRITORIES.get(source)
-  if (kept === undefined) {
-    kept = new Map()
-    TERRITORIES.set(source, kept)
-  }
-  const key = radius ?? "own"
-  const known = kept.get(key)
+export function buildRange(source: TerritorySource): Territory {
+  const known = TERRITORIES.get(source)
   if (known !== undefined) return known
-  const territory = workOut(source, radius)
-  kept.set(key, territory)
+  const territory = workOut(source)
+  TERRITORIES.set(source, territory)
   return territory
 }
 
-/** Every territory worked out, by its source and its radius: a context's range is asked for by every frame. */
-const TERRITORIES = new WeakMap<TerritorySource, Map<number | "own", Territory>>()
+/** Every territory worked out, by its source: a context's range is asked for by every frame. */
+const TERRITORIES = new WeakMap<TerritorySource, Territory>()
 
-function workOut(source: TerritorySource, radius?: number): Territory {
+function workOut(source: TerritorySource): Territory {
   const { terrain, registry } = source
   type Draft = { contentId: string; anchor: Coord; footprint: Footprint; radius: number | null; linked: boolean }
   const members: Draft[] = source.standing.map((building) => {
     const definition = registry.get(building.contentId)
-    return { contentId: building.contentId, anchor: building.anchor, footprint: definition.footprint, radius: constructionRadiusOf(definition, radius), linked: false }
+    return { contentId: building.contentId, anchor: building.anchor, footprint: definition.footprint, radius: definition.constructionRadius ?? null, linked: false }
   })
 
   // The network, from the Nexus outward: a building joins when its range and a member's meet — or, for one

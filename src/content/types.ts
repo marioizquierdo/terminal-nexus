@@ -247,8 +247,8 @@ export type ContentDef = Readonly<{
    * Construction territory (pulse.md): a building with this projects a build range — its player may build
    * within this many tiles of it, measured as range is (`footprintWithin`), to the nearest tile of its footprint, a
    * row counting two columns — while it is linked to its side's Nexus. Absent: it projects none. Only the Build Phase reads it
-   * (`src/build/territory.ts`); the battle engine never does. The tuned build range (`buildRange`)
-   * replaces this number on every building that has one.
+   * (`src/build/territory.ts`); the battle engine never does. Every building the player places
+   * projects 8 today.
    */
   constructionRadius?: number
   /**

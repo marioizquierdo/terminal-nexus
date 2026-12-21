@@ -34,7 +34,7 @@ import {
 } from "../src/view/commander-moments.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import { lineLength } from "../src/view/pulse-voice.ts"
-import { buildSide, compose, keys, panelLines } from "./build-helpers.ts"
+import { buildSide, compose, panelLines } from "./build-helpers.ts"
 
 const VASSE = "unit.citizen.vasse"
 

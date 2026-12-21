@@ -91,6 +91,9 @@ const RETIRED_TUNING = [
   // How long a round's result stayed before the next Build Phase began on its own, with Next round on auto: gone
   // with Next round.
   "autoNextRoundMs",
+  // The build range, felt as an Experiment (4, 6 or 8) and settled at 8 on 2026-12-20: it is each building's own
+  // `constructionRadius` in its army now, with nothing standing in for it.
+  "buildRange",
 ] as const
 
 /** Experiments retired because what they chose became data, or because the rule they tuned is gone: the placeholder Pulse's Raid and Your units,

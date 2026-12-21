@@ -8,7 +8,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { auraOf } from "../src/engine/abilities/index.ts"
-import { ALL_SETTINGS } from "../src/build/all-settings.ts"
 import { FIXTURE_REGISTRY, createRegistry } from "../src/content/index.ts"
 import type { ContentDef, ContentRegistry } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
@@ -34,8 +33,7 @@ import {
   tilesWithin,
   wholeRows,
 } from "../src/engine/geometry/index.ts"
-import type { Coord, Direction, Footprint, MapTerrain } from "../src/engine/geometry/index.ts"
-import { regroup } from "../src/between-rounds/index.ts"
+import type { Coord, Direction, Footprint } from "../src/engine/geometry/index.ts"
 import { contextFor, resolvePulse, stepCost, stepTick } from "../src/engine/pulse/index.ts"
 import { fleeTrigger } from "../src/engine/pulse/perception.ts"
 import { visionOf, followsRally } from "../src/engine/pulse/rally-area.ts"
@@ -572,7 +570,6 @@ test("every range the content and the Experiments offer is a whole number of row
     // and a corner its card's words do not say.
     if (definition.attack?.kind === "melee" && definition.attack.range !== 1) odd.push(`${id} melee range ${definition.attack.range}`)
   }
-  if (!whole(ALL_SETTINGS.buildRange.default)) odd.push(`the build range ${ALL_SETTINGS.buildRange.default}`)
   assert.deepEqual(odd, [])
   // Whatever the content says: an attack that reached 7 would turn its unit at 8, and send a worker running at 10.
   const seven: ContentDef = { ...FIXTURE_REGISTRY.get(TROOPER), attack: { kind: "ranged", range: 7, damage: 1, cooldownTicks: 12 } }

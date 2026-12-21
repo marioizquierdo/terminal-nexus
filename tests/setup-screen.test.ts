@@ -252,8 +252,9 @@ test("a battle's result offers the setup screen beside the same battle again and
   const run = runGamePlaytest({
     start: { kind: "title", place: "load-game" },
     saves: () => shippedSaves(SHIPPED_PROFILES),
-    // Next round on manual, so each round's result is there for Enter (the default goes straight on).
-    steps: parseKeyScript("4 1 s Esc s wait~1000*40 Enter Esc s wait~1000*40 m"),
+    // Three rounds, each opened past its lines (Esc) and started (s); a round that goes on opens the next Build Phase
+    // by itself, and the third ends the battle.
+    steps: parseKeyScript("4 1 s Esc s wait~1000*40 Esc s wait~1000*40 Esc s wait~1000*40 m"),
   })
   const result = run.frames[run.frames.length - 2]
   assert.ok(result !== undefined && result.screen === "build")

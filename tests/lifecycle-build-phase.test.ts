@@ -10,7 +10,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
-import { EXPERIMENT_FIELDS, defaultExperiments } from "../src/build/experiments.ts"
+import { EXPERIMENT_FIELDS } from "../src/build/experiments.ts"
 import { TUNING } from "../src/build/tuning.ts"
 import { NOTICE_CHAR_MS } from "../src/view/notice.ts"
 import { PROCESS_HOST } from "../src/cli/lifecycle.ts"

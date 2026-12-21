@@ -262,22 +262,6 @@ export const ALL_SETTINGS = {
    *  two of five at 20 and 40. Before the waves she fell in the last round of every set of build actions, and build actions that built
    *  nothing lost it (docs/history/reports/2026-10-01-commander-vasse.md has those outcomes). */
 
-  // --- Construction territory -----------------------------------------------------------------------
-  // The owner: buildings "can only be built within the build-range of the other buildings" (round 4). How far
-  // that is was an open question (the default construction radius, Q5): two tiles was the recommendation, with
-  // outposts farther.
-
-  /** How far the Nexus and every building linked to it let the player build from them, in tiles, as range
-   *  is measured (`src/build/territory.ts`): a row counts two columns, so 6 reaches 6 columns either side and 3
-   *  rows up and down. It replaces each projecting building's own `constructionRadius`. Every
-   *  value is a whole number of rows, so two buildings' ranges meet exactly where the buildings are no further
-   *  apart than the two ranges. Measured on PERIMETER's starter map at the start of round 1, where the Barracks
-   *  beside the Nexus is linked at every value: at 4, 66 tiles are buildable, a Barracks fits in 55 places and the
-   *  best Turret reaches 5 of the probe's 19 steps; at 6, 112 tiles (109 places for a Barracks) and the best
-   *  Turret 6; at 8, 166 tiles (160) and 7. Reaching the ridge takes four chained Turrets at 4, three at 6, two
-   *  at 8. First guess: 6. */
-  buildRange: { tier: "tuned", unit: "tiles", default: 6 },
-
   // --- A building's waves (the Commander round 5) ----------------------------------------------------
   // The owner: units a building spawns "should happen simultaneously at the beginning of the round, creating a
   // more predictable squad formation. The first wave is at 5 seconds." How many a wave, how many waves and the

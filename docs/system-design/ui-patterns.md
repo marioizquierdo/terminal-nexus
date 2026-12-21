@@ -640,10 +640,9 @@ round's default, and the cursor glides there. No panel opens.
   Nexus to its rally point, each flag showing for a second; the enemy's new buildings and units come in one by one with
   the placement animation, nearest their Nexus first, 200 ms apart (`src/view/prelude.ts`), and a clash (both sides on
   the same ground) plays first, thrown down with the removal sparks. The round's timer starts after it: from Enter to
-  the fight's first tick takes at most 2.7 seconds, none with nothing new. **The view goes to them**: the Prelude
-  camera Experiment (`enemy` by default) takes the view at Enter to the one that shows the most of what is new (all of
-  it when it fits, `lookAtMost`), and back to your Nexus as the fight's first tick comes; `yours` keeps it on your Nexus,
-  where the new buildings of a map wider than the view came in off screen. (GUIDANCE — `tests/prelude.test.ts`)
+  the fight's first tick takes at most 2.7 seconds, none with nothing new. **The view goes to them**:  the view at
+  Enter goes to the one that shows the most of what is new (all of it when it fits, `lookAtMost`), and back to your
+  Nexus as the fight's first tick comes; on a map wider than the view, the new buildings came in off screen before. (GUIDANCE — `tests/prelude.test.ts`)
 - **Fast forward**: once a round has settled (no hit of either side to its end, and the units close to where they end:
   at least half exactly there, the rest within a tile, no more than two within two tiles; checked once an in-game
   second), it plays at the `fastForwardSpeed` tuned value (8x) until its last seconds, the panel saying `Fast forward`
@@ -772,7 +771,7 @@ round's default, and the cursor glides there. No panel opens.
   reach's strokes are drawn). None shows under a popup, on committed build actions, or during a Battle Round. (RULE —
   `tests/build-areas.test.ts`, `tests/build-territory.test.ts`)
   **Measured as the battle will be.** Both are the rules' own, drawn from the functions the battle counts with
-  (`tilesWithin`, [`battlefield.md`](battlefield.md), distance, range and movement). Build range 6 reaches 6 columns across and 3
+  (`tilesWithin`, [`battlefield.md`](battlefield.md), distance, range and movement). Build range 8 reaches 8 columns across and 4
   rows up and down, and what the dots allow is what Enter takes; a Turret's range of 6 is drawn 13 wide by 7 tall, as
   tall as it is wide on screen. An outline is the last tiles reached — every tile in range with a four-way neighbour out
   of it, never the footprint's own (`outlineWithin`) — so it is two tiles thick on its slants and has no gaps; a blast's
@@ -936,10 +935,14 @@ that way.
 - **A choice the owner should feel ships as an Experiment**, defaulting to the recommended answer — a
   timing, a look, a movement rule, or an on/off for a feature whose worth is in doubt. (RULE for the
   settings flag and the export — `tests/build-experiments.test.ts`; how to ask is in the manual.)
-- **Once he settles one it moves to the tuned tier**: his value becomes its default, with who chose it
-  and when, and it leaves Settings, so a new one stands out; it can come back the same way when a later
-  round wants to feel it again. Two stay on purpose, as they depend on the player's keyboard or terminal: the
-  hold window and key releases. The rest were settled on 2026-12-20, when the owner asked to clear the Experiments out. An Experiment can also be settled
+- **Once he settles one, the Experiment is gone** and the code reads as if there had only ever been his answer: a
+  choice keeps its chosen branch alone, a number moves to where its rule lives (a building's own field in its army,
+  as the build range did), and only a feel value of the interface with no better home stays as a tuned value, with
+  who chose it and when. It leaves Settings, so a new one stands out; when a later round wants to feel it again, it
+  comes back as a new Experiment. Two stay on purpose, as they depend on the player's keyboard or terminal: the hold
+  window and key releases. The rest were settled on 2026-12-20, when the owner asked to clear the Experiments out
+  ([his words](../history/feedback/2026-12-20-experiments-cleanup.md)). An
+  Experiment can also be settled
   by his words rather than an export (the one that could hide the incoming raid: "the enemy units should be
   visible without nexus powers"). A renamed setting keeps its old name readable in old exports.
   (RULE for the old names — `tests/build-all-settings.test.ts`)

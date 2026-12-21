@@ -212,8 +212,9 @@ where ui-patterns and this page disagree, ui-patterns wins.
   animations, particles, shading and tweens, and each needs **three forms**: full, reduced motion and monochrome. **The
   corruption law**: an effect may recolour a glyph but never replace it.
 - **Settings**, **Experiment**, **tuned value** — one list, declared in `src/build/all-settings.ts`. An Experiment is a
-  design choice put behind a switch so Mario can feel both answers; it names the question it serves, and once settled it
-  becomes a tuned value (a number set by feel, kept in `src/build/tuning.ts`). A **settings export** is every value as
+  design choice put behind a switch for a playtest so Mario can feel both answers; it names the question it serves, and
+  once settled it is deleted, the code keeping only his answer. A tuned value is a feel number of the interface with no
+  better home (kept in `src/build/tuning.ts`). A **settings export** is every value as
   text; `--settings` reads it back.
 - **Activity Logs** — the screen's record of what happened, as declared events (`src/log/`), exported as text. A log
   records; nothing reads it as input.

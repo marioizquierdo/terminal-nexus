@@ -23,7 +23,7 @@ import { inAttackRange, onRoof, ownSideLayers, sideLayerOf, within } from "./sha
 import { fleeTrigger } from "./perception.ts"
 import { followsRally, insideArea, rallyAreaFor } from "./rally-area.ts"
 import { burnsOn, onPatch } from "./burning.ts"
-import { goalTile, makingWay } from "./make-way.ts"
+import { makingWay } from "./make-way.ts"
 import { armyGroupsFor } from "./army-groups.ts"
 import { isBuilding } from "../../content/types.ts"
 

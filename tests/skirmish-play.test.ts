@@ -228,7 +228,7 @@ test("a Skirmish plays on the Build Phase screen: place a building, start the Ba
   assert.ok(run.frames.some((frame) => /battle round/u.test(frameToText(frame.frame))), "the Battle Round was never shown")
   assert.match(frameToText(run.frames[run.frames.length - 1]!.frame), /build phase - round 2 of 8/u)
   assert.ok(
-    run.context.standing.some((building) => building.contentId === building.contentId && building.anchor.x === building.anchor.x && building.anchor.y === building.anchor.y),
+    run.context.standing.some((standing) => standing.contentId === building.contentId && standing.anchor.x === building.anchor.x && standing.anchor.y === building.anchor.y),
     "the building placed on the screen is not standing in round 2",
   )
 })

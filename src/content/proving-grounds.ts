@@ -333,7 +333,7 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     behavior: "static",
     salvage: 40,
     spawn: { contentId: "unit.bench.spawnling", intervalTicks: 50, maxAlive: 3 },
-    constructionRadius: 6,
+    constructionRadius: 8,
     // The ring its swarmers appear on, kept free of other buildings (the "Spawn space" Experiment).
   },
   {
@@ -397,7 +397,7 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 24,
-    constructionRadius: 6,
+    constructionRadius: 8,
   },
   {
     // The Citizen Barracks' body with nothing to train: a wall or a target. A building in a sandbox's Battle Round does
@@ -413,7 +413,7 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 30,
-    constructionRadius: 6,
+    constructionRadius: 8,
   },
   {
     // The Nexus as it was before it fought back: a target and nothing more. The battle engine's own sandboxes that send
@@ -429,7 +429,7 @@ export const PROVING_GROUND_CONTENT: readonly ContentDef[] = [
     collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 100,
-    constructionRadius: 6,
+    constructionRadius: 8,
     supplyProvided: 12,
   },
 ]

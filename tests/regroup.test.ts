@@ -373,14 +373,16 @@ test("the regroup of a played battle round is pinned, on Node and on Bun", { tim
   // groups came: the main army group forms up facing its nearest enemy army group, reinforcement units join it or fall
   // back to their building, and the round before played by army groups; and when the regroup came to step a fighting
   // group back for two seconds and form each army group where it stands, facing its nearest enemy group, and army
-  // groups to answer a fight in their alert range: F343-F346.)
-  assert.equal(pathsHash(result), "17e8436daa002013")
+  // groups to answer a fight in their alert range: F343-F346; and when the build range came to be 8 tiles, so the scripts
+  // build farther from their Nexus.)
+  assert.equal(pathsHash(result), "25462070a77d4bee")
   // Pinned again when the state's grid field came to be named terrain: the same battle, hashed under the new name.
   // And again when the stance gave way to the rally point, when the regroup came to face the enemy, and when army groups
   // came, and again with the regroup by army group and the alert range (the paths hash above says why). And when the
   // state's targets field came to be named rallyAreas: the same regroup, hashed under the new name.
-  // And because content ids came to say building instead of structure: the same battle, hashed under the new ids.
-  assert.equal(hashState(result.state), "689383af4c4d25739042409a76a67a6c0ab1df02325c0ff00f6b78ca1dbe4ee6")
+  // And because content ids came to say building instead of structure: the same battle, hashed under the new ids. And
+  // when the build range came to be 8 tiles (the paths hash above says why).
+  assert.equal(hashState(result.state), "8d827e6174dc783acb1e34931dad9283d022e72e4f9f793421be3941bc7d29ca")
 })
 
 test("the round's end settled where everyone stands: the regroup's first frame, what a battle that is over keeps", () => {

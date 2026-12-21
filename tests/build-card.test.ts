@@ -9,7 +9,6 @@
 import { portraitOf } from "../src/view/commander-moments.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { setting } from "../src/build/all-settings.ts"
 import { currentCard, wavesStat } from "../src/build/card.ts"
 import { STARTER_BUILD_MENU, STARTER_STANDING, testBase } from "./starter-fixture.ts"
 import { remaining } from "../src/build/state.ts"
@@ -175,10 +174,10 @@ test("the card says what is under the cursor as it moves: open ground, the Nexus
 
 test("a building's build range is one number: now for one standing, for next round for one being placed or planned, none for one cut off", () => {
   // Only what stands gives build range; a building planned this round gives its own once it stands. The number is
-  // the tuned build range, said as any range is.
+  // the building's own, said as any range is.
   const range = (side: Side) => currentCard(side.context, side.build.state)?.stats.find((stat) => stat.label === "BUILD RANGE")
   const side = buildSide()
-  const radius = setting(side.build.state, "buildRange")
+  const radius = 8 // every building the player places projects 8
   keys(side, "3")
   assert.deepEqual(range(side), { label: "BUILD RANGE", value: `${radius} (next round)` }, "the card of a building being placed")
   assert.match(panelLines(side, compose(side)).join("\n"), new RegExp(`^BUILD RANGE +${radius} \\(next round\\)$`, "m"), "the words do not fit the panel")

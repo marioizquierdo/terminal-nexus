@@ -13,7 +13,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
 import { edgeClickCamera, marginForView, shareOfSpan } from "../src/build/camera.ts"
-import { EXPERIMENT_FIELDS, defaultExperiments } from "../src/build/experiments.ts"
+import { EXPERIMENT_FIELDS } from "../src/build/experiments.ts"
 import { cellForTile } from "../src/build/layout.ts"
 import { DEFAULT_MOVE_TUNING, listTuning, moveStep, moveTuning } from "../src/build/motion.ts"
 import type { MoveMemory, MoveTuning } from "../src/build/motion.ts"
@@ -29,7 +29,6 @@ import { NO_STATUS } from "../src/build/status.ts"
 import { runBuildPhase } from "../src/cli/build-phase.ts"
 import { DEFAULT_LEVEL } from "../src/cli/starter.ts"
 import type { LevelDestination } from "../src/cli/route.ts"
-import { starterContext } from "../src/cli/starter.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import { parseKeyScript } from "../src/playtest/keys.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
@@ -669,7 +668,7 @@ test("reduced motion snaps the view and the cursor alike", () => {
 test("a gliding cursor is drawn where it is, and the armed preview travels with it", () => {
   const side = exploring(testBase(), { x: 20, y: 20 })
   side.build.handleData("1", side.layout)
-  const { context, layout } = side
+  const { layout } = side
   const state = side.build.state
   assert.equal(state.armed, 0)
   const drawn = { x: state.cursor.x - 5, y: state.cursor.y }

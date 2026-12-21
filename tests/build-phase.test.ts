@@ -30,7 +30,7 @@ import { OUTSIDE_BASE, anchorForCursor, applyBuildCommand, createBuildState, leg
 import { popupSpec } from "../src/build/popup.ts"
 import { enemyNexusTile } from "../src/build/rally-point.ts"
 import { cardText } from "../src/build/card.ts"
-import type { BuildCommand, PlannedPlacement } from "../src/build/types.ts"
+import type { BuildCommand } from "../src/build/types.ts"
 import { fitViewport, marginForView } from "../src/build/camera.ts"
 import { DOWN, ENTER, ESC, LEFT, MAXIMUM, MINIMUM, PAGE_DOWN, PAGE_UP, RIGHT, SHIFT_LEFT, SHIFT_RIGHT, UP, screenText } from "./build-helpers.ts"
 
@@ -57,9 +57,8 @@ const RXVT_SHIFT_RIGHT = `${ESC}[c`
 
 function session(
   terminal = MINIMUM,
-  base: ReturnType<typeof testBase> = testBase(),
 ): { build: BuildSession; layout: ReturnType<typeof buildLayout>; context: ReturnType<typeof testBase> } {
-  const context = { ...base, nexusDraft: NEUTRAL_NEXUS_DRAFT }
+  const context = { ...testBase(), nexusDraft: NEUTRAL_NEXUS_DRAFT }
   const layout = buildLayout(terminal, context.terrain)
   const build = readyBuildSession({
     context,
@@ -388,15 +387,9 @@ test("a misclick costs one undo, which is what makes a two-click placement revis
   assert.equal(build.state.planned.length, 0)
 })
 
-/** The starter base with a Barracks standing under the north-west wall, so the build range reaches the wall's rock. */
-function underTheWall(): ReturnType<typeof testBase> {
-  const base = testBase()
-  return { ...base, standing: [...base.standing, { contentId: "building.citizen.barracks", anchor: { x: 13, y: 7 } }] }
-}
-
 test("legality: an illegal placement is refused with a reason and nothing is moved to fit", () => {
-  // A Barracks standing under the north-west wall, so the build range reaches the wall's rock.
-  const { build, layout } = session(MINIMUM, underTheWall())
+  // The Nexus's build range of 8 reaches the row under the north-west wall, four rows up.
+  const { build, layout } = session()
   const context = testBase()
   build.handleData("1", layout)
 
@@ -566,22 +559,23 @@ test("a placement that cannot be afforded is refused, and changes nothing at all
 test("affordability is reported before a tile problem, because it is true wherever the cursor is", () => {
   const context = testBase()
   // Onto rock, with a budget that cannot pay for it either. Reporting the rock would send the
-  // player to move the cursor, which would not help. The rock of the north-west wall, at a build range of 8,
-  // which brings the row under it, four rows up, into the Nexus's range.
+  // player to move the cursor, which would not help. The rock of the north-west wall: the Nexus's build range of 8
+  // reaches the row under it, four rows up.
   const anchor = anchorForCursor({ x: 19, y: 5 }, context.registry.get(STARTER_BUILD_MENU[0]!.contentId).footprint)
-  const broke = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 5, 8)
+  const broke = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 5)
   assert.equal(broke.ok, false)
   assert.match(broke.ok === false ? broke.reason : "", /costs 40, 5 left/)
   // With money, the same tile reports the rock, and says which tile it means.
-  const rich = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 100, 8)
+  const rich = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 100)
   assert.equal(rich.ok, false)
   assert.match(rich.ok === false ? rich.reason : "", /rock in the way/)
   assert.deepEqual(rich.ok === false ? rich.tile : null, { x: 18, y: 5 })
-  // The build range is reported before a tile too, for the same reason: at 6 the same rock is outside the
+  // The build range is reported before a tile too, for the same reason: the north-east rock is outside the
   // range, and moving off the rock would not help either.
-  const beyond = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, anchor, 100)
+  const far = anchorForCursor({ x: 31, y: 4 }, context.registry.get(STARTER_BUILD_MENU[0]!.contentId).footprint)
+  const beyond = legalityAt(context, [], STARTER_BUILD_MENU[0]!.contentId, far, 100)
   assert.match(beyond.ok === false ? beyond.reason : "", /outside your build range/)
-  assert.deepEqual(beyond.ok === false ? beyond.tile : null, { x: 18, y: 5 })
+  assert.deepEqual(beyond.ok === false ? beyond.tile : null, far)
 })
 
 test("the buildings' digits run straight through the one list, with no mode to tell them apart", () => {
