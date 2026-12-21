@@ -22,12 +22,12 @@ function ready(size = MINIMUM): Session {
   return session
 }
 
-/** The frame row the panel's `[s] Start Battle` button is on, or -1. */
+/** The frame row the panel's `[S]tart round 1` is on, or -1. */
 function startRow(session: Session): number {
   const { layout } = session
   return screenText(session)
     .split("\n")
-    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim() === "[s] Start Battle")
+    .findIndex((row) => row.slice(layout.panelColumn, layout.panelColumn + layout.panelLimit).trim() === "[S]tart round 1")
 }
 
 /** Makes the cursor the rally point the quickest way: `s`. */
@@ -37,28 +37,27 @@ function placing(session: Session): Session {
   return session
 }
 
-test("Start Battle is the button at the foot of the panel, under every card and every popup but the build menu, never dim; no popup but the game menu has it", () => {
+test("Start round is the last of the main actions at the foot of the panel, under every card and every part of the panel, never dim; no popup but the game menu has it", () => {
   // The owner, round 5: "Nexus Powers should be optional for now, it's easier for testing if I can just start
   // a round." A power still waiting holds nothing back.
   const waiting = newSession()
   const row = startRow(waiting)
-  assert.equal(row, waiting.layout.panelLastRow, "the Start Battle button is not the panel's last row")
-  const label = (screenText(waiting).split("\n")[row] ?? "").indexOf("[s]")
+  assert.equal(row, waiting.layout.panelLastRow, "Start round is not the panel's last row")
+  const label = (screenText(waiting).split("\n")[row] ?? "").indexOf("[S]")
   assert.notEqual(cellAt(frameOf(waiting), label + 4, row).style.dim, true, "the button looks refused with a pick waiting")
   for (const popup of ["n", "b", ESC]) {
     const side = ready()
     side.build.handleData(popup, side.layout)
-    // While a building is chosen the panel is the build menu alone (the owner, 2026-12-19: "During building selection,
-    // we can remove the bottom Start Battle button"); `s` still works there.
-    if (popup === "b") assert.ok(!screenText(side).includes("Start Battle"), "the build menu: no Start Battle")
-    else assert.equal(startRow(side), side.layout.panelLastRow, `${JSON.stringify(popup)}: the button went away under its popup`)
-    const inPopup = screenText(side).split("\n").filter((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("Start Battle"))
-    assert.equal(inPopup.length, popup === ESC ? 1 : 0, `${JSON.stringify(popup)}: Start Battle in the popup`)
+    // The main actions stay under the build menu and the hand (the owner, 2026-12-20: "The left-menu should always show
+    // those options at the bottom").
+    assert.equal(startRow(side), side.layout.panelLastRow, `${JSON.stringify(popup)}: Start round went away under it`)
+    const inPopup = screenText(side).split("\n").filter((line) => line.slice(side.layout.panelColumn + side.layout.panelLimit).includes("Start round"))
+    assert.equal(inPopup.length, popup === ESC ? 1 : 0, `${JSON.stringify(popup)}: Start round in the popup`)
     assert.doesNotMatch(screenText(side), /Close/, `${JSON.stringify(popup)}: a Close row`)
   }
   // Held down, the button is drawn pressed.
   const held = ready()
-  const at = (screenText(held).split("\n")[startRow(held)] ?? "").indexOf("[s]")
+  const at = (screenText(held).split("\n")[startRow(held)] ?? "").indexOf("[S]")
   const up = cellAt(frameOf(held), at + 4, startRow(held)).style
   held.build.handleData(`\u001b[<0;${at + 5};${startRow(held) + 1}M`, held.layout)
   const pressed = held.build.pressedLook(undefined)
@@ -130,7 +129,7 @@ test("Enter, Space and s place the rally point and start the Pulse; Esc, x and B
   }
 })
 
-test("a click on the map points the rally point there, a second click on it starts; so does a click on the Start Battle button", () => {
+test("a click on the map points the rally point there, a second click on it starts; so does a click on Start round", () => {
   const moved = placing(ready())
   const was = moved.build.state.cursor
   const tile = { x: was.x + 2, y: was.y + 1 }

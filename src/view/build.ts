@@ -11,7 +11,8 @@
 // and its reveal (`build-card.ts`), the notice (`notice.ts`) and popups (`build-popup.ts`).
 
 import type { BuildCommand } from "../build/types.ts"
-import { drawNexusShine } from "./nexus-shine.ts"
+import { drawNexusHalo, drawNexusShine } from "./nexus-shine.ts"
+import { drawNexusBox } from "./nexus-box.ts"
 import { drawNotice } from "./notice.ts"
 import { commanderHidden, drawAppearance, drawExploredCommander, drawOutInBattle, drawOutInBuild, drawVignette } from "./commander-moments.ts"
 import { footprintCentre } from "../engine/geometry/coords.ts"
@@ -34,7 +35,7 @@ import { drawChrome, drawTopBar } from "./build-frame.ts"
 import { animatingPlacements, drawMapTiles, drawEffects, drawPreview, drawCursor, drawRefusedTry, drawRaidIntent } from "./build-map.ts"
 import type { CardReveal } from "./build-card.ts"
 import type { BuildGlide } from "./build-glide.ts"
-import { drawBuildGlide } from "./build-glide.ts"
+import { drawBuildGlide, drawPanelPointer } from "./build-glide.ts"
 import { drawCard } from "./build-card.ts"
 import type { PopupBorder } from "./build-popup.ts"
 import { drawPopup } from "./build-popup.ts"
@@ -227,6 +228,7 @@ export function composeBuildFrame(
   drawRaidIntent(cells, input, pack)
   drawRallyPoint(cells, input, pack)
   drawNexusShine(cells, input)
+  drawNexusHalo(cells, input, pack)
   drawEffects(cells, input, animating, colors)
   drawPreview(cells, input, preview)
   drawCursor(cells, input)
@@ -242,8 +244,11 @@ export function composeBuildFrame(
   else drawCard(panel, input, pack, colors)
   for (const cell of panel) if (cell.y <= input.layout.panelLastRow) cells.push(cell)
   drawNotice(cells, input, preview)
+  // The powers kept so far, beside the hand while it holds the keyboard.
+  drawNexusBox(cells, input, pack)
   if (input.popupHeld !== true) drawPopup(cells, input, pack)
-  // The cursor on its way between the map and the build menu, over both.
+  // The cursor's `<` beside the panel, and its glide between the map and the panel, over both.
+  drawPanelPointer(cells, input)
   drawBuildGlide(cells, input)
   // The dialog's speaker on its border, and its light on the map.
   drawDialog(cells, input, colors)

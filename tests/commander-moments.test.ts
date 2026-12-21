@@ -9,10 +9,10 @@ import assert from "node:assert/strict"
 import vasse from "../armies/vasse/army.json" with { type: "json" }
 import { ARMY_FILES, ArmyError, loadArmies } from "../src/armies/index.ts"
 import { commanderFallsLevel } from "./commander-fixture.ts"
-import { popupSpec } from "../src/build/popup.ts"
+import { commanderLines, popupSpec } from "../src/build/popup.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { createBuildState, nexusTile } from "../src/build/state.ts"
-import { cellForTile } from "../src/build/layout.ts"
+import { buildLayout, cellForTile } from "../src/build/layout.ts"
 import { starterContext } from "../src/cli/starter.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { ACTIVITY_FILTERS, filteredEntries } from "../src/log/activity.ts"
@@ -20,6 +20,7 @@ import { parseKeyScript } from "../src/playtest/keys.ts"
 import { runBuildPlaytest } from "../src/playtest/build.ts"
 import type { BuildPlaytest } from "../src/playtest/build.ts"
 import { BuildAnimation } from "../src/view/build-live.ts"
+import { composeBuildFrame } from "../src/view/build.ts"
 import {
   APPEAR,
   appearanceLine,
@@ -185,16 +186,19 @@ test("the cursor on her shows her portrait on her card, every number kept at 80 
   assert.equal(cellAt(frame, beside.x, beside.y).style.seeThrough?.role, "fx.flash", "no ring of light round her")
 })
 
-test("the Nexus Pulse popup says what it did for her: restored, or out and when she is back", () => {
+test("the Nexus box says what the Pulse did for her: restored, or out and when she is back", () => {
   const context = starterContext()
-  const state = { ...createBuildState(context, nexusTile(context) ?? { x: 0, y: 0 }, { width: 49, height: 18 }), popup: "nexus-powers" as const }
-  const rows = (given: BuildContext) => (popupSpec(given, state)?.rows ?? []).filter((row) => row.kind === "heading" || row.kind === "text").map((row) => ("text" in row ? row.text : ""))
-  assert.ok(!rows(context).includes("COMMANDER"), "a Pulse with her standing says nothing of her")
-  assert.deepEqual(rows({ ...context, round: { number: 3, of: 3 }, restored: [{ player: "A", contentId: VASSE }] }).slice(0, 2), ["COMMANDER", "Vasse restored beside the Nexus."])
-  assert.deepEqual(
-    rows({ ...context, round: { number: 2, of: 3 }, absent: [{ player: "A", contentId: VASSE, fellInRound: 1, returnsInRound: 3 }] }).slice(0, 2),
-    ["COMMANDER", "Vasse is out; back for round 3."],
-  )
+  const rows = (given: BuildContext) => commanderLines(given).map((line) => line.text)
+  assert.deepEqual(rows(context), [], "a Pulse with her standing says nothing of her")
+  assert.deepEqual(rows({ ...context, round: { number: 3, of: 3 }, restored: [{ player: "A", contentId: VASSE }] }), ["Vasse restored beside the Nexus."])
+  const out: BuildContext = { ...context, round: { number: 2, of: 3 }, absent: [{ player: "A", contentId: VASSE, fellInRound: 1, returnsInRound: 3 }] }
+  assert.deepEqual(rows(out), ["Vasse is out; back for round 3."])
+  // On screen, in the box beside the hand.
+  const layout = buildLayout({ columns: 80, rows: 24 }, out.terrain)
+  const state = { ...createBuildState(out, nexusTile(out) ?? { x: 0, y: 0 }, layout.viewport), popup: "nexus-powers" as const }
+  const text = frameToText(composeBuildFrame({ context: out, state, layout }, "monochrome"))
+  assert.match(text, /COMMANDER/)
+  assert.match(text, /Vasse is out; back for/)
 })
 
 test("the Activity Logs record her life across the battle, under the Commander filter", () => {

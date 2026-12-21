@@ -13,7 +13,7 @@ import { EXPERIMENT_FIELDS, defaultExperiments, stepExperiment } from "../src/bu
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
 import { buildLayout, cellForTile, escLabelSpan, escLabel } from "../src/build/layout.ts"
 import { MOUSE_LEFT, MOUSE_WHEEL_DOWN, buildMouseCommand, formatMouseEvent, parseMouseEvent } from "../src/build/mouse.ts"
-import { SETTINGS_NOTE_LINES, EXPORT_QUESTION, messageSpec, popupSpec, placePopup } from "../src/build/popup.ts"
+import { SETTINGS_NOTE_LINES, EXPORT_QUESTION, commanderLines, messageSpec, popupSpec, placePopup } from "../src/build/popup.ts"
 import type { PopupSpec } from "../src/build/popup.ts"
 import { controlsLineCount } from "../src/build/help.ts"
 import {
@@ -394,7 +394,7 @@ test("no scroll bar where nothing is hidden: a short list, and a popup without o
     scroll: { from: 0, to: 3, highlight: 0, select: () => ({ kind: "cancel" }) },
   }
   assert.equal(placePopup(side.layout, shortList).scrollBar, null)
-  keys(side, "n")
+  keys(side, ESC)
   assert.equal(placed(side).scrollBar, null)
   const frame = compose(side)
   const popup = placed(side)
@@ -537,7 +537,7 @@ test("a click on the top bar's Esc label is Esc: the same state, whatever is ope
 })
 
 test("no popup carries [esc] in its border, and its title bar's one click target is its [x]", () => {
-  const openings: readonly (readonly string[])[] = [["n"], [ESC], ["d"], ["d", "e"]]
+  const openings: readonly (readonly string[])[] = [[ESC], ["d"], ["d", "e"]]
   for (const steps of openings) {
     const side = buildSide()
     keys(side, ...steps)
@@ -560,13 +560,10 @@ test("no popup carries [esc] in its border, and its title bar's one click target
   assert.match(drawn[layout.escLabelEnd.row] ?? "", /close \[esc\] /)
 })
 
-test("the Nexus Pulse popup says when a Commander who sits rounds out is back, and never a round already past", () => {
+test("the Nexus box says when a Commander who sits rounds out is back, and never a round already past", () => {
   const context = testBase()
-  const state = { ...createBuildState(context, { x: 0, y: 0 }, { width: 49, height: 18 }), popup: "nexus-powers" as const }
   const out = (number: number, returnsInRound: number) =>
-    (popupSpec({ ...context, round: { number, of: 3 }, absent: [{ player: "A", contentId: "unit.citizen.vasse", fellInRound: 1, returnsInRound }] }, state)?.rows ?? [])
-      .filter((row) => row.kind === "text")
-      .map((row) => ("text" in row ? row.text : ""))[0]
+    commanderLines({ ...context, round: { number, of: 3 }, absent: [{ player: "A", contentId: "unit.citizen.vasse", fellInRound: 1, returnsInRound }] })[0]?.text
   assert.equal(out(2, 3), "Vasse is out; back for round 3.")
   assert.equal(out(2, 4), "Vasse is out for the battle.")
   // Due back and still out: the Nexus had nowhere to set her down.

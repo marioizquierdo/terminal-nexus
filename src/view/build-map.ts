@@ -516,7 +516,7 @@ export function drawPreview(cells: BandCell[], input: BuildCompositionInput, pre
       ? entityGlyph(preview.item.contentId, "A", { x: offset.x, y: offset.y })
       : ILLEGAL_PREVIEW_GLYPH
     // Grey until the cursor's glide back from the build menu lands, and then its colour.
-    const lit = legal && input.buildGlide?.toward !== "map"
+    const lit = legal && input.buildGlide?.to.kind !== "map"
     put(cells, BANDS.highlights, cell.x, cell.y, glyph, lit ? "chrome.hotkey" : "chrome.muted")
   }
 }
@@ -552,8 +552,8 @@ export function drawCursor(cells: BandCell[], input: BuildCompositionInput): voi
   // around the map, the arrows moving it and the view following.
   const beside = state.popup !== null && CONTEXT_POPUPS.has(state.popup)
   if ((state.popup !== null && !beside) || (state.committed && input.pulse === undefined) || input.pulse?.cursorHidden === true) return
-  // On its way back from the build menu, the cursor is the glide until it lands.
-  if (input.buildGlide?.toward === "map") return
+  // On its way back from the panel, the cursor is the glide until it lands.
+  if (input.buildGlide?.to.kind === "map") return
   // Enter blinks it: out while the key is down (or for a button's flash, where the terminal reports no release), back
   // as it is let go — so Enter always answers, even where it does nothing (the owner, 2026-12-19: "it should have like a
   // small blink. Just get out and back. That way it's more visible that it responds to the enter").

@@ -13,7 +13,7 @@ import { START_KEY } from "./layout.ts"
 import { DEFAULT_MOVE_TUNING, pressTiles } from "./motion.ts"
 import type { PopupRow, PopupSpec } from "./popup.ts"
 import type { BuildCommand, Popup } from "./types.ts"
-import { CONTEXT_POPUPS } from "./types.ts"
+import { PANEL_POPUPS } from "./types.ts"
 
 export { cursorKeyOf } from "../terminal/list-keys.ts"
 export type { CursorKey } from "../terminal/list-keys.ts"
@@ -131,7 +131,8 @@ function popupOwnKey(key: string, popup: Popup): BuildCommand | null {
       if (key === "d") return { kind: "open-settings", section: "experiments" }
       return key === HELP_KEY ? { kind: "open-controls" } : null
     case "nexus-powers":
-      return key === "n" ? close : null
+      // Its own key closes it; Build's goes across to the build menu.
+      return key === "n" ? close : key === "b" ? { kind: "open-build" } : null
     case "settings":
       // `d` closes what `d` opened, the way `n` closes the Nexus Pulse popup.
       return key === "d" ? close : null
@@ -143,7 +144,7 @@ function popupOwnKey(key: string, popup: Popup): BuildCommand | null {
       return key === "c" || key === HELP_KEY || PLACE_KEYS.has(key) ? close : null
     case "build":
       // `b` closes what `b` opened, back to the map.
-      return key === "b" ? close : null
+      return key === "b" ? close : key === "n" ? { kind: "open-nexus-powers" } : null
     case "activity-logs":
       // `a` closes what `a` opened. Enter and Space are the rows': Right on the filter,
       // the export on its row, nothing on an entry.
@@ -225,7 +226,7 @@ function popupCommand(key: string, popup: Popup, context: KeyboardContext): Buil
   // `s` starts a round from the popups a tile or the Nexus opens, as from the map: a popup holds only the card's
   // actions, so Start Battle is not among its rows (the owner, 2026-12-14), and its shortcut still works.
   // The build menu too: Start Battle is left off while a building is chosen (the owner, 2026-12-19), and `s` still works.
-  if (key === START_KEY && (CONTEXT_POPUPS.has(popup) || popup === "nexus-powers" || popup === "build")) return { kind: "open-battle-round" }
+  if (key === START_KEY && PANEL_POPUPS.has(popup)) return { kind: "open-battle-round" }
   // `q` opens the game menu from any popup without a `[q]` row of its own (the game menu's is Quit).
   if (key === "q") return popup === "game-menu" ? null : { kind: "open-game-menu" }
   const choices = rows.filter((row) => row.kind === "option" || row.kind === "setting").length

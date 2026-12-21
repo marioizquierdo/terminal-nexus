@@ -105,14 +105,14 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "option+arrow", text: "the same as shift+arrow" },
         { keys: "pgup/pgdn", text: "as shift, up or down" },
         { keys: "home/end", text: "as shift, left or right" },
-        { keys: "enter/space", text: "select: build menu or popup" },
-        { keys: "b", text: "the build menu, anywhere" },
-        { keys: "n", text: "go to the Nexus Pulse" },
+        { keys: "enter/space", text: "select: the panel's actions" },
+        { keys: "b", text: "Build: the build menu" },
+        { keys: "n", text: "Nexus powers: the hand" },
         { keys: "g", text: "back to base" },
         { keys: "e", text: "the enemy Nexus" },
-        { keys: "s", text: "Start Battle (or p)" },
-        { keys: "u", text: "undo the last building" },
-        { keys: "z c v f", text: "a building's actions" },
+        { keys: "s", text: "Start round (or p)" },
+        { keys: "u", text: "undo: this building, or last" },
+        { keys: "z c v f t", text: "a building's actions" },
         { keys: "bksp/delete/x", text: "back; stops at the map" },
         { keys: "esc", text: "back, then the game menu" },
       ],
@@ -137,7 +137,15 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
       ],
     },
     {
-      // The build menu, the info panel on open ground, while it holds the keyboard.
+      // The panel's actions and lists, while they hold the keyboard; the cursor is a `<` beside them.
+      heading: "THE PANEL",
+      lines: [
+        { keys: "up/down", text: "choose an action" },
+        { keys: "enter/space", text: "take it" },
+        { keys: "esc/x", text: "back to the map" },
+      ],
+    },
+    {
       heading: "THE BUILD MENU",
       lines: [
         { keys: "up/down", text: "choose a building" },

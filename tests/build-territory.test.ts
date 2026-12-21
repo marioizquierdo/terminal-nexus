@@ -51,7 +51,8 @@ function placeTurret(side: Side, tile: Coord): void {
 /** A planned building removed, on `tile`: the cursor onto it, Select for its popup, and its `[d] Delete`. */
 function removeAt(side: Side, tile: Coord): void {
   moveTo(side, tile)
-  keys(side, ENTER, "d")
+  // `u` takes back the planned building under the cursor (the owner, 2026-12-20).
+  keys(side, "u")
 }
 
 /** An open field with a Nexus at its west edge (0,4 to 2,5), rock where `rock` says, and plenty to spend. */
@@ -139,7 +140,8 @@ test("only what stands gives build range: a building planned this phase gives no
   assert.equal(buildRange(side.context, side.build.state), opening, "planning a building changed the build range")
   placeTurret(side, { x: 19, y: 17 })
   assert.equal(side.build.state.planned.length, 1)
-  assert.equal(side.build.state.status.text, "Cannot build here: outside your build range at 19,17.")
+  assert.equal(side.build.state.status.text, "Can't build here.")
+  assert.deepEqual(side.build.state.status.tile, { x: 19, y: 17 })
   // Next round it stands, linked to the Nexus, and gives its range.
   const nextRound: BuildContext = { ...context, standing: [...context.standing, { contentId: TURRET, anchor: { x: 19, y: 14 } }] }
   assert.ok(legal(nextRound, [], TURRET, { x: 19, y: 17 }).ok)
@@ -153,7 +155,8 @@ test("placing outside the build range is refused in words, naming the tile, and 
   // Looking reads quietly; trying is the reducer's own answer, in the danger tone, and the cursor stays.
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 0)
-  assert.equal(side.build.state.status.text, "Cannot build here: outside your build range at 34,10.")
+  assert.equal(side.build.state.status.text, "Can't build here.")
+  assert.deepEqual(side.build.state.status.tile, { x: 34, y: 10 }, "said beside the cursor")
   assert.equal(side.build.state.status.tone, "danger")
   assert.deepEqual(side.build.state.cursor, { x: 34, y: 10 })
 })
@@ -182,7 +185,7 @@ test("removing and undoing a planned building is never refused: nothing planned 
   assert.equal(side.build.state.planned.length, 3, side.build.state.status.text)
   removeAt(side, { x: 19, y: 14 })
   assert.equal(side.build.state.planned.length, 2)
-  assert.equal(side.build.state.status.text, "Turret removed, 15 refunded.")
+  assert.equal(side.build.state.status.text, "Turret undone, 15 refunded.")
   keys(side, "u")
   assert.equal(side.build.state.planned.length, 1)
   assert.equal(side.build.state.status.text, "Turret undone, 15 refunded.")

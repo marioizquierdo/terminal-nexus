@@ -21,10 +21,9 @@ import { rightAlign, drawHighlightBar, rowParts, HIGHLIGHT_BAR, PRESSED_LOOK, BU
 import { buildListActions, drawBuildList } from "./build-list.ts"
 import { showsBuildList } from "../build/build-list.ts"
 import { isPressed } from "./pressed.ts"
-import { startLabel } from "../build/popup.ts"
-import { START_KEY } from "../build/layout.ts"
 import type { BuildCommand } from "../build/types.ts"
-import { CONTEXT_POPUPS } from "../build/types.ts"
+import { drawPanelActions, panelActionRows, shownActions, shownSplit } from "./panel-actions.ts"
+import { drawHand } from "./panel-hand.ts"
 import { isBuilding } from "../content/types.ts"
 
 /**
@@ -118,9 +117,15 @@ export function drawCard(cells: BandCell[], input: BuildCompositionInput, pack: 
  *  first row. */
 function drawCardPanel(cells: BandCell[], input: BuildCompositionInput, pack: GlyphPack, look: CardLook): void {
   const { context, state, layout } = input
-  // While it holds the keyboard the panel is the build menu, and nothing else.
+  // The actions at the bottom, always (`panel-actions.ts`); over them the build menu or the hand while one holds the
+  // keyboard, or else the card.
+  drawPanelActions(cells, input, pack)
   if (showsBuildList(state)) {
     drawBuildList(cells, input, pack)
+    return
+  }
+  if (state.popup === "nexus-powers") {
+    drawHand(cells, input)
     return
   }
   const card = currentCard(context, state)
@@ -158,12 +163,14 @@ function drawCardBody(
   const band = BANDS.chrome
   const column = layout.panelColumn
   const limit = layout.panelLimit
-  // The card has the panel down to the row above a blank one over the Start Battle button, its last row. Its quick
-  // actions keep their rows at the bottom of that: the words above give way first on a short panel.
-  const start = drawStartButton(cells, input, actionRows)
-  const bottom = start === null ? layout.panelLastRow : start - 2
-  const actions = (card.actions ?? []).filter((_, index) => !inOpenPopup(input, card, index))
-  const floor = actions.length === 0 ? bottom : bottom - actions.length - 1
+  // The card has the panel down to the row above the line over the actions (`panelSplit`); once the build actions are
+  // handed in there are none, and the card has it all. The armed building's quick actions, Place and Cancel, keep their
+  // rows at the bottom of that: the words above give way first on a short panel.
+  const bottom = shownActions(input).length === 0 ? layout.panelLastRow : shownSplit(input).topLast
+  const actions = card.actions ?? []
+  // A blank row before the quick actions while there is room for it (settled below, once the words are measured).
+  let gap = actions.length === 0 ? 0 : 1
+  let floor = bottom - actions.length - gap
 
   const icon = drawCardIcon(cells, input, top, card.icon, pack, look)
   const textColumn = column + icon.width + 2
@@ -182,6 +189,11 @@ function drawCardBody(
   // written to fit (`src/content/cards.ts`, and a test draws every card at 80 x 24); the floor is only
   // a guard.
   const description = wrapWords(card.description, limit)
+  // On a short panel — the main actions under it at 80 x 24 — the blank before Place and Cancel goes before a number.
+  if (gap > 0 && row + description.length + skillLines(input, card, limit).lines.length + card.stats.length - 1 > floor) {
+    gap = 0
+    floor = bottom - actions.length
+  }
   for (const line of description) {
     if (row > floor) break
     text(cells, band, column, row, look.typed(line), "chrome.value", { limit })
@@ -221,7 +233,7 @@ function drawCardBody(
   // Map-first: the quick actions last, under the numbers, a blank row before them — what can be done here, the first
   // what Enter does. Rows that do not fit are simply below the panel (no scrolling yet). While a popup beside the
   // cursor is open the panel leaves out what moved into it: one place on screen for each action.
-  if (actions.length > 0) row = Math.min(row, floor + 1) + 1
+  if (actions.length > 0) row = Math.min(row, floor + 1) + gap
   for (const [index, action] of actions.entries()) {
     if (row > bottom) return
     actionRows?.push({ row, command: action.command })
@@ -241,46 +253,20 @@ function drawCardBody(
   }
 }
 
-/** Whether a card's quick action is held by the popup the cursor opened: all of them, since Select's popup holds
- *  exactly the card's quick actions (one place on screen for each action). The Nexus Pulse holds the Nexus's one. */
-function inOpenPopup(input: BuildCompositionInput, _card: Card, _index: number): boolean {
-  const { popup } = input.state
-  return popup !== null && (CONTEXT_POPUPS.has(popup) || popup === "nexus-powers")
-}
-
-/**
- * **Start Battle**, the button at the bottom of the info panel (the owner, 2026-12-14: "the start action always on the
- * menu on the left, at the bottom ... with a larger button, and that is the general button to start the battle"): the
- * panel's whole width on its last row, `[s] Start Battle` centred on a bar, drawn pressed while `s` or the mouse
- * button is down on it. A click on it is `s`. Not drawn once the build actions are handed in. Its row, or `null`.
- */
-function drawStartButton(cells: BandCell[], input: BuildCompositionInput, actionRows?: { row: number; command: BuildCommand }[]): number | null {
-  const { context, state, layout } = input
-  if (state.committed) return null
-  const row = layout.panelLastRow
-  const command: BuildCommand = { kind: "open-battle-round" }
-  actionRows?.push({ row, command })
-  const label = `[${START_KEY}] ${startLabel(context)}`
-  const pressed = state.popup === null && isPressed(input, command, START_KEY)
-  const bar = pressed ? PRESSED_LOOK : BUTTON_LOOK
-  drawHighlightBar(cells, layout.panelColumn, row, layout.panelLimit, bar)
-  const part = rowParts(cells, row, bar)
-  part(layout.panelColumn + Math.max(0, Math.floor((layout.panelLimit - label.length) / 2)), label, "chrome.title", { bold: true, limit: layout.panelLimit })
-  return row
-}
-
 /**
  * The panel rows a card's actions are drawn on, in order — what a click on one of them lands on (`MouseUiState.actions`,
  * the rule that a click activates what it lands on). Worked out as `drawCardBody` places them: under the icon or the
  * subtitle, after the description, a blank row before them when the panel has room. Only a building's card has
  * actions, and a building's icon is its own art.
  */
-export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card): { row: number; command: BuildCommand }[] {
-  // While it holds the keyboard the panel is the build menu: its rows.
-  if (showsBuildList(input.state)) return buildListActions(input)
+export function cardActionRows(input: Pick<BuildCompositionInput, "context" | "state" | "layout">, card: Card | null): { row: number; command: BuildCommand }[] {
+  // The panel's actions at the bottom, always; over them the build menu's rows while it holds the keyboard, or the card's.
+  const actions = panelActionRows(input)
+  if (showsBuildList(input.state)) return [...buildListActions(input), ...actions]
+  if (card === null || input.state.popup !== null) return actions
   const rows: { row: number; command: BuildCommand }[] = []
   drawCardBody([], input as BuildCompositionInput, "ascii" as GlyphPack, input.layout.panelRow, card, finishedCard("monochrome"), rows)
-  return rows
+  return [...rows, ...actions]
 }
 
 /** What a card says of the skill its unit has on its own: the lines it is drawn in, and the name that opens the

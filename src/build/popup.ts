@@ -41,9 +41,9 @@ import {
   shownEntries,
 } from "./activity.ts"
 import type { BuildContext, BuildState } from "./state.ts"
-import { NO_REPLAY, displayName, exportText, nexusPowers, remaining, missingFor, saveRefusal, buildingAtTile, tileActions } from "./state.ts"
+import { NO_REPLAY, exportText, nexusPowers, remaining, missingFor, saveRefusal, panelActions, panelBuildingActions, startRoundLabel } from "./state.ts"
 import { cardText, currentCard } from "./card.ts"
-import { LIST_ROW_HEIGHT, buildListPlacement } from "./build-list.ts"
+import { LIST_ROW_HEIGHT, buildListPlacement, handPlacement, panelSplit } from "./build-list.ts"
 import type { BuildCommand, DialogLine, PopupMessage } from "./types.ts"
 
 export type PopupRow =
@@ -146,6 +146,9 @@ export type PopupSpec = Readonly<{
   near?: Coord
   /** A narrower box than the usual, for a short list. */
   width?: number
+  /** With `dock: "list"`, which of the panel's lists it is: the build menu, the hand, or the actions (`building` of them
+   *  a building's, over the main actions). */
+  panel?: Readonly<{ part: "build" | "hand" | "actions"; building?: number }>
   click?: BuildCommand
 }>
 
@@ -242,7 +245,7 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
       {
         kind: "option",
         hotkey: START_KEY,
-        label: startLabel(context),
+        label: startLabel(context, state),
         command: { kind: "open-battle-round" },
         highlighted: on("start"),
         description: startSays(context, state),
@@ -310,10 +313,9 @@ function menuSpec(context: BuildContext, state: BuildState): PopupSpec {
   }
 }
 
-/** Start Battle's words, on its button at the bottom of the info panel and its row in the game menu: watching two
- *  scripts, it starts the next round at once. */
-export function startLabel(context: Pick<BuildContext, "spectating">): string {
-  return context.spectating === true ? "Start next round" : "Start Battle"
+/** Start's words, on its main action at the bottom of the info panel and its row in the game menu (`startRoundLabel`). */
+export function startLabel(context: Pick<BuildContext, "spectating">, state: Pick<BuildState, "roundNumber">): string {
+  return startRoundLabel(context, state)
 }
 
 /** What the game menu's Start Battle row says under its name. */
@@ -538,6 +540,12 @@ function noteSpec(context: BuildContext, state: BuildState): PopupSpec {
 
 /** What this Nexus Pulse did for the player's Commander, at the top of its popup: restored her beside the Nexus, or
  *  could not yet — she is out, and the round she is back for. Nothing when she stands. */
+/** What the Nexus Pulse did for the player's Commander: restored her, or she is out and when she is back. Drawn in the
+ *  Nexus box (`src/view/nexus-box.ts`) while the hand is open, under its heading `COMMANDER`; none when she stands. */
+export function commanderLines(context: BuildContext): readonly Readonly<{ text: string; strong: boolean }>[] {
+  return commanderRows(context).flatMap((row) => (row.kind === "text" ? [{ text: row.text, strong: row.strong === true }] : []))
+}
+
 function commanderRows(context: BuildContext): PopupRow[] {
   const back = (context.restored ?? []).filter((entry) => entry.player === "A")
   const out = (context.absent ?? []).filter((absence) => absence.player === "A")
@@ -567,36 +575,26 @@ function commanderRows(context: BuildContext): PopupRow[] {
 export function popupSpec(context: BuildContext, state: BuildState): PopupSpec | null {
   switch (state.popup) {
     case "nexus-powers": {
+      // The hand, in the panel's top part (`src/view/panel-hand.ts`), as the build menu is; the powers kept so far are
+      // in a box at the map's top left. Its key, Enter on it, or a click on either of its rows keeps one.
       const powers = nexusPowers(context, state)
-      const rows: PopupRow[] = [{ kind: "blank" }, ...commanderRows(context)]
-      if (powers.pending.length > 0) {
-        // Optional for now (the owner, round 5): a round can start with the pick still waiting.
-        rows.push({ kind: "heading", text: "PICK ONE - or start without" })
-        powers.pending.forEach(({ index, option }, position) => {
-          rows.push({
-            kind: "option",
-            hotkey: option.hotkey,
-            label: option.name,
-            command: { kind: "pick-nexus", index },
-            highlighted: position === state.popupHighlight,
-            description: option.description,
-            // How rare each dealt power is, so the schedule's ramp shows; War Chest, beside every hand, says nothing.
-            // A card from another Nexus says whose it is instead (Averno's leak: "Ravel").
-            ...(option.card.always === true
-              ? {}
-              : { tag: option.card.from === undefined ? option.card.rarity : `${option.card.from.charAt(0).toUpperCase()}${option.card.from.slice(1)}` }),
-          })
-        })
-      } else {
-        rows.push({ kind: "heading", text: "PICK" }, { kind: "text", text: "Nothing waiting.", muted: true })
-      }
-      rows.push({ kind: "blank" }, { kind: "heading", text: "ACTIVE" })
-      if (powers.active.length === 0) rows.push({ kind: "text", text: "None yet.", muted: true })
-      for (const option of powers.active) {
-        rows.push({ kind: "text", text: option.name, strong: true })
-        rows.push({ kind: "text", text: `    ${option.description}`, muted: true })
-      }
-      return { title: "NEXUS PULSE", rows }
+      const rows: PopupRow[] = powers.pending.map(({ index, option }, position) => {
+        const highlighted = position === state.popupHighlight
+        return {
+          kind: "option",
+          hotkey: option.hotkey,
+          label: option.name,
+          command: { kind: "pick-nexus", index },
+          highlighted,
+          description: option.description,
+          // How rare each dealt power is, so the schedule's ramp shows; War Chest, beside every hand, says nothing.
+          // A card from another Nexus says whose it is instead (Averno's leak: "Ravel").
+          ...(option.card.always === true
+            ? {}
+            : { tag: option.card.from === undefined ? option.card.rarity : `${option.card.from.charAt(0).toUpperCase()}${option.card.from.slice(1)}` }),
+        }
+      })
+      return { title: "NEXUS POWERS", dock: "list", panel: { part: "hand" }, rows }
     }
     case "game-menu":
       return menuSpec(context, state)
@@ -620,32 +618,22 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
     // (`src/view/rally-point-marks.ts`) and in the notice.
     case "rally-point":
       return null
-    case "building-actions": {
-      const building = buildingAtTile(context, state.planned, state.cursor)
-      const name = building === null ? "Building" : displayName(context, building.contentId)
-      // Its own actions first; Delete, the one that undoes, below the line. The card's quick actions, the same rows.
-      const actions = tileActions(context, state)
-      const own = actions.filter((row) => row.command.kind !== "remove")
-      const extra = actions.filter((row) => row.command.kind === "remove")
-      const option = (row: (typeof actions)[number], index: number): PopupRow => ({
-        kind: "option",
-        hotkey: row.hotkey,
-        label: row.label,
-        command: row.command,
-        highlighted: state.popupHighlight === index,
-        ...(row.value === undefined ? {} : { tag: row.value }),
-        ...(row.refusal === undefined ? {} : { muted: true }),
-      })
+    case "actions": {
+      // The panel's actions (`panelActions`): a building's, over the main actions. A click on one does it, as its key does.
+      const building = panelBuildingActions(context, state).length
       return {
-        title: name,
-        dock: "cursor",
-        near: state.cursor,
-        width: 30,
-        rows: [
-          ...own.map((row, index) => option(row, index)),
-          ...(own.length > 0 ? [{ kind: "rule" } as PopupRow] : []),
-          ...extra.map((row, index) => option(row, own.length + index)),
-        ],
+        title: "Actions",
+        dock: "list",
+        panel: { part: "actions", building },
+        rows: panelActions(context, state).map((row, index): PopupRow => ({
+          kind: "option",
+          hotkey: row.hotkey,
+          label: row.label,
+          command: row.command,
+          highlighted: state.popupHighlight === index,
+          ...(row.value === undefined ? {} : { tag: row.value }),
+          ...(row.dim === true ? { muted: true } : {}),
+        })),
       }
     }
     case "build": {
@@ -660,6 +648,7 @@ export function popupSpec(context: BuildContext, state: BuildState): PopupSpec |
       return {
         title: "Build",
         dock: "list",
+        panel: { part: "build" },
         rows: [
           ...context.buildMenu.map((item, index) =>
             row(index, item.label, { kind: "arm", index }, {
@@ -834,12 +823,31 @@ export function placePopup(layout: BuildLayout, spec: PopupSpec, camera?: Camera
 function placeBuildList(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
   const count = spec.rows.length
   const highlight = Math.max(0, spec.rows.findIndex((row) => row.kind === "option" && row.highlighted === true))
-  const list = buildListPlacement(layout, count, highlight)
   const rows: PlacedRow[] = []
-  for (const { index, row } of list.rows) {
-    const entry = spec.rows[index]
-    if (entry === undefined) continue
-    for (let line = 0; line < LIST_ROW_HEIGHT; line += 1) rows.push({ row: row + line, spec: entry, secondLine: line > 0 })
+  let window: ScrollWindow | null = null
+  const part = spec.panel?.part ?? "build"
+  if (part === "actions") {
+    const building = spec.panel?.building ?? 0
+    const split = panelSplit(layout, building, count - building)
+    spec.rows.forEach((entry, index) => {
+      const row = split.actionRows[index]
+      if (row !== undefined) rows.push({ row, spec: entry, secondLine: false })
+    })
+  } else if (part === "hand") {
+    const hand = handPlacement(layout, spec.rows.map((entry) => handHeight(entry, layout.panelLimit)))
+    for (const { index, row, height } of hand.rows) {
+      const entry = spec.rows[index]
+      if (entry === undefined) continue
+      for (let line = 0; line < height; line += 1) rows.push({ row: row + line, spec: entry, secondLine: line > 0 })
+    }
+  } else {
+    const list = buildListPlacement(layout, count, highlight)
+    window = list.window
+    for (const { index, row } of list.rows) {
+      const entry = spec.rows[index]
+      if (entry === undefined) continue
+      for (let line = 0; line < LIST_ROW_HEIGHT; line += 1) rows.push({ row: row + line, spec: entry, secondLine: line > 0 })
+    }
   }
   return {
     spec,
@@ -848,9 +856,19 @@ function placeBuildList(layout: BuildLayout, spec: PopupSpec): PlacedPopup {
     textColumn: layout.offset.column,
     textLimit: layout.dividerColumn - layout.offset.column,
     rows,
-    window: list.window,
+    window,
     scrollBar: null,
   }
+}
+
+/** The lines a power of the hand takes in the panel: its name's, then its description wrapped under it, two at most. */
+export function handDescription(entry: PopupRow, panelLimit: number): readonly string[] {
+  if (entry.kind !== "option" || entry.description === undefined) return []
+  return wrapWords(entry.description, Math.max(8, panelLimit - 2)).slice(0, 2)
+}
+
+function handHeight(entry: PopupRow, panelLimit: number): number {
+  return 1 + handDescription(entry, panelLimit).length
 }
 
 /** What a click at a frame cell means with this popup open. `outside` is the caller's to act on: a

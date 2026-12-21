@@ -231,7 +231,7 @@ test("the build range reaches six columns and three rows from a standing buildin
   moveTo(side, { x: 19, y: 8 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 1)
-  assert.match(side.build.state.status.text, /outside your build range/)
+  assert.match(side.build.state.status.text, /Can't build here/)
   // Three rows north is placed; the fourth is refused.
   moveTo(side, { x: 11, y: 5 })
   keys(side, ENTER)
@@ -240,7 +240,7 @@ test("the build range reaches six columns and three rows from a standing buildin
   moveTo(side, { x: 11, y: 4 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 2)
-  assert.match(side.build.state.status.text, /outside your build range/)
+  assert.match(side.build.state.status.text, /Can't build here/)
 })
 
 // --- Slopes, as the screen shows them -----------------------------------------------------------------------

@@ -277,14 +277,23 @@ export type Popup =
   | "save-game"
   | "note"
   | "rally-point"
-  | "building-actions"
+  | "actions"
   | "build"
 
-/** The popups beside the cursor, which leave the map and the cursor in sight — a building's actions — as against the
- *  modal ones in the middle of the screen. The build menu (`build`) is neither: the info panel is its list, and while it
- *  holds the keyboard the map has no cursor (the owner, 2026-12-19: "it's better to not see any cursor during building
- *  selection"). */
-export const CONTEXT_POPUPS: ReadonlySet<Popup> = new Set<Popup>(["building-actions"])
+/** The popups beside the cursor, which leave the map and the cursor in sight, as against the modal ones in the middle
+ *  of the screen: none now, since a building's actions moved into the info panel (the owner, 2026-12-20: "buildings no
+ *  longer use popups, and we keep all interaction consistent on the left-menu"). */
+export const CONTEXT_POPUPS: ReadonlySet<Popup> = new Set<Popup>()
+
+/**
+ * **The panel's parts that hold the keyboard**, which draw no box: the info panel is their list. `actions`: the actions at
+ * the panel's bottom, a building's over the main actions (Build, Nexus powers, Start round), which Enter on the map
+ * gives the keyboard; `build`: the build menu in the panel's top part; `nexus-powers`: the hand, there too. While one
+ * holds the keyboard the cursor is a `<` just right of the panel, level with the row it points at (the owner,
+ * 2026-12-20: "the cursor always stays on the map, but this time it is 'hovering' and pointing to the right option on
+ * the left").
+ */
+export const PANEL_POPUPS: ReadonlySet<Popup> = new Set<Popup>(["actions", "build", "nexus-powers"])
 
 /**
  * Where a line of dialog looks, on this round's map: the tile the camera centres on, and the focus's own

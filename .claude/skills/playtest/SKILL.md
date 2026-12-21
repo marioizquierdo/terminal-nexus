@@ -113,11 +113,11 @@ Each reaches a state on a Build Phase — the scripted playtest's own save unles
 opening lines, a Commander's return), the dialog at the bottom, which holds the keyboard: every opening below starts after `Esc`,
 which skips it (`Enter` reads the next line; `--keys "Enter Enter Enter" --png all` shows each line).
 
-- `n 1`: pick the first Nexus power dealt; the popup closes and the highlight stays on the Nexus Pulse row. The hand
-  is three powers dealt from the Commander's pool, dealt the same way every run.
-- `n 1 Down Down Space`: arm the Hatchery from the menu; the panel becomes its card.
-- `n 1 PgDn Enter`: the Battle Round screen (`PgDn` goes to the last row, Start Battle Round; without a power
-  picked first, the bottom line says so instead).
+- `n 1`: pick the first Nexus power dealt; the hand closes and the keyboard is back on the map. The hand is three
+  powers dealt from the Commander's pool, dealt the same way every run.
+- `Enter`: the panel's actions take the keyboard, the cursor a `<` beside Build (a building's first action on one of
+  yours); `Enter Enter` opens the build menu, `Enter Enter Down Enter` arms its second building.
+- `n 1 build:3`: arm the third building; the panel becomes its card.
 - `s s wait~1000*20`: a whole Battle Round with nothing built and no power kept, twenty seconds in; the second `s`
   starts it.
 - `--load saves/crossing-round-4.save.json` with no keys: round 4 as it opens. A round that opens with lines plays

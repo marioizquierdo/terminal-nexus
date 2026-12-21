@@ -384,12 +384,12 @@ test("the notice says why a placement would be refused, and which tile it means"
   })
   assert.match(noticeOf(onNexus), /^Cannot build here: the Citizen Nexus is here at \d+,\d+\.$/)
 
-  // Beyond the build range, the first of the ghost's tiles outside it.
   const beyond = screenAt(MINIMUM, (build, layout) => {
     build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }])
   })
-  assert.equal(noticeOf(beyond), "Cannot build here: outside your build range at 7,5.")
+  // Beyond it, the short answer said beside the cursor (the owner, 2026-12-20).
+  assert.equal(noticeOf(beyond), "Can't build here.")
 
   // And it is gone the moment the placement is legal again, rather than lingering.
   const fine = screenAt(MINIMUM, (build, layout) => {
@@ -422,7 +422,7 @@ test("looking at an illegal tile reads quietly, trying to build there reads in r
     build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 8 - 18, dy: 5 - 13 }, { kind: "place" }])
   })
-  assert.equal(noticeOf(tried), "Cannot build here: outside your build range at 7,5.", "the same sentence")
+  assert.equal(noticeOf(tried), "Can't build here.", "the same sentence")
   const triedAt = noticeStart(tried)
   const loud = cellAt(tried.frame, triedAt.x, triedAt.y).style
   assert.equal(loud.fgRole, "notice.gate", "an attempt that was refused is")
@@ -532,10 +532,10 @@ test("no top bar line or quick action is cut off at the 80-column floor", () => 
   const top = text.split("\n")[1] as string
   assert.match(top, /^\| TERMINAL NEXUS +units/, "the top bar says no phase in the Build Phase: the info panel does")
   assert.match(top, /units 5\/12 {2}\* 100 {3}menu \[esc\] \|$/, "the army's supply, the credits and the Esc label, whole")
-  // The round on open ground's card, `[b] Build` under it; the Start Battle button, whole and centred.
+  // The round on open ground's card; the main actions under it, whole.
   assert.match(text, /\| Build Phase, round 1 of 8\. +[|+]/)
-  assert.match(text, /\| \[b\] Build +[|+]/)
-  assert.match(text, /\| +\[s\] Start Battle +\|/)
+  assert.match(text, /\| \[B\]uild +[|+]/)
+  assert.match(text, /\| \[S\]tart round 1 +\|/)
 })
 
 test("a building that costs more than is left cannot be armed: the notice says why", () => {
@@ -589,7 +589,7 @@ test("a panel with room for the card's words still draws them", () => {
   assert.match(roomy.text, /home to it after\./, "the description is cut short")
 })
 
-test("on a small battlefield the ground's card, [b] Build and the Start Battle button are drawn whole", () => {
+test("on a small battlefield the ground's card and the main actions are drawn whole", () => {
   // The panel's height is the viewport's, and the viewport shrinks to fit a battlefield smaller than the
   // screen (`isGated` deliberately passes one that fits entirely); every quick action must still be drawn whole.
   for (const [width, height] of [[20, 10], [8, 6]] as const) {
@@ -600,8 +600,8 @@ test("on a small battlefield the ground's card, [b] Build and the Start Battle b
     const text = frameToText(composeBuildFrame({ context, state: build.state, layout }, "monochrome"))
     // No base on this battlefield, so the cursor is outside one: Build is there, quiet, whole, and the button.
     assert.match(text, /\| Build Phase, round 1 of 8\. +[|+]/, `${width}x${height}: the round`)
-    assert.match(text, /\| \[b\] Build +[|+]/, `${width}x${height}: [b] Build`)
-    assert.match(text, /\| +\[s\] Start Battle +\|/, `${width}x${height}: Start Battle`)
+    assert.match(text, /\| \[B\]uild +[|+]/, `${width}x${height}: [B]uild`)
+    assert.match(text, /\| \[S\]tart round 1 +\|/, `${width}x${height}: Start round`)
   }
 })
 
@@ -637,7 +637,7 @@ test("no line is drawn over another, at every terminal size in the supported ran
       assert.equal(frame.height, rows, `frame height at ${columns}x${rows}`)
       // The notice reads the live refusal, tile and all, rather than whatever arming said a moment ago — and it stays
       // whole through the whole range.
-      const notice = "Cannot build here: outside your build range at 7,5."
+      const notice = "Can't build here."
       for (const line of wrapWords(notice, Math.min(40, layout.viewport.width - 2))) assert.ok(text.includes(line), `notice at ${columns}x${rows}`)
       // The battlefield's own rule closes it, and it is the frame's border.
       assert.equal(layout.mapBox.bottom, layout.offset.row + layout.composition.height - 1, `bottom border at ${columns}x${rows}`)

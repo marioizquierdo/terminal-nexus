@@ -41,7 +41,7 @@ const PLACE_BARRACKS = "n 1 build:1 Space"
 const ARMED = "n 1 build:1"
 /** The Barracks just placed (its anchor 21,9), deleted: the cursor onto it (placing moved it beside, where the next
  *  would go), Select for its popup, and `[d] Delete`. */
-const DELETE_BARRACKS = `${PLACE_BARRACKS} click:21,9 Enter d`
+const DELETE_BARRACKS = `${PLACE_BARRACKS} click:21,9 Enter u`
 
 /** A state with no answer on show, so the notice's own clock is out of the way of the one measured. */
 const quiet = (state: BuildState): BuildState => ({ ...state, status: NO_STATUS })
@@ -396,13 +396,13 @@ function sparkCells(frame: ReadonlyCellFrame): number {
   return frame.cells.filter((cell) => cell.style.fgRole === "fx.critical" || cell.style.fgRole === "fx.debris").length
 }
 
-test("undo and Delete both throw the placement's sparks where the building stood, timed from the first frame without it", () => {
+test("undo, and Undo building on it, both throw the placement's sparks where the building stood, timed from the first frame without it", () => {
   const { run, state: one } = placed()
   const placement = lastPlacement(one)
   const glow = placementTiming(false).glowMs
   for (const [how, keys] of [
     ["undo", `${PLACE_BARRACKS} u`],
-    ["Delete", DELETE_BARRACKS],
+    ["Undo building", DELETE_BARRACKS],
   ] as const) {
     const { state: gone } = placed(keys)
     assert.equal(gone.planned.length, 0, `${how} did not remove it`)

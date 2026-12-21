@@ -66,18 +66,19 @@
 
 import { NOTICE_CHAR_MS, NOTICE_HOLD_MS } from "./notice.ts"
 import { cursorNextChangeMs } from "./cursor-pulse.ts"
-import { SHINE_EVERY_MS, SHINE_MS } from "./nexus-shine.ts"
+import { SPARK_FRAME_MS } from "./nexus-shine.ts"
 import type { Camera } from "../build/camera.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import type { BuildState } from "../build/state.ts"
 import type { FieldEntity } from "../build/types.ts"
-import { CONTEXT_POPUPS } from "../build/types.ts"
+import { PANEL_POPUPS } from "../build/types.ts"
 import { REGROUP_TICKS } from "../between-rounds/types.ts"
 import { TICKS_PER_SECOND } from "../engine/state/types.ts"
 import type { Tuning } from "../build/tuning.ts"
 import { TUNING } from "../build/tuning.ts"
 import type { BuildCompositionInput, CardReveal } from "./build.ts"
-import type { BuildGlide } from "./build-glide.ts"
+import type { BuildGlide, CursorSpot } from "./build-glide.ts"
+import { sameSpot, spotOf } from "./build-glide.ts"
 import type { PopupBorder, PopupFlash } from "./build-popup.ts"
 import { POPUP_FLASH, POPUP_OPENINGS, openingLengthMs } from "./build-popup.ts"
 import type { ColorDepth } from "./roles.ts"
@@ -148,7 +149,8 @@ export function popupBorderEffect(
   colors?: ColorDepth,
   flash: PopupFlash = POPUP_FLASH,
 ): Pick<PopupBorder, "opening" | "breathMs"> | null {
-  if (state.popup === null || reducedMotion) return null
+  // The panel's own parts (its actions, the build menu, the hand) have no border to breathe.
+  if (state.popup === null || PANEL_POPUPS.has(state.popup) || reducedMotion) return null
   const opening = POPUP_OPENINGS[state.popup] === "double-flash" && flash.flashMs > 0 && blends(colors) ? flash : null
   const lengthMs = state.experiments.popupPulseMs
   const breathMs = lengthMs > 0 && blends(colors) ? lengthMs : null
@@ -300,6 +302,7 @@ export type LiveTuning = Pick<
   | "cursorGlideMs"
   | "cardRevealMs"
   | "buildGlideListMs"
+  | "panelGlideRowMs"
   | "buildGlideMapMs"
   | "buildFlashMs"
   | "refusedCursorMs"
@@ -323,10 +326,9 @@ export class BuildAnimation {
   /** What was armed at the last frame (`null`: nothing, the hover card) and when it was armed — what the card reveal
    *  is timed from. `at` is `null` for what was armed when the screen first drew, which plays no reveal. */
   private seenArmed: Readonly<{ armed: number | null; at: number | null }> | null = null
-  /** Whether the build menu held the keyboard at the last frame, and the glide its opening or a building armed from it
-   *  started — what `buildGlide` is timed from — with the row it goes to and the cursor's tile when it started. `at` is
-   *  `null` with no glide, or once one is cancelled. Watched, not recorded. */
-  private seenBuild: Readonly<{ open: boolean; toward: BuildGlide["toward"] | null; at: number | null; row: number; cursor: Coord }> | null = null
+  /** Where the cursor was at the last frame — its tile, or the `<` beside a row of the panel — and the glide the last
+   *  change of it started: what `buildGlide` is timed from, `null` with none. Watched, not recorded. */
+  private seenSpot: Readonly<{ spot: CursorSpot; glide: Readonly<{ from: CursorSpot; at: number }> | null }> | null = null
   /** The popup open at the last frame and the first frame that showed it — what its border's opening and
    *  breath are timed from — or `null` with none open, so a popup opened again, or another
    *  replacing it, starts again from its opening. Watched, not recorded: the reducer never hears of it. */
@@ -505,32 +507,28 @@ export class BuildAnimation {
       }
     }
 
-    // The cursor's glide to the build menu as it opens, and back to the building armed from it. Closed with nothing
-    // armed (Esc), the cursor is simply back.
-    // The keyboard never waits for it: a glide to the list whose row is no longer highlighted lands without its flash,
-    // and one back to the map ends where the cursor moves.
-    const open = state.popup === "build"
-    const row = open ? state.popupHighlight : (state.armed ?? 0)
-    if (this.seenBuild === null) this.seenBuild = { open, toward: null, at: null, row, cursor: state.cursor }
-    else if (this.seenBuild.open !== open) {
-      const toward = open ? "list" : state.armed !== null ? "map" : null
-      this.seenBuild = { open, toward, at: toward === null ? null : now, row, cursor: state.cursor }
-    }
+    // The cursor's glide between the map and the `<` beside the panel, and from row to row (`build-glide.ts`). The
+    // keyboard never waits for it: a new change starts a new glide from where the last one was going. Landing on the
+    // panel from the map, the row flashes once.
+    const spot = spotOf(state)
+    if (spot === null) this.seenSpot = null
+    else if (this.seenSpot === null) this.seenSpot = { spot, glide: null }
+    else if (!sameSpot(this.seenSpot.spot, spot)) this.seenSpot = { spot, glide: { from: this.seenSpot.spot, at: now } }
     let buildGlide: BuildGlide | undefined
     let listFlash = false
-    const seen = this.seenBuild
-    const glideAt = seen.at
-    if (seen.toward !== null && glideAt !== null && options.reducedMotion !== true) {
-      const lengthMs = Math.max(0, seen.toward === "list" ? this.tuning.buildGlideListMs : this.tuning.buildGlideMapMs)
-      const flashMs = seen.toward === "list" ? Math.max(0, this.tuning.buildFlashMs) : 0
-      const moved = seen.toward === "list" ? !open || state.popupHighlight !== seen.row : state.cursor.x !== seen.cursor.x || state.cursor.y !== seen.cursor.y
-      if (seen.toward === "map" && moved) this.seenBuild = { ...seen, at: null }
-      else if (now - glideAt < lengthMs) {
-        buildGlide = { toward: seen.toward, row: seen.row, elapsedMs: now - glideAt, lengthMs }
-        ends.push(glideAt + lengthMs)
-      } else if (!moved && now - glideAt < lengthMs + flashMs) {
+    const glide = this.seenSpot?.glide ?? null
+    if (spot !== null && glide !== null && options.reducedMotion !== true) {
+      const toPanel = spot.kind === "panel"
+      const lengthMs = Math.max(0, !toPanel ? this.tuning.buildGlideMapMs : glide.from.kind === "map" ? this.tuning.buildGlideListMs : this.tuning.panelGlideRowMs)
+      // The flash as it lands from the map, or in another part of the panel.
+      const flashes = toPanel && (glide.from.kind === "map" || (spot.kind === "panel" && glide.from.kind === "panel" && glide.from.popup !== spot.popup))
+      const flashMs = flashes ? Math.max(0, this.tuning.buildFlashMs) : 0
+      if (now - glide.at < lengthMs) {
+        buildGlide = { from: glide.from, to: spot, elapsedMs: now - glide.at, lengthMs }
+        ends.push(glide.at + lengthMs)
+      } else if (now - glide.at < lengthMs + flashMs) {
         listFlash = true
-        ends.push(glideAt + lengthMs + flashMs)
+        ends.push(glide.at + lengthMs + flashMs)
       }
     }
 
@@ -617,16 +615,17 @@ export class BuildAnimation {
       else if (now < typedAt + NOTICE_HOLD_MS) wake(typedAt + NOTICE_HOLD_MS)
     }
     // Only while the cursor is drawn: hidden under a modal popup and on a committed build actions, its blink needs no frame.
-    const cursorDrawn = !state.committed && (state.popup === null || CONTEXT_POPUPS.has(state.popup))
+    const cursorDrawn = !state.committed && (state.popup === null || PANEL_POPUPS.has(state.popup))
     if (options.reducedMotion !== true && cursorDrawn) wake(now + cursorNextChangeMs(idleMs))
     // The Nexus's shine while a power waits: a short burst every few seconds.
     let nexusShine: Readonly<{ elapsedMs: number }> | undefined
-    if (options.nexusWaiting === true && !state.committed && options.reducedMotion !== true) {
+    // Also while Nexus powers may be hovered (the panel's actions, the hand), where it sparkles more.
+    const nexusHovered = state.popup === "actions" || state.popup === "nexus-powers"
+    if ((options.nexusWaiting === true || nexusHovered) && !state.committed && options.reducedMotion !== true) {
       this.shineFrom ??= now
       const elapsedMs = now - this.shineFrom
       nexusShine = { elapsedMs }
-      const into = elapsedMs % SHINE_EVERY_MS
-      wake(into < SHINE_MS ? now + BREATH_FRAME_MS : now + (SHINE_EVERY_MS - into))
+      wake(now + SPARK_FRAME_MS)
     } else this.shineFrom = null
     if (options.pressedUntil !== undefined && now < options.pressedUntil) ends.push(options.pressedUntil)
     // A popup a quick action opened somewhere else (`n` from open ground): held back until the cursor's glide there lands.

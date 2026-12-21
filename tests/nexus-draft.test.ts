@@ -22,6 +22,8 @@ import type { PlayableLevel } from "../src/cli/levels.ts"
 import type { SaveFile } from "../src/skirmish/save.ts"
 import starterSave from "../saves/starter.save.json" with { type: "json" }
 import { tileDistance } from "../src/engine/geometry/coords.ts"
+import { composeBuildFrame } from "../src/view/build.ts"
+import { frameToText } from "../src/view/frame.ts"
 import { buildSide, compose, ENTER, keys, panelLines, screenText, TAB, ARM } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
@@ -259,11 +261,11 @@ test("dealing draws from a stream of its own: whatever the hand, a round with no
   assert.equal(second.timeline.eventsHash, first.timeline.eventsHash)
 })
 
-test("the Nexus Pulse popup says how rare each dealt power is at the end of its row, and nothing for War Chest", () => {
+test("the hand says how rare each dealt power is, at the right of its rows, and nothing for War Chest", () => {
   const context = starterContext()
   const state = { ...opened(context), popup: "nexus-powers" as const }
   const spec = popupSpec(context, state)
-  assert.equal(spec?.title, "NEXUS PULSE")
+  assert.equal(spec?.title, "NEXUS POWERS")
   const powers = (rows: PopupSpec["rows"]): string[] =>
     rows.flatMap((row) => (row.kind === "option" && row.command.kind === "pick-nexus" ? [`${row.label} ${row.tag ?? "-"}`] : []))
   const options = powers(spec?.rows ?? [])
@@ -408,11 +410,11 @@ test("a power kept lasts: the next round lists it as active, and the round's han
   const next = level.play.nextRound(order.build.round, order.build.state, resolved)
   assert.ok(next !== null)
   assert.equal(auraOf(next.registry.get(VASSE))?.radius, 8, "Standing Order did not last into the next round")
-  const state = { ...opened(next), popup: "nexus-powers" as const }
-  const rows = popupSpec(next, state)?.rows ?? []
-  const texts = rows.flatMap((row) => ("text" in row ? [row.text] : "label" in row ? [row.label] : []))
-  const active = texts.indexOf("ACTIVE")
-  assert.ok(active >= 0 && texts.slice(active).includes("Standing Order"), "the kept power is not listed as active")
+  // In the Nexus box beside the hand, under ACTIVE.
+  const layout = buildLayout({ columns: 80, rows: 24 }, next.terrain)
+  const state = { ...createBuildState(next, nexusTile(next) ?? { x: 0, y: 0 }, layout.viewport), popup: "nexus-powers" as const }
+  const text = frameToText(composeBuildFrame({ context: next, state, layout }, "monochrome"))
+  assert.match(text, /ACTIVE[\s\S]*Standing Order/, "the kept power is not listed as active")
   assert.ok(!next.nexusDraft.some((option) => option.card.id === "standing-order"))
 })
 

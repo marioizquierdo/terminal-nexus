@@ -192,8 +192,9 @@ test("no popup has a row that only goes back: every popup carries [x] in its tit
   const spec = popupSpec(exported.context, exported.build.state)
   assert.equal(spec?.scroll?.to, spec?.rows.length, "the text is not the export's last rows")
   const goesBack = (option: { command: { kind: string } }): boolean => ["cancel", "back"].includes(option.command.kind)
-  // The build menu is the info panel, no box: it has no [x] (tests/build-list.test.ts holds its way back).
-  for (const begin of [["n"], [ESC], [ESC, "o"], [ESC, "a"], ["?"]]) {
+  // The build menu, the hand and the actions are the info panel, no box: they have no [x] (tests/build-list.test.ts
+  // holds their way back).
+  for (const begin of [[ESC], [ESC, "o"], [ESC, "a"], ["?"]]) {
     for (const option of optionsOf(begin)) assert.ok(!goesBack(option), `${JSON.stringify(begin)}: [${option.hotkey}] only goes back`)
     // The [x] in the title bar: drawn, and a click on it is Esc.
     const byEsc = buildSide()

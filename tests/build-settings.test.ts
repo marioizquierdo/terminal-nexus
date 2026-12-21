@@ -76,7 +76,7 @@ test("Esc on the map, q anywhere, and the top bar's menu [esc] all open the game
     assert.equal(side.build.state.popup, "game-menu")
     const text = screen(side)
     assert.match(text, /MENU/)
-    assert.match(text, /\[s\] Start Battle/)
+    assert.match(text, /\[s\] Start round 1/)
     assert.match(text, /\[o\] Settings/)
     assert.match(text, /\[c\] Controls and hotkeys/)
     assert.match(text, /\[r\] Restart/)

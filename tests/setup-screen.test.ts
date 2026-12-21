@@ -214,7 +214,7 @@ test("the screen plays a round exactly as playNext plays it headless: the same s
   assert.deepEqual(onScreen.battle.setup.income, { A: 1.5, B: 2.5 })
 })
 
-test("spectating: with no player the card offers only Start next round, and the round is both scripts' build actions", { timeout: 120_000 }, () => {
+test("spectating: with no player the panel offers only Start next round, and the round is both scripts' build actions", { timeout: 120_000 }, () => {
   const setup: SaveSetup = { ...RICH, slots: { p1: { commander: "vasse", controller: "script:defensive" }, p2: { commander: "dob", controller: "script:agro" } } }
   assert.equal(screenProblem(setup), null)
   const save: SaveFile = { format: SAVE_FORMAT, setup }
@@ -227,8 +227,8 @@ test("spectating: with no player the card offers only Start next round, and the 
   const session = new BuildSession({ context, cursor: nexusTile(context) ?? { x: 0, y: 0 }, viewport, startPulse: level.play.startPulse, nextRound: level.play.nextRound })
   const layout = buildLayout({ columns: 80, rows: 24 }, context.terrain)
   const text = frameToText(sessionFrame(session, layout))
-  assert.match(text, /\[s\] Start next round/u)
-  assert.doesNotMatch(text, /\[b\] Build|\[n\] Nexus/u)
+  assert.match(text, /\[S\]tart next round/u)
+  assert.doesNotMatch(text, /\[B\]uild|\[N\]exus/u)
   session.handleData("n", layout)
   assert.match(session.state.status.text, /scripts pick their own powers/u)
   session.handleData("s", layout)

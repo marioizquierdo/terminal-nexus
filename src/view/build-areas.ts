@@ -31,6 +31,7 @@
 // All are presentation alone: nothing here decides a placement (`src/build/territory.ts` does), and none is
 // drawn while a popup holds the keyboard, once the build actions are committed, or while a Pulse plays.
 
+import { hoveredAction } from "./panel-actions.ts"
 import { footprintBox, tilesOf } from "../engine/geometry/coords.ts"
 import type { Coord, Footprint } from "../engine/geometry/types.ts"
 import { outlineWithin } from "./range-outline.ts"
@@ -57,14 +58,15 @@ const BUILD_RANGE_ROLE: StyleRole = "chrome.edge"
 /** The light on the build range's ground, where colours blend. */
 const BUILD_RANGE_LIGHT: CellStyle = { seeThrough: { role: BUILD_RANGE_ROLE, alpha: BUILD_RANGE_WASH } }
 
-/** The build range when the map shows it — while a building is armed with no popup over it, while the list of
- *  buildings is open, and while the answer is that the cursor is outside the base — and `null` otherwise. */
+/** The build range when the map shows it — while a building is armed with no popup over it, and while Build is hovered
+ *  or the build menu is open — and `null` otherwise. */
 export function shownBuildRange(input: BuildCompositionInput): Territory | null {
   const { context, state } = input
   if (input.pulse !== undefined) return null
   const placing = isPlacing(state) && state.popup === null
-  const outside = state.popup === null && state.status.text === OUTSIDE_BASE
-  if (!placing && !outside && state.popup !== "build") return null
+  // While Build is hovered, or the build menu holds the keyboard (the owner, 2026-12-20: "Hovering the build action
+  // displays the buildable area ... if the player goes up/down to pick a different action, the highlight should go away").
+  if (!placing && hoveredAction(input) !== "open-build") return null
   return buildRange(context, state)
 }
 
@@ -138,7 +140,7 @@ export function rangeOutline(anchor: Coord, footprint: Footprint, radius: number
 }
 
 /** A range's strokes in each glyph pack. */
-const RING_GLYPHS: Readonly<Record<GlyphPack, Readonly<Record<RingStroke, string>>>> = {
+export const RING_GLYPHS: Readonly<Record<GlyphPack, Readonly<Record<RingStroke, string>>>> = {
   ascii: { level: "-", upright: "|", rise: "/", fall: "\\" },
   unicode: { level: "─", upright: "│", rise: "╱", fall: "╲" },
 }

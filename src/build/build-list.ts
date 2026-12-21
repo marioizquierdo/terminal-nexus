@@ -38,7 +38,7 @@ export type BuildListPlacement = Readonly<{
  */
 export function buildListPlacement(layout: Pick<BuildLayout, "panelRow" | "panelLastRow">, count: number, highlight: number): BuildListPlacement {
   const first = layout.panelRow + 2
-  const last = layout.panelLastRow
+  const last = panelSplit(layout, 0).topLast
   const room = Math.max(1, Math.floor((last - first + 1) / LIST_ROW_HEIGHT))
   // The highlighted row kept in the middle while it can be, the window pinned at either end — as every popup's list.
   const visible = Math.max(0, Math.min(count, room))
@@ -63,6 +63,43 @@ export function listIcon(art: readonly string[]): readonly Readonly<{ line: stri
   const left = Math.max(0, Math.floor((width - LIST_ICON_WIDTH) / 2))
   const top = Math.max(0, Math.floor((art.length - LIST_ICON_HEIGHT) / 2))
   return art.slice(top, top + LIST_ICON_HEIGHT).map((line, index) => ({ line: line.slice(left, left + LIST_ICON_WIDTH), x: left, y: top + index }))
+}
+
+/** How many main actions the panel ends in: Build, Nexus powers and Start round. */
+export const MAIN_ACTION_ROWS = 3
+
+/**
+ * **The panel in two parts** (the owner, 2026-12-20: "The left menu should split in two parts"): the main actions on its
+ * last rows; over them, with a line between, the building actions of the building under the cursor; a line over all of
+ * them; and the top part, the card or a list, down to the row above that line (`topLast`). `actionRows` are the frame
+ * rows of the actions, top to bottom, the building's first; `lines` the rows the lines are drawn on.
+ */
+export type PanelSplit = Readonly<{ actionRows: readonly number[]; lines: readonly number[]; topLast: number }>
+
+export function panelSplit(layout: Pick<BuildLayout, "panelLastRow">, buildingRows: number, mainRows: number = MAIN_ACTION_ROWS): PanelSplit {
+  const firstMain = layout.panelLastRow - mainRows + 1
+  const main = Array.from({ length: mainRows }, (_, index) => firstMain + index)
+  if (buildingRows <= 0) return { actionRows: main, lines: [firstMain - 1], topLast: firstMain - 2 }
+  const between = firstMain - 1
+  const firstBuilding = between - buildingRows
+  const building = Array.from({ length: buildingRows }, (_, index) => firstBuilding + index)
+  return { actionRows: [...building, ...main], lines: [firstBuilding - 1, between], topLast: firstBuilding - 2 }
+}
+
+/** Where the hand sits in the panel's top part while it holds the keyboard: its heading on the panel's first row, then
+ *  each power — its name's row and its description's `heights[i] - 1` rows — a blank row after each, as many as fit. */
+export type HandPlacement = Readonly<{ heading: number; rows: readonly Readonly<{ index: number; row: number; height: number }>[] }>
+
+export function handPlacement(layout: Pick<BuildLayout, "panelRow" | "panelLastRow">, heights: readonly number[]): HandPlacement {
+  const last = panelSplit(layout, 0).topLast
+  const rows: { index: number; row: number; height: number }[] = []
+  let row = layout.panelRow + 2
+  for (const [index, height] of heights.entries()) {
+    if (row + height - 1 > last) break
+    rows.push({ index, row, height })
+    row += height + 1
+  }
+  return { heading: layout.panelRow, rows }
 }
 
 /** Whether the info panel is the build menu now: while it holds the keyboard, and only then. */

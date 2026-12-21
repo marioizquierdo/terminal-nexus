@@ -128,6 +128,9 @@ export function buildMouseCommand(
     // closes, and nothing more — on the map the cursor also moves to where the click landed.
     if (hit.kind === "outside") {
       if (ui.popup.spec.click !== undefined) return ui.popup.spec.click
+      // The panel's main actions stay under the build menu and the hand: a click on one does it.
+      const action = inPanel(layout, event.column, event.row) ? ui.actions?.find((each) => each.row === event.row) : undefined
+      if (action !== undefined) return action.command
       const tile = tileAtCell(layout, camera, event.column, event.row)
       return tile === null ? { kind: "dismiss" } : { kind: "click-tile", x: tile.x, y: tile.y }
     }

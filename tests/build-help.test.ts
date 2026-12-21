@@ -86,19 +86,19 @@ test("the notice shows a command's answer over the map's corner, and after a com
 })
 
 test("the answers players rely on still show right after their command, and lapse at the next silent one", () => {
-  /** The Barracks placed, then deleted from its popup: the cursor onto it, Select, `[d] Delete`. */
+  /** The Barracks placed, then taken back from its actions: the cursor onto it, Select, `[U]ndo building`. */
   const deleted = (side: Side): void => {
     keys(side, ARM(1), ENTER)
     const barracks = side.build.state.planned[0]
     assert.ok(barracks !== undefined)
     side.build.dispatch({ kind: "look-at", x: barracks.anchor.x, y: barracks.anchor.y })
-    keys(side, ENTER, "d")
+    keys(side, ENTER, "u")
   }
   const cases: ReadonlyArray<readonly [name: string, drive: (side: Side) => void, text: RegExp, tone?: string]> = [
     ["a placement", (side) => keys(side, ARM(1), ENTER), /^Barracks placed \(credits: 60\) - \[u\] undo$/, "success"],
     ["a pick", (side) => keys(side, "n", "1"), new RegExp(`^${testBase().nexusDraft[0]!.name} picked\\.$`), "success"],
     ["undo", (side) => keys(side, ARM(1), ENTER, "u"), /^Barracks undone, 40 refunded\.$/],
-    ["delete", deleted, /^Barracks removed, 40 refunded\.$/],
+    ["undo on the building", deleted, /^Barracks undone, 40 refunded\.$/],
     ["cancel", (side) => keys(side, ARM(1), ESC), /^Cancelled\.$/],
     ["restart", (side) => keys(side, ESC, "r"), /^Build Phase restarted with these settings\.$/],
     ["a key refused while a building is armed", (side) => keys(side, ARM(1), "s"), /^Place the Barracks or cancel it first: \[enter\] or \[esc\]\.$/, "warning"],
@@ -138,7 +138,7 @@ test("the game menu lists [c] Controls and hotkeys right after Settings", () => 
   const side = buildSide()
   keys(side, ESC)
   const text = screenText(side)
-  assert.match(text, /\[s\] Start Battle[\s\S]*\[o\] Settings[\s\S]*\[c\] Controls and hotkeys[\s\S]*\[a\] Activity logs[\s\S]*\[v\] Save game[\s\S]*\[w\] Watch last battle[\s\S]*\[r\] Restart/)
+  assert.match(text, /\[s\] Start round 1[\s\S]*\[o\] Settings[\s\S]*\[c\] Controls and hotkeys[\s\S]*\[a\] Activity logs[\s\S]*\[v\] Save game[\s\S]*\[w\] Watch last battle[\s\S]*\[r\] Restart/)
   assert.match(text, new RegExp(CONTROLS_DESCRIPTION))
 })
 
@@ -260,7 +260,7 @@ test("the page is one table: every situation, every line fits at the floor, and 
   const sections = controlsPage()
   assert.deepEqual(
     sections.map((section) => section.heading),
-    ["THE MAP", "THE GROUND", "PLACING A BUILDING", "THE BUILD MENU", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
+    ["THE MAP", "THE GROUND", "PLACING A BUILDING", "THE PANEL", "THE BUILD MENU", "THE RALLY POINT", "POPUPS", "THE DIALOG", "SAVE GAME", "ANY LIST", "THE MOUSE", "THE BATTLE ROUND", "ANYWHERE"],
   )
   for (const size of SIZES) {
     const side = buildSide({ terminal: size })

@@ -262,6 +262,10 @@ export const ALL_SETTINGS = {
   /** How long the highlighted building's row flashes as the glide to the list lands (the owner: "it makes the selected
    *  area flash once"); a first guess. */
   buildFlashMs: { tier: "tuned", default: 140 },
+  /** How long the cursor's `<` takes to glide from one row of the info panel to another, Up and Down, or from one part of
+   *  it to another (the owner, 2026-12-20: "When the cursor moves up and down, it can also have a 'send' animation"); a
+   *  first guess, short so a held arrow never trails behind. */
+  panelGlideRowMs: { tier: "tuned", default: 90 },
 
   // --- Effects --------------------------------------------------------------------------------------
 

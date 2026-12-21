@@ -37,23 +37,23 @@ test("an unknown key name fails loudly instead of becoming some other key", () =
   assert.throws(() => parseKeyScript("Down Dwn"), /unknown key "Dwn"/)
 })
 
-test("Select three times builds a building — the build menu, the first building armed, placed — and a fourth opens the build menu again", () => {
-  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*4") })
-  assert.equal(run.frames.length, 5, "the opening screen plus one frame per key")
+test("Select four times builds a building — the actions on Build, the build menu, the first building armed, placed — and a fifth goes to the actions again", () => {
+  const run = runBuildPlaytest({ ...BASE, scenes: false, steps: parseKeyScript("Enter*5") })
+  assert.equal(run.frames.length, 6, "the opening screen plus one frame per key")
   const states = run.frames.map((frame) => frame.state)
-  // Enter on open ground gives the build menu the keyboard; Enter in it arms its highlighted building (the first);
-  // Enter on the map places what is armed, and the cursor moves beside it, where the next would go (the owner,
-  // 2026-12-20), so Enter again opens the build menu.
+  // Enter on open ground gives the panel's actions the keyboard on Build; Enter on Build opens the build menu; Enter in
+  // it arms its highlighted building (the first); Enter on the map places what is armed, and the cursor moves beside it,
+  // where the next would go (the owner, 2026-12-20), so Enter again goes to the actions.
   assert.deepEqual(
     states.map((state) => state.popup ?? (state.armed === null ? "map" : "placing")),
-    ["map", "build", "placing", "map", "build"],
+    ["map", "actions", "build", "placing", "map", "actions"],
   )
   assert.deepEqual(
     states.map((state) => state.planned.length),
-    [0, 0, 0, 1, 1],
+    [0, 0, 0, 0, 1, 1],
   )
-  assert.match(frameToText(run.frames[3]!.frame), /Barracks placed \(credits: 60\) - \[u\] undo/)
-  assert.match(frameToText(run.frames[4]!.frame), /\* 60\b/u)
+  assert.match(frameToText(run.frames[4]!.frame), /Barracks placed \(credits: 60\) - \[u\] undo/)
+  assert.match(frameToText(run.frames[5]!.frame), /\* 60\b/u)
   assert.equal(run.ended, null)
 })
 

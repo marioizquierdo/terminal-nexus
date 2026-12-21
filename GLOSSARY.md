@@ -52,8 +52,9 @@ The words to know first. Every section below builds on them.
   where, its building actions, its building layout and its rally point. _Avoid_: plan (in new formats, commands or
   pages).
 - **Battle Round** — the part that ends each round, where both sides' build actions play out on their own: 360 ticks
-  (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere; the button that starts one
-  reads **Start Battle**. _Avoid_: Pulse, Battle step or wave (for the round's battle).
+  (30 in-game seconds) unless the setup says otherwise. It is the player's word everywhere; the main action that starts
+  one reads **Start round 2**, naming the round. _Avoid_: Pulse, Battle step or wave (for the round's battle), Start
+  Battle (the button's old label).
 - **regroup** — the survivors' rest at the start of the Build Phase: 10 in-game seconds, played while the player
   builds (the Build Phase itself has no clock). Army groups within 12 tiles of the enemy step back for 2 seconds, the
   main army group holds, and stragglers march toward a larger army group or their own building. Then each army group
@@ -192,18 +193,23 @@ where ui-patterns and this page disagree, ui-patterns wins.
 - **hovered**, **pressed**, **armed** — what the pointer is over; a button held down; a building being placed, which
   holds the keyboard. _Avoid_: placing (as a mode).
 - **top bar**, **info panel**, **map**, **the notice** — the screen's regions: the title, credits and supply, and what
-  Esc does; the panel that shows one card over the Start Battle button — on bare ground the ground's, which says the
-  round and offers `[b] Build` — and the build menu while it holds the keyboard; the battlefield, at rest when nothing is armed or open (it has no modes); a command's answer, typed over the
+  Esc does; the panel at the left, one card in its top part (on bare ground the ground's, which says the round), or the
+  build menu or the hand while it holds the keyboard, and the panel's actions under it; the battlefield, at rest when nothing is armed or open (it has no modes); a command's answer, typed over the
   map's bottom-left corner, or beside the cursor when short and about its tile, for a few seconds. _Avoid_: side panel, bottom
   line, bottom bar, Explore Map, plain navigation, the credits line, menu (for the panel), focus and highlight bar (as
   where the keyboard is).
 - **card**, **quick action** — what the info panel shows for the thing under the cursor (icon, title, subtitle,
-  description, numbers), and a button at its bottom; Enter takes the first.
-- **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start Battle
-  row. A **context popup** opens beside the cursor with exactly its card's quick actions (the **building popup**); a
-  **modal popup** opens in the middle; the **game menu** is the modal popup Esc opens, Start Battle its first row; a
-  **message** has nothing to choose. **Highlight** is the chosen row of a popup or of the build menu, and only that.
-  _Avoid_: build popup, tile popup (both retired 2026-12-18).
+  description, numbers), and a button at its bottom: only an armed building's card has them, Place and Cancel.
+- **the panel's actions**, **main actions** — the info panel's bottom rows: the building's own actions under the
+  cursor (Undo building among them while it is planned), a line, then the main actions, `[B]uild`, `[N]exus powers`
+  and `[S]tart round N`, always the last three. Enter on the map gives them the keyboard, and the cursor waits as a `<`
+  beside the row. _Avoid_: building popup, context popup (both retired 2026-12-20).
+- **hand** — the Nexus powers dealt this round, listed in the info panel's top part while `[N]exus powers` has the
+  keyboard; the powers kept so far are in the **Nexus box** at the map's top left beside it.
+- **popup** — a one-shape overlay with `[x]` in its title bar, holding only its choices: no Close row, no Start row. A
+  **modal popup** opens in the middle; the **game menu** is the modal popup Esc opens, Start its first row; a
+  **message** has nothing to choose. **Highlight** is the chosen row of a popup, of the panel's actions or of the build
+  menu, and only that. _Avoid_: build popup, tile popup (both retired 2026-12-18).
 - **title menu** — the first screen.
 - **build menu** — the buildings that can be placed this round (`buildMenu` in the code), listed in the info panel
   under the units and credits once Enter on open ground (or `b`) gives it the keyboard: each its picture, name and cost,

@@ -1,18 +1,20 @@
-// The build menu in the info panel (docs/system-design/ui-patterns.md, "The build menu"; the owner, 2026-12-18 and
-// 2026-12-19, twice). On bare ground the panel is the ground's card — its title on top, the round and the battle in one
-// line where a description would be, `[b] Build` its quick action; Enter or `b` gives the build menu the keyboard on the
-// building armed last, under "Select Building": each building its picture, its name and cost, and a blank row, the
-// highlighted one's subtitle on that row; no Start Battle; no cursor and no ghost on the map; a glide to the row that
-// flashes it once as it lands; Up, Down and Enter arm one; everything going back goes back to the map. Driven through
-// raw bytes into the real adapters.
+// The info panel's actions and the build menu in it (docs/system-design/ui-patterns.md, "The info panel's actions" and
+// "The build menu"; the owner, 2026-12-18 to 2026-12-20). The panel ends in the main actions, `[B]uild`, `[N]exus
+// powers` and `[S]tart round 1`, a line over them; Enter on the map gives them the keyboard on the top row, and the
+// cursor becomes a `<` just right of the panel, level with that row. Build puts the build menu in the panel's top part:
+// each building its picture, its name and cost, and a blank row, the highlighted one's subtitle on that row; Up and Down
+// come round inside it; Enter arms one. Esc goes back to the map from either. Driven through raw bytes into the real
+// adapters.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { LIST_ICON_HEIGHT, LIST_ICON_WIDTH, buildListPlacement, listIcon } from "../src/build/build-list.ts"
+import { LIST_ICON_HEIGHT, LIST_ICON_WIDTH, buildListPlacement, listIcon, panelSplit } from "../src/build/build-list.ts"
 import { cardText } from "../src/build/card.ts"
-import { OUTSIDE_BASE } from "../src/build/state.ts"
+import { OUTSIDE_BASE, mainActions, nearBase, panelActions } from "../src/build/state.ts"
 import { cellForTile } from "../src/build/layout.ts"
 import { BuildAnimation } from "../src/view/build-live.ts"
+import { shownBuildRange } from "../src/view/build-areas.ts"
+import { hotkeyLabel } from "../src/view/panel-actions.ts"
 import { TUNING } from "../src/build/tuning.ts"
 import { cellAt } from "../src/view/frame.ts"
 import { DOWN, ENTER, ESC, MAXIMUM, OPEN_GROUND, UP, buildSide, clickPanelRow, compose, keys, noticeText, panelLines, screenText } from "./build-helpers.ts"
@@ -20,8 +22,6 @@ import type { Side } from "./build-helpers.ts"
 
 /** Open ground far outside the starter base. */
 const FAR: Readonly<{ x: number; y: number }> = { x: 60, y: 24 }
-/** Ground inside the enemy's build range, beside its Nexus. */
-const ENEMY_GROUND: Readonly<{ x: number; y: number }> = { x: 84, y: 26 }
 
 function panel(side: Side): string {
   return panelLines(side, compose(side))
@@ -29,25 +29,57 @@ function panel(side: Side): string {
     .join("\n")
 }
 
-/** The panel row (from the panel's first) that `[b] Build` is drawn on, or -1. */
-const buildActionRow = (side: Side): number => panel(side).split("\n").findIndex((line) => line.startsWith("[b] Build"))
+/** The frame row of the cursor's `<` beside the panel, if it is drawn there. */
+function pointer(side: Side): number | null {
+  const frame = compose(side)
+  const x = side.layout.mapBox.left + 1
+  for (let y = 0; y < frame.height; y += 1) if (cellAt(frame, x, y).glyph === "<") return y
+  return null
+}
 
-test("on open ground the panel is the ground's card: its title on top, the round and the battle where a description would be, [b] Build; no list", () => {
+/** What the map shows of the build range now. */
+const rangeShown = (side: Side): unknown => shownBuildRange({ context: side.context, state: side.build.state } as never)
+
+test("the panel ends in the main actions, a line over them: [B]uild, [N]exus powers, [S]tart round 1", () => {
   for (const terminal of [undefined, MAXIMUM]) {
     const side = buildSide(terminal === undefined ? {} : { terminal })
     const lines = panel(side).split("\n")
-    assert.match(lines[0] ?? "", /Open ground/, "the title on the panel's first row, as on every card")
-    assert.match(lines.join(" "), /Build Phase, round 1 of 8\./)
-    assert.ok(buildActionRow(side) > 0, "[b] Build, the card's quick action")
-    assert.match(lines.at(-1) ?? "", /\[s\] Start Battle/)
-    for (const item of side.context.buildMenu) assert.ok(!lines.join("\n").includes(item.label), `no ${item.label}: the list waits for Enter`)
+    assert.match(lines[0] ?? "", /Open ground/, "the card on top")
+    assert.deepEqual(lines.slice(-3), ["[B]uild", "[N]exus powers", "[S]tart round 1"])
+    assert.match(lines.at(-4) ?? "", /^-+$/u, "a line over them")
+    for (const item of side.context.buildMenu) assert.ok(!lines.join("\n").includes(item.label), `no ${item.label}: the list waits for Build`)
   }
+  assert.equal(hotkeyLabel("s", "Start round 2").text, "[S]tart round 2")
+  assert.equal(hotkeyLabel("z", "Hold production").text, "[z] Hold production", "a key not in the word stands before it")
 })
 
-test("Enter opens the build menu: the units and credits on top (and off the top bar), each building its picture, name and cost, a blank row under all but the highlighted one", () => {
+test("Enter on the map gives the actions the keyboard on Build: the cursor is a < beside its row, and the map lights the build range", () => {
+  const side = buildSide()
+  assert.equal(pointer(side), null, "no < on the map")
+  assert.equal(rangeShown(side), null, "no build range on the map at rest")
+  keys(side, ENTER)
+  assert.equal(side.build.state.popup, "actions")
+  assert.equal(side.build.state.popupHighlight, 0)
+  const rows = panelSplit(side.layout, 0).actionRows
+  assert.equal(pointer(side), rows[0], "the < level with Build")
+  const at = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
+  assert.notEqual(cellAt(compose(side, {}, "truecolor"), at.x, at.y).style.inverse, true, "the cursor has left its tile")
+  assert.notEqual(rangeShown(side), null, "Build hovered: the build range")
+  keys(side, DOWN)
+  assert.equal(pointer(side), rows[1], "Down: the < on Nexus powers")
+  assert.equal(rangeShown(side), null, "and the build range goes away")
+  keys(side, DOWN, DOWN)
+  assert.equal(side.build.state.popupHighlight, 0, "a tap past the bottom comes round")
+  keys(side, ESC)
+  assert.equal(side.build.state.popup, null, "Esc: back to the map")
+  assert.deepEqual(side.build.state.cursor, OPEN_GROUND, "the cursor where it was")
+})
+
+test("Build opens the build menu over the actions: the units and credits on top, each building its picture, name and cost, a blank row under all but the highlighted one", () => {
   for (const terminal of [undefined, MAXIMUM]) {
     const side = buildSide(terminal === undefined ? {} : { terminal })
-    keys(side, ENTER)
+    keys(side, ENTER, ENTER)
+    assert.equal(side.build.state.popup, "build")
     const text = panel(side)
     const lines = text.split("\n")
     assert.match(lines[0] ?? "", /^units \d+\/\d+ +\S \d+$/u, "the units at the left, the credits at the right")
@@ -62,14 +94,15 @@ test("Enter opens the build menu: the units and credits on top (and off the top 
       if (index === 0) assert.ok(second.startsWith(subtitle), `${item.label}, highlighted: its subtitle`)
       else assert.equal(second.trim(), "", `${item.label}: a blank row under it`)
     }
-    assert.doesNotMatch(text, /Start Battle|\[1\]/, "no Start Battle and no digits while a building is chosen")
+    assert.deepEqual(lines.slice(-3), ["[B]uild", "[N]exus powers", "[S]tart round 1"], "the main actions stay under it")
+    assert.equal(pointer(side), placed.rows[0]!.row, "the < on the highlighted building")
   }
 })
 
 test("while a building is chosen the map has no cursor and no ghost", () => {
   const side = buildSide()
   const before = compose(side, {}, "truecolor")
-  keys(side, ENTER)
+  keys(side, ENTER, ENTER)
   const frame = compose(side, {}, "truecolor")
   const cursor = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
   assert.equal(cellAt(before, cursor.x, cursor.y).style.inverse, true, "the cursor, before")
@@ -84,20 +117,21 @@ test("while a building is chosen the map has no cursor and no ghost", () => {
   }
 })
 
-test("the cursor glides to the highlighted row as the list opens and flashes it once; moving first lands without the flash; Enter glides back", () => {
+test("the cursor glides to the panel and flashes the row it lands on, glides from row to row, and glides back to the map as a building is armed", () => {
   const side = buildSide()
   const animation = new BuildAnimation(TUNING)
   animation.frame(side.build.state, 0)
   keys(side, ENTER)
   const opening = animation.frame(side.build.state, 1000)
-  assert.equal(opening.buildGlide?.toward, "list")
-  assert.equal(TUNING.buildGlideListMs, 220)
-  // Halfway, the glide's head between the panel's row and the map.
+  assert.equal(opening.buildGlide?.from.kind, "map")
+  assert.equal(opening.buildGlide?.to.kind, "panel")
+  assert.equal(opening.buildGlide?.lengthMs, TUNING.buildGlideListMs)
+  // Halfway, the glide's head between the map and the panel.
   const half = animation.frame(side.build.state, 1000 + TUNING.buildGlideListMs / 2)
   const frame = compose(side, { buildGlide: half.buildGlide! }, "truecolor")
   const mapX = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor).x
   const heads = [...Array(frame.height).keys()].flatMap((y) =>
-    [...Array(frame.width).keys()].filter((x) => cellAt(frame, x, y).style.inverse === true && cellAt(frame, x, y).style.bold === true && x > side.layout.panelColumn + LIST_ICON_WIDTH && x < mapX),
+    [...Array(frame.width).keys()].filter((x) => cellAt(frame, x, y).style.inverse === true && cellAt(frame, x, y).style.bold === true && x > side.layout.mapBox.left && x < mapX),
   )
   assert.ok(heads.length > 0, "the glide's head is on its way")
   // Landed: the row flashes once, then nothing.
@@ -105,32 +139,28 @@ test("the cursor glides to the highlighted row as the list opens and flashes it 
   assert.equal(landed.buildGlide, undefined)
   assert.equal(landed.listFlash, true)
   assert.equal(animation.frame(side.build.state, 1000 + TUNING.buildGlideListMs + TUNING.buildFlashMs + 1).listFlash, undefined)
+  // Down: a short glide to the next row, no flash.
+  keys(side, DOWN)
+  const row = animation.frame(side.build.state, 2000)
+  assert.equal(row.buildGlide?.lengthMs, TUNING.panelGlideRowMs)
+  assert.equal(animation.frame(side.build.state, 2000 + TUNING.panelGlideRowMs + 1).listFlash, undefined, "no flash from row to row")
+  // Up and Enter: the build menu, another part — a glide there, and its row flashes.
+  keys(side, UP, ENTER)
+  animation.frame(side.build.state, 3000)
+  assert.equal(animation.frame(side.build.state, 3000 + TUNING.panelGlideRowMs + 1).listFlash, true)
   // Enter arms: the glide goes back to the map, at its own speed.
   keys(side, ENTER)
-  const back = animation.frame(side.build.state, 2000)
-  assert.equal(back.buildGlide?.toward, "map")
+  const back = animation.frame(side.build.state, 4000)
+  assert.equal(back.buildGlide?.to.kind, "map")
   assert.equal(back.buildGlide?.lengthMs, TUNING.buildGlideMapMs)
-  // Down before the glide lands: the keyboard has moved at once, and the glide lands without the flash.
-  keys(side, ESC)
-  const moving = new BuildAnimation(TUNING)
-  moving.frame(side.build.state, 0)
-  keys(side, ENTER)
-  moving.frame(side.build.state, 3000)
-  keys(side, DOWN)
-  assert.equal(side.build.state.popupHighlight, 1, "the keyboard never waits for the glide")
-  assert.equal(moving.frame(side.build.state, 3000 + 50).buildGlide?.row, 0, "it still flies to the row it set out for")
-  assert.equal(moving.frame(side.build.state, 3000 + TUNING.buildGlideListMs + 1).listFlash, undefined, "no flash")
-  // Esc from the list: no glide. Reduced motion: none.
-  keys(side, ESC)
-  assert.equal(moving.frame(side.build.state, 4000).buildGlide, undefined)
-  keys(side, ENTER)
-  assert.equal(moving.frame(side.build.state, 5000, { reducedMotion: true }).buildGlide, undefined)
+  // Reduced motion: none.
+  keys(side, ESC, ENTER)
+  assert.equal(animation.frame(side.build.state, 5000, { reducedMotion: true }).buildGlide, undefined)
 })
 
-test("Enter on open ground gives the list the keyboard; Down and Enter arm a building, and the cursor stays where it was", () => {
+test("Enter, Enter, Down, Enter arms a building, and the cursor stays where it was", () => {
   const side = buildSide()
-  keys(side, ENTER)
-  assert.equal(side.build.state.popup, "build")
+  keys(side, ENTER, ENTER)
   assert.equal(side.build.state.popupHighlight, 0, "the first building, the first time")
   keys(side, DOWN, ENTER)
   assert.equal(side.build.state.popup, null)
@@ -142,27 +172,31 @@ test("Enter on open ground gives the list the keyboard; Down and Enter arm a bui
 
 test("the list opens on the building armed last", () => {
   const side = buildSide()
-  keys(side, ENTER, DOWN, DOWN, ENTER, ESC)
+  keys(side, "b", DOWN, DOWN, ENTER, ESC)
   assert.equal(side.build.state.armed, null)
-  keys(side, ENTER)
+  keys(side, "b")
   assert.equal(side.build.state.popupHighlight, 2)
 })
 
-test("everything going back goes back to the map: Esc leaves the list, Esc cancels what is armed, and Esc on the map is the game menu", () => {
+test("everything going back goes back to the map: Esc leaves the actions and the list, Esc cancels what is armed, and Esc on the map is the game menu", () => {
   const side = buildSide()
   keys(side, ENTER, ESC)
   assert.equal(side.build.state.popup, null)
   keys(side, ENTER, ENTER, ESC)
+  assert.equal(side.build.state.popup, null, "from the list straight to the map")
+  keys(side, ENTER, ENTER, ENTER, ESC)
   assert.equal(side.build.state.armed, null)
   assert.equal(side.build.state.popup, null)
   keys(side, ESC)
   assert.equal(side.build.state.popup, "game-menu")
 })
 
-test("Up from the first building comes round to the last; s still starts the battle from the list, and b closes it", () => {
+test("Up and Down come round inside the build menu and never reach the actions under it; s still starts the battle from it, and b closes it", () => {
   const side = buildSide()
-  keys(side, ENTER, UP)
+  keys(side, "b", UP)
   assert.equal(side.build.state.popupHighlight, side.context.buildMenu.length - 1)
+  keys(side, DOWN)
+  assert.equal(side.build.state.popupHighlight, 0)
   keys(side, "s")
   assert.equal(side.build.state.popup, "rally-point")
   const other = buildSide()
@@ -177,64 +211,65 @@ test("no digit arms a building", () => {
   assert.equal(side.build.state.popup, null)
 })
 
-test("after a placement the cursor moves beside the building, where the next would go: Enter, Enter, Enter places another", () => {
+test("after a placement the cursor moves beside the building, where the next would go: Enter four times places another", () => {
   const side = buildSide()
-  keys(side, ENTER, ENTER, ENTER)
+  keys(side, ENTER, ENTER, ENTER, ENTER)
   assert.equal(side.build.state.planned.length, 1)
   assert.equal(side.build.state.armed, null)
   assert.notDeepEqual(side.build.state.cursor, OPEN_GROUND, "off the building just placed")
   keys(side, ENTER)
-  assert.equal(side.build.state.popup, "build", "Enter opens the build menu again")
-  assert.equal(side.build.state.popupHighlight, 0, "on the building just placed")
+  assert.equal(side.build.state.popup, "actions", "Enter: the actions, on Build")
+  assert.equal(panelActions(side.context, side.build.state)[side.build.state.popupHighlight]?.label, "Build")
+  keys(side, ENTER)
+  assert.equal(side.build.state.popupHighlight, 0, "the list on the building just placed")
   keys(side, ENTER, ENTER)
   assert.equal(side.build.state.planned.length, 2, "and the next goes down where the cursor was sent")
 })
 
-test("outside the build range Enter opens nothing: Can't build here beside the cursor, Enter again takes it away, and [b] Build is quiet", () => {
+test("away from the base Build is grey and still taken: the build menu opens, and choosing a building moves the cursor into the base", () => {
   const side = buildSide({ cursor: FAR })
-  const row = buildActionRow(side)
-  assert.ok(row > 0, "still shown")
-  const frame = compose(side, {}, "truecolor")
-  assert.equal(cellAt(frame, side.layout.panelColumn + 4, side.layout.panelRow + row).style.fgRole, "chrome.muted", "quiet")
+  assert.equal(mainActions(side.context, side.build.state)[0]?.dim, true, "grey")
+  const row = panelSplit(side.layout, 0).actionRows[0]!
+  assert.equal(cellAt(compose(side, {}, "truecolor"), side.layout.panelColumn + 4, row).style.fgRole, "chrome.muted")
   keys(side, ENTER)
-  assert.equal(side.build.state.popup, null)
-  assert.equal(side.build.state.status.text, OUTSIDE_BASE)
+  assert.equal(side.build.state.popup, "actions")
+  keys(side, ENTER)
+  assert.equal(side.build.state.popup, "build", "the build menu opens all the same")
+  keys(side, ENTER)
+  assert.notEqual(side.build.state.armed, null)
+  assert.ok(nearBase(side.context, side.build.state, side.build.state.cursor), "the cursor in the base")
+})
+
+test("placing outside the build range says Can't build here beside the cursor, and nothing is placed", () => {
+  const side = buildSide()
+  keys(side, "b", ENTER)
+  for (let step = 0; step < 6; step += 1) keys(side, "\u001b[1;2C")
+  keys(side, ENTER)
+  assert.equal(side.build.state.planned.length, 0)
   assert.equal(OUTSIDE_BASE, "Can't build here.")
+  assert.equal(side.build.state.status.text, OUTSIDE_BASE)
+  assert.deepEqual(side.build.state.status.tile, side.build.state.cursor, "about the cursor's tile, so it is said beside it")
   assert.ok(noticeText(side).includes(OUTSIDE_BASE))
-  keys(side, ENTER)
-  assert.equal(side.build.state.status.text, "", "Enter again: gone")
-  keys(side, ENTER)
-  assert.equal(side.build.state.status.text, OUTSIDE_BASE, "and once more: back")
 })
 
-test("on the enemy's ground Enter says nothing: the cursor's blink is the answer", () => {
-  const side = buildSide({ cursor: ENEMY_GROUND })
-  keys(side, ENTER)
-  assert.equal(side.build.state.popup, null)
-  assert.equal(side.build.state.status.text, "")
-})
-
-test("Enter blinks the cursor: out while it is pressed, back as it is let go, wherever it is pressed", () => {
-  for (const cursor of [OPEN_GROUND, FAR, ENEMY_GROUND]) {
+test("Enter blinks the cursor: out while it is pressed, back as it is let go — on the map, and the < beside the panel", () => {
+  for (const cursor of [OPEN_GROUND, FAR]) {
     const side = buildSide({ cursor })
     const at = cellForTile(side.layout, side.build.state.camera, side.build.state.cursor)
     assert.equal(cellAt(compose(side, {}, "truecolor"), at.x, at.y).style.inverse, true, "the cursor")
     const pressed = compose(side, { pressed: { command: { kind: "select" }, label: "enter" } }, "truecolor")
     assert.notEqual(cellAt(pressed, at.x, at.y).style.inverse, true, "out while Enter is down")
   }
-})
-
-test("b off open ground moves the cursor to the nearest open ground and opens the list", () => {
-  const side = buildSide({ cursor: { x: 18, y: 11 } })
-  keys(side, "n", ESC) // onto the Nexus
-  keys(side, "b")
-  assert.equal(side.build.state.popup, "build")
-})
-
-test("the first click on a row points at it, the second arms it", () => {
   const side = buildSide()
-  // A click on the card's [b] Build opens the list.
-  clickPanelRow(side, side.layout.panelRow + buildActionRow(side))
+  keys(side, ENTER)
+  const row = pointer(side)!
+  const pressed = compose(side, { pressed: { command: { kind: "open-build" }, label: "enter" } })
+  assert.notEqual(cellAt(pressed, side.layout.mapBox.left + 1, row).glyph, "<", "the < blinks too")
+})
+
+test("a click on [B]uild opens the build menu; there, the first click on a row points at it, the second arms it", () => {
+  const side = buildSide()
+  clickPanelRow(side, panelSplit(side.layout, 0).actionRows[0]!)
   assert.equal(side.build.state.popup, "build")
   const placed = buildListPlacement(side.layout, side.context.buildMenu.length, 0)
   const second = placed.rows[1]!

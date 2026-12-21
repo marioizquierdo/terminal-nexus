@@ -88,9 +88,9 @@ test("a building's card: its glyphs, its title and subtitle, its description, it
     // Its quick actions are the two that placing has, and nothing of the rest of the game.
     assert.match(card, /^\[enter\] Place *$/m)
     assert.match(card, /^\[esc\] Cancel *$/m)
-    // Only the Start Battle button below them, which the panel always ends on.
-    assert.match(lines[lines.length - 1] as string, /^ *\[s\] Start Battle *$/)
-    assert.doesNotMatch(lines.slice(0, -1).join("\n"), /\[\d\]|\[n\]|\[s\]|\[b\] Build/)
+    // Only the main actions below them, which the panel always ends on.
+    assert.deepEqual(lines.slice(-3).map((line) => line.trimEnd()), ["[B]uild", "[N]exus powers", "[S]tart round 1"])
+    assert.doesNotMatch(lines.slice(0, -3).join("\n"), /\[\d\]|\[n\]|\[s\]|\[N\]|\[S\]|\[B\]uild/)
     assert.doesNotMatch(card, /undo|remove|bksp/)
   }
 })

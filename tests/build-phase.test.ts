@@ -412,7 +412,8 @@ test("legality: an illegal placement is refused with a reason and nothing is mov
   moveTo(build, { x: 34, y: 14 })
   build.handleData(ENTER, layout)
   assert.equal(build.state.planned.length, 0)
-  assert.match(build.state.status.text, /outside your build range at 33,14/)
+  assert.equal(build.state.status.text, "Can't build here.")
+  assert.deepEqual(build.state.status.tile, { x: 34, y: 14 }, "said beside the cursor")
   assert.deepEqual(build.state.cursor, { x: 34, y: 14 }, "the cursor did not slide into the range")
 
   // The battlefield's own edge, where a 3x2 footprint hangs off it: a Nexus standing at the north-west corner, so the
@@ -444,7 +445,7 @@ test("legality: a second building may not overlap the first one planned", () => 
   assert.match(build.state.status.text, /the Barracks is here/)
 })
 
-test("build actions are revisable: remove under the cursor, and undo the last one", () => {
+test("build actions are revisable: u takes back the building under the cursor, or else the last one", () => {
   const { build, layout } = session()
   build.dispatch({ kind: "arm", index: 0 })
   build.run([{ kind: "move-cursor", dx: 8, dy: 0 }, { kind: "place" }, { kind: "arm", index: 0 }])
@@ -453,14 +454,15 @@ test("build actions are revisable: remove under the cursor, and undo the last on
   assert.equal(build.state.planned.length, 2)
   build.handleData("u", layout)
   assert.equal(build.state.planned.length, 1)
-  // Select on a planned building and its Delete remove it, wherever in the build actions it came from.
+  // Enter on a planned building gives its actions the keyboard, Undo building among them; `u` takes it back.
   const left = build.state.planned[0]
   assert.ok(left !== undefined)
   moveTo(build, left.anchor)
   build.handleData(ENTER, layout)
-  assert.equal(build.state.popup, "building-actions")
-  build.handleData("d", layout)
-  assert.equal(build.state.planned.length, 0)
+  assert.equal(build.state.popup, "actions")
+  build.handleData("u", layout)
+  assert.equal(build.state.planned.length, 0, build.state.status.text)
+  assert.equal(build.state.popup, null, "back to the map")
   build.handleData("u", layout)
   assert.match(build.state.status.text, /Nothing to undo/)
 })
@@ -524,12 +526,12 @@ test("spending is exactly as revisable as the build actions: placing spends, rem
   assert.equal(spent(context, build.state), barracks.cost + turret.cost)
   assert.equal(remaining(context, build.state), STARTER_ALLOTMENT - barracks.cost - turret.cost)
 
-  // Undo refunds the last one exactly, and Delete in a building's popup refunds whichever it is.
+  // Undo refunds the last one exactly, and on a planned building whichever it is.
+  moveTo(build, { x: 40, y: 20 })
   build.handleData("u", layout)
   assert.equal(spent(context, build.state), barracks.cost)
   moveTo(build, build.state.planned[0]?.anchor ?? { x: 0, y: 0 })
-  build.handleData(ENTER, layout)
-  build.handleData("d", layout)
+  build.handleData("u", layout)
   assert.equal(spent(context, build.state), 0)
   assert.equal(remaining(context, build.state), STARTER_ALLOTMENT, "the allotment came back whole")
 })
@@ -728,8 +730,9 @@ test("a refusal's message clears once the cursor leaves the tile it was about", 
   assert.equal(build.state.status.text, "", "an answer outlived the next command, which said nothing")
 })
 
-test("Enter on open ground opens the build menu in the base, and away from it says why at the cursor and opens nothing", () => {
-  // The owner, 2026-12-18: outside the build range Enter shows "you cannot build here" right at the cursor.
+test("Enter on open ground gives the panel's actions the keyboard on Build, in the base or away from it, and the cursor stays", () => {
+  // The owner, 2026-12-20: Build is grey outside the build area, but Enter still goes to it; "Can't build here" waits
+  // for a placement tried there.
   const context = testBase()
   const enemy = enemyNexusTile(context)
   assert.ok(enemy !== null)
@@ -740,16 +743,13 @@ test("Enter on open ground opens the build menu in the base, and away from it sa
     build.handleData(ENTER, layout)
     return build
   }
-  // Away from the base: nothing opens, the answer is at the cursor, and the cursor stays.
-  const build = open(far)
-  assert.equal(build.state.popup, null)
-  assert.equal(build.state.status.text, OUTSIDE_BASE)
-  assert.deepEqual(build.state.status.tile, far, "the answer is not about the cursor's tile")
-  assert.deepEqual(build.state.cursor, far, "Enter moved the cursor")
-  // In the base: the build menu, the cursor where it was.
-  const home = open({ x: 18, y: 13 })
-  assert.equal(home.state.popup, "build")
-  assert.deepEqual(home.state.cursor, { x: 18, y: 13 })
+  for (const cursor of [far, { x: 18, y: 13 }]) {
+    const build = open(cursor)
+    assert.equal(build.state.popup, "actions")
+    assert.equal(build.state.popupHighlight, 0, "on Build")
+    assert.notEqual(build.state.status.text, OUTSIDE_BASE)
+    assert.deepEqual(build.state.cursor, cursor, "Enter moved the cursor")
+  }
   // `e` on the map goes onto the enemy's Nexus.
   const fromMap = readyBuildSession({ context, cursor: far, viewport: layout.viewport })
   fromMap.handleData("e", layout)

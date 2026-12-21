@@ -297,10 +297,10 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   clickEscLabel(byMouse)
   assert.equal(byMouse.build.state.popup, "game-menu")
   clickPopupOption(byMouse, "r")
-  // On open ground a click on the card's `[b] Build` opens the build menu on its first building; a click on that row,
-  // already highlighted, arms it; a click on the tile the cursor is on places it.
-  const buildRow = panelLines(byMouse, compose(byMouse)).findIndex((line) => line.startsWith("[b] Build"))
-  assert.ok(buildRow >= 0, "no [b] Build on open ground's card")
+  // A click on the panel's `[B]uild` opens the build menu on its first building; a click on that row, already
+  // highlighted, arms it; a click on the tile the cursor is on places it.
+  const buildRow = panelLines(byMouse, compose(byMouse)).findIndex((line) => line.startsWith("[B]uild"))
+  assert.ok(buildRow >= 0, "no [B]uild in the panel")
   clickPanelRow(byMouse, byMouse.layout.panelRow + buildRow)
   assert.equal(byMouse.build.state.popup, "build")
   const barracks = buildListPlacement(byMouse.layout, byMouse.context.buildMenu.length, 0).rows[0]!
