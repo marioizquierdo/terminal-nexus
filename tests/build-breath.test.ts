@@ -54,7 +54,8 @@ function gameMenu(experiments: Readonly<{ popupPulseMs?: number }> = {}): Side {
 }
 
 /** Every popup there is, and the state that shows it — a message needs its words. */
-const EVERY_POPUP: readonly Popup[] = ["nexus-powers", "game-menu", "settings", "export", "message", "controls", "activity-logs"]
+// The panel's own parts — its actions, the build menu, the hand — draw no box, so nothing breathes there.
+const EVERY_POPUP: readonly Popup[] = ["game-menu", "settings", "export", "message", "controls", "activity-logs"]
 const showing = (state: BuildState, popup: Popup): BuildState => ({
   ...state,
   popup,
@@ -307,8 +308,8 @@ test("the border stops the frame the last popup closes, leaving only the cursor'
   assert.equal(side.build.state.popup, "game-menu")
   assert.deepEqual(animation.frame(side.build.state, 5000).popupBorder, breathing(0))
   assert.deepEqual(animation.frame(side.build.state, 5100).popupBorder, breathing(100))
-  // Another popup in its place — the Nexus powers, then Settings — is its own border, from rest.
-  const menu = showing(side.build.state, "nexus-powers")
+  // Another popup in its place — Controls, then Settings — is its own border, from rest.
+  const menu = showing(side.build.state, "controls")
   assert.deepEqual(animation.frame(menu, 6000).popupBorder, breathing(0))
   assert.deepEqual(animation.frame(menu, 6400).popupBorder, breathing(400))
   const settings = showing(side.build.state, "settings")

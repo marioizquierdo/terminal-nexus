@@ -121,8 +121,9 @@ and is kept by that one building. A **mode** belongs to a `set`; the first of a 
 changes nothing and costs nothing. An **order** names one of the game's orders (`hold`, Hold production). `effects`
 are Nexus power effects naming this building, the kinds with a building form: `addWaves`, `addPerWave`,
 `modifyAbility`, `modifyAttack`, `setTargetPreference`. `requires` may name the building's own upgrades and buildings
-standing; `notes` says why its numbers are what they are. Keys: the order's own (`z`), then `c v b f` by position, at
-most four upgrades and modes. One card gives a building its actions.
+standing; `notes` says why its numbers are what they are. Keys: the order's own (`z`), `c v f` the upgrades by position (at
+most three), and `t` the one set of modes, which steps to the set's next mode; its row is the set's name (`target` reads
+`Target`) with the mode in force at its right. Never `b`, which is always Build. One card gives a building its actions.
 
 ```json
 "actions": [

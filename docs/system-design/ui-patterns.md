@@ -11,7 +11,7 @@ Work these in order; each step ends on a condition you can check.
    of the screen is an existing pattern, or a new one named in this document in the same pull request
    (a *card reveal*, a *see-through style*), and the name is used in code comments and the
    pull request too.
-2. **Make the floor work: keyboard, click, driver.** Every action is a quick action or a row with a visible
+2. **Make the floor work: keyboard, click, driver.** Every action is a row with a visible
    `[key]`, and a click on it sends what its key sends. *Done when* a test drives the real adapters with raw keys
    and clicks and reaches every action with Move, Select and Back alone (*The controller*).
 3. **Wire the way back.** Esc and `x` go back one level; only the game menu's Quit leaves; the top bar's right
@@ -22,9 +22,9 @@ Work these in order; each step ends on a condition you can check.
    there; a tap is one row and a hold keeps the game's pace; Shift,
    PageUp/PageDown and Home/End jump to the ends. *Done when* the list uses the one classifier
    (`src/terminal/list-keys.ts`) and a test holds the ends.
-5. **Say where the player is and what happens next.** The card's quick actions say what can be done where the
+5. **Say where the player is and what happens next.** The panel's actions say what can be done where the
    cursor is, and the notice says what just happened; motion explains a change, then the screen is still. *Done
-   when* every state of the screen shows its actions on the card or in a popup, and an idle screen draws only on
+   when* every state of the screen shows its actions in the panel or in a popup, and an idle screen draws only on
    input and the slow blinks (*Motion and transitions*).
 6. **Degrade.** The screen reads under reduced motion, in monochrome, in ASCII and at 80 × 24 (an effect also
    owes its three forms, see *Effects*). *Done when* you have looked at the playtest script's screens with
@@ -48,8 +48,8 @@ the same pull request and says why. **Numbers live in the code, not here** — t
 | You are building | Read |
 | --- | --- |
 | A key, or a click | *Keys and clicks*, *Back, cancel and close*, and the keymap in [`input.md`](input.md) |
-| A key, a click, or what Enter does | *The controller*, *States*, *Quick actions by tile* |
-| A menu or its rows | *Menu rows*, *Moving in lists*, *The context popup* |
+| A key, a click, or what Enter does | *The controller*, *States*, *The panel's actions* |
+| A menu or its rows | *Menu rows*, *Moving in lists*, *The panel's actions* |
 | A card, or what the panel says | *The screen*, *The info panel*, *Cards*, *An armed building holds the keyboard* |
 | Where arming puts the cursor | *Where arming puts the cursor* |
 | A popup, a message, Settings, a dialog | *Popups* |
@@ -97,6 +97,58 @@ The rules are the letter; these are the spirit, read out of the owner's playtest
     and delivers keys and a pointer can run the game, and must do map navigation well
     ([`portability.md`](portability.md)).
 
+## UX principles
+
+What nine rounds of playtesting the Build Phase settled (the owner, 2026-12-20: "we have finally established the UX
+patterns that really work for this game"). The goals say why; these say what a new screen does. Each is built in the
+Build Phase and held by its tests; a new screen follows them, and a screen that cannot says why in its pull request.
+
+1. **The map comes first, at rest.** The battlefield has no modes. Moving the cursor only points: the info panel shows
+   the card of what is under it, and nothing opens on its own.
+2. **One place holds the keyboard, and the cursor shows where.** On the map it is the cursor on its tile. When a part
+   of the info panel takes the keyboard (its actions, the build menu, the hand) the cursor leaves the map and becomes a
+   pointer beside that part: `<` beside a row, `>>` beside the hand (the power goes *into* the Nexus box). It glides
+   between places, so the eye follows it.
+3. **Enter is always the same door.** Enter anywhere on the map gives the panel's actions the keyboard, on **the
+   default action**: Build, unless what is under the cursor names its own (the player's Nexus names Nexus powers; a
+   building of the player's names its **main building action**, its first upgrade). A thing that names a default must have one the
+   player wants nearly every time. A building action taken from the panel sends the keyboard back to the map, the card
+   showing what changed.
+4. **The panel reads top to bottom: what you can always do, what this thing lets you do, what it is.** At the top,
+   the **main actions** (Start Battle, Nexus powers, Build), always there in the Build Phase and always in that order,
+   a line under them. Then **the context's actions** and a line: the building under the cursor's (its main building
+   action first, then its order and modes, Undo building); while a building is armed, Place; while the hand shows the power
+   kept, Undo power. Then the information: the card, or the build menu or the hand. The panel is **one menu**: Up and
+   Down walk the actions, and from Build down into the build menu under it, and back up. Nothing that can be done is
+   anywhere else: no popup over a building, and the game menu holds only what is outside the battle.
+5. **Grey means nothing left to do, never "not here".** A main action is grey when it has nothing to do this round
+   (Build when nothing can be bought, or while a building is armed; Nexus powers once the power is kept) and it still
+   works: it opens its part to look, or to undo. Where the player stands never greys an action; a refusal is said in
+   the notice, short ("Can't build here.").
+6. **Hotkeys are few, fixed and always there.** A key earns a hotkey only when it does one reliable thing that is
+   available all the time and is pressed often: `b`, `n`, `s`, `u`, `g`, `e`, a building's own few. Choices in a list
+   (a building, a power, a setting) have none: Up, Down and Enter choose. A part of the panel may later give a letter
+   a meaning of its own while it holds the keyboard; none does yet. Every hotkey is shown where it works.
+7. **A hotkey is drawn by one component.** `drawHotkeyLabel` (`src/view/hotkey-label.ts`) draws every row with a key:
+   with Unicode symbols the key's letter in the label is underlined (B̲uild); in ASCII, and where the letter is not in
+   the label, the key stands before it in brackets (`[b] Build`). The Symbols setting switches the two.
+8. **Back is implicit and always safe.** Esc, `x`, Backspace and Delete go back one step: a list closed, a placement
+   cancelled, the keyboard back to the map. No row says Cancel or Close. Only Esc goes on to the game menu.
+9. **Undo is everywhere, and nothing counts until the round starts.** `u` gives back the building under the cursor or
+   the last one, and in the hand this round's power. Credits come back and greyed actions light again. A choice the
+   player hands in is final only at Start Battle.
+10. **A key opens its part from anywhere, and its part again closes it.** `b` from the map, the actions, the hand or
+    an armed building opens the build menu (an armed building goes back to its own row); `n` likewise the hand.
+11. **A choice made is shown where it went.** A placed building stands on the map; a kept power stands in the Nexus
+    box under its round. The list it came from shows the result, not the choice again.
+12. **What is highlighted is previewed.** Highlighting a row shows what it is about before it is taken: Build shows
+    the build menu under it and the build range on the map; Nexus powers lights the Nexus; Start Battle lights the
+    rally point; a building in the list shows its subtitle; an armed building shows its ghost and its card. Moving
+    the highlight never changes anything.
+13. **After an action the cursor is where the next one starts.** Taking a building's action sends the keyboard back
+    to the map on that building, its card showing what changed; placing a building moves the cursor to the open tile
+    beside it toward the enemy, the way its units walk out, so Enter, Enter places another; arming a building away
+    from the base moves the cursor into it.
 
 _The patterns below are reference: one section per family, each rule with the test that holds it._
 
@@ -109,14 +161,14 @@ keyboard alone, from the mouse alone, and from a script.
 | Controller action | Keyboard | Mouse | What it does |
 | --- | --- | --- | --- |
 | **Move** | the arrows (or `h` `j` `k` `l`); with Shift, far | a click on what is not pointed at yet | The cursor goes there: a tile on the map, a row in a list. The info panel shows what it is on. |
-| **Select** | Enter or Space | a click on what is already pointed at | Does the first thing there: the card's first quick action on the map, the hovered row in a popup. |
+| **Select** | Enter or Space | a click on what is already pointed at | Does the first thing there: on the map, the panel's actions on the default action; the hovered row in a popup. |
 | **Back** | Esc, Backspace, Delete or `x` | a right click, a click outside a popup, the `[x]` in a popup's title bar | One step back: a popup closed, a placement cancelled. |
 | **Shortcut** | a hotkey shown on screen | a click on a hotkey's row | Does that one thing at once, skipping Move and Select. |
 
 - **Move, Select and Back are the floor**, as a game pad's arrows, A and B are: everything is reachable with them alone.
   A shortcut, like Shift, is optional speed, never the only way. A hotkey that is not shown does not exist.
 - **The first click points.** On the map and in a list a click is Move; the same click again is Select (a second click
-  on the tile a building is armed on places it). A row that is a button (a quick action, a popup's choice row, the top
+  on the tile a building is armed on places it). A row that is a button (one of the panel's actions, a popup's choice row, the top
   bar's Esc label) is a shortcut: one click presses it.
 - **Esc and Backspace both go back; only Esc reaches the game menu.** On the map with nothing open, Esc opens the game
   menu and Esc again closes it, so Esc loops between the two and leaving takes the menu's Quit. Backspace, Delete and
@@ -133,7 +185,7 @@ keys and clicks.
 
 ## States
 
-**Anything that can be pressed — a tile, a row, a quick action, the Esc label — is in one of three states** (RULE):
+**Anything that can be pressed — a tile, a row, one of the panel's actions, the Esc label — is in one of three states** (RULE):
 
 - **plain** — nothing on it;
 - **hovered** — the cursor is on it: the tile under the map cursor, the highlighted row of a popup. There is one cursor
@@ -154,60 +206,125 @@ built yet).
 The parts of the screen, by the words used for them in code, documents and talk:
 
 - **Top bar** — the whole first row: the title, the round, the credits and supply, and at its right end what Esc does.
-- **Info panel** — the left side. It always shows one **card**: what is under the cursor, or the building being armed.
-  Under it, on the panel's last row, the **Start Battle button**.
-- **Card** — top to bottom: the icon, the title and subtitle, the description, the numbers, then the **quick actions**.
-- **Quick action** — a button at the bottom of a card: a hotkey and a label, what can be done with the thing under the
-  cursor. Select opens a popup holding exactly these (*The context popup*); while it is open the card leaves them to it.
-  While a building is armed the card's are `[enter] Place` and `[esc] Cancel`.
-- **Start Battle button** — `[s] Start Battle` across the bottom of the info panel, filled in the popups' frame colour,
-  all through the Build Phase (the owner, 2026-12-14: "the general button to start the battle ... it needs to be in the
-  screen all the time"). It is no card's and no popup's. With the keys alone it is the game menu's first row: Esc, Enter.
+- **Info panel** — the left side, in three parts (the owner, round 9: "main actions, contextual actions, and then info
+  for whatever info we're displaying"). At its top the **main actions**, a line under them; then the context's actions
+  and a line, when there are any — the building's own under the cursor, Place, or Undo power (*The panel's actions*);
+  then one **card** — what is under the cursor, or the building being armed — or the **build menu** (while Build is
+  highlighted or it holds the keyboard) or the **hand** of Nexus powers.
+- **Main actions** — Start Battle, Nexus powers and Build, always the panel's first three rows, all through the Build
+  Phase, in one shade (the owner, round 9: "It's better if all the main actions have the same shade"), each key drawn
+  by the hotkey component: `[b] Build` in ASCII, the B underlined with Unicode symbols. Build is last, next to the build
+  menu it opens. With no player at the screen Start Battle is the only one. Start is not in the game menu (round 8:
+  keep it "for things that are related to outside of the game").
+- **Card** — top to bottom: the icon, the title and subtitle, the description, the numbers. A card has no buttons: an
+  armed building's Place is the panel's actions' (*The panel's actions*).
 - **Map** — the rest of the screen: the battlefield, the **cursor** on a **tile**, the **ghost** of an armed building,
   the **build range** while it matters.
-- **Notice** — a command's answer, typed over the map's top-left corner and gone after a few seconds; the cursor going
-  under it hides it. There is no bottom line and no standing hint: the card and its quick actions say what can be done.
-- **Popups**, by where they sit: the **context popup** beside the cursor (a tile's choices), the **modal popup** in the
-  middle of the map (the Nexus Pulse, Settings, the Controls page, the Activity logs, a message), and the **game
-  menu**, the modal popup Esc opens. Every popup is built from **rows**: a **choice row** has a hotkey and a label, a
+- **Notice** — a command's answer, typed over the map's bottom-left corner (or beside the cursor, *The notice*) and gone after a few seconds; the cursor going
+  under it hides it. There is no bottom line and no standing hint: the panel's actions say what can be done.
+- **Popups**: the **modal popup** in the middle of the map (Settings, the Controls page, the Activity logs, a message),
+  and the **game menu**, the modal popup Esc opens. A building's choices and the Nexus powers are no popup: they are
+  the info panel's (*The panel's actions*). Every popup is built from **rows**: a **choice row** has a hotkey and a label, a
   **rule** is the line between its sections. **Every popup has `[x]` in its title bar**, at the right: a click on it
   closes the popup, as `x`, Esc, Backspace and a click outside do. No popup has a Close row. (RULE —
   `tests/build-popups.test.ts`)
 
-### The context popup
+### The panel's actions
 
-Select on a tile, or a second click on it, opens the **context popup** beside the cursor: to the cursor's right, or to
-its left near the map's right edge. It opens and closes at once, with no motion. **It holds exactly the card's quick
-actions**, nothing else (the owner, 2026-12-14: "bring the options that are on the left over to the modal"), so what a
-popup offers never changes from what the card said. (RULE — `tests/build-phase.test.ts`)
+**Enter anywhere on the map gives the panel's actions the keyboard**, on the default action (the owner, 2026-12-20: "It
+doesn't matter where you are on the map, if you click 'enter' the cursor moves to the ... left-menu").
+`src/build/state.ts` lists them (`panelActions`), `src/view/panel-actions.ts` draws them. (RULE —
+`tests/build-list.test.ts`, `tests/build-phase.test.ts`)
 
-- **The first choice is hovered**; a rule comes before the rows that undo (`[d] Delete`).
-- Open ground: the **tile popup**, titled with the card's title, with `[b] Build`, which opens the **build popup** — every
-  building in the build menu with its cost (dim when it cannot be afforded). Outside the build range Build is dim, and
-  taking it says the ground is outside the base while the map shows the build range (the owner: "it should show build,
-  and it should not work because you're out of range").
-- A building of the player's: the **building popup** — its actions, then Delete below a rule while it is only planned.
-- The player's Nexus: the **Nexus Pulse**, a modal popup.
-- **A tile whose card offers nothing opens nothing**: rock, a unit of either side. Its card is already showing. A unit's
-  first action, following it in the Battle Round, is not built yet.
-- **Shortcuts skip the popup**: `b` opens the build popup, a digit arms its building, a building's own keys act on it.
+- **The cursor goes to the panel**: it leaves its tile and is a `<` just right of the panel, level with the row it is
+  on (the owner: "the cursor should move just outside of the menu, like a "<" character at the right of the menu").
+  It glides there from the tile (`buildGlideListMs`), from row to row on Up and Down (`panelGlideRowMs`), and back to
+  the tile when the keyboard returns to the map (`buildGlideMapMs`); the row it lands on from the map flashes once
+  (`buildFlashMs`). Enter blinks it out while it is down. Up and Down come round, through the build menu when it shows; Enter takes the row; Esc, `x`,
+  Backspace, a right click or a click on the map go back to the map, the cursor where it was.
+- **The default action** is the row Enter lands on: Build, unless what is under the cursor names its own (the owner,
+  2026-12-20: "the default pre-selected action is always build, unless the selected tile ... has a defaultAction
+  override"). The player's own Nexus names Nexus powers; a building of the player's names its **main building
+  action**, its first upgrade, bought or not (round 8: on a Barracks, "The default action should be production line"; round 9: "if I
+  am on the barracks, it will keep sending me to the barracks action"). A building with no upgrade (a Garrison):
+  Build.
+- **Build shows the build menu under it** while it is highlighted and nothing else stands between (the owner, round 9:
+  "having the build selected should already show the buildings below"), no building highlighted yet. Down from Build
+  goes into the list on its first building; Enter on Build gives it the keyboard on the building armed last; `b` does
+  the same from anywhere. Up from the list's first building goes back onto Build. A tap past the last building comes
+  round to Start Battle, and Up from Start Battle to the last building.
+- **A building action taken from the panel sends the keyboard back to the map** (round 8: "You press enter, and it
+  goes back to the barracks, which is still showing the barracks information"): the card shows what changed (`WAVES 5
+  at 5s, 15s`), and the notice says it. Refused, the keyboard stays on the row and the notice says why.
+- **A main action is grey when it has nothing left to do, and still works.** Build once nothing in the menu can be
+  bought, or while a building is armed; Nexus powers once the power is kept. `b` still opens the build menu, every row
+  grey; `n` still opens the hand, to look or to undo.
+- **While a building is armed**, the context's action is `[enter] Place`, under the main actions; Esc cancels, with
+  no row. `b` cancels the placement and opens the build menu on the same building.
+- **A building's actions** sit under the main actions, a line under them, its card below: its main building action first (the
+  owner, round 9: "the main building action, which in this case will be production line, and then the other actions
+  below"), then its order, upgrades and modes under their keys (`z`, `c v f`, `t`), then `[u] Undo building` while it
+  is only planned. Their keys never collide with `b`, `n`
+  and `s`. No building opens a popup.
+- **Hovering a main action shows what it is about** on the map: Build, the build range (gone once another row is
+  highlighted); Nexus powers, the Nexus's sparks boosted and a ring round it; Start, the rally point lit.
+- **Every key works from the map too**: `b` Build, `n` Nexus powers, `s` (or `p`) Start, a building's keys on the
+  building under the cursor, and **`u` undoes the planned building under the cursor, or else the last one placed**
+  (the owner: "just doing 'u' would undo the last building, but hovering over another building and doing 'u' would
+  undo that building specifically"). A click on a row is its key, also under the build menu and the hand.
+- **A tile whose card offers nothing** still gives Enter the actions: Build, Nexus powers, Start.
+- **Shortcuts to places**, on the Controls page (`?`): **`g`** is Back to base (from outside the base, to the nearest
+  open ground inside it; from inside, to the Nexus); **`e`** is Enemy Nexus (onto the enemy's Nexus, the view
+  following).
+- **After a placement the cursor moves beside the building just placed**, nothing armed: to the nearest open ground
+  where another of the same would fit (its price aside), else the nearest open ground in the base, else the building
+  itself. So Enter on it goes to Build again, and Build opens the list on the same building (the owner, 2026-12-20,
+  having placed several in a row: "after building, the cursor should move to the closest open area around").
 
-### Quick actions by tile
+## The build menu
 
-| Under the cursor | Quick actions (Select's popup holds them) |
-| --- | --- |
-| Open ground | `[b] Build` (dim outside the build range) |
-| The player's Nexus | `[n] Nexus Pulse` |
-| A building of the player's | its actions under their keys, then `[d] Delete` while it is planned |
-| An armed building's ghost | `[enter] Place`, `[esc] Cancel` |
-| Rock, a unit, the enemy's | none: the card is all there is |
+Building starts from the info panel (the owner, 2026-12-18: "instead of building from a pop-up, the build menu should
+be on the main menu on the left sidebar ... That will make building more central to the UI"), and the map stays where
+the eye comes back to. `src/build/build-list.ts` places the rows, `src/view/build-list.ts` draws them and
+`src/view/build-glide.ts` draws the glide. (RULE — `tests/build-list.test.ts`)
 
-- **Shortcuts to places**, on the Controls page (`?`) and in no popup: **`n`** goes to the Nexus from anywhere (the
-  cursor glides there and the Nexus Pulse opens when it lands, the view holding the popup back until then); **`g`** is
-  Back to base (from outside the base, to the nearest open ground inside it; from inside, to the Nexus); **`e`** is
-  Enemy Nexus (onto the enemy's Nexus, the view following).
-- **After a placement the cursor steps outward**: to the nearest spot the same building fits in the base, and between
-  spots alike, the one toward the enemy's Nexus.
+- **On bare ground the panel is the ground's own card**, built as every card is (the owner, 2026-12-19: "moving the
+  title to the top to be exactly the same as when you're seeing anything else"): its icon and title, `Open ground`,
+  its subtitle, then where a description would be the phase and the round and the battle in one line — `Build Phase,
+  round 4 of 8. Edda Vasse against Dob Hunter on The Crossing.` (the round the top bar no longer says) — and its
+  `TILE`. The buildings are not listed here: the list waits for Build, so there is one place the keyboard is.
+- **Build — Enter on its row, `b` from anywhere, or a click on `[b] Build` — gives the build menu the keyboard** in the
+  panel under the main actions, on the building armed last (the first, the first time); the main actions stay over it. Build is
+  quiet outside the build range but still taken (the owner: "if you are out of the building area, then build is
+  greyed out, but enter still works"). The units and the credits head the panel — `units 24/28` at its
+  left, the credits at its right — and leave the top bar while it is open, so what a building costs in credits and in
+  supply is read beside it (the owner, 2026-12-19: "adding more buildings means there's going to be more units as
+  well"). Each building takes two
+  rows: its picture as the map draws it (a box three columns by two rows, a bigger building cut to its middle), its
+  name and cost beside the picture's top row, and the row under them blank — a space between the names — except on
+  the highlighted building, where its subtitle is (the owner: "when you hover them before selecting, you can read the
+  subtitle"). No digits. A building that cannot be afforded or that the tech tree has not reached is quiet. A list
+  longer than the panel scrolls, `^` and `v` at its right saying more is above or below. **Up and Down come round
+  inside the list** and never reach the actions under it; `s` still starts the battle from it, and `b` closes it.
+- **The map while a building is chosen has no cursor and nothing in its place** (the owner, trying a grey ghost there:
+  "it should go away").
+- **The glide** draws the eye between the two: the `<` moves from Build to the highlighted building, and that row
+  flashes once as it lands (`buildFlashMs`). The keyboard never waits for it: Up and Down move at once. As Enter arms,
+  the streak runs back from the row to the cursor's tile (`buildGlideMapMs`), where the building takes its colour and
+  the cursor reappears as it lands. It is presentation only and never replaces a glyph; reduced motion has none, and
+  still frames none.
+- **Armed**, the panel shows the building's full card, typed in by the card reveal; Enter places it, and the cursor
+  moves beside it, where the next would go. Arming outside the build range first moves the cursor to the nearest
+  open ground inside it. Enter on a quiet row keeps the list open and says why in the notice.
+- **Everything going back goes back to the map** (the owner: "the map is the center of interaction"): Esc, Backspace,
+  `x`, a right click or a click on the map leave the list; Esc while a building is armed cancels it, on the map; Esc
+  on the map with nothing open is the game menu, as before.
+- **The first click points, the second selects**: a click on a row highlights it, a click on the highlighted row arms
+  it.
+- **Placing outside the build range** is refused: `Can't build here.`, in red, beside the cursor, and nothing is
+  placed (the owner: "a red inline message next to the cursor").
+- **Enter always answers**: the cursor blinks out while Enter is down (for a button's flash where the terminal reports
+  no release) and back as it is let go — on open ground, a unit, the enemy's ground, wherever Enter does nothing else.
 
 ## Words for effects
 
@@ -225,7 +342,7 @@ contract):
 
 ## The game menu, saving and leaving
 
-- **The game menu** is `[s] Start Battle` (first, so Esc, Enter starts a round), `[o] Settings`, `[c] Controls and hotkeys`, `[a] Activity logs`, `[v] Save game`, `[r] Restart` (the
+- **The game menu** holds what is outside the battle (the owner, round 8): `[o] Settings`, `[c] Controls and hotkeys`, `[a] Activity logs`, `[v] Save game`, `[r] Restart` (the
   plan lost, settings and Experiments kept) and `[q] Quit`. **Leaving always asks**; Ctrl+C is the one immediate way out.
   (RULE — `tests/build-settings.test.ts`, `tests/build-popups.test.ts`, `tests/lifecycle-build-phase.test.ts`)
 - **Save game** (the owner, 2026-11-12: "it should be on the main menu settings "[esc]" instead of in the side menu")
@@ -292,24 +409,25 @@ contract):
   or Start on a battle that is over: "The battle is over: there is no next round.", the words the `skirmish` command
   refuses with) are drawn quietly, and pressing one is refused with its reason in the notice. (RULE —
   `tests/build-start.test.ts`, `tests/build-view.test.ts`)
-- **A building's actions are on its card and in its building popup** (the owner, 2026-10-16: "When a building is
-  selected during build-phase map exploration, it should show the available actions, with hotkeys as usual"). The
-  cursor on a building of the player's lists, after its description, what it lets the player do, each as
-  `[key] Label`; the key, a click on the row and a driver's `building-action` command are one command. Built: Hold
+- **A building's actions are in the panel's actions** (the owner, 2026-10-16: "When a building is
+  selected during build-phase map exploration, it should show the available actions, with hotkeys as usual"; in the
+  panel since 2026-12-20). The cursor on a building of the player's lists, under the main actions, what it lets the
+  player do, each as `[key] Label`; the key, a click on the row and a driver's `building-action` command are one command. Built: Hold
   production, `z`, on a building that makes units: it sends no wave this round's Battle Round, its WAVE row reads
   "held this round", the row turns to Resume production, and the notice says it trains again the round after. Not `h`, an arrow (h j k l). Its
   upgrades and modes follow (the owner, 2026-10-22, [`commander-armies.md`](../game-design/commander-armies.md), what
-  changes between rounds), each as `[key] Label` with what it says at the right end: a price, `on` for the mode in
-  force, `undo` for an upgrade bought this Build Phase. A row the player cannot take now is dim, and pressing it says
+  changes between rounds), each as `[key] Label` with what it says at the right end: a price, `undo` for an upgrade
+  bought this Build Phase. A set of modes is one row that toggles: `[t] Target   Nearest first`, `t` stepping it to the
+  set's next mode (the owner, 2026-12-19: "we just toggle target nearest or units by pressing T"). A row the player cannot take now is dim, and pressing it says
   why (`Production line costs 15, 5 left.`). Taking one spends at once and can be undone before the Battle Round, as
   a placed building can; an upgrade carried from an earlier round is said as `UPGRADE  Production line` among the
-  numbers, and the mode stays as switched. Keys: `z` the order, `c v b f` its upgrades and modes in its card's order
-  (never `t`, retired). A unit has no actions. (RULE — `tests/building-actions.test.ts`,
+  numbers, and the mode stays as switched. Keys: `z` the order, `c v f` its upgrades in its card's order, `t` its set
+  of modes, `u` Undo building; never `b`, `n` or `s`, the main actions' (the owner: "B should always be build"). A unit has no actions. (RULE — `tests/building-actions.test.ts`,
   `tests/building-upgrades.test.ts`)
 - **The army's supply is on the top bar, left of the credits**, `units 5/12`, and bold once full, when a building
   waits for a place ([`pulse.md`](pulse.md), supply). (RULE — `tests/build-help.test.ts`)
-- **A building the tech tree has not reached is in the build popup, quiet**, under its own digit like any other,
-  so no hotkey moves when it opens and the tree's state is always in sight (the owner, 2026-10-15: locked buildings
+- **A building the tech tree has not reached is in the build menu, quiet**, in its place like any other,
+  so no row moves when it opens and the tree's state is always in sight (the owner, 2026-10-15: locked buildings
   shown "with what they need"). Pressing it is refused in the notice — "Garrison is locked: it needs a Barracks
   standing." A building opens the round after what it needs is placed, once it stands. (RULE —
   `tests/build-holds.test.ts`)
@@ -319,11 +437,11 @@ contract):
 
 ## Moving in lists
 
-**List movement** is the map cursor's movement applied to rows, in every list — the context popups,
-the Nexus Pulse popup, the game menu, Settings, the export, the Controls page, the Activity logs window, the
+**List movement** is the map cursor's movement applied to rows, in every list — the panel's actions,
+the build menu, the hand, the game menu, Settings, the export, the Controls page, the Activity logs window, the
 title screen's menu.
 
-- **A tap comes round, a hold stops**: in a list of choices (a context popup, the Nexus Pulse, the game menu), Up on
+- **A tap comes round, a hold stops**: in a list of choices (the panel's actions, the build menu, the hand, the game menu), Up on
   the first row goes to the last, and Down on the last goes to the first (the owner,
   2026-12-05). A held key runs to the end and stays there, without a flicker at each repeat ("if I keep down pressed,
   it should quickly move to the bottom and stay there"). A page that scrolls (Settings, the export, the Controls page,
@@ -340,10 +458,10 @@ title screen's menu.
 
 ## The info panel
 
-The info panel is always a card (*The screen*, *Cards*); what used to be a menu beside the map is the card's quick
-actions and the context popups.
+The info panel opens with the main actions; under them the context's actions (*The panel's actions*); under those a
+card (*The screen*, *Cards*), or the build menu or the hand.
 
-- **No help text in the panel**: what can be done is the card's quick actions; what just happened is the notice's.
+- **No help text in the panel**: what can be done is the panel's actions; what just happened is the notice's.
   (RULE — `tests/build-card.test.ts`)
 - ***The raid in the panel*** (waits with Story: was RULE — the retired raid-view test; a named pattern: the owner's
   "reading the enemy intent is very important for basic ui/ux interaction"): what the coming round brings, under when
@@ -358,31 +476,40 @@ actions and the context popups.
   Not during a battle, not on committed build actions. (was RULE — the retired raid-view and intent tests, retired with Story)
 - ***Spectating*** (a named pattern; the owner, 2026-11-12: "Both sides computer-controlled gives a special spectator
   UI: only explore the map and start the next round"): with no player at the screen (`BuildContext.spectating`), the
-  cursor only looks — no build popup, no Nexus Pulse, no credits — no card offers anything, and the Start Battle
-  button reads `[s] Start next round`. `n` says the scripts pick their own powers. Start begins the round at once: both scripts'
+  cursor only looks — no build menu, no Nexus powers, no credits — and the main actions are `[s] Start Battle` alone. `n` says the scripts pick their own powers. Start begins the round at once: both scripts'
   build actions are revealed and it plays. (RULE — `tests/setup-screen.test.ts`)
-- **Start Battle ends the phase**: `s`, the Start Battle button at the bottom of the info panel, or the game menu's
-  first row, the one it opens on, so the arrows, Enter and Esc reach it (Esc, Enter; the owner, 2026-12-14, "that will
-  at least keep the rule"). In the game menu Settings is `[o]`, so `s` means Start Battle everywhere. It makes the
-  cursor the rally point (*The rally point*).
+- **Start Battle ends the phase**: `s`, or `[s] Start Battle`, the panel's first row, which Enter on the map reaches
+  with the arrows. The game menu has no Start row (the owner, round 8: "We no longer need that option in
+  there"); Settings there stays `[o]`, so `s` means Start everywhere. It makes the cursor the rally point (*The rally
+  point*).
   A Nexus power still waiting holds nothing back — for now the pick is optional (the owner: "it's easier for testing
   if I can just start a round") — so it is never dim. With the Nexus pick Experiment on required, it is refused until
   a power is kept: "Pick a Nexus power first: [n]." (RULE — `tests/build-start.test.ts`, `tests/build-nexus.test.ts`,
   `tests/nexus-draft.test.ts`)
-- ***The Nexus Pulse in its popup*** (`[n]`, from anywhere: the cursor glides to the Nexus and the popup opens when it
-  lands): titled `NEXUS PULSE`, it reads `PICK ONE - or start without`, then the hand dealt this round — three
-  powers, each its name under its digit with its rarity in a quiet word at the end of the row (`common`,
-  `uncommon`, `rare`, `legendary`) — or, for a card another Nexus slipped in, whose it is (`Ravel`, Averno's
-  leak) — and its one line under that; then War Chest under the next digit, with no
-  rarity — and `ACTIVE`, every power kept this mission still in force, this round's pick among them once made (War
-  Chest's credits and Reserve Callup's troopers are spent in the round they are kept; an upgrade kept is listed in
-  its power's place, `Drill Schedule II` and not `Drill Schedule` beside it), or "None yet." The Nexus's card lists the
-  same `ACTIVE` powers. A pick closes the popup and takes effect at once: the build popup gains the building a permit
-  adds under the next digit, a card says what changed (a Barracks's `WAVES 4 at 5s, 15s`, her aura "within range 8"),
-  and units called up show arriving beside the Nexus. A round after the first opens on the notice's "The Nexus Pulse
-  deals a new hand: [n]." When the Pulse brought the Commander back, or could not yet, its popup opens on `COMMANDER`
-  and says so first (`Vasse restored beside the Nexus.`, or `Vasse is out; back for round 3.`). (RULE —
-  `tests/build-nexus.test.ts`, `tests/nexus-draft.test.ts`, `tests/commander-screen.test.ts`)
+- ***The hand*** (`n`, or Nexus powers in the panel's actions; the owner, 2026-12-20: "the nexus powers now would fit
+  naturally on the left-menu, just like selecting a building"): the panel under the main actions reads `PICK ONE`, then the hand
+  dealt this round — three powers, each its name, its rarity in a quiet word at the right of the first of its rows
+  with room (`common`, `uncommon`, `rare`, `legendary`) — or, for a card another Nexus slipped in, whose it is
+  (`Ravel`, Averno's leak) — and its description under it; then War Chest, with no rarity. No digits (the owner, round
+  7: "let's just rely on key navigation for selection"): Up, Down and Enter, or a click, keep one, and the pointer
+  beside the hand is `>>`, sending the power into the Nexus box. **The hand stays open on the pick**: it reads `ROUND N
+  POWER` and the power kept; Enter closes it, and `u`, the context's action `[u] Undo power`, gives the power back to
+  pick again (refused while a building it added is planned, or its credits are spent). Opening the hand later shows
+  the same. The main actions stay over it, Nexus powers grey once the power is kept. `n` again or Esc go back to the
+  map.
+- ***The Nexus box***: while the hand is open, a box over the map as tall as the map, against the panel past the
+  `>>`, draws the Nexus in ASCII and, under it, what the Pulse did for the Commander (`Vasse restored beside the
+  Nexus.`, or `Vasse is out; back for round 3.`), then each earlier round and the power kept in it (`Round 1  War
+  Chest`), and at its foot `ROUND N POWER`: the power the hand highlights, quiet, then once kept the power itself,
+  "Added". Before the first is kept it says what the hand is for: "Pick a new power at each Nexus Pulse. Each one you
+  keep is shown here, by its round." The Nexus's card lists the powers in force as `ACTIVE`. A full design of this
+  screen waits for a session of its own. A pick takes effect at once in the Build Phase: the build menu gains the building a permit adds as its last
+  row, a card says what changed (a Barracks's `WAVES 4 at 5s, 15s`, her aura "within range 8"), and units called up
+  show arriving beside the Nexus. A round after the first opens on the notice's "The Nexus Pulse deals a new hand:
+  [n]." (RULE — `tests/build-nexus.test.ts`, `tests/nexus-draft.test.ts`, `tests/commander-moments.test.ts`)
+- ***The relic sparks***: while a power waits, a few sparks (`. + * + .`) come and go here and there on and round the
+  Nexus, gently, never rising (the owner: "subtle sparkles here and there, like in Diablo when a relic is on the
+  ground"); hovering Nexus powers boosts them. Reduced motion has none. (`src/view/nexus-shine.ts`)
 
 ### Cards
 
@@ -392,7 +519,7 @@ actions and the context popups.
 - **A card is four parts, as data: a title, a subtitle, a description and its numbers.** The icon is the
   thing's own glyphs, or a bare tile's; the title sits beside it with the subtitle under it — one short line
   on what the thing is for; the description is two or three plain sentences with a little more detail, wrapped
-  under the icon; then the numbers as label/value rows, one row each — cost where the build popup sells it, health,
+  under the icon; then the numbers as label/value rows, one row each — cost where the build menu sells it, health,
   size, attack and range, the wave a building spawns (`WAVE 4 troopers at 5s`, or `WAVES 4 at 5s, 15s, 25s` for
   several), the building's build range (one number, see *A range on a card*; `6 (next round)` for one being
   placed or planned, which gives none until it stands; `cut off` for a standing one cut off from the Nexus), `ON ROOF 6 of yours` on a standing building whose roof survivors stand on, or a bare tile's
@@ -421,14 +548,14 @@ actions and the context popups.
 
 ### An armed building holds the keyboard
 
-While a building is armed it stays armed until placed or cancelled: another building's digit and Start Battle (`s`,
-`p`) are refused, nothing changes, and the notice says to place it or cancel it first, naming the keys. Its own digit,
-Esc and `x` cancel it. Popups (the Nexus Pulse, the game menu, Settings, Controls) still open over it and hand it
+While a building is armed it stays armed until placed or cancelled: `b` and Start (`s`,
+`p`) are refused, nothing changes, and the notice says to place it or cancel it first, naming the keys. Esc and `x`
+cancel it. The hand and the popups (the game menu, Settings, Controls) still open over it and hand it
 back, still armed (`refuseWhileArmed` in `src/build/state.ts`). (RULE — `tests/build-holds.test.ts`)
 
 ## Where arming puts the cursor
 
-Arming a building — its digit, its row in the build popup, a driver's `arm` — moves the cursor, and the ghost with it,
+Arming a building — its row in the build menu, a driver's `arm` — moves the cursor, and the ghost with it,
 to where it can go (`armingSpot` in `src/build/state.ts`): where it is, if Enter would take it there — a tile of it
 inside the build range; else the nearest such spot within range leaving a free tile around it, else the nearest such
 spot touching — nearest by the cursor's move, a step up or down costing more than a step sideways, so a run grows to
@@ -619,7 +746,7 @@ end, so such a panel puts its actions before anything that can be dropped. Esc g
 ### The rally point
 
 The rally point is where the troops head and hold; the banner is the flag drawn there (`!`, `⚑` with Unicode symbols).
-Start Battle (`s`, the Start Battle button, or the game menu's Start row) makes the cursor the rally point, where it stood last or on the
+Start (`s`, or `[s] Start Battle` in the panel) makes the cursor the rally point, where it stood last or on the
 round's default, and the cursor glides there. No panel opens.
 - **The default** in a Skirmish is in front of your base: the **Rally point start** Experiment's share of the way from
   your Nexus to the enemy's (30% by default; 100 is the enemy Nexus), on open ground. Placing it back there keeps it.
@@ -627,8 +754,8 @@ round's default, and the cursor glides there. No panel opens.
   if it follows the same cursor pattern"): lit while it moves and for a while after, then blinking. Nothing round it.
 - **The notice** says `[arrows] Set Rally Point. [enter] Start battle.` and names no place. A refused spot (rock,
   ground with no footing, no way there from your Nexus round the rock) says only why, and Enter does nothing there.
-  A click on the Start Battle button places the rally point and starts the round.
-- **Placing it**: Enter, Space, `s`, the Start Battle button or a second click places it and starts the round. Esc, `x`,
+  A click on `[s] Start Battle` places the rally point and starts the round; it is the panel's only action meanwhile.
+- **Placing it**: Enter, Space, `s`, a click on Start or a second click places it and starts the round. Esc, `x`,
   Backspace or a right click goes back with nothing changed; the top bar says `back [esc]`. The troops hold it.
 - **On a building** its glyphs hide the flag, so the whole building takes the rally point's look, its glyphs kept.
 - **One line** runs to it from the player's Nexus, in the player's colour, round rock only and straight through every
@@ -665,9 +792,12 @@ round's default, and the cursor glides there. No panel opens.
 ## The notice
 
 - **What just happened, or why not — and nothing when nothing did.** The last command's answer, typed over the map's
-  top-left corner (`NOTICE_CHAR_MS` a character), held a few seconds (`NOTICE_HOLD_MS`), then gone; the cursor going
+  bottom-left corner (the owner, 2026-12-18: "a better place for notices and messages as you try to do things") — or,
+  a one-line answer about the cursor's own tile, beside the cursor: on its right, or above it where the right has no
+  room ("if the message is short, the message should probably be right on the cursor") — (`NOTICE_CHAR_MS` a character), held a few seconds (`NOTICE_HOLD_MS`), then gone; the cursor going
   under it hides it. While the cursor is the rally point it says the rally point's two actions and stays; a Battle
-  Round's ending and result stay while they stand. There is no standing hint: the card's quick actions say what can
+  Round's ending and result stay while they stand, over the map's top-left corner, where a Battle Round keeps its
+  notice. There is no standing hint: the panel's actions say what can
   be done (`src/view/notice.ts`). (RULE — `tests/build-help.test.ts`, `tests/build-view.test.ts`)
 - **An answer lapses at the next command that says nothing** (`lapseStatus`); a move is one, so a
   refusal about a tile goes when the cursor leaves it. (RULE — `tests/build-help.test.ts`)
@@ -860,8 +990,9 @@ compositor). What the interface decides:
   a ring round her, as the dialog's focus does, and her card's icon is her portrait. Under reduced motion she is
   there from the start with a still ring, and her window shows her last face, still, without evaporating. Still
   frames show each finished. (RULE — `tests/commander-moments.test.ts`)
-- **A battle's round is counted in the top bar** — `build phase - round 2 of 8` — and the Battle Round screen is
-  that round's number. (RULE — `tests/route-open.test.ts`, `tests/build-start.test.ts`)
+- **A battle's round is counted on bare ground's card** — `Build Phase, round 2 of 8.` (the owner, 2026-12-19, moving
+  it off the top bar) — and the Battle Round screen is that round's number. (RULE —
+  `tests/route-open.test.ts`, `tests/build-list.test.ts`)
 - ***Her voice in battle*** (a named pattern; the owner: "let's experiment with this to see if it gets into
   the battle or enhances the experience even more", and once played, "it looks cool"): Vasse says a short line
   at the moments of a Battle Round that matter — it starts, the first shot, a group of the raid arriving, one
@@ -992,14 +1123,14 @@ The project's words are the [glossary](../../GLOSSARY.md); these are the rules f
 - **Names**: a button held down is *pressed* in code (`PRESSED_LOOK`, `BuildSession.held`) and the *press look* on
   screen (*Words for effects*).
 - **The battle is the Battle Round, never Pulse, on screen** (the owner, 2026-10-04: "Battle Round is better for the player and
-  UI"): Start Battle, the running screen's lines, the popups and the cards. **The Nexus Pulse**
-  is the moment a round opens and the Nexus deals its hand (the owner, 2026-10-07): the Nexus's quick action
-  `[n] Nexus Pulse` and the popup it opens. The code still calls the battle step `pulse`, which a player never reads. A mission's cycles are
+  UI"): the running screen's lines, the popups and the cards; the button that starts one reads `[s] Start Battle`.
+  **The Nexus Pulse** is the moment a round opens and the Nexus deals its hand (the owner, 2026-10-07); the main
+  action that opens the hand is `[n] Nexus powers`. The code still calls the battle step `pulse`, which a player never reads. A mission's cycles are
   **rounds** to the player. The "Popup pulse" Experiment is a breath of light on a popup's border and has nothing to do
   with the Nexus Pulse.
 - **The screen's own words** live here, not in the [glossary](../../GLOSSARY.md), and where the two disagree this page
-  wins: the controller actions (*The controller*), the states (*States*), the card and its quick actions (*Cards*), the
-  popups (*The context popup*, *Popups*), the notice, the info panel, the map at rest (*The map*), list movement
+  wins: the controller actions (*The controller*), the states (*States*), the card (*Cards*), the
+  popups (*Popups*), the panel's actions (*The panel's actions*), the notice, the info panel, the map at rest (*The map*), list movement
   (*Moving in lists*) and the effect words (*Words for effects*). Two more: the **resize gate** is the TERMINAL TOO SMALL
   screen shown below the minimum size instead of a cropped battlefield; a **playtest note** is a moment saved with `!`
   (*The note key*), and `--note <file>` opens it.

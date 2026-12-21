@@ -34,14 +34,14 @@ import { rgbFor, sgrFor } from "./color-helpers.ts"
 /** The placement's numbers as the game plays them. */
 const FLAGS = TUNING
 const BARRACKS = "building.citizen.barracks"
-/** The Nexus power picked, then the Barracks armed with its hotkey and placed with Space where the cursor opens,
+/** The Nexus power picked, then the Barracks armed from the build menu and placed with Space where the cursor opens,
  *  on open ground beside the Nexus. */
-const PLACE_BARRACKS = "n 1 1 Space"
+const PLACE_BARRACKS = "n Enter build:1 Space"
 /** The same, armed and not yet placed. */
-const ARMED = "n 1 1"
-/** The Barracks just placed, deleted: the cursor onto it (arming put it beside the Nexus, up and left of where the
- *  cursor stands), Select for its popup, and `[d] Delete`. */
-const DELETE_BARRACKS = `${PLACE_BARRACKS} Up*3 Left Enter d`
+const ARMED = "n Enter build:1"
+/** The Barracks just placed (its anchor 21,9), deleted: the cursor onto it (placing moved it beside, where the next
+ *  would go), Select for its popup, and `[d] Delete`. */
+const DELETE_BARRACKS = `${PLACE_BARRACKS} click:21,9 Enter u`
 
 /** A state with no answer on show, so the notice's own clock is out of the way of the one measured. */
 const quiet = (state: BuildState): BuildState => ({ ...state, status: NO_STATUS })
@@ -356,7 +356,7 @@ test("undo, Delete, or another placement mid-animation is correct at once: no gh
   animation.frame(one, 100)
 
   // Another placement while the first is still going up: two clocks, each its own time.
-  const { state: two } = placed(`${PLACE_BARRACKS} Right*3 1 Space`)
+  const { state: two } = placed(`${PLACE_BARRACKS} Right*3 build:1 Space`)
   const second = lastPlacement(two)
   assert.notEqual(second.ordinal, first.ordinal)
   const both = animation.frame(two, 250)
@@ -371,8 +371,9 @@ test("undo, Delete, or another placement mid-animation is correct at once: no gh
   const live = animation.frame(undone, 300)
   assert.deepEqual(live.placing, [{ ordinal: first.ordinal, elapsedMs: 200 }])
   const drawn = compose(run, undone, { placing: live.placing as PlacementClock[] })
-  // Through the same camera: arming the second moved the cursor, and the view followed it.
-  const expected = compose(run, { ...one, camera: undone.camera }, { placing: [{ ordinal: first.ordinal, elapsedMs: 200 }] })
+  // Through the same camera and cursor: arming the second moved the cursor, the view followed it, and placing left the
+  // cursor on it.
+  const expected = compose(run, { ...one, camera: undone.camera, cursor: undone.cursor }, { placing: [{ ordinal: first.ordinal, elapsedMs: 200 }] })
   const secondCells = footprintCells(run, two, second.contentId, second.anchor)
   for (const c of secondCells) assert.deepEqual(cellAt(drawn, c.x, c.y), cellAt(expected, c.x, c.y))
 
@@ -395,13 +396,13 @@ function sparkCells(frame: ReadonlyCellFrame): number {
   return frame.cells.filter((cell) => cell.style.fgRole === "fx.critical" || cell.style.fgRole === "fx.debris").length
 }
 
-test("undo and Delete both throw the placement's sparks where the building stood, timed from the first frame without it", () => {
+test("undo, and Undo building on it, both throw the placement's sparks where the building stood, timed from the first frame without it", () => {
   const { run, state: one } = placed()
   const placement = lastPlacement(one)
   const glow = placementTiming(false).glowMs
   for (const [how, keys] of [
     ["undo", `${PLACE_BARRACKS} u`],
-    ["Delete", DELETE_BARRACKS],
+    ["Undo building", DELETE_BARRACKS],
   ] as const) {
     const { state: gone } = placed(keys)
     assert.equal(gone.planned.length, 0, `${how} did not remove it`)
@@ -453,13 +454,13 @@ test("removal sparks under reduced motion are a still mark", () => {
 test("the build actions are identical with the placement effects played or reduced, the removal's sparks included", () => {
   // Reduced motion on — the player's own setting, the fourth in Settings — then the same Barracks placed
   // and undone.
-  const reduced = placed("n 1 Esc o Down*3 Right Esc Esc 1 Space")
+  const reduced = placed("n Enter Enter Esc o Down*3 Right Esc Esc build:1 Space")
   const plain = placed()
   assert.equal(reduced.state.settings.reducedMotion, true)
   assert.deepEqual(reduced.state.planned, plain.state.planned)
   assert.equal(reduced.state.cursor.x, plain.state.cursor.x)
   assert.equal(reduced.state.cursor.y, plain.state.cursor.y)
-  const reducedUndone = placed("n 1 Esc o Down*3 Right Esc Esc 1 Space u")
+  const reducedUndone = placed("n Enter Enter Esc o Down*3 Right Esc Esc build:1 Space u")
   const plainUndone = placed(`${PLACE_BARRACKS} u`)
   assert.deepEqual(reducedUndone.state.planned, plainUndone.state.planned)
 })
@@ -476,21 +477,22 @@ test("every colour depth draws the same glyphs and styles mid-animation; only th
 })
 
 test("keyboard and mouse placements animate identically", () => {
-  const keyboard = placed("n 1 1 Enter")
-  // The mouse points at the tile the keyboard placed on — where arming put the cursor, which moves on after a
-  // placement — then clicks it again to select.
+  const keyboard = placed("n Enter build:1 Enter")
+  // The mouse clicks the tile the keyboard placed on: arming put the cursor there, so one click on it is the second
+  // click that places. (Another would select the building just placed, where the cursor stays, and open its popup.)
   const cursor = placed(ARMED).state.cursor
-  const mouse = placed(`n 1 1 click:${cursor.x},${cursor.y} click:${cursor.x},${cursor.y}`)
+  const mouse = placed(`n Enter build:1 click:${cursor.x},${cursor.y}`)
   assert.deepEqual(mouse.state.planned, keyboard.state.planned)
   const ordinal = lastPlacement(keyboard.state).ordinal
   for (const t of [0, 250, 500]) {
     const placing = [{ ordinal, elapsedMs: t }]
     // Where the cursor goes on to afterwards — and the next ghost with it — is how each got there, not what was
     // built: both drawn with the keyboard's.
-    const a = compose(keyboard.run, keyboard.state, { placing })
-    const b = compose(mouse.run, { ...mouse.state, cursor: keyboard.state.cursor }, { placing })
+    // The notice, which may sit beside the cursor, is left out: it says how each got there.
+    const a = compose(keyboard.run, quiet(keyboard.state), { placing })
+    const b = compose(mouse.run, quiet({ ...mouse.state, cursor: keyboard.state.cursor }), { placing })
     // The building and three tiles around it, wherever each view has them: the clicks may have
-    // moved the camera, and the status line says how each got there.
+    // moved the camera.
     const anchor = lastPlacement(keyboard.state).anchor
     for (let dy = -3; dy <= 5; dy += 1) {
       for (let dx = -3; dx <= 6; dx += 1) {
@@ -546,7 +548,7 @@ test("with three buildings going up at once, the Build Phase still draws well in
   // per-frame cost. (The many sparks and the rainbow this once measured were settled away, 2026-09-30.) The
   // live loop asks for a frame every 16 ms; the budget asserted is that p95 stays under it, and the
   // measurement is what the report records.
-  const run = runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript(`${PLACE_BARRACKS} Right*3 2 Space Right*3 3 Space`), columns: 104, rows: 32 })
+  const run = runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript(`${PLACE_BARRACKS} Right*3 build:2 Space Right*3 build:3 Space`), columns: 104, rows: 32 })
   const state = run.frames[run.frames.length - 1]!.state
   assert.equal(state.planned.length, 3)
   // No raid is foreseen in a Skirmish; a trail still costs its share where one is drawn (an empty one here).

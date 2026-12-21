@@ -18,7 +18,7 @@ import type { PlannedPlacement } from "../src/build/types.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import { footprintDistance } from "../src/engine/geometry/coords.ts"
 import type { Coord, TerrainId } from "../src/engine/geometry/types.ts"
-import { BACKSPACE, ENTER, buildSide, keys } from "./build-helpers.ts"
+import { BACKSPACE, ENTER, buildSide, keys, ARM } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
 const NEXUS = "building.citizen.nexus"
@@ -43,7 +43,7 @@ function moveTo(side: Side, tile: Coord): void {
 
 /** A Turret armed by its digit, moved to `tile` and placed with Enter. */
 function placeTurret(side: Side, tile: Coord): void {
-  keys(side, "3")
+  keys(side, ARM(3))
   moveTo(side, tile)
   keys(side, ENTER)
 }
@@ -51,7 +51,8 @@ function placeTurret(side: Side, tile: Coord): void {
 /** A planned building removed, on `tile`: the cursor onto it, Select for its popup, and its `[d] Delete`. */
 function removeAt(side: Side, tile: Coord): void {
   moveTo(side, tile)
-  keys(side, ENTER, "d")
+  // `u` takes back the planned building under the cursor (the owner, 2026-12-20).
+  keys(side, "u")
 }
 
 /** An open field with a Nexus at its west edge (0,4 to 2,5), rock where `rock` says, and plenty to spend. */
@@ -139,7 +140,8 @@ test("only what stands gives build range: a building planned this phase gives no
   assert.equal(buildRange(side.context, side.build.state), opening, "planning a building changed the build range")
   placeTurret(side, { x: 19, y: 17 })
   assert.equal(side.build.state.planned.length, 1)
-  assert.equal(side.build.state.status.text, "Cannot build here: outside your build range at 19,17.")
+  assert.equal(side.build.state.status.text, "Can't build here.")
+  assert.deepEqual(side.build.state.status.tile, { x: 19, y: 17 })
   // Next round it stands, linked to the Nexus, and gives its range.
   const nextRound: BuildContext = { ...context, standing: [...context.standing, { contentId: TURRET, anchor: { x: 19, y: 14 } }] }
   assert.ok(legal(nextRound, [], TURRET, { x: 19, y: 17 }).ok)
@@ -147,13 +149,14 @@ test("only what stands gives build range: a building planned this phase gives no
 
 test("placing outside the build range is refused in words, naming the tile, and nothing moves", () => {
   const side = buildSide()
-  keys(side, "3")
+  keys(side, ARM(3))
   // Seven columns past the Barracks (25 to 27), one past its range.
   moveTo(side, { x: 34, y: 10 })
   // Looking reads quietly; trying is the reducer's own answer, in the danger tone, and the cursor stays.
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 0)
-  assert.equal(side.build.state.status.text, "Cannot build here: outside your build range at 34,10.")
+  assert.equal(side.build.state.status.text, "Can't build here.")
+  assert.deepEqual(side.build.state.status.tile, { x: 34, y: 10 }, "said beside the cursor")
   assert.equal(side.build.state.status.tone, "danger")
   assert.deepEqual(side.build.state.cursor, { x: 34, y: 10 })
 })
@@ -161,12 +164,12 @@ test("placing outside the build range is refused in words, naming the tile, and 
 test("arming proposes only a spot Enter would take, and says so when none is near", () => {
   // From the Nexus, the nearest good spot is beside it, inside the range.
   const near = buildSide({ cursor: { x: 18, y: 10 } })
-  keys(near, "3")
+  keys(near, ARM(3))
   const context = testBase()
   assert.ok(legal(context, [], TURRET, near.build.state.cursor).ok, "arming proposed a spot Enter refuses")
   // Far out on the open ground east of the base there is room, but none of it in the range within range.
   const far = buildSide({ cursor: { x: 60, y: 24 } })
-  keys(far, "3")
+  keys(far, ARM(3))
   assert.equal(far.build.state.noSpotFound, true)
   assert.equal(far.build.state.status.text, "Turret selected - no room in your build range nearby, move to find one.")
   assert.ok(far.build.state.status.text.length <= 76, "the warning does not fit the bottom line")
@@ -182,7 +185,7 @@ test("removing and undoing a planned building is never refused: nothing planned 
   assert.equal(side.build.state.planned.length, 3, side.build.state.status.text)
   removeAt(side, { x: 19, y: 14 })
   assert.equal(side.build.state.planned.length, 2)
-  assert.equal(side.build.state.status.text, "Turret removed, 15 refunded.")
+  assert.equal(side.build.state.status.text, "Turret undone, 15 refunded.")
   keys(side, "u")
   assert.equal(side.build.state.planned.length, 1)
   assert.equal(side.build.state.status.text, "Turret undone, 15 refunded.")
@@ -200,7 +203,7 @@ test("the build range is an Experiment: 4, 6 or 8 tiles, felt at once, and writt
   // A Turret eight tiles from the Barracks (two columns and three rows off its corner): refused at 6, placed once
   // the range is 8, without a restart.
   const side = buildSide({ context: { ...testBase(), allotment: 1000 } })
-  keys(side, "3")
+  keys(side, ARM(3))
   moveTo(side, { x: 23, y: 14 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 0)

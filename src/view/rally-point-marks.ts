@@ -20,6 +20,8 @@
 //
 // Reduced motion: the flag steady, its line still.
 
+import { hoveredAction } from "./panel-actions.ts"
+import { currentRallyPoint } from "../build/rally-point.ts"
 import { cursorShown } from "./cursor-pulse.ts"
 import { inBounds } from "../engine/geometry/coords.ts"
 import type { Coord } from "../engine/geometry/types.ts"
@@ -45,6 +47,8 @@ function rallyPointShown(input: BuildCompositionInput): Readonly<{ tile: Coord; 
   if (state.committed || input.pulse !== undefined) return null
   // The cursor is the rally point: where it is drawn mid-glide.
   if (state.popup === "rally-point") return { tile: input.cursor ?? state.cursor, moving: true }
+  // With Start Battle hovered, where it will stand and the way there, as placing it shows them.
+  if (hoveredAction(input) === "open-battle-round") return { tile: currentRallyPoint(input.context, state).tile, moving: true }
   // Elsewhere the rally point the player placed stands quietly on the map; the default is the level's own and is
   // marked by the level's own marks.
   return state.rallyPoint === null ? null : { tile: state.rallyPoint, moving: false }

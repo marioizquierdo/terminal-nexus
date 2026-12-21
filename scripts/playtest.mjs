@@ -3,12 +3,12 @@
 // screen showed after every key — as text, as PNGs, and as an animated GIF.
 //
 //   node scripts/playtest.mjs --keys "Esc Down Down Space*4"          # Esc skips the opening lines
-//   node scripts/playtest.mjs --keys "Esc n 1 n Tab S-Left*3 Enter" --png final
+//   node scripts/playtest.mjs --keys "Esc n Enter Enter Tab S-Left*3 Enter" --png final
 //   node scripts/playtest.mjs --file my-flow.keys --gif --name hatchery-run
-//   node scripts/playtest.mjs --keys "Esc 1 click:24,13 click:24,13" --print all
-//   node scripts/playtest.mjs --keys "Esc n 1 1 Enter" --activity Interactions   # what it logged
+//   node scripts/playtest.mjs --keys "Esc build:1 click:24,13 click:24,13" --print all
+//   node scripts/playtest.mjs --keys "Esc n Enter build:1 Enter" --activity Interactions   # what it logged
 //   node scripts/playtest.mjs --load saves/crossing-round-4.save.json --png final   # round 4, no keys
-//   node scripts/playtest.mjs --at "skirmish?seed=1" --keys "Esc n 1 1 Enter"         # a Skirmish
+//   node scripts/playtest.mjs --at "skirmish?seed=1" --keys "Esc n Enter build:1 Enter"         # a Skirmish
 //   node scripts/playtest.mjs --load tmp/mine.save.json --p2 script:rush               # a save, at its Build Phase
 //
 // The keys go through the real keyboard and mouse adapters as the exact bytes a terminal sends, one
@@ -45,7 +45,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 
 const USAGE = `usage: node scripts/playtest.mjs (--keys "<script>" | --file <path> | --at <route> | --load <file>) [options]
 
-  --keys "<script>"    keys to press, e.g. "Esc n 1 1 Enter" (names: src/playtest/keys.ts). Told
+  --keys "<script>"    keys to press, e.g. "Esc n Enter build:1 Enter" (names: src/playtest/keys.ts). Told
                        nowhere, it opens saves/crossing-new.save.json: a new Skirmish on the
                        Crossing, Vasse against Dob Hunter, seed 7, on its opening lines (Esc skips)
   --file <path>        the same, from a file; # starts a comment

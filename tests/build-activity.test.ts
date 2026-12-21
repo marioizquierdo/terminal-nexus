@@ -53,6 +53,7 @@ import {
   placed,
   screenText,
   timed,
+  ARM,
 } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
@@ -73,7 +74,7 @@ function session(terminal = MINIMUM): ActivitySide {
 }
 
 /** A Nexus power picked, a Barracks and a Turret placed from the menu, and the game menu open. */
-const BUILT = ["n", "1", "1", ENTER, "3", ENTER, ESC] as const
+const BUILT = ["n", ENTER, ENTER, ARM(1), ENTER, ARM(3), ENTER, ESC] as const
 
 /** The window, open on a Build Phase that did `BUILT` first. */
 function opened(terminal = MINIMUM): ActivitySide {
@@ -104,7 +105,7 @@ function noteText(side: BuildSide): string {
 // --- The game menu's row ----------------------------------------------------------------------------
 
 test("the game menu has [a] Activity logs between Controls and Save game, saying what it is for", () => {
-  assert.deepEqual(GAME_MENU_ROWS, ["start", "settings", "controls", "activity", "save", "replay", "restart", "quit"])
+  assert.deepEqual(GAME_MENU_ROWS, ["settings", "controls", "activity", "save", "replay", "restart", "quit"])
   const side = session()
   keys(side, ESC)
   const text = screenText(side)
@@ -141,7 +142,7 @@ test("the window opens from the game menu by a, by Enter on its row and by a cli
 
 test("it opens over a committed build actions too, so what a Pulse logged can be exported", () => {
   const side = session()
-  keys(side, "n", "1", "s", "s", ESC, "a")
+  keys(side, "n", ENTER, ENTER, "s", "s", ESC, "a")
   assert.ok(side.build.state.committed)
   assert.equal(side.build.state.popup, "activity-logs")
 })
@@ -434,7 +435,7 @@ test("a click does what a key does: the export row exports, the filter's value h
 
 test("placing a building records a schema-valid build.placed with its building, its tile and what is left", () => {
   const side = session()
-  keys(side, "1")
+  keys(side, ARM(1))
   const pointed = side.build.state.cursor
   keys(side, ENTER)
   const placedEntries = side.activity.entries().filter((entry) => entry.event === "build.placed")
@@ -454,7 +455,7 @@ test("placing a building records a schema-valid build.placed with its building, 
 
 test("a refusal records why, and its tile; every command records the notice's answer when it gave one", () => {
   const side = session()
-  keys(side, "1")
+  keys(side, ARM(1))
   const { cursor } = side.build.state
   side.build.dispatch({ kind: "move-cursor", dx: STARTER_START_CURSOR.x - cursor.x, dy: STARTER_START_CURSOR.y - cursor.y }) // onto the Nexus
   keys(side, ENTER)
@@ -469,7 +470,7 @@ test("a refusal records why, and its tile; every command records the notice's an
   assert.equal(command?.level, "debug")
   // A row it cannot afford, refused before it is armed: said, without a tile.
   const poor = session()
-  keys(poor, "1", ENTER, "1", ENTER, "1")
+  keys(poor, ARM(1), ENTER, ARM(1), ENTER, ARM(1))
   const unaffordable = poor.activity.entries().filter((entry) => entry.event === "build.refused")
   assert.deepEqual(unaffordable.map((entry) => entry.props), [{ command: "arm", reason: "Cannot build here: costs 40, 20 left." }])
 })
@@ -508,7 +509,7 @@ test("a timed cursor key records how far it moved and why", () => {
 
 test("the Pulse records its start and, once, its result", () => {
   const side = buildSide({ activity: activityLog(), startPulse })
-  keys(side, "n", "2", "s", "s")
+  keys(side, "n", DOWN, ENTER, ENTER, "s", "s")
   const home = (side.build.pulse?.prelude.lengthMs ?? 0) + (side.build.pulse?.times.homeMs ?? 0) + 100
   side.build.advance(0)
   side.build.advance(home)
@@ -531,7 +532,7 @@ test("a Pulse that cannot start records the error", () => {
       throw new Error("no room for the units")
     },
   })
-  keys(side, "n", "1", "s", "s")
+  keys(side, "n", ENTER, ENTER, "s", "s")
   const errors = side.activity.entries().filter((entry) => entry.event === "session.error")
   assert.deepEqual(errors.map((entry) => entry.props), [{ where: "pulse", message: "no room for the units" }])
   assert.equal(errors[0]?.level, "error")
@@ -539,7 +540,7 @@ test("a Pulse that cannot start records the error", () => {
 
 test("every entry a scripted run records passes the schema", () => {
   const side = buildSide({ activity: activityLog(), startPulse })
-  keys(side, "n", "2", "1", ENTER, "3", ENTER, "u", "e", ESC, TAB)
+  keys(side, "n", DOWN, ENTER, ENTER, ARM(1), ENTER, ARM(3), ENTER, "u", "e", ESC, TAB)
   timed(side, [
     [RIGHT, 1000],
     [RIGHT, 1100],
@@ -567,7 +568,7 @@ test("what the reducer does never depends on what was logged", () => {
   const silentLog = activityLog()
   silentLog.log = (() => {}) as typeof silentLog.log
   const silent = buildSide({ activity: silentLog, startPulse })
-  const script = ["n", "1", "1", ENTER, "3", RIGHT, ENTER, "u", "e", ESC, TAB, RIGHT, "2", ENTER, ESC, "o", RIGHT, ESC, ESC, "d", LEFT, ESC, "s", "s"]
+  const script = ["n", ENTER, ENTER, ARM(1), ENTER, ARM(3), RIGHT, ENTER, "u", "e", ESC, TAB, RIGHT, ARM(2), ENTER, ESC, "o", RIGHT, ESC, ESC, "d", LEFT, ESC, "s", "s"]
   const comparable = (state: BuildState) => ({ ...state })
   for (const key of script) {
     keys(recording, key)
@@ -594,15 +595,15 @@ test("a session given no log of its own records into the game's global one", asy
 // --- A scripted playtest ----------------------------------------------------------------------------
 
 test("a scripted playtest records on the script's own clock, and its window shows that log", () => {
-  const run = runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript("1 Enter Esc a") })
+  const run = runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript("build:1 Enter Esc a") })
   const placedEntry = run.activity.entries().find((entry) => entry.event === "build.placed")
-  // The second step, a second after the first: the time is the step's, the same on every run.
-  assert.equal(placedEntry?.time, 2000)
+  // The fourth step (build:1 is three: b, Home, Enter), a second apart: the time is the step's, the same on every run.
+  assert.equal(placedEntry?.time, 4000)
   assert.equal(run.activity.startedAt, 0)
   const last = run.frames[run.frames.length - 1]
   assert.equal(last?.state.popup, "activity-logs")
-  assert.ok(frameToText(last?.frame ?? compose(buildSide())).includes("00:02.000 info  build.placed building=Ba"))
-  assert.deepEqual(runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript("1 Enter Esc a") }).activity.entries(), run.activity.entries())
+  assert.ok(frameToText(last?.frame ?? compose(buildSide())).includes("00:04.000 info  build.placed building=Ba"))
+  assert.deepEqual(runBuildPlaytest({ ...testBasePlaytest(), scenes: false, steps: parseKeyScript("build:1 Enter Esc a") }).activity.entries(), run.activity.entries())
 })
 
 // --- The live screen --------------------------------------------------------------------------------

@@ -138,7 +138,7 @@ function paintedText(frame: ReadonlyCellFrame, ops: ReturnType<typeof paintOps>)
 
 test("the canvas paints every glyph the terminal shows, where it shows it", () => {
   // The opening screen, a popup over the battlefield, and the map scrolled to its west edge.
-  for (const script of [[], ["n"], ["n", "1", "Tab", "S-Left", "S-Left", "S-Left", "S-Left"]]) {
+  for (const script of [[], ["n"], ["n", "Enter", "Enter", "Tab", "S-Left", "S-Left", "S-Left", "S-Left"]]) {
     const frame = buildFrame(script)
     for (const colors of ["truecolor", "color256", "monochrome"] as const) {
       const ops = paintOps(frame, colors)
@@ -151,7 +151,7 @@ test("the canvas paints every glyph the terminal shows, where it shows it", () =
 test("the canvas takes its colours from the terminal's role table, inverse and dim included", () => {
   // A power picked, the map with nothing over it: the cursor is an inverse cell, the incoming raid washes the ground.
   // (A popup would cover the raid's wash.)
-  const frame = buildFrame(["n", "1"])
+  const frame = buildFrame(["n", "Enter", "Enter"])
   const ops = paintOps(frame, "truecolor", "dark")
   const css = (rgb: readonly number[]): string => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
   let inverse = 0

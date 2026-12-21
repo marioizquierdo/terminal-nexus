@@ -3,7 +3,7 @@
 // as data a person can read top to bottom, so a new key is one line added in one place.
 //
 // Pure: no view, no clock. The words for keys are the screen's own: `[enter]`, `[esc]`, `[b]` in brackets, as the
-// quick actions and the top bar write them; arrows, up/down and left/right as plain words, since they are directions.
+// panel's actions and the top bar write them; arrows, up/down and left/right as plain words, since they are directions.
 
 import type { StatusMessage } from "./status.ts"
 import { status } from "./status.ts"
@@ -105,15 +105,14 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
         { keys: "option+arrow", text: "the same as shift+arrow" },
         { keys: "pgup/pgdn", text: "as shift, up or down" },
         { keys: "home/end", text: "as shift, left or right" },
-        { keys: "enter/space", text: "select: the tile's popup" },
-        { keys: "b", text: "build here" },
-        { keys: "1 2 3 ...", text: "arm a building to place" },
-        { keys: "n", text: "go to the Nexus Pulse" },
+        { keys: "enter/space", text: "select: the panel's actions" },
+        { keys: "b", text: "Build: the build menu" },
+        { keys: "n", text: "Nexus powers: the hand" },
         { keys: "g", text: "back to base" },
         { keys: "e", text: "the enemy Nexus" },
         { keys: "s", text: "Start Battle (or p)" },
-        { keys: "u", text: "undo the last building" },
-        { keys: "z c v f", text: "a building's actions" },
+        { keys: "u", text: "undo: this building, or last" },
+        { keys: "z c v f t", text: "a building's actions" },
         { keys: "bksp/delete/x", text: "back; stops at the map" },
         { keys: "esc", text: "back, then the game menu" },
       ],
@@ -133,9 +132,37 @@ export function controlsPage(numbers: MoveNumbers = defaultMoveNumbers()): reado
       lines: [
         { keys: "arrows", text: "move the building" },
         { keys: "enter/space", text: "place it" },
-        { keys: "its own key", text: "cancel" },
         { keys: "esc/x", text: "cancel" },
-        { keys: "1 2 3 ... s", text: "wait: place or cancel first" },
+        { keys: "b", text: "back to the build menu" },
+        { keys: "s", text: "wait: place or cancel first" },
+      ],
+    },
+    {
+      // The panel's actions and lists, while they hold the keyboard; the cursor is a `<` beside them.
+      heading: "THE PANEL",
+      lines: [
+        { keys: "up/down", text: "choose an action" },
+        { keys: "enter/space", text: "take it" },
+        { keys: "esc/x", text: "back to the map" },
+      ],
+    },
+    {
+      heading: "THE BUILD MENU",
+      lines: [
+        { keys: "up/down", text: "choose a building" },
+        { keys: "enter/space", text: "take it to the map" },
+        { keys: "click", text: "choose; again to take it" },
+        { keys: "esc/x", text: "back to the map" },
+      ],
+    },
+    {
+      // The hand, beside the Nexus box; the cursor is a `>>` pointing the power into it.
+      heading: "THE NEXUS POWERS",
+      lines: [
+        { keys: "up/down", text: "choose a power" },
+        { keys: "enter/space", text: "add it; again to close" },
+        { keys: "u", text: "undo it, to pick again" },
+        { keys: "esc/x", text: "back to the map" },
       ],
     },
     {

@@ -10,14 +10,20 @@ import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { popupSpec } from "../src/build/popup.ts"
 import type { BuildCommand } from "../src/build/types.ts"
 import { starterContext } from "../src/cli/starter.ts"
-import { ESC, buildSide, keys, noticeText } from "./build-helpers.ts"
+import { ENTER, ESC, buildSide, goToPopupRow, keys, noticeText, ARM } from "./build-helpers.ts"
 
-const PLACE_OR_CANCEL = "Place the Barracks or cancel it first: [1] or [esc]."
+const PLACE_OR_CANCEL = "Place the Barracks or cancel it first: [enter] or [esc]."
 
-test("while a building is armed, another building's key, s and p are refused: nothing changes, and the notice says to place it or cancel it", () => {
-  for (const key of ["2", "3", "s", "p"]) {
+test("while a building is armed, s and p are refused: nothing changes, and the notice says to place it or cancel it; b goes back to the build menu", () => {
+  const back = buildSide()
+  keys(back, ARM(1))
+  keys(back, "b")
+  assert.equal(back.build.state.armed, null, "b cancelled the placement")
+  assert.equal(back.build.state.popup, "build", "and opened the build menu")
+  assert.equal(back.build.state.popupHighlight, 0, "on the same building")
+  for (const key of ["s", "p"]) {
     const side = buildSide()
-    keys(side, "1")
+    keys(side, ARM(1))
     const before = side.build.state
     keys(side, key)
     const after = side.build.state
@@ -38,9 +44,9 @@ test("while a building is armed, another building's key, s and p are refused: no
 
 test("a building's own key cancels it, exactly as Esc does", () => {
   const byKey = buildSide()
-  keys(byKey, "1", "1")
+  keys(byKey, ARM(1), ARM(1))
   const byEsc = buildSide()
-  keys(byEsc, "1", ESC)
+  keys(byEsc, ARM(1), ESC)
   assert.equal(byKey.build.state.armed, null)
   assert.deepEqual(byKey.build.state, byEsc.build.state)
 })
@@ -48,7 +54,7 @@ test("a building's own key cancels it, exactly as Esc does", () => {
 test("the Nexus powers, the game menu, Controls and Settings open over an armed building and give it back, still armed", () => {
   for (const [open, popup] of [["n", "nexus-powers"], ["q", "game-menu"], ["?", "controls"], ["d", "settings"]] as const) {
     const side = buildSide()
-    keys(side, "1")
+    keys(side, ARM(1))
     const ghost = side.build.state.cursor
     keys(side, open)
     assert.equal(side.build.state.popup, popup, `${open} did not open over the armed building`)
@@ -60,16 +66,18 @@ test("the Nexus powers, the game menu, Controls and Settings open over an armed 
   }
 })
 
-test("a building the tech tree has not reached is refused with what it needs, and is quiet in the build popup", () => {
+test("a building the tech tree has not reached is refused with what it needs, and is quiet in the build menu", () => {
   // The starter map: the Garrison needs a Barracks standing, and nothing stands but the Nexus.
   const side = buildSide({ context: starterContext(), cursor: STARTER_START_CURSOR })
   const garrison = side.context.buildMenu.findIndex((item) => item.label === "Garrison")
   assert.ok(garrison >= 0, "the starter map offers no Garrison")
-  keys(side, side.context.buildMenu[garrison]?.hotkey ?? "")
-  assert.equal(side.build.state.armed, null, "a locked building was armed")
-  assert.equal(noticeText(side), "Garrison is locked: it needs a Barracks standing.")
   keys(side, "b")
+  goToPopupRow(side, garrison)
+  keys(side, ENTER)
+  assert.equal(side.build.state.armed, null, "a locked building was armed")
+  assert.equal(side.build.state.popup, "build", "the refusal closed the build menu")
+  assert.equal(noticeText(side), "Garrison is locked: it needs a Barracks standing.")
   const row = popupSpec(side.context, side.build.state)?.rows.find((each) => each.kind === "option" && each.label === "Garrison")
-  assert.ok(row !== undefined && row.kind === "option", "no Garrison row in the build popup")
+  assert.ok(row !== undefined && row.kind === "option", "no Garrison row in the build menu")
   assert.equal(row.muted, true, "the locked Garrison's row is not quiet")
 })

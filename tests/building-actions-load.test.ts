@@ -59,8 +59,8 @@ test("the game's own buildings' actions load: Hold production on every building 
   const turret = cards.find((card) => card.id === "turret")
   assert.deepEqual(turret?.actions?.map((action) => [action.id, action.kind, action.set ?? null]), [
     ["heavy-rounds", "upgrade", null],
-    ["nearest-first", "mode", "aim"],
-    ["units-first", "mode", "aim"],
+    ["nearest-first", "mode", "target"],
+    ["units-first", "mode", "target"],
   ])
 })
 
@@ -101,7 +101,7 @@ test("a building's actions are checked as the rest of an army is, every problem 
   for (const problem of expect) assert.ok(problems.includes(problem), `not said: ${problem}\nsaid:\n${problems.join("\n")}`)
 })
 
-test("a set of modes: the first is the building as written, every other changes it; an order needs a building it can be given to; and there are keys for four", () => {
+test("a set of modes: the first is the building as written, every other changes it; an order needs a building it can be given to; and there are keys for three upgrades and one set of modes", () => {
   const modes = problemsWith(
     hatcheryWith([
       { id: "calm", kind: "mode", set: "temper", label: "Calm" },
@@ -116,8 +116,17 @@ test("a set of modes: the first is the building as written, every other changes 
     buildings: [{ id: "test-turret", contentId: "building.bench.beamturret", cost: 15, actions: [{ id: "hold", kind: "order", label: "Hold production", order: "hold" }] }],
   })
   assert.ok(turret.includes(`army "test": the building "test-turret" has the order action "hold", "hold", and makes no units for it to hold`), turret.join("\n"))
-  const five = Array.from({ length: 5 }, (_, index) => ({ id: `up-${index}`, kind: "upgrade", label: `Up ${index}`, cost: 1, effects: [{ addWaves: { building: "test-hatchery", waves: 1 } }] }))
-  assert.ok(problemsWith(hatcheryWith(five)).includes(`army "test": the building "test-hatchery" has 5 upgrades and modes: a building has keys for 4`))
+  const four = Array.from({ length: 4 }, (_, index) => ({ id: `up-${index}`, kind: "upgrade", label: `Up ${index}`, cost: 1, effects: [{ addWaves: { building: "test-hatchery", waves: 1 } }] }))
+  assert.ok(problemsWith(hatcheryWith(four)).includes(`army "test": the building "test-hatchery" has 4 upgrades: a building has keys for 3`))
+  const twoSets = problemsWith(
+    hatcheryWith(
+      ["a", "b"].flatMap((set) => [
+        { id: `${set}-1`, kind: "mode", set, label: `${set} one` },
+        { id: `${set}-2`, kind: "mode", set, label: `${set} two`, effects: [{ addWaves: { building: "test-hatchery", waves: 1 } }] },
+      ]),
+    ),
+  )
+  assert.ok(twoSets.includes(`army "test": the building "test-hatchery" has 2 sets of modes: a building has keys for 1`), twoSets.join("\n"))
 })
 
 test("what an action changes is held to its effect's own rules: a range is 1 or even, an attack still deals something", () => {

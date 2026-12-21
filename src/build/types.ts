@@ -59,18 +59,18 @@ export type BuildCommand =
    * the cursor is on it is Select (`select`) — compared by tile, never by screen position.
    */
   | Readonly<{ kind: "click-tile"; x: number; y: number }>
-  /** Arm building *n* of the build menu — its digit, or its row in the build popup. The cursor stays where it is when the
+  /** Arm building *n* of the build menu — its row in the info panel's list, or a driver's `arm`. The cursor stays where it is when the
    *  building can go there, and otherwise moves to the nearest spot in the base that can take it. **While a building is
-   *  armed it stays armed**: its own digit cancels it, exactly as Esc does, and another building's digit is refused
-   *  until it is placed or cancelled. */
+   *  armed it stays armed** until it is placed or cancelled (Esc). */
   | Readonly<{ kind: "arm"; index: number }>
   /** Place the armed building at the cursor. */
   | Readonly<{ kind: "place" }>
   /** **Select**, the controller action on the map — Enter, Space, or a second click on the cursor's tile: places what is
-   *  armed, or does the card's first quick action (the build popup, a building's popup, the Nexus Pulse, Back to base). */
+   *  armed, or opens what the tile offers (the build menu on open ground, a building's popup, the Nexus Pulse). */
   | Readonly<{ kind: "select" }>
-  /** Map-first: `b`, or Build on open ground — the list of buildings in a popup beside the cursor. */
-  | Readonly<{ kind: "open-build" }>
+  /** `b`, Enter on open ground, a click on `[b] Build`, or a click on a row of the build menu: the build menu takes
+   *  the keyboard, on row `row` when given (a click on a row), else on the building armed last. */
+  | Readonly<{ kind: "open-build"; row?: number }>
   /** Remove the planned, uncommitted placement under the cursor — Backspace or Delete. Refused on the
    *  menu, where the cursor is hidden, with the flicker of a key that had nothing to do there. */
   | Readonly<{ kind: "remove" }>
@@ -277,13 +277,23 @@ export type Popup =
   | "save-game"
   | "note"
   | "rally-point"
-  | "building-actions"
+  | "actions"
   | "build"
-  | "tile"
 
-/** The popups beside the cursor — a tile's choices, which leave the map and the cursor in sight — as against the modal
- *  ones in the middle of the screen. */
-export const CONTEXT_POPUPS: ReadonlySet<Popup> = new Set<Popup>(["build", "building-actions", "tile"])
+/** The popups beside the cursor, which leave the map and the cursor in sight, as against the modal ones in the middle
+ *  of the screen: none now, since a building's actions moved into the info panel (the owner, 2026-12-20: "buildings no
+ *  longer use popups, and we keep all interaction consistent on the left-menu"). */
+export const CONTEXT_POPUPS: ReadonlySet<Popup> = new Set<Popup>()
+
+/**
+ * **The panel's parts that hold the keyboard**, which draw no box: the info panel is their list. `actions`: the main
+ * actions at the panel's top (Start Battle, Nexus powers, Build) and a building's under them, which Enter on the map
+ * gives the keyboard; `build`: the build menu under the main actions; `nexus-powers`: the hand, there too. While one
+ * holds the keyboard the cursor is a `<` just right of the panel, level with the row it points at (the owner,
+ * 2026-12-20: "the cursor always stays on the map, but this time it is 'hovering' and pointing to the right option on
+ * the left").
+ */
+export const PANEL_POPUPS: ReadonlySet<Popup> = new Set<Popup>(["actions", "build", "nexus-powers"])
 
 /**
  * Where a line of dialog looks, on this round's map: the tile the camera centres on, and the focus's own

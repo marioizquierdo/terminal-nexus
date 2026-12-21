@@ -6,6 +6,7 @@
 // Experiments too. Only the first test pins which Experiments there are; every value is read from them.
 
 import { test } from "node:test"
+import { buildListPlacement } from "../src/build/build-list.ts"
 import assert from "node:assert/strict"
 import { STARTER_BUILD_MENU } from "./starter-fixture.ts"
 import { EXPERIMENT_FIELDS, defaultExperiments, experimentSpec, formatExperimentValue, stepExperiment } from "../src/build/experiments.ts"
@@ -42,9 +43,11 @@ import {
   goToGameMenuRow,
   keys,
   noticeText,
+  panelLines,
   placed,
   screenText,
   withDefaultNextRound,
+  ARM,
 } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
@@ -224,7 +227,7 @@ test("a number stops at its ends and says so; a choice comes round", () => {
 
 test("the restart keeps every flag and starts the build actions over, the cursor back where the round began", () => {
   const side = buildSide()
-  keys(side, "n", "1", "1", ENTER) // pick a power, place a Barracks where it is armed, two rows below the Nexus
+  keys(side, "n", ENTER, ENTER, ARM(1), ENTER) // pick a power, place a Barracks where it is armed, two rows below the Nexus
   assert.equal(side.build.state.planned.length, 1)
   keys(side, "d")
   goToExperiment(side, "nextRound")
@@ -255,7 +258,7 @@ test("the restart keeps every flag and starts the build actions over, the cursor
 
 test("Settings open on a committed Build Phase too, so a playtest can start over from there", () => {
   const side = buildSide()
-  keys(side, "n", "1", "p", "s")
+  keys(side, "n", ENTER, ENTER, "p", "s")
   assert.equal(side.build.state.committed, true)
   keys(side, "d")
   assert.equal(side.build.state.popup, "settings")
@@ -280,7 +283,7 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   // `q` leaves Settings for the game menu (nothing here waits for a restart, so no message); its [r]
   // restarts.
   keys(byKeyboard, LEFT, "q", "r")
-  keys(byKeyboard, "1", ENTER)
+  keys(byKeyboard, ARM(1), ENTER)
 
   // By mouse there is no `d`: the top bar's "menu [esc]", then the game menu's [s] Settings.
   const byMouse = buildSide()
@@ -294,13 +297,15 @@ test("setting an Experiment by keys, by clicks, and from a driver script is the 
   clickEscLabel(byMouse)
   assert.equal(byMouse.build.state.popup, "game-menu")
   clickPopupOption(byMouse, "r")
-  // A click on the tile the cursor is on selects it: the tile popup, whose [b] Build opens the build popup, where
-  // a click on the Barracks arms it; a click on the tile the cursor is on again places it.
-  clickTile(byMouse, byMouse.build.state.cursor)
-  assert.equal(byMouse.build.state.popup, "tile")
-  clickPopupOption(byMouse, "b")
+  // A click on the panel's `[b] Build` opens the build menu on its first building; a click on that row, already
+  // highlighted, arms it; a click on the tile the cursor is on places it.
+  const buildRow = panelLines(byMouse, compose(byMouse)).findIndex((line) => line.startsWith("[b] Build"))
+  assert.ok(buildRow >= 0, "no [b] Build in the panel")
+  clickPanelRow(byMouse, byMouse.layout.panelRow + buildRow)
   assert.equal(byMouse.build.state.popup, "build")
-  clickPopupOption(byMouse, STARTER_BUILD_MENU[0]?.hotkey ?? "1")
+  const barracks = buildListPlacement(byMouse.layout, byMouse.context.buildMenu.length, 0).rows[0]!
+  clickPanelRow(byMouse, barracks.row)
+  assert.equal(byMouse.build.state.armed, 0)
   clickTile(byMouse, byMouse.build.state.cursor)
 
   const script: readonly BuildCommand[] = [

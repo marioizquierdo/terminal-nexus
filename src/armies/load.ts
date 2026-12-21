@@ -23,7 +23,7 @@ import { definitionOf } from "../content/data.ts"
 import type { BarkMoment } from "./barks.ts"
 import { BARK_MOMENTS, barkProblem } from "./barks.ts"
 import { EARLIEST_ROUND, LEANS, MAX_LEANS, MAX_TIER } from "./curve.ts"
-import { ACTION_KEYS, ACTION_LABEL_MAX, ORDERS, fitterOf, modeSet } from "./actions.ts"
+import { ACTION_LABEL_MAX, MODE_KEYS, ORDERS, UPGRADE_KEYS, fitterOf, modeSet } from "./actions.ts"
 import type { EffectKind, EffectSight } from "./effects.ts"
 import { EFFECTS, addsOf, effectParts } from "./effects.ts"
 import type { ReadArmy } from "./read.ts"
@@ -353,8 +353,9 @@ export function loadArmies(files: GameFiles, world: LoadWorld): Armies {
       if ((first.effects ?? []).length > 0 || (first.cost ?? 0) > 0) said.push(`has "${first.id}" first in the set of modes "${set}", which changes or costs something: the first is the building as it is written`)
       for (const mode of rest) if ((mode.effects ?? []).length === 0) said.push(`has the mode "${mode.id}", which changes nothing`)
     }
-    const keyed = actions.filter((action) => action.kind !== "order").length
-    if (keyed > ACTION_KEYS.length) said.push(`has ${keyed} upgrades and modes: a building has keys for ${ACTION_KEYS.length}`)
+    const upgrades = actions.filter((action) => action.kind === "upgrade").length
+    if (upgrades > UPGRADE_KEYS.length) said.push(`has ${upgrades} upgrades: a building has keys for ${UPGRADE_KEYS.length}`)
+    if (sets.size > MODE_KEYS.length) said.push(`has ${sets.size} sets of modes: a building has keys for ${MODE_KEYS.length}`)
     return said
   }
 
