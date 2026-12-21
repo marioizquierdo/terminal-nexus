@@ -14,6 +14,8 @@ import { decideDamageModifiers, hitDealtBy } from "./abilities.ts"
 import { actorsWithin, applyDamage, applyHeal, distanceBetween, inAttackRange, resolveTarget, speedTier, within } from "./shared.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { light } from "./burning.ts"
+import type { AreaHits } from "../../content/types.ts"
+import { areaHurts } from "../../content/types.ts"
 
 type Tally = { total: number; source: Actor }
 type SplashImpact = {
@@ -22,8 +24,9 @@ type SplashImpact = {
   radius: number
   damage: number
   source: Actor
-  /** `"enemies"`: the burst passes over the shooter's own side (`AreaDamage.hits`). */
-  hits: "enemies" | undefined
+  /** Who the burst hurts (`AreaDamage.hits`): absent, friend and foe; `"enemies"`, the other side; `"buildings"`, the
+   *  other side's buildings. */
+  hits: AreaHits | undefined
 }
 
 export function attacks(context: TickContext): void {
@@ -177,7 +180,7 @@ export function attacks(context: TickContext): void {
     const splashTally = new Map<number, Tally>()
     for (const impact of splashes) {
       for (const victim of actorsWithin(context, impact.anchor, impact.footprint, impact.radius, impact.source)) {
-        if (impact.hits === "enemies" && victim.player === impact.source.player) continue
+        if (!areaHurts(impact.hits, impact.source, victim)) continue
         const existing = splashTally.get(victim.ordinal)
         if (existing === undefined) splashTally.set(victim.ordinal, { total: impact.damage, source: impact.source })
         else existing.total += impact.damage

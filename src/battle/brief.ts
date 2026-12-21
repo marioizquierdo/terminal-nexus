@@ -22,7 +22,7 @@ import { dealtOf, lostCount, lostOf, namedCounts, readingLines, scoreLine, score
 import type { BattleState, RoundReport, Side, SideReport } from "./types.ts"
 import { APART_GAP, BUILDING_LAYOUTS, RALLY_PLACES, ZONES } from "./types.ts"
 import { rallyWords } from "../between-rounds/rally.ts"
-import { isBuilding } from "../content/types.ts"
+import { isBuilding, reachesAir } from "../content/types.ts"
 
 /** A building the side can build: its card id, name, cost, what it needs standing, and what it does. */
 export type BriefBuilding = Readonly<{
@@ -40,6 +40,12 @@ export type BriefBuilding = Readonly<{
   /** Whether what it trains hits an area and aims at the thickest knot of enemies (`ContentDef.aim`): the bomber's and
    *  the mortar's buildings. What the scripted players' `-area` plays buy first. */
   area?: true
+  /** Whether what it trains flies (the `air` layer): over rock and walls, and out of reach of any melee from the ground. */
+  flies?: true
+  /** What its units go for, when only one kind of thing (`ContentDef.targetLayers`): `"air"`, flyers alone (the Flak
+   *  Nest's gunners), or `"buildings"`, buildings alone (the Wreck Yard's sappers). The answers a scripted player buys
+   *  against what it sees (`reactive`). */
+  hunts?: "air" | "buildings"
   supply?: number
   /** What it does on its own besides training, each ability's own sentence (`abilityLines`). */
   skills: readonly string[]
@@ -92,6 +98,10 @@ export type BriefData = Readonly<{
     /** What each building its army can build trains, and what those units do (its army is public, as its kept
      *  powers are): where to look for an attack that hits an area. */
     trains: readonly string[]
+    /** Its flyers on the battlefield, and its buildings standing that send flyers: what an answer to air answers. */
+    air: Readonly<{ units: number; buildings: number }>
+    /** Its buildings standing that shoot, its Nexus left out: a wall, what an answer to a wall answers. */
+    guns: number
   }>
   /** The battlefield as the round opens, as its printer drew it (`DrawMap`); empty when nothing drew it (a script's brief). */
   map: readonly string[]
@@ -116,15 +126,43 @@ function statsOf(definition: ContentDef): string {
   const hit = attack === undefined ? "no attack" : `${attack.kind === "heal" ? "heals" : "hits"} ${struck} every ${seconds(attack.cooldownTicks)}, ${attack.kind === "melee" ? "melee" : `range ${attack.range}`}`
   const burn = attack?.burn === undefined ? "" : `, sets the ground within ${attack.burn.radius} burning (${attack.burn.damage} every ${seconds(attack.burn.everyTicks)} for ${seconds(attack.burn.ticks)} to whoever stands on it)`
   const aim = definition.aim === "crowd" ? ", aims at the thickest knot of enemies" : ""
-  const burst = definition.detonation === undefined ? "" : `, bursts for ${definition.detonation.damage} within ${definition.detonation.radius} ${definition.detonation.triggerRange === undefined ? "when it dies" : "on contact"}`
+  const burst =
+    definition.detonation === undefined
+      ? ""
+      : `, bursts for ${definition.detonation.damage} within ${definition.detonation.radius} ${definition.detonation.triggerRange === undefined ? "when it dies" : "on contact"}${definition.detonation.hits === "buildings" ? ", to buildings only" : ""}`
   const speed = definition.movementRate === undefined ? "" : `, ${(definition.movementRate.numerator / definition.movementRate.denominator).toFixed(1)} tiles/s`
-  return `health ${definition.maxHp}, ${hit}${burn}${aim}${burst}${speed}`
+  return `health ${definition.maxHp}, ${hit}${burn}${aim}${burst}${reachOf(definition)}${speed}`
 }
 
-/** A unit's strength: its health times its damage a second, rounded down (the power curve's measure). */
+/** What a unit can and cannot go for, in a few words: it flies, it goes for one kind of thing alone, or its melee
+ *  cannot reach a flyer (`reachesAir`). Empty for a unit that goes for anything. */
+function reachOf(definition: ContentDef): string {
+  const parts: string[] = []
+  if (definition.layer === "air") parts.push("flies over rock and walls")
+  const hunts = huntsOf(definition)
+  if (hunts === "air") parts.push("goes for flyers only")
+  else if (hunts === "buildings") parts.push("goes for buildings only")
+  else if (definition.attack !== undefined && !reachesAir(definition)) parts.push("cannot reach a flyer")
+  return parts.map((part) => `, ${part}`).join("")
+}
+
+/** What a unit goes for when only one kind of thing: flyers alone or buildings alone (`BriefBuilding.hunts`). */
+function huntsOf(definition: ContentDef): BriefBuilding["hunts"] {
+  const layers = definition.targetLayers
+  if (layers === undefined || layers.length !== 1) return undefined
+  return layers[0] === "air" ? "air" : layers[0] === "obstacles" ? "buildings" : undefined
+}
+
+/** `hunts` as an optional field: present only when it says something. */
+const huntsField = (hunts: BriefBuilding["hunts"]): Readonly<{ hunts?: "air" | "buildings" }> => (hunts === undefined ? {} : { hunts })
+
+/** A unit's strength: its health times its damage a second, rounded down (the power curve's measure). A unit that
+ *  never goes for the enemy's units (a flak gunner, which shoots only flyers) brings none of it to a fight between
+ *  armies, so it counts none. */
 export function strengthOf(definition: ContentDef): number {
   const attack = definition.attack
   if (attack === undefined || attack.kind === "heal") return 0
+  if (definition.targetLayers !== undefined && !definition.targetLayers.includes("units")) return 0
   return Math.floor((definition.maxHp * attack.damage * 12) / attack.cooldownTicks)
 }
 
@@ -198,6 +236,8 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
       ...(item.spawns === undefined ? {} : { spawns: `${item.spawns.perWave * item.spawns.waves} ${titleOf(item.spawns.unit)} a round (${statsOf(loadout.registry.get(item.spawns.unit))})` }),
       strength: item.spawns === undefined ? 0 : item.spawns.perWave * item.spawns.waves * strengthOf(loadout.registry.get(item.spawns.unit)),
       ...(item.spawns !== undefined && loadout.registry.get(item.spawns.unit).aim === "crowd" ? { area: true as const } : {}),
+      ...(item.spawns !== undefined && loadout.registry.get(item.spawns.unit).layer === "air" ? { flies: true as const } : {}),
+      ...huntsField(item.spawns === undefined ? undefined : huntsOf(loadout.registry.get(item.spawns.unit))),
       ...(definition.supplyProvided === undefined ? {} : { supply: definition.supplyProvided }),
       skills: abilityLines(definition, { subject: "it", possessive: "its" }),
       about: CARD_TEXT[item.contentId]?.description ?? "",
@@ -246,6 +286,16 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
     return units
   }
   const theirUnits = unitsOf(enemy)
+  // Its flyers on the battlefield, and its standing buildings whose card sends flyers (`BriefData.enemy.air`).
+  const airOf = (who: Side): Readonly<{ units: number; buildings: number }> => {
+    const registry = registryOf(who)
+    const sendsFlyers = new Set(
+      (who === side ? loadout : enemyLoadout).buildMenu.flatMap((item) => (item.spawns !== undefined && registry.get(item.spawns.unit).layer === "air" ? [item.contentId] : [])),
+    )
+    const units = state.carried === null ? 0 : state.carried.entities.filter((entity) => entity.player === who && registry.get(entity.contentId).layer === "air").length
+    const buildings = standingOf(state, who).filter((building) => sendsFlyers.has(baseContentId(building.contentId))).length
+    return { units, buildings }
+  }
   const zones = Object.fromEntries(ZONES.map((zone) => [zone, zonePoint(state, side, zone, loadout.registry)]))
   const last = state.history.at(-1) ?? null
   const data: BriefData = {
@@ -279,6 +329,11 @@ export function briefOf(state: BattleState, side: Side, strategies?: string, dra
       trains: enemyLoadout.buildMenu.flatMap((item) =>
         item.spawns === undefined ? [] : [`${item.label}: ${item.spawns.perWave * item.spawns.waves} ${titleOf(item.spawns.unit)} a round (${statsOf(enemyLoadout.registry.get(item.spawns.unit))})`],
       ),
+      air: airOf(enemy),
+      guns: standingOf(state, enemy).filter((building) => {
+        const definition = registryOf(enemy).get(building.contentId)
+        return definition.nexus !== true && definition.attack !== undefined && definition.attack.kind !== "heal"
+      }).length,
     },
     map: drawMap === undefined ? [] : drawMap(state, registryOf),
     score: scoreOf(state.history),

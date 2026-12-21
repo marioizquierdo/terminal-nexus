@@ -12,7 +12,7 @@ import { purposeOf, approachOf, TickRoutes } from "./routes.ts"
 import { UNREACHABLE } from "../routing/index.ts"
 import { burnsOn } from "./burning.ts"
 import { marchesOn, marchOf } from "./march.ts"
-import { isBuilding } from "../../content/types.ts"
+import { isBuilding, reachesAir } from "../../content/types.ts"
 
 export function hostilesOf(context: TickContext, actor: Actor): Actor[] {
   return context.actors.filter((other) => other.player !== actor.player && !other.pendingDead)
@@ -42,8 +42,9 @@ export function woundedAlliesOf(context: TickContext, actor: Actor): Actor[] {
  */
 function eligibleTargets(actor: Actor, candidates: readonly Actor[]): readonly Actor[] {
   const { targetLayers, targetPreference } = actor.definition
+  const reachable = reachesAir(actor.definition) ? candidates : candidates.filter((other) => other.definition.layer !== "air")
   const eligible =
-    targetLayers === undefined ? candidates : candidates.filter((other) => targetLayers.includes(other.definition.layer))
+    targetLayers === undefined ? reachable : reachable.filter((other) => targetLayers.includes(other.definition.layer))
   if (targetPreference === undefined) return eligible
   const preferred = eligible.filter((other) => targetPreference.includes(other.definition.layer))
   return preferred.length > 0 ? preferred : eligible

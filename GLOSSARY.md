@@ -95,6 +95,9 @@ Rules: [`commander-armies.md`](docs/game-design/commander-armies.md),
   levels.
 - **tech tree**, **blueprint**, **Special**, **research**, **upgrade** — what grows an army between rounds. A blueprint
   is what a player may build. Only the tech tree **unlocks**; a Nexus power **adds** ("Adds building: Aid Station").
+- **hard counter**, **soft counter** — an answer that wins outright against one threat and is worth little against
+  anything else (the Flak Nest against flyers), always a tree building every player can reach; and one that leans a
+  battle without deciding it, which the Nexus Pulse may deal. Rules: [`commander-armies.md`](docs/game-design/commander-armies.md), section 3.
 - **ability** — something a unit does on its own, of a kind from one table (`src/engine/abilities/`): an aura, a bounty.
   A Commander's own ability is a **skill**.
 

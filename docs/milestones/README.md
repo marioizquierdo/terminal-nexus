@@ -38,7 +38,7 @@ remains.
 **Milestone 17 closed on 2026-11-13** (the owner: "With that, I think we can call the skirmish milestone done"): a
 Skirmish is set up on the screen or by words, saved and loaded at any Build Phase, and played headless by anything that
 answers a brief. Its banner and its playtest session carry on as asks in [the next steps](next-steps.md) and as
-Milestone 20's banner step. Content and Balance (12) is current, and its first step waits on his word.
+Milestone 20's banner step. Content and Balance (12) is current; its first pass, units that counter each other, is built and waits for his review.
 
 **Skirmish became the centre, 2026-11-11**: the owner set the modes ("Let's turn Skirmish into the center stone for game
 design and testing", [his words](../history/feedback/2026-11-11-game-modes.md)) and retired runs of many battles. A

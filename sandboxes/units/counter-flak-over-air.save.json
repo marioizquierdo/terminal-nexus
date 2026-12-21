@@ -1,0 +1,63 @@
+{
+  "format": "terminal-nexus.save/1",
+  "name": "Counters - flak over air",
+  "notes": "Milestone 12's first pass: three corsairs (60 credits) against three flak gunners (60 credits of Flak Nest). The gunners reach 8 to the corsairs' 4 and shoot first. Done when: B wins with at least two gunners standing.",
+  "setup": {
+    "map": {
+      "id": "counter-flak-over-air",
+      "rows": [
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................"
+      ]
+    },
+    "seed": 120002,
+    "goal": "elimination",
+    "modifiers": [],
+    "rounds": 1,
+    "roundTicks": 600,
+    "slots": {
+      "p1": {
+        "controller": "script:idle"
+      },
+      "p2": {
+        "controller": "script:idle"
+      }
+    }
+  },
+  "start": {
+    "p1": {
+      "at": {"x":5,"y":4},
+      "rows": [
+        "a",
+        "a",
+        "a"
+      ],
+      "legend": {
+        "a": {"content":"unit.ravel.corsair"}
+      },
+      "rallyArea": {"x":26,"y":5,"width":1,"height":2}
+    },
+    "p2": {
+      "at": {"x":25,"y":4},
+      "rows": [
+        "f",
+        "f",
+        "f"
+      ],
+      "legend": {
+        "f": {"content":"unit.citizen.flakgunner"}
+      },
+      "rallyArea": {"x":5,"y":5,"width":1,"height":2}
+    }
+  }
+}

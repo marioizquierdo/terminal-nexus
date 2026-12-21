@@ -228,7 +228,17 @@ and nothing is saved over. It is not a **screenshot**, which is an image of the 
 traded better over the battle, trying each once (every round's report is in the brief's data, `reports`), attacks when
 both sides held, attacks a Nexus under half, holds a lead on Nexus health in the last round and attacks when behind;
 puts a Turret by its Nexus first when its Nexus is hurt or an enemy came within 8 tiles, and sets its producers apart
-once the enemy has a building standing whose units aim at the thickest knot. Its note says why each round.
+once the enemy has a building standing whose units aim at the thickest knot. **It buys the answer to what it sees**
+(`answerOf`; milestone 12's first content pass): a building whose units go for flyers alone (the Flak Nest) while the
+enemy has flyers or a building standing that sends them, else one whose units go for buildings alone (the Wreck Yard)
+while the enemy has two buildings or more standing that shoot, when one is open and affordable, before the rest. The
+brief marks such a building `hunts` (`air` or `buildings`), a building that trains flyers `flies`, and gives the enemy's
+flyers and flying buildings (`enemy.air`) and its guns (`enemy.guns`). Its note says why each round.
+
+**The scripted players with flyers**: `balanced-air`, `rush-air` (each also by a building layout): their script's
+build actions with one building whose units fly bought first each round, or what it needs standing, as `-area` does
+(`withAir`). A corsair scores low on health times damage, so no bare script sends air, and without these a battle
+never asks the answer to air its question.
 
 **How the scripts did against each other, 2026-11-13** (as p1, every pairing of Commanders, seeds 1 to 3, 8 rounds, 18
 battles a row; a record of that day, to be measured again rather than trusted after a change):

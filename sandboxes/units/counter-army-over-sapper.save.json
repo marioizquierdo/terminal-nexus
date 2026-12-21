@@ -1,0 +1,68 @@
+{
+  "format": "terminal-nexus.save/1",
+  "name": "Counters - an army over sappers",
+  "notes": "Milestone 12's first pass: four sappers (90 credits) against six troopers and three marksmen (90 credits) holding before a Practice Barracks. A sapper's charge breaks buildings only, so the troops that strike and shoot it on the way are its answer and take no harm from it. Done when: the Practice Barracks stands and B loses nothing.",
+  "setup": {
+    "map": {
+      "id": "counter-army-over-sapper",
+      "rows": [
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................"
+      ]
+    },
+    "seed": 120006,
+    "goal": "elimination",
+    "modifiers": [],
+    "rounds": 1,
+    "roundTicks": 600,
+    "slots": {
+      "p1": {
+        "controller": "script:idle"
+      },
+      "p2": {
+        "controller": "script:idle"
+      }
+    }
+  },
+  "start": {
+    "p1": {
+      "at": {"x":4,"y":3},
+      "rows": [
+        "s s",
+        "   ",
+        "s s"
+      ],
+      "legend": {
+        "s": {"content":"unit.ravel.sapper"}
+      },
+      "rallyArea": {"x":24,"y":5,"width":1,"height":1}
+    },
+    "p2": {
+      "at": {"x":18,"y":2},
+      "rows": [
+        "t     ",
+        "t m   ",
+        "t   b ",
+        "t m   ",
+        "t     ",
+        "t m   "
+      ],
+      "legend": {
+        "t": {"content":"unit.citizen.trooper"},
+        "m": {"content":"unit.citizen.marksman"},
+        "b": {"content":"building.bench.barracks"}
+      },
+      "rallyArea": {"x":18,"y":5,"width":1,"height":1}
+    }
+  }
+}

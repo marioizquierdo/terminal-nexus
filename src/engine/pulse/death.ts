@@ -5,7 +5,7 @@ import { afterDeaths, bodyOf } from "./abilities.ts"
 import type { Actor, TickContext } from "./shared.ts"
 import { actorsWithin, applyDamage } from "./shared.ts"
 import { spawnOnDeath } from "./spawn.ts"
-import { isBuilding } from "../../content/types.ts"
+import { areaHurts, isBuilding } from "../../content/types.ts"
 
 /**
  * Ticks a vacated tile stays blocked after a death — the owner's playtest finding that another
@@ -58,9 +58,10 @@ function detonate(context: TickContext, actor: Actor): void {
   // `actor.definition.footprint`, not a bare point: a multi-tile detonator's blast reaches from its
   // nearest occupied tile, exactly as `distanceBetween` always measured it (shared.ts's own comment
   // has the regression this caught).
-  // A blast that `hits: "enemies"` passes over the dying entity's own side; one without hurts friend and foe.
-  const caught = actorsWithin(context, actor.anchor, actor.definition.footprint, blast.radius, actor).filter(
-    (other) => blast.hits !== "enemies" || other.player !== actor.player,
+  // A blast that `hits: "enemies"` passes over the dying entity's own side, one that `hits: "buildings"` over everything
+  // but the other side's buildings; one without hurts friend and foe.
+  const caught = actorsWithin(context, actor.anchor, actor.definition.footprint, blast.radius, actor).filter((other) =>
+    areaHurts(blast.hits, actor, other),
   )
 
   context.events.push({

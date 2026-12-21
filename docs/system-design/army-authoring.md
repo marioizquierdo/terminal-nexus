@@ -81,6 +81,8 @@ does), but:
 | `behavior` | Default: `advance` for anything that moves, `static` for a building. |
 | `line` | The unit's formation type on the march (movement.md, troop formation): `flanker`, `melee` or `ranged`. Default: from its attack, a melee attack is `melee`, any other attack `ranged`, none no place. |
 | `class` | What it is for, the last word in the formation's priority list: `tank`, `fighter`, `support` or `siege`. Default: a heal is `support`, an attack that hits an area (a splash or a burn) `siege`, anything else `fighter`. |
+| `targetLayers` | What it may take as a target, and only that: `["air"]` a flak gunner's flyers, `["obstacles"]` a sapper's buildings. Default: anything. A ground unit's melee never reaches a flyer whatever this says (pulse.md). |
+| `detonation`, `attack.splash` | An area's `hits`: `"enemies"`, the other side only; `"buildings"`, the other side's buildings only (a sapper's charge). Default: friend and foe. |
 | `salvage` | Default: 0. |
 | `card` | `title`, `subtitle`, `description`; a Commander's also `pronouns`. |
 | `glyph` | Rows north to south, one character per tile, as wide and tall as `size`. Author lower case: side B is drawn upper case. |

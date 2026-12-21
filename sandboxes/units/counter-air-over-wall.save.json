@@ -1,0 +1,63 @@
+{
+  "format": "terminal-nexus.save/1",
+  "name": "Counters - air over a melee wall",
+  "notes": "Milestone 12's first pass: three corsairs, one Roost's wave (60 credits), against six troopers (60 credits of Barracks). A melee attack from the ground never reaches a flyer, so the troopers can neither answer nor flee it. Done when: A wins with every corsair standing.",
+  "setup": {
+    "map": {
+      "id": "counter-air-over-wall",
+      "rows": [
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................"
+      ]
+    },
+    "seed": 120001,
+    "goal": "elimination",
+    "modifiers": [],
+    "rounds": 1,
+    "roundTicks": 600,
+    "slots": {
+      "p1": {
+        "controller": "script:idle"
+      },
+      "p2": {
+        "controller": "script:idle"
+      }
+    }
+  },
+  "start": {
+    "p1": {
+      "at": {"x":5,"y":4},
+      "rows": [
+        "a",
+        "a",
+        "a"
+      ],
+      "legend": {
+        "a": {"content":"unit.ravel.corsair"}
+      },
+      "rallyArea": {"x":26,"y":5,"width":1,"height":2}
+    },
+    "p2": {
+      "at": {"x":25,"y":3},
+      "rows": [
+        "t t",
+        "t t",
+        "t t"
+      ],
+      "legend": {
+        "t": {"content":"unit.citizen.trooper"}
+      },
+      "rallyArea": {"x":5,"y":5,"width":1,"height":2}
+    }
+  }
+}

@@ -84,6 +84,7 @@ test("the game ships the shared army, two factions and three Commanders on top o
     "depot building.citizen.depot 30",
     "garrison building.citizen.garrison 100",
     "battery building.citizen.battery 50",
+    "flak-nest building.citizen.flaknest 40",
   ])
   assert.deepEqual(shared?.powers?.map((card) => [card.name, card.description, effectOf(card)]), [["War Chest", "Adds 2000 credits to spend.", "+2000"]])
   assert.deepEqual(citizens?.powers?.map((card) => [card.name, card.description, effectOf(card)]), [
@@ -134,7 +135,7 @@ test("a Commander army defines its Commander as data: her unit's numbers, her ca
   // Battery and the Fuse Shed reach every Commander of their faction since the mortar and the bomber came, step 16K).
   assert.deepEqual(
     ARMIES.arsenals["vasse"]?.buildings.map((card) => card.id),
-    ["hatchery", "turret", "barracks", "depot", "garrison", "battery", "aid-station"],
+    ["hatchery", "turret", "barracks", "depot", "garrison", "battery", "flak-nest", "aid-station"],
   )
   assert.deepEqual(
     ARMIES.arsenals["averno"]?.powers.map((card) => card.id),
@@ -148,7 +149,7 @@ test("a Commander army defines its Commander as data: her unit's numbers, her ca
     ["sharpened-scrap ravel", "crowded-dens ravel", "scrap-rush ravel", "hot-shift ravel", "short-fuses ravel", "raider-contract ravel", "runner-crew ravel"],
   )
   assert.ok((ARMIES.arsenals["dob"]?.powers ?? []).every((card) => card.from === undefined), "Dob's own faction's cards are foreign to him")
-  assert.deepEqual(ARMIES.arsenals["dob"]?.buildings.map((card) => card.id), ["hatchery", "turret", "den", "sling-pit", "stash", "chop-shop", "fuse-shed"])
+  assert.deepEqual(ARMIES.arsenals["dob"]?.buildings.map((card) => card.id), ["hatchery", "turret", "den", "sling-pit", "stash", "chop-shop", "fuse-shed", "roost", "wreck-yard"])
   assert.deepEqual(
     ARMIES.arsenals["dob"]?.powers.map((card) => card.id),
     ["war-chest", "sharpened-scrap", "crowded-dens", "scrap-rush", "hot-shift", "short-fuses", "rigged-charges", "lucky-scrap", "hot-dice", "hired-guns"],
@@ -206,7 +207,8 @@ test("the loader refuses, by name and all at once: requires unknown or in a circ
 
 test("what a building spawns is its own, on its card: the loader refuses by name a unit it cannot be, or a number that is not a whole one above zero", () => {
   // The game's own: the Barracks's four troopers, the Garrison's four pikemen, the Battery's two mortars and the
-  // Hatchery's three swarmers, one wave a round each (the Battery since the mortar came, step 16K).
+  // Hatchery's three swarmers, one wave a round each (the Battery since the mortar came, step 16K), and the Flak Nest's
+  // two flak gunners (milestone 12's first content pass).
   const cards = Object.fromEntries(([...all.buildings, ...citizen.buildings] as readonly { id: string; spawns?: object }[]).map((card) => [card.id, card.spawns]))
   assert.deepEqual(cards, {
     barracks: { unit: "unit.citizen.trooper", perWave: 4, waves: 1, secondsBetween: 10 },
@@ -215,6 +217,7 @@ test("what a building spawns is its own, on its card: the loader refuses by name
     depot: undefined,
     garrison: { unit: "unit.citizen.pikeman", perWave: 4, waves: 1, secondsBetween: 10 },
     battery: { unit: "unit.citizen.mortar", perWave: 2, waves: 1, secondsBetween: 10 },
+    "flak-nest": { unit: "unit.citizen.flakgunner", perWave: 2, waves: 1, secondsBetween: 10 },
   })
   const spawns = (unit: string, extra: object = {}): object => ({ unit, perWave: 2, waves: 1, secondsBetween: 10, ...extra })
   const problems = problemsWithGame({

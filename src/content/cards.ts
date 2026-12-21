@@ -91,6 +91,11 @@ const BUILT_IN_CARD_TEXT: Readonly<Record<string, CardText>> = {
     subtitle: "Raid's ranged thrower",
     description: "Throws from a few tiles away, so it can hurt a building from behind the others.",
   },
+  "unit.ravel.corsair": {
+    title: "Corsair",
+    subtitle: "From your Roost",
+    description: "A two-tile flyer that shoots from a few tiles off. Flies over rock and walls, and no melee can reach it.",
+  },
   "building.ravel.den": {
     title: "Den",
     subtitle: "Ravel runner camp",

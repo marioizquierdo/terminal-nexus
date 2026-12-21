@@ -1,0 +1,68 @@
+{
+  "format": "terminal-nexus.save/1",
+  "name": "Counters - a Turret wall over a swarm",
+  "notes": "Milestone 12's first pass: thirteen runners (about 90 credits of Den) against six Turrets (90 credits) in a line before a Practice Barracks. A wall beats a swarm: the Turrets' lock-on ramp against the runners' 16 health. Done when: B wins and no Turret falls.",
+  "setup": {
+    "map": {
+      "id": "counter-wall-over-swarm",
+      "rows": [
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................"
+      ]
+    },
+    "seed": 120004,
+    "goal": "elimination",
+    "modifiers": [],
+    "rounds": 1,
+    "roundTicks": 600,
+    "slots": {
+      "p1": {
+        "controller": "script:idle"
+      },
+      "p2": {
+        "controller": "script:idle"
+      }
+    }
+  },
+  "start": {
+    "p1": {
+      "at": {"x":4,"y":3},
+      "rows": [
+        "r r r",
+        "r r r",
+        " r r ",
+        "r r r",
+        "r r  "
+      ],
+      "legend": {
+        "r": {"content":"unit.ravel.runner"}
+      },
+      "rallyArea": {"x":24,"y":5,"width":1,"height":1}
+    },
+    "p2": {
+      "at": {"x":22,"y":2},
+      "rows": [
+        "u    ",
+        "u    ",
+        "u  b ",
+        "u    ",
+        "u    ",
+        "u    "
+      ],
+      "legend": {
+        "u": {"content":"building.bench.beamturret"},
+        "b": {"content":"building.bench.barracks"}
+      }
+    }
+  }
+}
