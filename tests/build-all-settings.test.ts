@@ -19,7 +19,7 @@ import {
 } from "../src/build/all-settings.ts"
 import { DEFAULT_EXPERIMENTS, EXPERIMENT_FIELDS, defaultExperiments } from "../src/build/experiments.ts"
 import { sectionHeading } from "../src/build/popup.ts"
-import { FIRST_EXPERIMENT_ROW, FIRST_PULSE_EXPERIMENT_ROW, PLAYER_FIELDS, SETTINGS_ROWS, sectionOfRow, settingRow } from "../src/build/settings.ts"
+import { FIRST_EXPERIMENT_ROW, PLAYER_FIELDS, SETTINGS_ROWS, sectionOfRow, settingRow } from "../src/build/settings.ts"
 import { formatSettingsExport } from "../src/build/settings-export.ts"
 import { RENAMED_SETTINGS, SETTLED_EXPERIMENTS, TUNING } from "../src/build/tuning.ts"
 import { DEFAULT_SETTINGS } from "../src/settings/types.ts"
@@ -63,8 +63,9 @@ test("every shown setting is described: a section, a label, a plain question, an
 })
 
 test("a value reads the same wherever it is: the live Experiment, the saved setting, or the constant", () => {
-  const from = { experiments: { ...defaultExperiments(), jumpStep: 15 }, settings: { ...DEFAULT_SETTINGS, theme: "light" as const } }
-  assert.equal(setting(from, "jumpStep"), 15, "not the live Experiment")
+  const from = { experiments: { ...defaultExperiments(), holdWindowMs: 350 }, settings: { ...DEFAULT_SETTINGS, theme: "light" as const } }
+  assert.equal(setting(from, "holdWindowMs"), 350, "not the live Experiment")
+  assert.equal(setting(from, "jumpStep"), TUNING.jumpStep, "a settled Experiment is not its tuned value")
   assert.equal(setting(from, "theme"), "light", "not the saved player setting")
   assert.equal(setting(from, "easeMs"), TUNING.easeMs, "not the tuned constant")
   // A number reads with its unit, a yes/no as on/off, a choice by the name its row gives it.
@@ -75,21 +76,20 @@ test("a value reads the same wherever it is: the live Experiment, the saved sett
   assert.equal(formatValue("placeSparks", 3), "3 taps")
   assert.equal(formatValue("reducedMotion", true), "on")
   assert.equal(formatValue("colors", "color256"), "256")
-  assert.equal(formatValue("nextRound", "auto"), "auto")
 })
 
 // --- Sections in Settings ------------------------------------------------------------------------------
 
-test("Settings lists its rows section by section: Display, Keyboard navigation, Effects, the mission, then Export", () => {
+test("Settings lists its rows section by section: Display, Keyboard navigation, then Export", () => {
   assert.deepEqual(
     SECTIONS.map((entry) => entry.section),
-    ["display", "keyboard", "effects", "mission"],
+    ["display", "keyboard"],
   )
   // Rows run section by section, never back to an earlier one, and Export is last, in no section.
   const order = SETTINGS_ROWS.map((_, row) => sectionOfRow(row))
   assert.equal(order.at(-1), null)
   const seen = order.slice(0, -1).filter((section, index, all) => section !== all[index - 1])
-  assert.deepEqual(seen, ["display", "keyboard", "effects", "mission"])
+  assert.deepEqual(seen, ["display", "keyboard"])
   // Display is the player's own four; the rest are Experiments today.
   assert.deepEqual(
     SHOWN_SETTINGS.filter((spec) => spec.section === "display").map((spec) => spec.field),
@@ -99,13 +99,9 @@ test("Settings lists its rows section by section: Display, Keyboard navigation, 
   // Each heading says what its rows are.
   assert.equal(sectionHeading("display"), "DISPLAY - saved")
   assert.equal(sectionHeading("keyboard"), "KEYBOARD NAVIGATION - experiments")
-  assert.equal(sectionHeading("effects"), "EFFECTS - experiments")
-  assert.equal(sectionHeading("mission"), "THE BATTLE - experiments")
-  // `d` opens at Keyboard navigation's first row; during a Pulse, at the mission's first.
+  // `d` opens at Keyboard navigation's first row, during a Battle Round too.
   assert.equal(sectionOfRow(FIRST_EXPERIMENT_ROW), "keyboard")
   assert.equal(FIRST_EXPERIMENT_ROW, settingRow((EXPERIMENT_FIELDS[0] as (typeof EXPERIMENT_FIELDS)[number]).field))
-  assert.equal(sectionOfRow(FIRST_PULSE_EXPERIMENT_ROW), "mission")
-  assert.equal(FIRST_PULSE_EXPERIMENT_ROW, settingRow("nextRound"))
 })
 
 test("on screen: each section under its heading, a blank line before each, and Up/Down never land on either", () => {
@@ -135,8 +131,10 @@ test("on screen: each section under its heading, a blank line before each, and U
     assert.equal(side.build.state.popupHighlight, count - 1)
     keys(side, UP)
     assert.equal(side.build.state.popupHighlight, count - 2)
-    // It scrolls with a scroll bar at the floor size, where it does not all fit.
-    if (size === MINIMUM) assert.notEqual(placed(side).scrollBar, null)
+    // Where it does not all fit, it scrolls with a scroll bar.
+    if (placed(side).rows.filter((entry) => entry.spec.kind === "setting").length < PLAYER_FIELDS.length + EXPERIMENT_FIELDS.length) {
+      assert.notEqual(placed(side).scrollBar, null)
+    }
   }
   // Export stands apart: a blank line above it and no heading.
   const side = buildSide()
@@ -153,6 +151,7 @@ test("the export lists every new Experiment, at its default, and reads back to t
     assert.ok(atDefaults.includes(`\n${spec.field} = ${String(defaultValue(spec.field))}  # ${spec.label}\n`), `${spec.field} is not listed at its default`)
   }
   assert.ok(!text.includes("battleRoundPulseMs"), "the old name is written")
-  assert.ok(text.includes("popupPulseMs = 2000  # Popup pulse"))
+  assert.ok(!text.includes("popupPulseMs"), "a settled Experiment is written")
+  assert.ok(text.includes("holdWindowMs = 200  # Hold window"))
   assert.ok(!namesOn("tuned").some((name) => text.includes(`\n${name} =`)), "a constant is exported")
 })

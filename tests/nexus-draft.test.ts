@@ -24,7 +24,7 @@ import starterSave from "../saves/starter.save.json" with { type: "json" }
 import { tileDistance } from "../src/engine/geometry/coords.ts"
 import { composeBuildFrame } from "../src/view/build.ts"
 import { frameToText } from "../src/view/frame.ts"
-import { buildSide, clickPanelRow, compose, DOWN, ENTER, keys, panelLines, panelRowWith, screenText, TAB, ARM } from "./build-helpers.ts"
+import { buildSide, clickPanelRow, compose, DOWN, ENTER, keys, panelLines, panelRowWith, screenText, ARM } from "./build-helpers.ts"
 import type { BuildSide } from "./build-helpers.ts"
 
 /** Every Nexus power Vasse's army offers: what her hands are dealt from. */
@@ -467,17 +467,8 @@ test("a power kept lasts: the next round lists it as active, and the round's han
 
 // --- Optional, or required ---------------------------------------------------------------------------------------
 
-test("the Nexus pick Experiment: required refuses Start Battle Round until a power is kept; optional starts without one", () => {
+test("the Nexus pick is optional: Start Battle Round goes on with no power kept", () => {
   const optional = buildSide()
   keys(optional, "s")
   assert.equal(optional.build.state.popup, "rally-point", "an optional pick held the round back")
-
-  const required = buildSide()
-  required.build.dispatch({ kind: "experiment-adjust", field: "powerPick", step: 1 })
-  assert.equal(required.build.state.experiments.powerPick, "required")
-  keys(required, "s")
-  assert.equal(required.build.state.popup, null, "the round opened with the pick still waiting")
-  assert.equal(required.build.state.status.text, "Pick a Nexus power first: [n].")
-  keys(required, "n", ENTER, "s")
-  assert.equal(required.build.state.popup, "rally-point")
 })

@@ -10,7 +10,6 @@ import type { BuildContext, BuildState } from "../src/build/state.ts"
 import { nexusTile, remaining, withoutScene } from "../src/build/state.ts"
 import type { FieldEntity, StandingBuilding } from "../src/build/types.ts"
 import type { LevelPlay, PlayableLevel } from "../src/cli/levels.ts"
-import { starterContext } from "../src/cli/starter.ts"
 import { testBase } from "./starter-fixture.ts"
 import { keepPower } from "../src/cli/skirmish-play.ts"
 import { timelineOf } from "../src/cli/timeline.ts"
@@ -204,6 +203,9 @@ export function newSession(
     keep: mission.keep,
     // Its screens are read at instants of the round's own clock (`at`): fast forward off (tests/fast-forward.test.ts).
     fastForwardSpeed: 1,
+    // Its tests read the ending and the result, as a battle's last round and Watch last battle show them: a round
+    // held at its result rather than going straight on (tests/next-round-straight.test.ts holds that).
+    straight: false,
     ...(onQuit === undefined ? {} : { onQuit }),
   })
   return { build, context, layout, mission }

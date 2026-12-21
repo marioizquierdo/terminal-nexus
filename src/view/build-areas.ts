@@ -38,7 +38,8 @@ import { outlineWithin } from "./range-outline.ts"
 import { visibleRange } from "../build/camera.ts"
 import { cellForTile } from "../build/layout.ts"
 import type { ArmedPreview, BuildContext } from "../build/state.ts"
-import { OUTSIDE_BASE, buildRange, isPlacing, buildingAtTile } from "../build/state.ts"
+import { isPlacing, buildingAtTile } from "../build/state.ts"
+import { buildRange } from "../build/territory.ts"
 import type { Territory } from "../build/territory.ts"
 import type { ContentDef } from "../content/types.ts"
 import type { BandCell, CellStyle } from "./frame.ts"
@@ -67,7 +68,7 @@ export function shownBuildRange(input: BuildCompositionInput): Territory | null 
   // While Build is hovered, or the build menu holds the keyboard (the owner, 2026-12-20: "Hovering the build action
   // displays the buildable area ... if the player goes up/down to pick a different action, the highlight should go away").
   if (!placing && hoveredAction(input) !== "open-build") return null
-  return buildRange(context, state)
+  return buildRange(context)
 }
 
 /**

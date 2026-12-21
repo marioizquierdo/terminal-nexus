@@ -215,22 +215,20 @@ test("a building held this round trains nothing (Hold production)", { timeout: 6
 
 test("a Skirmish plays on the Build Phase screen: place a building, start the Battle Round, reach the next round", { timeout: 60_000 }, () => {
   // From the route, as the game, the page and `scripts/playtest.mjs --at 'skirmish?seed=1'` open it: its words skipped,
-  // the first power picked, the menu's first building armed and placed, the Battle Round started and watched to its end.
-  const steps = parseKeyScript("Esc n Enter build:1 Enter s s wait~1000*32 Enter")
-  // Next round on manual: the round's result, then Enter (the default goes straight on).
-  const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at, experiments: { nextRound: "key" } })
+  // the first power picked, the menu's first building armed and placed, the Battle Round started and watched until its
+  // fight stops, when the next Build Phase opens.
+  const steps = parseKeyScript("Esc n Enter build:1 Enter s s wait~1000*40")
+  const run = runBuildPlaytest({ steps, at: playtestOpening({ at: "skirmish?seed=1" }).at })
   const opening = frameToText(run.frames[0]!.frame)
   assert.match(opening, /Build Phase, round 1 of 8/u)
   assert.match(opening, /A Skirmish on The Crossing, seed 1/u)
   const placed = run.frames[7]!.state // Esc, n, 1, then build:1 (b, Home, Enter) and Enter
   assert.equal(placed.planned.length, 1, "Enter did not place the building")
   const building = placed.planned[0]!
-  const result = frameToText(run.frames[run.frames.length - 2]!.frame)
-  assert.match(result, /\[enter\] Next round/u)
-  assert.match(result, /ENEMY/u)
+  assert.ok(run.frames.some((frame) => /battle round/u.test(frameToText(frame.frame))), "the Battle Round was never shown")
   assert.match(frameToText(run.frames[run.frames.length - 1]!.frame), /Build Phase, round 2 of 8/u)
   assert.ok(
-    run.context.standing.some((building) => building.contentId === building.contentId && building.anchor.x === building.anchor.x && building.anchor.y === building.anchor.y),
+    run.context.standing.some((standing) => standing.contentId === building.contentId && standing.anchor.x === building.anchor.x && standing.anchor.y === building.anchor.y),
     "the building placed on the screen is not standing in round 2",
   )
 })

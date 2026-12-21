@@ -127,7 +127,8 @@ test("skirmish --json writes only data on stdout, a brief a line, and the round-
 // maps). The reading must give the same, counted by card name. Re-pinned when the stance gave way to the rally point
 // (the owner, 2026-11-26): a script that holds now gathers at its own Nexus, not the map's hold ground, and one that
 // attacks stands round the enemy Nexus and a ring of one. And again when the regroup came to form up on the rally point,
-// or fall back to it, facing the enemy army (F337): the survivors open each round elsewhere.
+// or fall back to it, facing the enemy army (F337): the survivors open each round elsewhere. And when the build range
+// came to be 8 tiles: the scripts build farther out, and on the Pocket next to the enemy's base.
 test("the reading's totals are what the round report's battle numbers were: the same seed, the same sums", { timeout: 120_000 }, () => {
   const fixture = JSON.parse(readFileSync(new URL("./fixtures/battle-numbers.json", import.meta.url), "utf8")) as Record<string, readonly Record<string, any>[]>
   const pairings: readonly (readonly [string, string, string, string])[] = [

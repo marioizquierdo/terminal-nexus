@@ -50,13 +50,11 @@ import { COLOR_DEPTHS, GLYPH_PACKS, THEMES } from "../terminal/display.ts"
 export type Tier = "player" | "experiment" | "tuned"
 
 /** The titled groups Settings lists its rows under, in order, with a blank line between them. */
-export type Section = "display" | "keyboard" | "effects" | "mission"
+export type Section = "display" | "keyboard"
 
 export const SECTIONS: readonly Readonly<{ section: Section; title: string }>[] = [
   { section: "display", title: "DISPLAY" },
   { section: "keyboard", title: "KEYBOARD NAVIGATION" },
-  { section: "effects", title: "EFFECTS" },
-  { section: "mission", title: "THE BATTLE" },
 ]
 
 /** When a change is seen: at once, or only once the Build Phase starts over. */
@@ -85,15 +83,6 @@ type Description = Readonly<{
  *  unless it says). A shown one (player or experiment) must be described; a tuned one may be. */
 type SettingSpec = Readonly<{ default: Value; unit?: Unit }> &
   (Readonly<{ tier: "tuned" } & Partial<Description>> | (Readonly<{ tier: "player" | "experiment" }> & Description))
-
-const NEXT_ROUND = ["straight", "key", "auto"] as const
-const POWER_PICK = ["optional", "required"] as const
-
-/** Where the view stands through the prelude (`preludeCamera`): on the enemy's new buildings, or on your Nexus. */
-const PRELUDE_CAMERA = ["reveals", "stay"] as const
-
-/** How a building's units leave its roof (`roofExit`): along their route, or to the nearest open ground. */
-const ROOF_EXIT = ["route", "ground"] as const
 
 export const ALL_SETTINGS = {
   // --- Display: the player's own, saved with the title menu's Settings -----------------------------
@@ -135,66 +124,29 @@ export const ALL_SETTINGS = {
   // --- Keyboard navigation -------------------------------------------------------------------------
   // How an arrow becomes a move (the rules are `src/build/motion.ts`). No acceleration: an arrow moves
   // its step however it is pressed, and Shift is the only change of speed (the owner, 2026-10-09: "Lets
-  // start by removing the acceleration, that was a bad idea"). The rows are how far an arrow goes, how far
-  // Shift goes (further, or less far for a slow and exact move), how often a held key moves, and the
-  // terminal's own two.
+  // start by removing the acceleration, that was a bad idea"). How far an arrow and Shift go and how often a held
+  // key moves are the owner's, settled; the rows left are the terminal's own two, which depend on the keyboard and
+  // the terminal and so stay live to retune on another machine.
 
-  /** How far a tap of an arrow moves on the map, and each move of a held arrow.
-   *  A list always moves one row. Tuned at 1 until the owner asked to try Shift as the slow move. */
-  tapStep: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Arrow step",
-    question: "How many tiles an arrow moves the cursor on the map, a tap or each move of a held arrow. A list moves one row.",
-    values: [1, 2, 3, 4, 5, 8, 10],
-    unit: "tiles",
-    default: 1,
-  },
+  /** How far a tap of an arrow moves on the map, and each move of a held arrow. A list always moves one row. The
+   *  owner's settings export (2026-09-30); an Experiment again while he tried Shift as the slow move, settled back
+   *  with the other keyboard Experiments on 2026-12-20. */
+  tapStep: { tier: "tuned", unit: "tiles", default: 1 },
   /** How far the fast move goes left or right — Shift or Option with Left or Right, Home/End. The owner's
    *  9 (2026-10-09: "shift jump can be updated to 9 horizontally and 6 vertically"); 10 before, one number
-   *  for both ways, and 12 before that. Below the arrow step it is the slow move instead. An old export's
-   *  `jumpStep` is this one. */
-  jumpStep: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Shift step across",
-    question: "How far Shift (or Option, Home/End) moves left or right. Less than the arrow step: Shift is the slow move.",
-    values: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 20],
-    unit: "tiles",
-    default: 9,
-  },
+   *  for both ways, and 12 before that. Settled 2026-12-20. */
+  jumpStep: { tier: "tuned", unit: "tiles", default: 9 },
   /** How far the fast move goes up or down — Shift or Option with Up or Down, PageUp/PageDown. Fewer than
-   *  across because a row is about twice as tall as a column is wide on screen; the owner's 6. */
-  jumpStepDown: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Shift step up/down",
-    question: "How far Shift (or Option, PageUp/PageDown) moves up or down. Rows are tall, so fewer than across.",
-    values: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12],
-    unit: "tiles",
-    default: 6,
-  },
+   *  across because a row is about twice as tall as a column is wide on screen; the owner's 6 (2026-10-09). Settled
+   *  2026-12-20. */
+  jumpStepDown: { tier: "tuned", unit: "tiles", default: 6 },
   /** A held Shift-arrow moves again at most this often, so each move is seen to land; the owner's settings
-   *  export (100), tuned until he asked to try Shift on its own. */
-  jumpRepeatMs: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Shift pace",
-    question: "A held Shift-arrow moves again at most this often, so each move is seen to land. Smaller is faster.",
-    values: [30, 60, 100, 150, 200, 300],
-    default: 100,
-  },
+   *  export (2026-09-30). Settled 2026-12-20. */
+  jumpRepeatMs: { tier: "tuned", default: 100 },
   /** A held arrow moves the cursor at most once this often, whatever the keyboard's repeat rate — about
-   *  16 moves a second, close enough to the cursor's glide that the drawn cursor keeps up. First guess,
-   *  from the owner's playtest notes ("limit the scroll speed"); off lets every repeat of the keyboard move. */
-  holdMoveMs: {
-    tier: "experiment",
-    section: "keyboard",
-    label: "Hold pace",
-    question: "A held arrow moves at most this often, whatever your keyboard repeats. Smaller is faster. Off: every repeat moves.",
-    values: [0, 30, 40, 50, 60, 80, 100, 120],
-    default: 60,
-  },
+   *  16 moves a second, close enough to the cursor's glide that the drawn cursor keeps up. From the owner's
+   *  playtest notes ("limit the scroll speed"); played since 2026-10-08 and settled 2026-12-20. */
+  holdMoveMs: { tier: "tuned", default: 60 },
   /** Where the terminal does not say which key events are repeats: a press of the same arrow at most
    *  this long after the one before is a held key's repeat, and anything slower a tap. It depends on each
    *  keyboard's own repeat delay, so it stays live to retune on another machine; 200 is the owner's
@@ -271,28 +223,9 @@ export const ALL_SETTINGS = {
 
   /** How long one breath of a popup's border takes, lighter then darker; 0 is a still border. Began as
    *  the Battle Round screen's alone ("a pulse effect on the border"; a first
-   *  guess of two seconds), and became every popup's when the menus were merged. An old
-   *  export's `battleRoundPulseMs` reads as this (`RENAMED_SETTINGS`, `src/build/tuning.ts`). */
-  popupPulseMs: {
-    tier: "experiment",
-    section: "effects",
-    label: "Popup pulse",
-    question: "How long one slow breath of every popup's border takes, lighter then darker. Off: a still border.",
-    values: [0, 1200, 2000, 3000, 4000],
-    default: 2000,
-  },
-  /** Where the view stands while the prelude reveals the enemy's new buildings (`PulsePresenter.due`): on them, since
-   *  the owner's "the first thing to show ... is the enemy buildings or units that appear", or where it was, on your
-   *  Nexus, as the prelude first played (on a map wider than the view they came in off screen). First guess: on them. */
-  preludeCamera: {
-    tier: "experiment",
-    section: "effects",
-    label: "Prelude camera",
-    question: "Where the view is as the enemy's new buildings come in. Enemy: on them, then back. Yours: it stays on your Nexus.",
-    values: PRELUDE_CAMERA,
-    names: { reveals: "enemy", stay: "yours" },
-    default: "reveals",
-  },
+   *  guess of two seconds), and became every popup's when the menus were merged; played since 2026-09-30 and
+   *  settled 2026-12-20. An old export's `battleRoundPulseMs` is this one (`RENAMED_SETTINGS`, `src/build/tuning.ts`). */
+  popupPulseMs: { tier: "tuned", default: 2000 },
   /** How long each arrow of the raid's intent trail takes to go a column's distance on toward what the raid goes
    *  for, a row taking twice as long — the owner's "a slow-moving line of arrows". A first guess he has not felt
    *  yet: about a raider's pace (a step across every 5 ticks, 417 ms) and slower than a runner's or a slinger's
@@ -329,59 +262,6 @@ export const ALL_SETTINGS = {
    *  which is gone: the survivors regroup in the Build Phase, `src/between-rounds/regroup.ts`). */
   endWalkPauseMs: { tier: "tuned", default: 500 },
 
-  // --- The mission's loop ------------------------------------------------------------------
-  // Settings opens at the first of them while a Pulse is on screen (`d`). The placeholder Pulse's Raid
-  // and Your units went with it: PERIMETER's raid is the mission's data now (`armies/vasse/army.json`).
-
-  /** What starts the next Build Phase once a round's result is on screen: the player (Enter, Space, `n`
-   *  or a click on its row), or the game itself a moment later — the owner's early sketch had the
-   *  Build Phase begin on its own ("no need to wait for units to be back"). First guess: the key, so the
-   *  result is read before it goes. */
-  nextRound: {
-    tier: "experiment",
-    section: "mission",
-    label: "Next round",
-    question: "When a fight stops: straight to the next Build Phase, or the result until Enter, or for a few seconds.",
-    values: NEXT_ROUND,
-    names: { straight: "straight", key: "manual", auto: "auto" },
-    // The owner, 2026-11-25: "When the battle ends, it will be nice that it goes directly to build mode."
-    default: "straight",
-  },
-  /** How long a round's result stays before the next Build Phase begins on its own, when Next round is
-   *  auto; a first guess. */
-  autoNextRoundMs: { tier: "tuned", default: 3000 },
-  /** How much Vasse, the Commander, can take (the Commander step): how often her fall, a round of absence
-   *  and her return come into play at all. First guess: 80, twice a trooper. Measured again once buildings sent
-   *  their units in waves (the Commander round 5): at every value she comes out of PERIMETER's first two rounds
-   *  in every set of build actions tried, the Barracks's wave in front of her, and build actions that build nothing hold the last
-   *  round, where she falls; with something built she lives through it in four build actions of five from 60 up, and in
-   *  two of five at 20 and 40. Before the waves she fell in the last round of every set of build actions, and build actions that built
-   *  nothing lost it (docs/history/reports/2026-10-01-commander-vasse.md has those outcomes). */
-
-  // --- Construction territory -----------------------------------------------------------------------
-  // The owner: buildings "can only be built within the build-range of the other buildings" (round 4). How far
-  // that is was an open question (the default construction radius, Q5): two tiles was the recommendation, with
-  // outposts farther.
-
-  /** How far the Nexus and every building linked to it let the player build from them, in tiles, as range
-   *  is measured (`src/build/territory.ts`): a row counts two columns, so 6 reaches 6 columns either side and 3
-   *  rows up and down. It replaces each projecting building's own `constructionRadius` while it is felt. Every
-   *  value is a whole number of rows, so two buildings' ranges meet exactly where the buildings are no further
-   *  apart than the two ranges. Measured on PERIMETER's starter map at the start of round 1, where the Barracks
-   *  beside the Nexus is linked at every value: at 4, 66 tiles are buildable, a Barracks fits in 55 places and the
-   *  best Turret reaches 5 of the probe's 19 steps; at 6, 112 tiles (109 places for a Barracks) and the best
-   *  Turret 6; at 8, 166 tiles (160) and 7. Reaching the ridge takes four chained Turrets at 4, three at 6, two
-   *  at 8. First guess: 6. */
-  buildRange: {
-    tier: "experiment",
-    section: "mission",
-    label: "Build range",
-    question: "How far from the Nexus and linked buildings you may build. Buildings link where their build ranges meet.",
-    values: [4, 6, 8],
-    unit: "tiles",
-    default: 6,
-  },
-
   // --- A building's waves (the Commander round 5) ----------------------------------------------------
   // The owner: units a building spawns "should happen simultaneously at the beginning of the round, creating a
   // more predictable squad formation. The first wave is at 5 seconds." How many a wave, how many waves and the
@@ -392,42 +272,6 @@ export const ALL_SETTINGS = {
   /** How far into a Battle Round every building's first wave comes; the owner's (2026-10-05). Read when a
    *  battle starts (`src/cli/pulse-run.ts`), in the battle engine's ticks. */
   firstWave: { tier: "tuned", unit: "seconds", default: 5 },
-
-  // --- The Nexus Pulse (the Commander step 8B) -------------------------------------------------------
-  // The owner made the pick optional for testing (round 5: "Nexus Powers should be optional for now, it's easier
-  // for testing if I can just start a round"), and the Nexus Pulse's step was to settle with him whether it stays so
-  // once the powers are real. It asks him to feel both.
-
-  /** Whether a round may start with its Nexus power still unpicked: optional, or required — Start Battle Round
-   *  refused until one is kept, as the draft was first designed (a power dealt is a power gained). First guess:
-   *  optional, as it is. */
-  powerPick: {
-    tier: "experiment",
-    section: "mission",
-    label: "Nexus pick",
-    question: "Optional: a round may start with its Nexus power unpicked. Required: one is kept before every round.",
-    values: POWER_PICK,
-    default: "optional",
-  },
-
-  // --- Units walk out over the roofs (the pathfinding milestone, step 16H) ---------------------------------
-  // The owner: units appear on the roof of the building that made them and "will just keep walking on the rooftops on
-  // the natural direction where their destination is, this will help keep the troop waves together when they spawn".
-  // His idea is the default; the simulated game the step set (src/measure/layouts.ts) did not settle it on its
-  // own, so he feels the other way too.
-
-  /** How a building's units leave its roof: along their route toward where they are going, stepping down on the
-   *  side facing it (his idea), or to the nearest open ground first, so a wave spills off every side of a block.
-   *  Read when a battle starts (`src/cli/pulse-run.ts`). First guess: along the route. */
-  roofExit: {
-    tier: "experiment",
-    section: "mission",
-    label: "Way off the roof",
-    question: "Units come out on their building's roof. Route: they walk the roofs toward the enemy. Nearest: they step down at once.",
-    values: ROOF_EXIT,
-    names: { route: "route", ground: "nearest" },
-    default: "route",
-  },
 
   // --- The rally point (the owner, 2026-11-25, after playing it in a Skirmish) -------------------------
   // The troops gather at the rally point and hold it (the owner settled it, 2026-11-26, with the stance folded into
@@ -440,19 +284,11 @@ export const ALL_SETTINGS = {
   // "Instead of by default having the rally at the enemy nexus, I think it would be better to have it 10% of the
   // distance or 30% of the distance. So basically in front of your base ... I always start by leaving the units in
   // front of the base so I can form an army." A Skirmish's rally point starts this far along the way from the
-  // player's Nexus to the enemy's (an open question between his two numbers; 100 is the enemy Nexus as before).
+  // player's Nexus to the enemy's (`defaultRallyTile`).
 
   /** Where a Skirmish's rally point starts each battle, as a share of the way from your Nexus to the enemy's. The owner,
-   *  2026-11-25 after playing it: "30% looks good". */
-  rallyStart: {
-    tier: "experiment",
-    section: "mission",
-    label: "Rally point start",
-    question: "Where the rally point starts: this share of the way from your Nexus to the enemy's; 100 is their Nexus.",
-    values: [10, 20, 30, 100],
-    unit: "percent",
-    default: 30,
-  },
+   *  2026-11-25 after playing it: "30% looks good"; settled 2026-12-20. */
+  rallyStart: { tier: "tuned", unit: "percent", default: 30 },
 
   // --- Fast forward (the owner, 2026-11-25, F339) -------------------------------------------------------------
   // "if I am playing defensive, the unit groups arrive at the rally point, and nothing happens until the round ends.

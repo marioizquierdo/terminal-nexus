@@ -118,7 +118,7 @@ The banner is only its flag on screen. Its area, its refusal and its route
 are one each, in `src/between-rounds/rally.ts`: on a building, the building and a ring of one; on open ground, the 3 × 3 round
 the tile; on a Nexus, its footprint and a ring of one. The route goes round rock only, through every building, and is
 shared by the Build Phase's line and the Battle Round's arrows. Build actions that name none rally in front of their base
-(`src/battle/rally.ts`, the Rally point start share of the way, 30% by default). **If the Build Phase lets you place
+(`src/battle/rally.ts`, the tuned `rallyStart` share of the way). **If the Build Phase lets you place
 it, the troops march toward it** (the owner, 2026-11-26): the round refuses only a spot off the battlefield; a rock tile
 becomes its nearest open ground; a spot the enemy builds shut that round, or one rock closes off, stays the rally point, and
 the troops walk as near as they can, round what is in the way, and breach. How it is placed is
@@ -144,8 +144,7 @@ restarts and lines up with the round: a Barracks sends four troopers, a Den five
 building's own roof**, on the tiles nearest where the side is heading, so a base's units come out on the side facing
 the combat.
 
-- **Off the roof**: a unit on its own side's roofs walks the roofs toward the enemy and steps down where its way goes
-  (the "Way off the roof" Experiment: `route`, the default, or `nearest`, stepping down at once).
+- **Off the roof**: a unit on its own side's roofs walks the roofs toward the enemy and steps down where its way goes.
 - **A wave with no room waits**: the building owes the rest and sets each unit down the first tick there is room;
   meanwhile anything idle on its side's roofs makes way, to the nearest ground off them. A wave the army's supply holds
   back moves nobody.

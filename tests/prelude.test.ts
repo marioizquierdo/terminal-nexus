@@ -228,33 +228,24 @@ test("the prelude's camera: to the view that shows the new buildings at Enter, b
   assert.deepEqual(presenter.due(VIEWPORT), [look])
 })
 
-test("the Prelude camera Experiment off, or nothing new: the view goes to the Nexus at once, as it always did", () => {
+test("nothing new: the view goes to the Nexus at once", () => {
   const nexus = ROUND.resolved.nexus!
   const home = { kind: "look-at", x: nexus.x, y: nexus.y }
-  const stays = new PulsePresenter(ROUND.resolved, undefined, { known: ROUND.known })
-  stays.advance(0)
-  assert.deepEqual(stays.due(null), [home])
-  stays.advance(stays.prelude.lengthMs + 100)
-  assert.deepEqual(stays.due(null), [], "it looked at the Nexus again with nothing to come back from")
-  // No prelude (no map to compare with): nothing to look at, even asked to.
+  // No prelude (no map to compare with): nothing to look at.
   const none = new PulsePresenter(ROUND.resolved)
   assert.equal(none.prelude.lengthMs, 0)
   none.advance(0)
   assert.deepEqual(none.due(VIEWPORT), [home])
 })
 
-test("the Prelude camera on the screen: the view is on the enemy's side through the prelude, on the Nexus as the fight begins; off, always on the Nexus", () => {
+test("the prelude's camera on the screen: the view is on the enemy's side through the prelude, on the Nexus as the fight begins", () => {
   const at = playtestOpening({ at: "skirmish?seed=7" }).at
   const steps = parseKeyScript("Esc s wait~400*3 Enter wait~100*16")
   const enter = steps.findIndex((step) => step.label === "Enter") + 1
   const follow = runBuildPlaytest({ steps, at })
-  const stay = runBuildPlaytest({ steps, at, experiments: { preludeCamera: "stay" } })
-  const cameras = (run: typeof follow) => run.frames.slice(enter).map((frame) => frame.state.camera)
-  const home = cameras(stay)[0]!
-  assert.ok(cameras(stay).every((camera) => camera.x === home.x && camera.y === home.y), "'yours' moved the view")
-  // Through the prelude (a second, here) the view is east of the Nexus's; after it, back where the Nexus is.
-  const during = cameras(follow)
+  // Through the prelude (a second, here) the view is east of the Nexus's; after it, back on the Nexus, west again.
+  const during = follow.frames.slice(enter).map((frame) => frame.state.camera)
+  const home = during[during.length - 1]!
   assert.ok(during[0]!.x > home.x, "the view did not go to the enemy's new buildings at Enter")
-  const last = during[during.length - 1]!
-  assert.deepEqual(last, home, "the view did not come back to the Nexus for the fight")
+  assert.equal(home.x, follow.frames[enter - 1]!.state.camera.x, "the view did not come back to the Nexus for the fight")
 })

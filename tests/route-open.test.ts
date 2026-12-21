@@ -195,11 +195,10 @@ test("the default level is the Build Phase as it opens when told nothing: the st
 })
 
 test("opening round 2 is exactly the screen a player reaches by playing round 1 with nothing built and no power kept", () => {
-  // The demos used to walk there with keys: start the Pulse, let it play, then Enter. A power kept would change the
-  // battle, so the walk keeps none (the pick is optional).
-  // Next round on manual for both: the walk ends on the result's Enter (the default goes straight on).
-  const walked = runBuildPlaytest({ experiments: { nextRound: "key" }, steps: parseKeyScript("Esc s s wait~1000*26 Enter") })
-  const routed = runBuildPlaytest({ experiments: { nextRound: "key" }, steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 2 } })
+  // The demos used to walk there with keys: start the Pulse and let it play; the next Build Phase opens as its fight
+  // stops. A power kept would change the battle, so the walk keeps none (the pick is optional).
+  const walked = runBuildPlaytest({ steps: parseKeyScript("Esc s s wait~1000*36") })
+  const routed = runBuildPlaytest({ steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 2 } })
   const reached = walked.frames[walked.frames.length - 1]!
   const opened = routed.frames[0]!
   assert.equal(frameToAnsi(opened.frame, "truecolor", "dark"), frameToAnsi(reached.frame, "truecolor", "dark"))
@@ -212,8 +211,8 @@ test("the scripted playtest opens a battle at a round, and refuses a title menu 
   assert.match(frameToText(third.frames[0]!.frame), /Build Phase, round 3 of 8/u)
   assert.equal(third.context.round?.number, 3)
   // With a settings text, the rounds on the way are played with its Experiments too.
-  const settled = runBuildPlaytest({ steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 2 }, experiments: { buildRange: 8 } })
-  assert.equal(settled.frames[0]!.state.experiments.buildRange, 8)
+  const settled = runBuildPlaytest({ steps: [], at: { kind: "level", level: DEFAULT_LEVEL, round: 2 }, experiments: { holdWindowMs: 250 } })
+  assert.equal(settled.frames[0]!.state.experiments.holdWindowMs, 250)
   assert.throws(() => playtestOpening({ at: "settings" }), /--at settings is on the title menu, and the scripted playtest plays a Build Phase/u)
   assert.throws(() => playtestOpening({ at: "story" }), /Story waits until Skirmish is solid/u)
   // A Skirmish opens on its seed, or a save file at its round, and slots the screen cannot play are refused.
@@ -226,10 +225,10 @@ test("the scripted playtest opens a battle at a round, and refuses a title menu 
   assert.throws(() => playtestOpening({}, "--keys", { load: "saves/crossing-round-4.save.json", slots: { p1: "script:rush", p2: "build:" } }), /p2 as the player is not built yet/u)
   assert.throws(() => playtestOpening({ at: "settings" }, "--keys", { load: "x.save.json" }), /give one of them/u)
   // Without --at, the starter map's first round; its keys are read as the game reads --keys, and refused by name.
-  const opening = playtestOpening({ keys: "Esc n 1", settings: "jumpStep=12" })
+  const opening = playtestOpening({ keys: "Esc n 1", settings: "holdWindowMs=250" })
   assert.equal(formatRoute(opening.at), "skirmish?load=saves/starter.save.json")
   assert.deepEqual(opening.steps, parseKeyScript("Esc n 1"))
-  assert.equal(opening.settings, "jumpStep=12")
+  assert.equal(opening.settings, "holdWindowMs=250")
   assert.throws(() => playtestOpening({ keys: "Esc Dwn" }), /^Error: --keys: unknown key "Dwn"/u)
   assert.throws(() => playtestOpening({ keys: "Esc Dwn" }, "my-flow.keys"), /^Error: my-flow\.keys: unknown key "Dwn"/u)
 })

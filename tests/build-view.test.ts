@@ -368,9 +368,8 @@ test("the panel says what a building does only in the build menu or while one is
 test("the notice says why a placement would be refused, and which tile it means", () => {
   // Moved off the info panel, where the owner never looked for it (2026-09-26), to the bottom row, and with map-first
   // to the notice over the map's corner (2026-12-04). The card keeps what the armed building does, and nothing else.
+  // The Nexus's build range of 8 reaches the row under the north-west wall's rock.
   const onRock = screenAt(MINIMUM, (build, layout) => {
-    // At a build range of 4 the Nexus's own range reaches the row under the north-west wall's rock.
-    build.dispatch({ kind: "experiment-adjust", field: "buildRange", step: 1 })
     build.dispatch({ kind: "arm", index: 0 })
     build.run([{ kind: "move-cursor", dx: 19 - build.state.cursor.x, dy: 5 - build.state.cursor.y }])
   })

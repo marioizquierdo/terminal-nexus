@@ -19,8 +19,8 @@ import type { StatusMessage } from "./status.ts"
 import { NO_STATUS, status } from "./status.ts"
 import type { Camera, Margin, Viewport } from "./camera.ts"
 import { centreOn, clampToMap, edgeClickCamera, followCursor, marginForView } from "./camera.ts"
-import type { SettingSource, ShownName } from "./all-settings.ts"
-import { defaultValue, setting, shownSetting } from "./all-settings.ts"
+import type { ShownName } from "./all-settings.ts"
+import { setting, shownSetting } from "./all-settings.ts"
 import type { Experiments } from "./experiments.ts"
 import { stepExperiment, defaultExperiments } from "./experiments.ts"
 import { TUNING } from "./tuning.ts"
@@ -29,7 +29,6 @@ import { DEFAULT_SETTINGS } from "../settings/types.ts"
 import type { GameMenuRow } from "./settings.ts"
 import {
   FIRST_EXPERIMENT_ROW,
-  FIRST_PULSE_EXPERIMENT_ROW,
   FIRST_SETTING_ROW,
   GAME_MENU_ROWS,
   SETTINGS_EXPORT_ROW,
@@ -41,7 +40,7 @@ import {
 } from "./settings.ts"
 import { formatSettingsExport } from "./settings-export.ts"
 import type { Territory } from "./territory.ts"
-import { anyInside, territoryOf } from "./territory.ts"
+import { anyInside, buildRange } from "./territory.ts"
 import { cardTextFor } from "../content/cards.ts"
 import type { ActivitySource } from "./activity.ts"
 import {
@@ -324,9 +323,8 @@ export type BuildState = Readonly<{
   roundNumber: number
   /**
    * The Experiments (every setting on the experiment tier, `src/build/all-settings.ts`). State
-   * rather than context because they change while the screen is open; the input path reads keyboard
-   * navigation's, the view the popup pulse, and the mission loop the next-round and incoming-raid
-   * choices — each through `setting(state, name)` where it may move between tiers. Survive a restart; not saved
+   * rather than context because they change while the screen is open; the input path reads them, the
+   * terminal's two — each through `setting(state, name)` where it may move between tiers. Survive a restart; not saved
    * anywhere else.
    */
   experiments: Experiments
@@ -841,16 +839,6 @@ export function costOf(context: BuildContext, contentId: string): number {
   return buildMenuItem(context, contentId)?.cost ?? 0
 }
 
-/**
- * **The build range** in force: the construction territory the standing buildings give the player at the
- * "Build range" Experiment's radius (`src/build/territory.ts`) — what a new building must have a tile inside,
- * and what the map shows while one is armed. Nothing planned adds to it: a building gives its range from the
- * round after it is planned, so the range is the same all phase long.
- */
-export function buildRange(context: BuildContext, state: SettingSource): Territory {
-  return territoryOf(context, setting(state, "buildRange"))
-}
-
 /** A building on the map: what it is, and where. */
 export type Footing = Readonly<{ contentId: string; anchor: Coord }>
 
@@ -877,8 +865,7 @@ export function buildingsOn(context: BuildContext, planned: readonly PlannedPlac
  * (`src/build/territory.ts`); when none is, the first of its tiles on the battlefield is named. Then each tile's own
  * problem — off the battlefield, rock, a building already there (a unit, anyone's, walks out from under a new building as the
  * round begins). Buildings may touch: one that makes units sets them on its
- * roof (pulse.md), so it keeps no room round it. `radius` is the "Build range" Experiment's value — its default when
- * the caller has no state to read it from.
+ * roof (pulse.md), so it keeps no room round it.
  */
 export function legalityAt(
   context: BuildContext,
@@ -886,14 +873,13 @@ export function legalityAt(
   contentId: string,
   anchor: Coord,
   remaining?: number,
-  radius: number = defaultValue("buildRange"),
 ): Legality {
   const item = buildMenuItem(context, contentId)
   if (item !== undefined && remaining !== undefined && item.cost > remaining) {
     return { ok: false, reason: `costs ${item.cost}, ${remaining} left` }
   }
   const footprint = context.registry.get(contentId).footprint
-  const territory = territoryOf(context, radius)
+  const territory = buildRange(context)
   if (!territory.rooted) return { ok: false, reason: "there is no Nexus to build from" }
   const tiles = tilesOf(anchor, footprint)
   if (!anyInside(territory, anchor, footprint)) {
@@ -1069,7 +1055,6 @@ export function armedPreview(context: BuildContext, state: BuildState): ArmedPre
     item.contentId,
     anchor,
     remaining(context, state),
-    setting(state, "buildRange"),
   )
   const refusal: Refusal | null =
     legality.ok
@@ -1174,7 +1159,7 @@ function armItem(context: BuildContext, state: BuildState, index: number): Build
   }
   const armed: BuildState = { ...state, armed: index, buildRow: index }
   const footprint = context.registry.get(item.contentId).footprint
-  const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context, state) })
+  const spot = armingSpot(context, state.planned, footprint, state.cursor, { territory: buildRange(context) })
   const moved = withCursor(context, armed, spot.tile)
   if (!spot.found) {
     // Room nearby, none of it in the build range — or no room at all: said apart, since only the first is
@@ -1207,9 +1192,8 @@ function refuseWhileArmed(context: BuildContext, state: BuildState): BuildState 
 
 /** `s`, or the Start Battle Round entry: open the Battle Round confirmation over the battlefield, the menu lit behind
  *  it. Its row flashes "pressed" however it was reached — or, refused (a popup or a committed build actions hold
- *  it), a flicker beside the notice's reason. A Nexus power still waiting is no reason while the pick is
- *  optional (the "Nexus pick" Experiment): the screen says it is waiting, and the round can start without it;
- *  required, it is refused until one is kept. With a building armed, the building comes first
+ *  it), a flicker beside the notice's reason. A Nexus power still waiting is no reason: the pick is
+ *  optional, the screen says it is waiting, and the round can start without it. With a building armed, the building comes first
  *  (`refuseWhileArmed`). */
 function openBattleRound(context: BuildContext, state: BuildState): BuildState {
   // A battle over has no next round: refused, the reason in a notice.
@@ -1228,9 +1212,6 @@ function openBattleRound(context: BuildContext, state: BuildState): BuildState {
   if (refused !== null) return refused
   const lock = editLock(state)
   if (lock !== null) return { ...state, status: lock }
-  if (setting(state, "powerPick") === "required" && pendingPicks(context, state) > 0) {
-    return { ...state, status: status("Pick a Nexus power first: [n].", "warning") }
-  }
   return moveRallyPoint(context, state)
 }
 
@@ -1368,7 +1349,7 @@ function afterPlacing(context: BuildContext, state: BuildState, contentId: strin
     ])
     .filter((tile) => !on.has(`${tile.x},${tile.y}`) && openGround(context, state.planned, tile))
     .sort((a, b) => tileDistance(a, outward) - tileDistance(b, outward) || tileDistance(a, from) - tileDistance(b, from) || a.y - b.y || a.x - b.x)
-  const inBase = (tile: Coord): boolean => openGround(context, state.planned, tile) && nearBase(context, state, tile)
+  const inBase = (tile: Coord): boolean => openGround(context, state.planned, tile) && nearBase(context, tile)
   return beside[0] ?? nearestTile(from, 12, inBase) ?? from
 }
 
@@ -1492,42 +1473,17 @@ export const OUTSIDE_BASE = "Can't build here."
 /** A placement's reason outside the build range, which the player reads as `OUTSIDE_BASE`. */
 const OUTSIDE_RANGE = "outside your build range"
 
-/** Every enemy build range worked out, by the context it is for: asked for at each Enter on open ground. */
-const ENEMY_RANGES = new WeakMap<BuildContext, Map<number | "own", Territory>>()
-
-/**
- * **The enemy's build range**: the ground round the other side's Nexus and the buildings linked to it, worked out as the
- * player's own is (`territoryOf`), from the enemy's buildings on the map. Enter there says nothing (the owner,
- * 2026-12-19: "if the cursor is on the enemy build area, we should just not say anything. That's just nothing to do in
- * there").
- */
-export function enemyRange(context: BuildContext, state: SettingSource): Territory {
-  const radius = setting(state, "buildRange")
-  let kept = ENEMY_RANGES.get(context)
-  if (kept === undefined) {
-    kept = new Map()
-    ENEMY_RANGES.set(context, kept)
-  }
-  const key = radius ?? "own"
-  const known = kept.get(key)
-  if (known !== undefined) return known
-  const standing = (context.field ?? []).filter((entity) => entity.player === "B" && isBuilding(context.registry.get(entity.contentId)))
-  const range = territoryOf({ terrain: context.terrain, registry: context.registry, standing: standing.map(({ contentId, anchor }) => ({ contentId, anchor })) }, radius)
-  kept.set(key, range)
-  return range
-}
-
 /** Whether a building started at `tile` could reach into the build range: the tile or one beside it is inside
  *  it, as a building's footprint round the cursor would be. */
-export function nearBase(context: BuildContext, state: SettingSource, tile: Coord): boolean {
-  const range = buildRange(context, state)
+export function nearBase(context: BuildContext, tile: Coord): boolean {
+  const range = buildRange(context)
   for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (range.has({ x: tile.x + dx, y: tile.y + dy })) return true
   return false
 }
 
 /** The open ground inside the build range nearest `from`, or `null` when there is none. */
 export function nearestInBase(context: BuildContext, state: BuildState, from: Coord): Coord | null {
-  const range = buildRange(context, state)
+  const range = buildRange(context)
   let best: Coord | null = null
   let bestDistance = Infinity
   for (let y = 0; y < context.terrain.height; y += 1) {
@@ -1602,7 +1558,7 @@ function select(context: BuildContext, state: BuildState): BuildState {
 function goBase(context: BuildContext, state: BuildState): BuildState {
   if (state.popup !== null) return state
   const nexus = nexusTile(context)
-  const target = nearBase(context, state, state.cursor) ? nexus : (nearestInBase(context, state, state.cursor) ?? nexus)
+  const target = nearBase(context, state.cursor) ? nexus : (nearestInBase(context, state, state.cursor) ?? nexus)
   if (target === null) return state
   return withCursor(context, { ...state, status: NO_STATUS }, target)
 }
@@ -1749,11 +1705,7 @@ function goBack(state: BuildState): BuildState {
  * committed Build Phase, since starting over from there is exactly what a playtest wants.
  */
 function openSettings(state: BuildState, section: "settings" | "experiments"): BuildState {
-  // While the Battle Round is on screen, `d` opens the Experiments already at the placeholder Pulse's —
-  // the raid and the crew, which someone watching it wants to change — rather than at the
-  // Build Phase's first.
-  const experiments = state.committed ? FIRST_PULSE_EXPERIMENT_ROW : FIRST_EXPERIMENT_ROW
-  return openFromGameMenu(state, "settings", "settings", section === "settings" ? FIRST_SETTING_ROW : experiments)
+  return openFromGameMenu(state, "settings", "settings", section === "settings" ? FIRST_SETTING_ROW : FIRST_EXPERIMENT_ROW)
 }
 
 /**
@@ -2053,7 +2005,7 @@ function applyCommand(context: BuildContext, state: BuildState, command: BuildCo
       // tech tree) leaves the list open on it, the reason in the notice.
       if (state.popup === "build") {
         // Away from the base the cursor first goes to the nearest open ground in it, where the building is looked for.
-        const inside = nearBase(context, state, state.cursor) ? null : nearestInBase(context, state, state.cursor)
+        const inside = nearBase(context, state.cursor) ? null : nearestInBase(context, state, state.cursor)
         const from = inside === null ? state : withCursor(context, state, inside)
         const armed = armItem(context, closePopups(from), command.index)
         return armed.armed === null ? { ...state, status: armed.status } : armed

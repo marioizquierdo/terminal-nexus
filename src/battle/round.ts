@@ -19,7 +19,6 @@ import type { ContentRegistry } from "../content/index.ts"
 import { baseContentId, fittedId, fittingsOf } from "../content/index.ts"
 import type { DomainEvent } from "../engine/events/types.ts"
 import { footprintDistance, footprintExtent, footprintSteps, tilesOf } from "../engine/geometry/coords.ts"
-import { TERRAIN } from "../engine/geometry/types.ts"
 import type { Coord, Footprint, MapTerrain } from "../engine/geometry/types.ts"
 import { rallyOf } from "./rally.ts"
 import type { RallyRead } from "./rally.ts"
@@ -262,7 +261,7 @@ function placeAll(
         : nearest(terrain, asked(), facing(map, side), footprint).slice(0, 600)
     let reason = "no legal spot near there"
     for (const anchor of tiles) {
-      const legality = legalityAt(context, planned, row.contentId, anchor, left, defaultValue("buildRange"))
+      const legality = legalityAt(context, planned, row.contentId, anchor, left)
       if (!legality.ok) {
         if (tiles.length === 1) reason = legality.reason
         continue
@@ -469,7 +468,6 @@ export function playRound(
 ): Readonly<{ state: BattleState; report: RoundReport; regroup: RegroupResult | null }> {
   if (state.result !== null) throw new Error("the battle is over")
   const map = mapOf(state)
-  const terrain = battleTerrain(map)
   const round = state.round
 
   // Each side's Build Phase, blind to the other's.

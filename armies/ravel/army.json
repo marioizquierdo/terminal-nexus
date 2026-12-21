@@ -15,7 +15,7 @@
       "size": [3, 1],
       "maxHp": 90,
       "salvage": 15,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "supplyProvided": 8,
       "detonation": {"radius": 1, "damage": 8},
       "card": {
@@ -32,7 +32,7 @@
       "size": [2, 2],
       "maxHp": 80,
       "salvage": 20,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "detonation": {"radius": 1, "damage": 8},
       "card": {
         "title": "Sling Pit",
@@ -48,7 +48,7 @@
       "size": [3, 2],
       "maxHp": 140,
       "salvage": 40,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "detonation": {"radius": 2, "damage": 16},
       "card": {
         "title": "Chop Shop",
@@ -64,7 +64,7 @@
       "size": [3, 2],
       "maxHp": 90,
       "salvage": 25,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "detonation": {"radius": 2, "damage": 16},
       "card": {
         "title": "Fuse Shed",

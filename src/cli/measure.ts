@@ -13,7 +13,7 @@
 //       prints what a measurement written down says
 //   measure compare <before> <after>
 //       prints two measurements one after the other, the older first
-//   measure layouts [--seeds 1-6] [--exit route|ground]
+//   measure layouts [--seeds 1-6]
 //       plays four Barracks built three ways against each other and against a blast, and says what it shows
 
 import { execSync, spawn } from "node:child_process"
@@ -53,9 +53,9 @@ const HELP = `measure: battles measured the same way before and after a rule cha
       prints what a measurement written down says
   measure compare <before> <after>
       prints two measurements one after the other, the older first
-  measure layouts [--seeds 1-6] [--exit route|ground]
+  measure layouts [--seeds 1-6]
       plays four Barracks built three ways (a block, set apart, a line) against each other and against a blast, and
-      says how tight each army meets the enemy and who wins; --exit is the "Way off the roof" Experiment's value
+      says how tight each army meets the enemy and who wins
 
 The quick spec plays the route saves and one scripted player's pairings on two seeds; the full spec every map, three
 players' pairings on six seeds. --routing names the rules it measured (the routes,
@@ -173,9 +173,7 @@ export async function main(args: readonly string[]): Promise<number> {
     return finish(mergeMeasurements(parts, SPECS[parts[0]?.spec ?? ""] ?? FULL_SPEC), options["out"])
   }
   if (command === "layouts") {
-    const exit = options["exit"] ?? "route"
-    if (exit !== "route" && exit !== "ground") throw new Error(`--exit takes route or ground, not "${exit}"`)
-    const battles = measureLayouts(seedsOf(options["seeds"] ?? "1-6"), exit)
+    const battles = measureLayouts(seedsOf(options["seeds"] ?? "1-6"))
     process.stdout.write(`${layoutLines(battles).join("\n")}\n`)
     return 0
   }

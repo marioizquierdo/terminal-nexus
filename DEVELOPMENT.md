@@ -39,7 +39,7 @@ node bin/measure.ts run --spec quick --jobs 4
 ./bin/terminal-nexus.ts --load saves/mirror-vasse.save.json                 # both slots scripts: spectating
 ./bin/terminal-nexus.ts --note ~/.terminal-nexus/notes/<note>.note.json     # a playtest note (!), at its moment
 ./bin/terminal-nexus.ts --load saves/starter.save.json                       # the starter map: the Build Phase's test base
-./bin/terminal-nexus.ts --load saves/crossing-new.save.json --settings "$(pbpaste)"   # start from a pasted settings export (or 'jumpStep=12&reducedMotion=true')
+./bin/terminal-nexus.ts --load saves/crossing-new.save.json --settings "$(pbpaste)"   # start from a pasted settings export (or 'keyReleases=off&reducedMotion=true')
 ./bin/terminal-nexus.ts --load saves/crossing-new.save.json --keys "Esc n Enter build:1 Enter"  # open already in a state (Esc skips the opening lines)
 
 bun scripts/build-web.mjs                                             # the browser playtest page
@@ -351,7 +351,9 @@ skill; the ideas behind it:
    exported) or *tuned* (a constant). When a choice is his to feel rather than read about, ship both
    answers behind an Experiment defaulting to the recommended one and ask him in the pull request, in
    plain words, to flip it: "press `d`, set Battle Round flash to 300 ms, and tell me which you
-   prefer." A new behaviour whose worth is in doubt ships with an on/off Experiment.
+   prefer." A new behaviour whose worth is in doubt ships with an on/off Experiment. **An Experiment is
+   scaffolding for a playtest, not a feature**: the settings system is what lasts, so a session that prepares
+   something for him to play may add a few, and each one it adds is also an ask to settle it.
 4. **Ask what happened with an Activity Logs filter.** When the question is not a feeling but an
    interaction ("what did the taps do when it felt slow?"), declare an event where it happens and a
    filter for it at the top of `ACTIVITY_FILTERS` in `src/log/activity.ts`, check with
@@ -364,10 +366,18 @@ skill; the ideas behind it:
    its line, open it, and log it like any item (the `feedback-round` skill).
 6. **His export is the answer.** Export settings (`e` in Settings) copies every setting and
    Experiment as `name = value` text; reproduce what he saw with `--settings "<text>"` on the game,
-   the playtest script or `#settings=` on the browser page. Then settle each Experiment it answers:
-   his value becomes the default, its tier becomes *tuned* with who chose it and when, and the
-   Experiment is deleted. A few stay longer (a number that depends on the player's keyboard, a stand-in
-   value) or graduate into real Settings.
+   the playtest script or `#settings=` on the browser page. Then settle each Experiment it answers, in
+   the same pull request as the rest of the round, and leave the code as if the other answers had never
+   existed: a choice keeps only its chosen branch, its other branches and their tests deleted; a number
+   goes where the rule it tunes lives (a unit's or building's own field in its army, a constant beside
+   the code), and only a feel value of the interface with no better home (a key's pace, a popup's
+   breath) stays in the *tuned* tier, with who chose it and when. Add its old name to the settled names in
+   `src/build/tuning.ts` so an old export still reads. A few stay longer (a number that depends on the
+   player's keyboard or terminal) or graduate into real Settings. When the design later needs the value to
+   move again, a new abstraction changes the code; an Experiment is not kept alive for it.
+   **Experiments do not pile up**: one he has not settled after its playtest is an ask in
+   `docs/milestones/next-steps.md` ("Decide: settle these at their defaults?"), and now and then a cleanup
+   round settles what is left at its defaults, as on 2026-12-20.
 7. **Size the Demo to the change** (the `pr-description` skill): a code block or nothing when nothing
    shows on screen, screenshots for a look, a GIF for motion, a playable page only when it must be
    played. Rewrite the pull request against `main` after every round, then wait; do not start the

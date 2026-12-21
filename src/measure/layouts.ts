@@ -13,7 +13,6 @@ import type { ContentRegistry } from "../content/index.ts"
 import { FIXTURE_REGISTRY, withProduction } from "../content/index.ts"
 import type { Coord } from "../engine/geometry/types.ts"
 import { centreTile } from "../between-rounds/index.ts"
-import type { RoofExit } from "../between-rounds/index.ts"
 import type { PlacementBlock, BattleOpening } from "../skirmish/opening/types.ts"
 import type { PlayerId } from "../engine/state/types.ts"
 import type { BattleRecord } from "./battle.ts"
@@ -82,13 +81,13 @@ const WEST: Readonly<Record<Shape, readonly Coord[]>> = {
 /** Every Barracks makes three troopers a wave, two waves a battle: twelve fit what a Nexus gives. */
 const RECIPE = { output: TROOPER, perWave: 3, waves: 2, firstTicks: 60, intervalTicks: 120 }
 
-/** The registry the layouts are played on: the fixtures, the Barracks making its waves, its units leaving its roof
- *  by `exit` (the "Way off the roof" Experiment). */
-export function layoutRegistry(exit: RoofExit = "route"): ContentRegistry {
-  return withProduction(FIXTURE_REGISTRY, { [BARRACKS]: { ...RECIPE, ...(exit === "ground" ? { exit } : {}) } })
+/** The registry the layouts are played on: the fixtures, the Barracks making its waves, its units walking the roofs
+ *  toward where they are going. */
+export function layoutRegistry(): ContentRegistry {
+  return withProduction(FIXTURE_REGISTRY, { [BARRACKS]: RECIPE })
 }
 
-const REGISTRIES: Readonly<Record<RoofExit, ContentRegistry>> = { route: layoutRegistry("route"), ground: layoutRegistry("ground") }
+const REGISTRY = layoutRegistry()
 
 /** A side's own tile for a west-side tile: itself for the west, its mirror across the field for the east. */
 function mirrored(side: PlayerId, anchor: Coord, width: number): Coord {
@@ -114,7 +113,7 @@ function placements(entries: readonly Readonly<{ at: Coord; content: string }>[]
 /** A side: its Nexus at its end of the middle row, its four Barracks before it in `shape` (none for `null`), and
  *  `support` beside them. */
 function sideOf(side: PlayerId, shape: Shape | null, support: Support | null): PlacementBlock {
-  const footprintOf = (id: string) => REGISTRIES.route.get(id).footprint
+  const footprintOf = (id: string) => REGISTRY.get(id).footprint
   const entries: { at: Coord; content: string }[] = [{ at: centreTile(mirrored(side, { x: 2, y: 13 }, 3), footprintOf(NEXUS)), content: NEXUS }]
   for (const anchor of shape === null ? [] : WEST[shape]) entries.push({ at: centreTile(mirrored(side, anchor, BODY.width), footprintOf(BARRACKS)), content: BARRACKS })
   if (support !== null) {
@@ -150,16 +149,16 @@ export function layoutOpening(west: Shape, east: Shape | Opponent, blast = false
 export type LayoutBattle = Readonly<{ west: Shape; east: Opponent; seed: number; battle: BattleRecord }>
 
 /** Every shape against every shape, from both ends; and every shape against each support alone before the other's
- *  Nexus, whose damage is then the area attack's alone; on each seed, the units leaving the roofs by `exit`. (A support
+ *  Nexus, whose damage is then the area attack's alone; on each seed. (A support
  *  beside the same shape across measured only that it is more army: every shape lost almost every trooper.) */
-export function measureLayouts(seeds: readonly number[], exit: RoofExit = "route"): LayoutBattle[] {
+export function measureLayouts(seeds: readonly number[]): LayoutBattle[] {
   const opponents: { west: Shape; east: Opponent }[] = []
   for (const west of SHAPES) for (const east of SHAPES) opponents.push({ west, east: { shape: east, support: null } })
   for (const support of SUPPORTS) for (const west of SHAPES) opponents.push({ west, east: { shape: null, support } })
   const battles: LayoutBattle[] = []
   for (const { west, east } of opponents) {
     const opening = layoutOpening(west, east)
-    for (const seed of seeds) battles.push({ west, east, seed, battle: measureSave(opening, seed, REGISTRIES[exit]).battle })
+    for (const seed of seeds) battles.push({ west, east, seed, battle: measureSave(opening, seed, REGISTRY).battle })
   }
   return battles
 }

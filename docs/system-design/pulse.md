@@ -562,9 +562,8 @@ walls to it again, its own included, and it never climbs back. A unit on a roof 
 an enemy that cannot reach it passes it over (section 1.6, targeting knows what can be reached), and a blast hits it
 by the tiles it covers. A building that falls with units on it leaves them standing where they were, now on
 ground. A unit in the air, and one a unit makes, is set down round its maker as before. **How it leaves** is the
-building's (`ProductionRecipe.exit`): along its route, Mario's idea and the default, or to the nearest open ground
-first while the "Way off the roof" Experiment says nearest (`src/engine/pulse/routes.ts`, `offTheRoofFirst`; why:
-[formations](../history/reports/2026-10-20-formations.md)). A recipe costs nothing yet, because a Pulse has no
+same for every building: along its route, Mario's idea (the other way, to the nearest open ground first, was an
+Experiment until 2026-12-20; why it was felt: [formations](../history/reports/2026-10-20-formations.md)). A recipe costs nothing yet, because a Pulse has no
 resource, so no two attempts can compete and the contention process is not built; it arrives with cost in the worker
 economy. A unit a building spawned says so on its `entity.spawned` event (`trainedBy`),
 which is how the battle feed and the Activity Logs tell it from an arrival.
@@ -674,7 +673,7 @@ build only inside their *build range* (the owner, 2026-10-04: "they also can onl
 build-range of the other buildings"). The Nexus roots it, and every building that projects one (a
 content definition with a `constructionRadius`; today every building the player places) lets its player build
 within that range of it, measured as range is, to the nearest tile of its footprint, a row counting two
-columns: a build range of 6 reaches 6 columns across and 3 rows up and down (`tests/rows-view.test.ts`). Two of
+columns: a build range of 8 reaches 8 columns across and 4 rows up and down (`tests/rows-view.test.ts`). Two of
 the player's buildings are linked when their ranges meet, sharing a tile, so their footprints are at most the
 two radii apart. Everything linked to the Nexus, step by step, is the network, and only a building in the
 network projects. One cut off from it keeps working (it trains, it shoots) and gives no build range; a
@@ -685,8 +684,10 @@ until it stands, next round, so the range is the same all phase, and removing or
 never leaves another outside it. **A new building may be placed where at least one tile of its footprint is
 inside the range** (the owner: "This is important for large buildings otherwise they have no space to build");
 rock, another building and the map's edge are still refused tile by tile. A range passes over rock, which is
-refused on its own. While the "Build range" Experiment is felt, its value (4, 6 or 8; 6 to begin with)
-is every projecting building's radius; outposts that reach farther wait for outposts (Q5). With no Nexus
+refused on its own. Every projecting building's radius is 8 tiles today (the owner, 2026-12-20, after 4, 6 and 8 were felt as an
+Experiment: [F395](../history/feedback/2026-12-20-experiments-cleanup.md)); on the Pocket, the smallest map, the two
+Nexuses' ranges meet in the middle. A larger area on a side's own half of the map, and outposts that reach farther, wait
+for a session of their own with workers and resources. With no Nexus
 of the player's standing there is no network and nothing can be built. The Build Phase enforces this and the
 engine never reads it, since the Build Phase is the only way a player's build actions are made.
 

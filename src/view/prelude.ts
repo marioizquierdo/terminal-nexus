@@ -17,7 +17,7 @@
 // (`removalSchedule`). A story mission's rounds have none.
 //
 // **The camera**: the view goes to what the prelude shows (`lookAtMost`, `src/build/camera.ts`) as Enter plays it, and
-// back to the player's Nexus as the fight's first tick comes (`PulsePresenter.due`, the Prelude camera Experiment): on a
+// back to the player's Nexus as the fight's first tick comes (`PulsePresenter.due`; staying on the Nexus was an Experiment until 2026-12-20): on a
 // map wider than the view, the enemy's new buildings otherwise came in off screen.
 //
 // Presentation only: worked out from the resolved round's opening state and the Build Phase's map, it changes nothing

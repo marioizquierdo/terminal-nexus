@@ -8,13 +8,12 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { centreOn } from "../src/build/camera.ts"
-import { FIRST_EXPERIMENT_ROW, settingRow } from "../src/build/settings.ts"
+import { FIRST_EXPERIMENT_ROW } from "../src/build/settings.ts"
 import { escLabelSpan, escLabel, pulseControlRows } from "../src/build/layout.ts"
 import { MOUSE_RIGHT } from "../src/build/mouse.ts"
 import { BuildSession } from "../src/view/build-session.ts"
 import { nexusTile } from "../src/build/state.ts"
 import { starterContext } from "../src/cli/starter.ts"
-import { tileDistance } from "../src/engine/geometry/coords.ts"
 import { buildLayout } from "../src/build/layout.ts"
 import type { BuildLayout } from "../src/build/layout.ts"
 import { frameToAnsi, frameToText } from "../src/view/frame.ts"
@@ -575,7 +574,7 @@ test("Replay plays it from the top and frames the view again", () => {
   assert.deepEqual(played.build.state.cursor, nexusTile(played.context), "the view was not framed again")
 })
 
-test("the last three seconds warn, and `d` over a Pulse opens Settings at the mission's Experiments", () => {
+test("the last three seconds warn, and `d` over a Pulse opens Settings at the first Experiment", () => {
   const played = victorious()
   const moments = times(played)
   at(played, moments.stopMs - 1500)
@@ -585,9 +584,8 @@ test("the last three seconds warn, and `d` over a Pulse opens Settings at the mi
 
   played.build.handleData("d", played.layout)
   assert.equal(played.build.state.popup, "settings")
-  assert.equal(played.build.state.popupHighlight, settingRow("nextRound"), "d did not open at the mission's Experiments")
-  assert.match(screenText(played), /Next round\s+<\s+manual\s+>/)
-  // Before a Pulse it is still the first Experiment.
+  assert.equal(played.build.state.popupHighlight, FIRST_EXPERIMENT_ROW)
+  // Before a Pulse it is the first Experiment too.
   const before = newSession()
   before.build.handleData("d", before.layout)
   assert.equal(before.build.state.popupHighlight, FIRST_EXPERIMENT_ROW)

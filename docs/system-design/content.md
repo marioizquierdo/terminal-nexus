@@ -87,8 +87,7 @@ interface ProductionRecipe {
 ```
 
 The sketch's `buildRadius` is built as `constructionRadius` on `ContentDef`: every building the player places
-has one, the battle engine never reads it, and while the "Build range" Experiment is felt its value stands in for
-each ([`pulse.md`](pulse.md), construction territory).
+has one (8 tiles today), and the battle engine never reads it ([`pulse.md`](pulse.md), construction territory).
 
 Supply: `supplyProvided`, how many more units a building lets its side field at once (the Nexus 12, a Supply
 Depot 8), and `supplyCost`, the places a unit takes (1 when absent; a Commander's is 0). The battle engine reads both, in

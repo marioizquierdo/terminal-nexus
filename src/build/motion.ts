@@ -12,8 +12,8 @@
 //   - **A hold runs at the game's own cadence**, whatever the operating system's repeat rate: its
 //     repeats move the cursor at most once every `holdMoveMs` (on average exactly that often, when the
 //     keyboard repeats faster; every repeat when it is off), `tapStep` tiles a move.
-//   - **The fast move** is a jump of `jumpStep` tiles: further than an arrow by default, less far when
-//     the player sets it so, which makes Shift the slow, exact move. It goes `jumpStepDown` up or down,
+//   - **The fast move** is a jump of `jumpStep` tiles: further than an arrow as tuned; set less far, it
+//     would make Shift the slow, exact move. It goes `jumpStepDown` up or down,
 //     fewer than across, since a row is about twice as tall on screen as a column is wide. Held, it jumps again at most once
 //     every `jumpRepeatMs`, so each jump is seen to land. In a list it goes to the first or last row.
 //

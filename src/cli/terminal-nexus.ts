@@ -35,7 +35,7 @@ import { readProfiles } from "../skirmish/profile-files.ts"
 import type { NoteFile, NoteOpening } from "./notes.ts"
 import { noteOpening, readNote } from "./notes.ts"
 import { terminalNoter } from "./note-files.ts"
-import { RECENT_LISTED, listRecent, recentFolder, terminalRecorder } from "./recent-files.ts"
+import { listRecent, recentFolder, terminalRecorder } from "./recent-files.ts"
 import type { SaveSetup } from "../skirmish/save.ts"
 import type { ExportKind } from "../build/types.ts"
 import { DEFAULT_SETTINGS, createSettingsStore, defaultSettingsPath } from "../settings/index.ts"
@@ -111,7 +111,7 @@ ${example("skirmish?load=mine.save.json", "a save file, at its Build Phase")}
   --settings "<text>"
       starts with an exported text's settings and experiments, for this run only: paste the
       whole export, or just pairs, separated by spaces or by & as in a route:
-      "nextRound=auto jumpStep=12" or "jumpStep=12&reducedMotion=true". On and off
+      "keyReleases=off holdWindowMs=250" or "keyReleases=off&reducedMotion=true". On and off
       settings take true and false too.
 
 A first launch guesses colour depth from what the terminal advertises; every launch after that remembers whatever

@@ -144,8 +144,8 @@ test("under the list, a line across the popup, then what the highlighted row is 
     const popup = placed(side)
     const ruleAt = popup.rows.findIndex((row) => row.spec.kind === "rule")
     assert.ok(ruleAt > 0, "no line under the list")
-    // Directly under the list's last shown row, and directly over the description's lines.
-    assert.equal(popup.rows[ruleAt - 1]?.spec.kind, "setting")
+    // Directly under the list's last shown row (Export settings, when it all fits), and directly over the description's lines.
+    assert.ok(["setting", "option"].includes(popup.rows[ruleAt - 1]?.spec.kind ?? ""))
     const notes = popup.rows.slice(ruleAt + 1)
     assert.equal(notes.length, SETTINGS_NOTE_LINES)
     assert.ok(notes.every((row) => row.spec.kind === "note"))
@@ -167,13 +167,12 @@ test("pendingRestart names the changed settings marked restart, and nothing else
   const started = defaultExperiments()
   const fields: readonly RestartFieldSpec[] = [
     { field: "holdWindowMs", label: "Hold window", applies: "restart" },
-    { field: "popupPulseMs", label: "Popup pulse", applies: "restart" },
-    { field: "nextRound", label: "Next round", applies: "now" },
+    { field: "keyReleases", label: "Key releases", applies: "now" },
   ]
   assert.deepEqual(pendingRestart(started, started, fields), [])
-  assert.deepEqual(pendingRestart(started, { ...started, nextRound: "auto" }, fields), [], "a setting that applies now")
+  assert.deepEqual(pendingRestart(started, { ...started, keyReleases: "off" }, fields), [], "a setting that applies now")
   assert.deepEqual(pendingRestart(started, { ...started, holdWindowMs: 500 }, fields), ["Hold window"])
-  assert.deepEqual(pendingRestart(started, { ...started, holdWindowMs: 500, popupPulseMs: 0 }, fields), ["Hold window", "Popup pulse"])
+  assert.deepEqual(pendingRestart(started, { ...started, holdWindowMs: 500, keyReleases: "off" }, fields), ["Hold window"])
   // Put back, it is not pending any more.
   assert.deepEqual(pendingRestart(started, { ...started }, fields), [])
   // The build's own list: exactly its restart fields, whichever they are today.
@@ -289,7 +288,7 @@ test("a message popup: a title and its text, nothing to choose, closed by Esc or
 test("the game menu's Restart: r, Enter on its row, and a click on it start the Build Phase over, keeping every setting", () => {
   const buildActions = (side: Side): void => {
     keys(side, "n", ENTER, ENTER, ARM(1), ENTER) // pick a power, place a Barracks
-    side.build.dispatch({ kind: "experiment-adjust", field: "nextRound", step: 1 })
+    side.build.dispatch({ kind: "experiment-adjust", field: "keyReleases", step: 1 })
     side.build.dispatch({ kind: "setting-adjust", field: "theme", step: 1 })
     assert.equal(side.build.state.planned.length, 1)
   }
@@ -316,7 +315,7 @@ test("the game menu's Restart: r, Enter on its row, and a click on it start the 
   assert.equal(expected.popup, null)
   assert.equal(expected.planned.length, 0)
   assert.equal(expected.nexusPick, null)
-  assert.equal(expected.experiments.nextRound, stepExperiment({ ...defaultExperiments(), nextRound: "key" as const }, "nextRound", 1).flags.nextRound)
+  assert.equal(expected.experiments.keyReleases, stepExperiment(defaultExperiments(), "keyReleases", 1).flags.keyReleases)
   assert.equal(expected.settings.theme, "light")
   assert.equal(expected.status.text, "Build Phase restarted with these settings.")
   const comparable = (side: Side) => ({ ...side.build.state, ack: null, highlightHidden: false })

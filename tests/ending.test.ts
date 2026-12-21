@@ -6,8 +6,6 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { EXPERIMENT_FIELDS } from "../src/build/experiments.ts"
-import type { Experiments } from "../src/build/experiments.ts"
 import { TUNING } from "../src/build/tuning.ts"
 import type { Outcome } from "../src/engine/state/types.ts"
 import {
@@ -242,15 +240,6 @@ test("the result says what happened in words: won, lost, drawn or timed out — 
   assert.equal(resultOf(outcome(null, "nexus-destroyed")).headline, "DRAW")
   // Side B's point of view is the mirror image.
   assert.equal(resultOf(outcome("B", "annihilation"), "B").headline, "VICTORY")
-})
-
-test("the mission's Experiments need no restart, and each names the question it serves", () => {
-  const mission = EXPERIMENT_FIELDS.filter((candidate) => candidate.section === "mission")
-  assert.ok(mission.some((spec) => spec.field === ("nextRound" satisfies keyof Experiments)), "Next round is not an Experiment")
-  for (const spec of mission) {
-    assert.equal(spec.applies, "now", `${spec.field} needs a restart`)
-    assert.ok(spec.question.length > 30, `${spec.field} does not say what it is for`)
-  }
 })
 
 test("the result's line for a Commander who fell says when she is back: next round, or the rounds she is out for", () => {

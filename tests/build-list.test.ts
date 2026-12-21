@@ -270,7 +270,7 @@ test("away from the base Build is not grey, and still taken: the build menu open
   assert.equal(side.build.state.popup, "build", "the build menu opens")
   keys(side, ENTER)
   assert.notEqual(side.build.state.armed, null)
-  assert.ok(nearBase(side.context, side.build.state, side.build.state.cursor), "the cursor in the base")
+  assert.ok(nearBase(side.context, side.build.state.cursor), "the cursor in the base")
 })
 
 test("Build is grey once nothing can be bought, still opens the build menu, and lights again when u gives the credits back", () => {

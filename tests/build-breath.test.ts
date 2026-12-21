@@ -42,12 +42,12 @@ import { TUNING } from "../src/build/tuning.ts"
 import { ESC, buildSide, changedCells, compose, keys } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 
-const LENGTH = 2000
+const LENGTH = TUNING.popupPulseMs
 const OPENING = flashLengthMs(POPUP_FLASH)
 
 /** A Build Phase with the game menu open, as `q` leaves it: a popup that breathes. */
-function gameMenu(experiments: Readonly<{ popupPulseMs?: number }> = {}): Side {
-  const side = buildSide({ context: { ...testBase(), experiments } })
+function gameMenu(): Side {
+  const side = buildSide({ context: testBase() })
   keys(side, "q")
   assert.equal(side.build.state.popup, "game-menu")
   return side
@@ -331,24 +331,6 @@ test("reduced motion and monochrome keep every border still and the timer quiet"
       }
     }
   }
-})
-
-test("the breath's Experiment at 0 stops the breath; a shorter breath is a shorter breath", () => {
-  const off = gameMenu({ popupPulseMs: 0 })
-  const animation = new BuildAnimation()
-  assert.equal(animation.frame(off.build.state, 0).popupBorder, undefined)
-  const after = animation.frame(off.build.state, OPENING + 10)
-  assert.equal(after.popupBorder, undefined)
-  assert.equal(after.busyUntil, null)
-  assert.equal(popupBorderEffect(showing(off.build.state, "settings"), false), null, "another popup moves with the breath off")
-  const quick = gameMenu({ popupPulseMs: 1200 })
-  const live = new BuildAnimation()
-  live.frame(quick.build.state, 0, { colors: "color256" })
-  assert.deepEqual(live.frame(quick.build.state, OPENING + 300, { colors: "color256" }).popupBorder, {
-    elapsedMs: OPENING + 300,
-    opening: null,
-    breathMs: 1200,
-  })
 })
 
 test("the frame timer's delay honours a slower frame, and still lands on an animation's end", () => {

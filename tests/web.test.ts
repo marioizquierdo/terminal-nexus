@@ -310,8 +310,8 @@ test("the page plays a terminal that reports key events: it answers, keeps the f
 
 test("#at= opens a route, whole: a part runs to the next part the page knows, not to the next &", () => {
   // As a person writes it: the route's own ? = and &, then a settings text with its own & and =, then keys.
-  const address = readAddress("#at=skirmish?map=pocket&seed=2&settings=nextRound=auto&jumpStep=12&keys=Esc n 1")
-  assert.deepEqual(address, { at: "skirmish?map=pocket&seed=2", settings: "nextRound=auto&jumpStep=12", keys: "Esc n 1" })
+  const address = readAddress("#at=skirmish?map=pocket&seed=2&settings=keyReleases=off&holdWindowMs=250&keys=Esc n 1")
+  assert.deepEqual(address, { at: "skirmish?map=pocket&seed=2", settings: "keyReleases=off&holdWindowMs=250", keys: "Esc n 1" })
   const at = parseRoute(address.at ?? "")
   assert.equal(at.kind === "skirmish" ? `${at.map} ${at.seed}` : at.kind, "pocket 2")
   // Percent-encoded, as an address often is, and in any order.
@@ -356,8 +356,8 @@ test("every checked-in demo is one the page can follow: its route, its keys, and
   assert.throws(() => checkDemos([{ label: "x", try: "-", at: "settings", keys: "Down" }], "demos.json"), /is on the title menu: its keys and settings are for a Build Phase/u)
   assert.throws(() => checkDemos([{ label: "x", try: "-", keys: "Dwn" }], "demos.json"), /demo 1's keys: unknown key "Dwn"/u)
   // A settings text this build would skip is a mistake in a demo: it would open with the default and say nothing.
-  assert.equal(checkDemos([{ label: "x", try: "-", settings: "buildRange=8&jumpStep=12" }], "demos.json")[0]?.settings, "buildRange=8&jumpStep=12")
-  assert.throws(() => checkDemos([{ label: "x", try: "-", settings: "buildRange=9" }], "demos.json"), /demo 1's settings: buildRange=9 is not a setting/u)
+  assert.equal(checkDemos([{ label: "x", try: "-", settings: "keyReleases=off&holdWindowMs=250" }], "demos.json")[0]?.settings, "keyReleases=off&holdWindowMs=250")
+  assert.throws(() => checkDemos([{ label: "x", try: "-", settings: "holdWindowMs=-5" }], "demos.json"), /demo 1's settings: holdWindowMs=-5 is not a setting/u)
   assert.throws(() => checkDemos([{ label: "x", try: "-", settings: "nonsense=1" }], "demos.json"), /demo 1's settings: nonsense=1/u)
   // A settled Experiment's name too: a pasted export may still carry it, a demo of this build may not.
   assert.throws(() => checkDemos([{ label: "x", try: "-", settings: "ground=rows-x2" }], "demos.json"), /demo 1's settings: ground is an Experiment this build has settled/u)

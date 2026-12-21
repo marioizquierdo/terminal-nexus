@@ -145,7 +145,7 @@ export const CITIZEN_CONTENT: readonly ContentDef[] = [
     collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 100,
-    constructionRadius: 6,
+    constructionRadius: 8,
     // Supply: the army a Nexus alone can field (`src/content/supply.ts`); a Supply Depot adds more.
     supplyProvided: 12,
   },
@@ -159,6 +159,6 @@ export const CITIZEN_CONTENT: readonly ContentDef[] = [
     collidesWith: BUILDING_COLLISIONS,
     behavior: "static",
     salvage: 30,
-    constructionRadius: 6,
+    constructionRadius: 8,
   },
 ]

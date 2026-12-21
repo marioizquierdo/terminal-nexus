@@ -405,8 +405,7 @@ contract):
 - **A row's states are the three of *States***: hovered is an inverse bar across the row, in one colour, only while
   its list has the keyboard; pressed is a stronger bar in the hotkey colour while its key or the mouse button is down.
   (RULE — `tests/build-lists.test.ts`)
-- **Disabled** rows (a building that cannot be afforded, Start Battle before the Nexus pick where the pick is required,
-  or Start on a battle that is over: "The battle is over: there is no next round.", the words the `skirmish` command
+- **Disabled** rows (a building that cannot be afforded, or Start on a battle that is over: "The battle is over: there is no next round.", the words the `skirmish` command
   refuses with) are drawn quietly, and pressing one is refused with its reason in the notice. (RULE —
   `tests/build-start.test.ts`, `tests/build-view.test.ts`)
 - **A building's actions are in the panel's actions** (the owner, 2026-10-16: "When a building is
@@ -482,9 +481,8 @@ card (*The screen*, *Cards*), or the build menu or the hand.
   with the arrows. The game menu has no Start row (the owner, round 8: "We no longer need that option in
   there"); Settings there stays `[o]`, so `s` means Start everywhere. It makes the cursor the rally point (*The rally
   point*).
-  A Nexus power still waiting holds nothing back — for now the pick is optional (the owner: "it's easier for testing
-  if I can just start a round") — so it is never dim. With the Nexus pick Experiment on required, it is refused until
-  a power is kept: "Pick a Nexus power first: [n]." (RULE — `tests/build-start.test.ts`, `tests/build-nexus.test.ts`,
+  A Nexus power still waiting holds nothing back — the pick is optional (the owner: "it's easier for testing
+  if I can just start a round", settled 2026-12-20) — so it is never dim. (RULE — `tests/build-start.test.ts`, `tests/build-nexus.test.ts`,
   `tests/nexus-draft.test.ts`)
 - ***The hand*** (`n`, or Nexus powers in the panel's actions; the owner, 2026-12-20: "the nexus powers now would fit
   naturally on the left-menu, just like selecting a building"): the panel under the main actions reads `PICK ONE`, then the hand
@@ -633,7 +631,7 @@ see-through element — a travelling highlight, a ghost — uses it rather than 
   sentence to a line — and its one row is the action, highlighted: `[s] Start`. Going back is Esc.
   (RULE — `tests/build-start.test.ts`)
 - ***The popup's breath and opening***: while a popup is open its border slowly turns a little lighter
-  and a little darker, a smooth breath whose length is the "Popup pulse" Experiment (0 stops the breath only).
+  and a little darker, a smooth breath whose length is the tuned `popupPulseMs` (0 would stop the breath only).
   Only the border moves, never the title, text or shadow. A popup can also have an **opening** that plays
   once from the moment it opens, then gives way to the breath from rest (*Motion and transitions*); which
   popup has which is a table in the view (`POPUP_OPENINGS`). Today none has one (the Battle Round screen's
@@ -748,8 +746,8 @@ end, so such a panel puts its actions before anything that can be dropped. Esc g
 The rally point is where the troops head and hold; the banner is the flag drawn there (`!`, `⚑` with Unicode symbols).
 Start (`s`, or `[s] Start Battle` in the panel) makes the cursor the rally point, where it stood last or on the
 round's default, and the cursor glides there. No panel opens.
-- **The default** in a Skirmish is in front of your base: the **Rally point start** Experiment's share of the way from
-  your Nexus to the enemy's (30% by default; 100 is the enemy Nexus), on open ground. Placing it back there keeps it.
+- **The default** in a Skirmish is in front of your base: the tuned `rallyStart` share of the way from your Nexus to the
+  enemy's (the owner's "30% looks good"), on open ground. Placing it back there keeps it.
 - **Drawn as the cursor is** (the owner, 2026-12-04: "instead of having ugly arrows like it does now, it would be better
   if it follows the same cursor pattern"): lit while it moves and for a while after, then blinking. Nothing round it.
 - **The notice** says `[arrows] Set Rally Point. [enter] Start battle.` and names no place. A refused spot (rock,
@@ -769,10 +767,9 @@ round's default, and the cursor glides there. No panel opens.
   Nexus to its rally point, each flag showing for a second; the enemy's new buildings and units come in one by one with
   the placement animation, nearest their Nexus first, 200 ms apart (`src/view/prelude.ts`), and a clash (both sides on
   the same ground) plays first, thrown down with the removal sparks. The round's timer starts after it: from Enter to
-  the fight's first tick takes at most 2.7 seconds, none with nothing new. **The view goes to them**: the Prelude
-  camera Experiment (`enemy` by default) takes the view at Enter to the one that shows the most of what is new (all of
-  it when it fits, `lookAtMost`), and back to your Nexus as the fight's first tick comes; `yours` keeps it on your Nexus,
-  where the new buildings of a map wider than the view came in off screen. (GUIDANCE — `tests/prelude.test.ts`)
+  the fight's first tick takes at most 2.7 seconds, none with nothing new. **The view goes to them**:  the view at
+  Enter goes to the one that shows the most of what is new (all of it when it fits, `lookAtMost`), and back to your
+  Nexus as the fight's first tick comes; on a map wider than the view, the new buildings came in off screen before. (GUIDANCE — `tests/prelude.test.ts`)
 - **Fast forward**: once a round has settled (no hit of either side to its end, and the units close to where they end:
   at least half exactly there, the rest within a tile, no more than two within two tiles; checked once an in-game
   second), it plays at the `fastForwardSpeed` tuned value (8x) until its last seconds, the panel saying `Fast forward`
@@ -780,9 +777,10 @@ round's default, and the cursor glides there. No panel opens.
   the round, and the key still does its own work; Replay plays it fast again. Never in the fight's first or last
   seconds, the prelude or the result. Presentation only. (GUIDANCE — `tests/fast-forward.test.ts`)
 - **The fight's first seconds** take the same light round the map's border and timer flash as its last.
-- **Straight on** (the **Next round** Experiment, `straight` by default): when a round's fight stops and the battle goes
-  on, the next Build Phase opens at once, its opening showing the survivors regroup; no result to close. A battle won or
-  lost always stops on its result. `manual` shows every round's result until Enter; `auto` for a few seconds. The next
+- **Straight on** (the owner, 2026-11-25; the Next round Experiment that also offered waiting for Enter or a few seconds
+  settled on it, 2026-12-20): when a round's fight stops and the battle goes on, the next Build Phase opens at once, its
+  opening showing the survivors regroup; no result to close. A battle won or lost always stops on its result, and so does
+  Watch last battle. The next
   round opens on what the last one took away: "Lost in the battle: a Barracks, 2 Turret." and, for a clash, one line
   with the refund. (GUIDANCE — `tests/next-round-straight.test.ts`, `tests/round-losses.test.ts`)
 - **Watch last battle** (`w` in the game menu) plays the last Battle Round again from its start, prelude included; its
@@ -903,7 +901,7 @@ round's default, and the cursor glides there. No panel opens.
   reach's strokes are drawn). None shows under a popup, on committed build actions, or during a Battle Round. (RULE —
   `tests/build-areas.test.ts`, `tests/build-territory.test.ts`)
   **Measured as the battle will be.** Both are the rules' own, drawn from the functions the battle counts with
-  (`tilesWithin`, [`battlefield.md`](battlefield.md), distance, range and movement). Build range 6 reaches 6 columns across and 3
+  (`tilesWithin`, [`battlefield.md`](battlefield.md), distance, range and movement). Build range 8 reaches 8 columns across and 4
   rows up and down, and what the dots allow is what Enter takes; a Turret's range of 6 is drawn 13 wide by 7 tall, as
   tall as it is wide on screen. An outline is the last tiles reached — every tile in range with a four-way neighbour out
   of it, never the footprint's own (`outlineWithin`) — so it is two tiles thick on its slants and has no gaps; a blast's
@@ -920,7 +918,7 @@ compositor). What the interface decides:
 - **An effect never carries a cue alone**: the settled screen or the notice says it too. (RULE —
   `tests/effects.test.ts`)
 - **The intro highlight** (`fx.focus.light`): while a dialog line looks at something, a soft light rings
-  it on the ground around it, never on it, breathing at the Popup pulse's pace; steady under reduced
+  it on the ground around it, never on it, breathing at the popup's pace (`popupPulseMs`); steady under reduced
   motion, and in monochrome the focus's own cells invert instead. (RULE — `tests/dialog.test.ts`)
 - **A heal is a cross of light beside the unit it heals**, never bold, so it is never mistaken for a hit or
   for the Aid Station that made it. (RULE — `tests/aid-station.test.ts`; its beats are `fx.impact.burst`'s
@@ -954,21 +952,19 @@ compositor). What the interface decides:
 - **Nothing the player does changes what the battle did**: it was resolved before the first frame, so
   Replay only restarts the clock; centring on the Nexus is the same named command a key sends.
   (RULE — `tests/pulse-screen.test.ts`)
-- ***The loop***: the result says the fight first — `VICTORY`, `DEFEAT`, `DRAW` or
-  `TIME'S UP`, and why — then where the battle stands ("Round 1 of 3 is over. The Nexus stands."), and
-  the row where Pause was becomes **`[enter] Next round`**: Enter, Space, `n` or a click open the next
-  round's Build Phase on what the last one left — the player's buildings standing, the survivors regrouping where they fought,
-  the credits not spent, a new Nexus power dealt, the cursor on the Nexus, and the notice saying how
-  the last round went. **Nothing moves on before the result stands**: a key must never skip the ending.
-  (The Next round Experiment can begin it on its own a moment after the result instead.) When the battle ends, **its
+- ***The loop***: while the battle goes on, the next round's Build Phase opens as the fight stops (*Straight on*), on
+  what the last one left — the player's buildings standing, the survivors regrouping where they fought, the credits not
+  spent, a new Nexus power dealt, the cursor on the Nexus, and the notice saying how the last round went. A result
+  stands where there is one to read — the battle's last round, Watch last battle — saying the fight first (`VICTORY`,
+  `DEFEAT`, `DRAW` or `TIME'S UP`, and why), and the row where Pause was becomes the way on: Enter, Space, `n` or a
+  click. **Nothing moves on before the result stands**: a key must never skip the ending. When the battle ends, **its
   end leads**, in the mode's own words (a Skirmish's `BATTLE WON`, its reason, `Same battle again`); a mission's
   verdict (`MISSION COMPLETE`, `MISSION FAILED`, `[enter] Play again`) waits with Story. Restart, from the game menu,
   is the battle from round 1. (RULE — `tests/pulse-screen.test.ts`, `tests/skirmish-play.test.ts`)
 - ***A Commander's absence is said where the player is looking.*** On the map she is the one `@`, never a
   letter, in her side's colour. The feed names her and says she **falls** (`5.9s Vasse falls`), not that a
-  unit dies. The result says it under Regroup: `Vasse fell: back next round.` for a Commander who sits no round
-  out, the round she is out for and the round she is back for for one who does (`Vasse fell: out for round 2,
-  back for round 3.`), only that she fell once there is no next round. **Her return is the Nexus Pulse's act**:
+  unit dies. The battle's last result says only that she fell, since there is no next round (the round's words for a
+  battle that goes on — `Vasse fell: back next round.` — are not shown while it goes straight on). **Her return is the Nexus Pulse's act**:
   the round she comes back, the dialog opens on `The Nexus Pulse restores Vasse beside the Nexus.`, looking at
   her where she stands, the notice says `The Nexus Pulse restores Vasse and deals: [n].`, and the Pulse's
   popup says it first. A round a Commander sits out opens on a line saying so, looking at the Nexus. While she is
@@ -1070,11 +1066,14 @@ that way.
 - **A choice the owner should feel ships as an Experiment**, defaulting to the recommended answer — a
   timing, a look, a movement rule, or an on/off for a feature whose worth is in doubt. (RULE for the
   settings flag and the export — `tests/build-experiments.test.ts`; how to ask is in the manual.)
-- **Once he settles one it moves to the tuned tier**: his value becomes its default, with who chose it
-  and when, and it leaves Settings, so a new one stands out; it can come back the same way when a later
-  round wants to feel it again. Some stay on purpose: a number that depends on the player's keyboard (the hold
-  window), a comparison he asked to make (key releases), a look still being felt (the popup pulse and the Battle
-  Round flash), or a feature whose worth is in doubt (the mission's Next round). An Experiment can also be settled
+- **Once he settles one, the Experiment is gone** and the code reads as if there had only ever been his answer: a
+  choice keeps its chosen branch alone, a number moves to where its rule lives (a building's own field in its army,
+  as the build range did), and only a feel value of the interface with no better home stays as a tuned value, with
+  who chose it and when. It leaves Settings, so a new one stands out; when a later round wants to feel it again, it
+  comes back as a new Experiment. Two stay on purpose, as they depend on the player's keyboard or terminal: the hold
+  window and key releases. The rest were settled on 2026-12-20, when the owner asked to clear the Experiments out
+  ([his words](../history/feedback/2026-12-20-experiments-cleanup.md)). An
+  Experiment can also be settled
   by his words rather than an export (the one that could hide the incoming raid: "the enemy units should be
   visible without nexus powers"). A renamed setting keeps its old name readable in old exports.
   (RULE for the old names — `tests/build-all-settings.test.ts`)
@@ -1126,7 +1125,7 @@ The project's words are the [glossary](../../GLOSSARY.md); these are the rules f
   UI"): the running screen's lines, the popups and the cards; the button that starts one reads `[s] Start Battle`.
   **The Nexus Pulse** is the moment a round opens and the Nexus deals its hand (the owner, 2026-10-07); the main
   action that opens the hand is `[n] Nexus powers`. The code still calls the battle step `pulse`, which a player never reads. A mission's cycles are
-  **rounds** to the player. The "Popup pulse" Experiment is a breath of light on a popup's border and has nothing to do
+  **rounds** to the player. The popup pulse (`popupPulseMs`) is a breath of light on a popup's border and has nothing to do
   with the Nexus Pulse.
 - **The screen's own words** live here, not in the [glossary](../../GLOSSARY.md), and where the two disagree this page
   wins: the controller actions (*The controller*), the states (*States*), the card (*Cards*), the

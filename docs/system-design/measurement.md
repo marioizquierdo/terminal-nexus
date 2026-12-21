@@ -70,7 +70,7 @@ was wiped out, time ran out). For each side:
 The full spec is what a power-curve change or a step that changes routes is measured by; the quick one is for a look
 while working. Which to play for which kind of change is the `remeasure` skill's first table.
 
-**Building layouts** are measured on their own (`node bin/measure.ts layouts [--seeds 1-6] [--exit route|ground]`,
+**Building layouts** are measured on their own (`node bin/measure.ts layouts [--seeds 1-6]`,
 `src/measure/layouts.ts`): an open field, four Barracks a side built as a block, set apart or in a line, every
 shape against every shape from both ends and each against a blast, saying how tight each army meets the enemy and who
 wins. The first run is [a report of its own](../history/reports/2026-10-20-formations.md).

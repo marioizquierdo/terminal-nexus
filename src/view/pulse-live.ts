@@ -157,11 +157,9 @@ export class PulsePresenter {
    *  buildings), `fight` (back from them, as the fight's first tick comes) and `end`, and the move on to the next round. */
   private fired = new Set<"start" | "reveals" | "fight" | "end" | "next">()
 
-  /** How long after the result appears the next round begins on its own, or `null`: it waits for the
-   *  player (the Next round Experiment). */
-  private readonly autoNextMs: number | null
-  /** Whether the next round begins the moment the fight stops, with no result shown, when the battle goes on (the Next
-   *  round Experiment's `straight`). A battle won or lost still shows its result. */
+  /** Whether the next round begins the moment the fight stops, with no result shown, when the battle goes on: a live
+   *  round's (the owner's "goes directly to build mode"); a replay, or a presenter on its own, waits at its result. A
+   *  battle won or lost still shows its result. */
   private readonly straight: boolean
 
   /** The player's Commander in this Pulse, or `null` when she is not on the battlefield in it. */
@@ -184,7 +182,6 @@ export class PulsePresenter {
     resolved: ResolvedPulse,
     presentation: PresentationOptions = DEFAULT_PRESENTATION,
     options: Readonly<{
-      autoNextMs?: number | null
       straight?: boolean
       replay?: boolean
       barksOf?: BarksOf
@@ -196,7 +193,6 @@ export class PulsePresenter {
     }> = {},
   ) {
     this.resolved = resolved
-    this.autoNextMs = options.autoNextMs ?? null
     this.straight = options.straight === true && resolved.mission?.verdict.kind === "continue"
     this.view = createView(resolved.timeline, presentation)
     this.times = endingTimes(this.view.lastTick * this.view.tickDurationMs, this.view.effectsEndMs, TUNING)
@@ -358,24 +354,17 @@ export class PulsePresenter {
    * its last seconds begin (or the stop, when there is no warning) — "the camera is centred at the nexus",
    * so the next Build Phase starts where the base is. Each once per run.
    *
-   * **The prelude's camera**: given the view's size (`reveals`, the Prelude camera Experiment on), a round with a
-   * prelude starts by looking at the view that shows the most of the enemy's new buildings (`lookAtMost`), as they
-   * come in, and goes back to the Nexus as the fight's first tick comes. Given `null`, or with nothing new, the view
-   * goes to the Nexus at once, as it always did.
+   * **The prelude's camera**: given the view's size (`reveals`), a round with a prelude starts by looking at the view
+   * that shows the most of the enemy's new buildings (`lookAtMost`), as they come in, and goes back to the Nexus as the
+   * fight's first tick comes. With nothing new, the view goes to the Nexus at once.
    */
-  due(reveals: Viewport | null = null): BuildCommand[] {
+  due(reveals: Viewport): BuildCommand[] {
     const commands: BuildCommand[] = []
     // Straight on: the next Build Phase begins as the fight stops, its opening showing the survivors regroup.
     if (this.straight && !this.fired.has("next") && this.timeMs >= this.times.stopMs) {
       this.fired.add("next")
       commands.push({ kind: "next-round" })
       return commands
-    }
-    // The next round begins on its own a moment after the result, when the Next round Experiment says so.
-    // Sent once; a paused Pulse's clock does not move, so it waits with it.
-    if (this.autoNextMs !== null && !this.fired.has("next") && this.timeMs >= this.times.homeMs + this.autoNextMs) {
-      this.fired.add("next")
-      commands.push({ kind: "next-round" })
     }
     const { nexus } = this.resolved
     if (nexus === null) return commands
@@ -384,7 +373,7 @@ export class PulsePresenter {
       this.fired.add("start")
       const opening = this.resolved.timeline.states[0]
       const reveal =
-        reveals === null || opening === undefined ? null : lookAtMost(this.prelude.steps.map((step) => step.anchor), reveals, opening.terrain)
+        opening === undefined ? null : lookAtMost(this.prelude.steps.map((step) => step.anchor), reveals, opening.terrain)
       if (reveal === null) commands.push(look)
       else {
         this.fired.add("reveals")
@@ -423,10 +412,9 @@ export class PulsePresenter {
     if (this.voice !== null && this.voice.lines.some((line) => this.timeMs < line.endMs)) return now + FRAME_MS
     // Her vignette still open over the result.
     if (this.fall !== null && this.timeMs < this.fall.atMs + vignetteLengthMs(commanderArt(this.fall.contentId)?.falls.length ?? 0)) return now + FRAME_MS
-    // The result stands still; the timer runs on only to begin the next round on its own, when it will.
+    // The result stands still; the timer runs on only to begin the next round on its own, going straight on.
     if (this.straight && !this.fired.has("next")) return now + Math.max(FRAME_MS, this.times.stopMs - this.timeMs)
-    if (this.autoNextMs === null || this.fired.has("next")) return null
-    return now + Math.max(FRAME_MS, this.times.homeMs + this.autoNextMs - this.timeMs)
+    return null
   }
 
   /** What the scene draws at the Pulse's current time, the red flashes on the border when the player's

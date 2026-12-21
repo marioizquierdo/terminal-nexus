@@ -12,7 +12,7 @@ import { ARMIES } from "../src/armies/index.ts"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
 import { buildLayout, cellForTile, tileAtCell } from "../src/build/layout.ts"
 import type { BuildContext } from "../src/build/state.ts"
-import { buildRange } from "../src/build/state.ts"
+import { buildRange } from "../src/build/territory.ts"
 import { runBuildPhase } from "../src/cli/build-phase.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
 import type { DomainEvent } from "../src/engine/events/types.ts"
@@ -198,17 +198,17 @@ test("a Turret's range round its ghost is 13 tiles wide and 7 tall: its range of
   assert.equal(drawn.length, rangeOutline(centre, ONE, 6).length)
 })
 
-test("the build range reaches six columns and three rows from a standing building; the dotted ground is that range; what it allows is placed, what it does not is refused", () => {
+test("the build range reaches eight columns and four rows from a standing building; the dotted ground is that range; what it allows is placed, what it does not is refused", () => {
   const side = buildSide({ context: field(), cursor: { x: 11, y: 12 } })
-  const range = buildRange(side.context, side.build.state)
-  // The Nexus stands on 10,8 to 12,9: six columns either side of it, three rows above and below.
-  assert.ok(range.has({ x: 18, y: 8 }) && !range.has({ x: 19, y: 8 }), "six columns east")
-  assert.ok(range.has({ x: 4, y: 9 }) && !range.has({ x: 3, y: 9 }), "six columns west")
-  assert.ok(range.has({ x: 11, y: 5 }) && !range.has({ x: 11, y: 4 }), "three rows north")
-  assert.ok(range.has({ x: 11, y: 12 }) && !range.has({ x: 11, y: 13 }), "three rows south")
-  // A row up costs two columns of it: four columns east on the row above, two on the row above that.
-  assert.ok(range.has({ x: 16, y: 7 }) && !range.has({ x: 17, y: 7 }))
-  assert.ok(range.has({ x: 14, y: 6 }) && !range.has({ x: 15, y: 6 }))
+  const range = buildRange(side.context)
+  // The Nexus stands on 10,8 to 12,9: eight columns either side of it, four rows above and below.
+  assert.ok(range.has({ x: 20, y: 8 }) && !range.has({ x: 21, y: 8 }), "eight columns east")
+  assert.ok(range.has({ x: 2, y: 9 }) && !range.has({ x: 1, y: 9 }), "eight columns west")
+  assert.ok(range.has({ x: 11, y: 4 }) && !range.has({ x: 11, y: 3 }), "four rows north")
+  assert.ok(range.has({ x: 11, y: 13 }) && !range.has({ x: 11, y: 14 }), "four rows south")
+  // A row up costs two columns of it: six columns east on the row above, four on the row above that.
+  assert.ok(range.has({ x: 18, y: 7 }) && !range.has({ x: 19, y: 7 }))
+  assert.ok(range.has({ x: 16, y: 6 }) && !range.has({ x: 17, y: 6 }))
 
   // Armed, the lit ground is exactly that range, every tile in view.
   keys(side, ARM(3))
@@ -223,21 +223,21 @@ test("the build range reaches six columns and three rows from a standing buildin
       assert.equal(lit, range.has({ x, y }), `${x},${y}`)
     }
   }
-  // Six columns east of the Nexus is placed; the seventh is refused, and says why.
-  moveTo(side, { x: 18, y: 8 })
+  // Eight columns east of the Nexus is placed; the ninth is refused, and says why.
+  moveTo(side, { x: 20, y: 8 })
   keys(side, ENTER)
-  assert.deepEqual(side.build.state.planned.map((placement) => placement.anchor), [{ x: 18, y: 8 }], side.build.state.status.text)
+  assert.deepEqual(side.build.state.planned.map((placement) => placement.anchor), [{ x: 20, y: 8 }], side.build.state.status.text)
   keys(side, ARM(3))
-  moveTo(side, { x: 19, y: 8 })
+  moveTo(side, { x: 21, y: 8 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 1)
   assert.match(side.build.state.status.text, /Can't build here/)
-  // Three rows north is placed; the fourth is refused.
-  moveTo(side, { x: 11, y: 5 })
+  // Four rows north is placed; the fifth is refused.
+  moveTo(side, { x: 11, y: 4 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 2, side.build.state.status.text)
   keys(side, ARM(3))
-  moveTo(side, { x: 11, y: 4 })
+  moveTo(side, { x: 11, y: 3 })
   keys(side, ENTER)
   assert.equal(side.build.state.planned.length, 2)
   assert.match(side.build.state.status.text, /Can't build here/)

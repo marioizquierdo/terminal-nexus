@@ -9,7 +9,7 @@ import assert from "node:assert/strict"
 import vasse from "../armies/vasse/army.json" with { type: "json" }
 import { ARMY_FILES, ArmyError, loadArmies } from "../src/armies/index.ts"
 import { commanderFallsLevel } from "./commander-fixture.ts"
-import { commanderLines, popupSpec } from "../src/build/popup.ts"
+import { commanderLines } from "../src/build/popup.ts"
 import type { BuildContext } from "../src/build/state.ts"
 import { createBuildState, nexusTile } from "../src/build/state.ts"
 import { buildLayout, cellForTile } from "../src/build/layout.ts"
@@ -35,7 +35,7 @@ import {
 } from "../src/view/commander-moments.ts"
 import { cellAt, frameToText } from "../src/view/frame.ts"
 import { lineLength } from "../src/view/pulse-voice.ts"
-import { buildSide, compose, keys, panelLines, cardLines } from "./build-helpers.ts"
+import { buildSide, compose, cardLines } from "./build-helpers.ts"
 
 const VASSE = "unit.citizen.vasse"
 
@@ -54,15 +54,13 @@ function problemsWith(change: object): readonly string[] {
 /** The Skirmish she falls in (`commanderFallsLevel`), from its round 2, as a player who builds nothing, with the keys
  *  given after the loaded save's line is read past. */
 function cadence(keys: string): BuildPlaytest {
-  // Next round on manual: these walks read the result before Enter (the default goes straight on).
-  return runBuildPlaytest({ steps: parseKeyScript(`Esc ${keys}`), experiments: { nextRound: "key" }, at: { kind: "level", level: commanderFallsLevel(), round: 1 } })
+  return runBuildPlaytest({ steps: parseKeyScript(`Esc ${keys}`), at: { kind: "level", level: commanderFallsLevel(), round: 1 } })
 }
 
-/** Two rounds of it played through, nothing built and no power picked: the Battle Round's result stands at the end
- *  of each, and Enter goes on; round 3 opens on the Nexus Pulse restoring her, which Esc closes. 34 seconds a round,
- *  past the 30 of a round that runs to its time: since army groups answer a fight in their alert range, round 2 no
- *  longer ends early, and 24 seconds left the Enter mid-battle. */
-const TWO_ROUNDS = "s s wait~1000*34 Enter Esc s s wait~1000*34 Enter"
+/** Two rounds of it played through, nothing built and no power picked: as each fight stops the next Build Phase opens
+ *  on its lines, which Esc skips. 34 seconds a round, past the 30 of a round that runs to its time: since army groups
+ *  answer a fight in their alert range, round 2 no longer ends early. */
+const TWO_ROUNDS = "s s wait~1000*34 Esc s s wait~1000*34"
 
 /** Her tile as the starter map's first round opens: she arrives beside the Nexus with her troops. */
 function herTile(context: BuildContext) {

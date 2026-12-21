@@ -6,6 +6,7 @@
 import { ARMY_GROUP_DISTANCE } from "../src/engine/pulse/army-groups.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
+import { defaultValue } from "../src/build/all-settings.ts"
 import { buildLayout } from "../src/build/layout.ts"
 import { rallyCandidate } from "../src/build/rally-point.ts"
 import type { BuildContext, BuildState } from "../src/build/state.ts"
@@ -168,13 +169,12 @@ test("the rally point unmoved is the battle's own default: the screen's build ac
   assert.equal(buildActionsOf(far, defaulted.state).rally, "ENEMY_NEXUS")
 })
 
-test("Rally point start: each share is that far along the way, on open ground; 100 is the enemy Nexus; side B's mirrors A's", () => {
+test("the rally point starts 30% of the way to the enemy Nexus, on open ground; side B's mirrors A's", () => {
   const { context } = screenRound(null)
   const { battle } = positionOf(context)
   const content = { A: loadoutOf(armyOf(battle, "A"), battle.sides.A).registry, B: loadoutOf(armyOf(battle, "B"), battle.sides.B).registry }
-  const xs = [10, 20, 30].map((share) => defaultRallyTile(battle, content, "A", share)?.x)
-  assert.deepEqual(xs, [13, 18, 24], "the shares are not in order along the way")
-  assert.equal(defaultRallyTile(battle, content, "A", 100), null)
+  assert.equal(defaultValue("rallyStart"), 30)
+  assert.equal(defaultRallyTile(battle, content, "A")?.x, 24, "not 30% along the way")
   const b = defaultRallyTile(battle, content, "B")
   assert.ok(b !== null && b.x > 36, `side B's default ${JSON.stringify(b)} is not in front of its own base`)
 })

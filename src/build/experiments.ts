@@ -6,20 +6,21 @@
 // of that tier: its defaults, one step of a value, and how a value reads.
 //
 // **Every Experiment names the question it serves, and is normally settled before its pull request is
-// accepted**: its tier becomes `tuned` and his value its default, with who chose it and when. Nothing
+// accepted**: deleted, the code keeping only his answer, a number moving where its rule lives (a feel value of the
+// interface with no better home stays as a tuned one, with who chose it and when). Nothing
 // here is saved: the values live in `BuildState.experiments` for as long as the screen is open, and
 // leave only through the export.
 //
 // Where they are read, always through `setting(state, name)` or `BuildState.experiments`:
 //
-// - keyboard navigation — the hold window, key releases, and the tap, hold and jump numbers — decides
-//   how big a move the input path sends (`src/build/motion.ts`), and the reducer only ever sees an
-//   ordinary `move-cursor` of the size it chose. Key releases also tells the live loop whether to ask
-//   the terminal for key events at all (`src/cli/build-phase.ts`), switched on and off as it changes;
-// - the popup pulse (`popupPulseMs`) is presentation alone: the view breathes a popup's border;
-// - the mission's: `nextRound` — whether a round's result waits for the player or the next Build Phase
-//   begins on its own (read by the Pulse's presenter, `src/view/pulse-live.ts`) — changes nothing the
-//   engine is handed.
+// - keyboard navigation — the hold window and key releases, the terminal's own two — decides with the
+//   tuned tap and jump numbers how big a move the input path sends (`src/build/motion.ts`), and the
+//   reducer only ever sees an ordinary `move-cursor` of the size it chose. Key releases also tells the
+//   live loop whether to ask the terminal for key events at all (`src/cli/build-phase.ts`), switched on
+//   and off as it changes.
+//
+// A session preparing a playtest adds its own here for a while; each is settled and deleted once the owner has
+// felt it (DEVELOPMENT.md, "The feedback loop").
 //
 // None of them reaches the simulation engine (`src/engine/pulse`, `src/engine/state`) as a setting: a number the battle engine
 // reads arrives as content when a Pulse starts (`src/cli/pulse-run.ts`), like any other.
@@ -30,9 +31,6 @@ import { SHOWN_SETTINGS, defaultsOn, stepValue } from "./all-settings.ts"
 export type { Experiments } from "./all-settings.ts"
 
 export type ExperimentField = NamesOn<"experiment">
-
-/** What starts the next Build Phase once a round's result is on screen. */
-export type NextRound = SettingValue<"nextRound">
 
 /** Whether the game reads key presses, repeats and releases where the terminal reports them. */
 export type KeyReleases = SettingValue<"keyReleases">
@@ -56,7 +54,8 @@ export const DEFAULT_EXPERIMENTS: Experiments = defaultsOn("experiment")
 
 /** The values a screen opens with: this build's defaults. (The owner settled every other Experiment —
  *  the smart cursor's and "Opens on"'s first; twenty-eight more later, then the focus arrow and the
- *  card reveal — and they moved onto the tuned tier, or were deleted.) */
+ *  card reveal, then on 2026-12-20 every one but the terminal's two — and they moved onto the tuned tier, into
+ *  content, or were deleted.) */
 export function defaultExperiments(): Experiments {
   return { ...DEFAULT_EXPERIMENTS }
 }

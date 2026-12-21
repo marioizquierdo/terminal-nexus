@@ -89,7 +89,7 @@ export type BuildCompositionInput = Readonly<{
   /** The highlighted building's row flashing once as the glide to the list lands. Absent — every still frame — none. */
   listFlash?: boolean
   /**
-   * The open popup's border moving (the "Popup pulse" Experiment): the live loop's clock on it,
+   * The open popup's border moving (the tuned `popupPulseMs`): the live loop's clock on it,
    * from the frame the popup first showed, with the opening it plays first (the Battle Round screen's
    * double flash) and the length of the breath after it. The live loop supplies it for every popup while
    * motion is not reduced and the colour depth can show it; absent — every still frame — the border is at

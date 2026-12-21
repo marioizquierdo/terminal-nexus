@@ -23,13 +23,13 @@ import { inAttackRange, onRoof, ownSideLayers, sideLayerOf, within } from "./sha
 import { fleeTrigger } from "./perception.ts"
 import { followsRally, insideArea, rallyAreaFor } from "./rally-area.ts"
 import { burnsOn, onPatch } from "./burning.ts"
-import { goalTile, makingWay } from "./make-way.ts"
+import { makingWay } from "./make-way.ts"
 import { armyGroupsFor } from "./army-groups.ts"
 import { isBuilding } from "../../content/types.ts"
 
 /** Where a mover heads: a unit's footprint — an enemy's, or a wounded ally's for a healer — to stand where its attack
- *  reaches it; its side's rally area; or, for a unit leaving a roof the nearest way (`roofExit`), the nearest ground wholly
- *  off its side's roofs, `toward` being where it is going after. */
+ *  reaches it; its side's rally area; or, for a unit making way for a wave (`make-way.ts`), the nearest ground wholly off its
+ *  side's roofs, `toward` being where it is going after. */
 export type RouteGoal =
   | Readonly<{ kind: "unit"; target: Actor; approach: Approach }>
   | Readonly<{ kind: "area"; area: RallyArea }>
@@ -416,17 +416,6 @@ function offTheRoofs(context: TickContext, ground: Ground, actor: Actor): Coord[
   return goals
 }
 
-/** How `actor`, on a roof, leaves it: as the building under it says (`ProductionRecipe.exit`); along its route when
- *  none says otherwise. */
-function roofExitOf(context: TickContext, actor: Actor): "route" | "ground" {
-  for (const offset of actor.definition.footprint) {
-    const occupant = context.index.occupantAt("obstacles", { x: actor.anchor.x + offset.x, y: actor.anchor.y + offset.y })
-    const building = occupant === null ? undefined : context.byOrdinal.get(occupant)
-    if (building !== undefined && building.player === actor.player && building.definition.production?.exit === "ground") return "ground"
-  }
-  return "route"
-}
-
 /** How near a body anchored at `x`, `y` comes to `tile`: from its nearest tile, by the battlefield's distance. Written out
  *  (`tileDistance`) and given the anchor as two numbers, as it runs for every anchor of a patch. */
 function nearestOf(x: number, y: number, body: Footprint, tile: Coord): number {
@@ -460,7 +449,7 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
     const alert = followsRally(actor.definition) ? armyGroupsFor(context).alertArea(actor) : null
     if (alert !== null) {
       if (insideArea(actor, alert)) return { kind: "stand" }
-      return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "area", area: alert } })
+      return { kind: "walk", goal: { kind: "area", area: alert } }
     }
     const area = rallyAreaFor(context, actor)
     if (area === null) return { kind: "stand" }
@@ -468,10 +457,10 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
     const slot = armyGroupsFor(context).slotOf(actor)
     if (slot !== null) {
       if (slot.x === actor.anchor.x && slot.y === actor.anchor.y) return { kind: "stand" }
-      return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "slot", anchor: slot } })
+      return { kind: "walk", goal: { kind: "slot", anchor: slot } }
     }
     if (insideArea(actor, area)) return { kind: "stand" }
-    return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "area", area } })
+    return { kind: "walk", goal: { kind: "area", area } }
   }
   if (actor.definition.behavior === "flee") {
     // Measured as range is, so the threat's range and the worker's nerve are counted alike.
@@ -480,12 +469,5 @@ function ownPurposeOf(context: TickContext, actor: Actor, target: Actor | null):
   // An actor already in range holds and shoots or swings: the attacks step's own test, so the two never disagree.
   const attack = actor.definition.attack
   if (attack !== undefined && inAttackRange(actor, target, attack)) return { kind: "stand" }
-  return offTheRoofFirst(context, actor, { kind: "walk", goal: { kind: "unit", target, approach: approachOf(actor) } })
-}
-
-/** A walk, unless `actor` is on a roof its building says to leave the nearest way (`roofExit`): then to the nearest
- *  ground first, facing where the walk was going. */
-function offTheRoofFirst(context: TickContext, actor: Actor, walk: Extract<Purpose, { kind: "walk" }>): Purpose {
-  if (!onRoof(context, actor) || roofExitOf(context, actor) !== "ground") return walk
-  return { kind: "walk", goal: { kind: "ground", toward: goalTile(walk.goal) } }
+  return { kind: "walk", goal: { kind: "unit", target, approach: approachOf(actor) } }
 }

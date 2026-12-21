@@ -14,7 +14,7 @@
       "size": [3, 2],
       "maxHp": 160,
       "salvage": 40,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "card": {
         "title": "Garrison",
         "subtitle": "Trains pikemen",
@@ -46,7 +46,7 @@
       "size": [3, 1],
       "maxHp": 100,
       "salvage": 15,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "supplyProvided": 8,
       "card": {
         "title": "Supply Depot",
@@ -62,7 +62,7 @@
       "size": [3, 2],
       "maxHp": 140,
       "salvage": 30,
-      "constructionRadius": 6,
+      "constructionRadius": 8,
       "card": {
         "title": "Battery",
         "subtitle": "Trains mortars",

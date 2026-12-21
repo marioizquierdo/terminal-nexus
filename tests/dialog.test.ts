@@ -14,7 +14,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
-import { STARTER_BUILD_MENU, starterTerrain } from "./starter-fixture.ts"
+import { starterTerrain } from "./starter-fixture.ts"
 import { centreOn } from "../src/build/camera.ts"
 import { buildKeyboardCommand } from "../src/build/keyboard.ts"
 import type { BuildLayout } from "../src/build/layout.ts"
@@ -63,7 +63,6 @@ import {
   clickEscLabel,
   compose,
   keys,
-  panelCells,
   rightClickMap,
   screenText,
 } from "./build-helpers.ts"
@@ -102,9 +101,8 @@ function sceneSide(
   options: Readonly<{ context?: BuildContext; mission?: Pick<LevelPlay, "startPulse" | "nextRound">; scenes?: boolean; terminal?: Readonly<{ columns: number; rows: number }> }> = {},
 ): BuildSide {
   const activity = activityLog()
-  // Next round on manual: these rounds open after their result, which Enter closes (the default goes straight on).
   const given = options.context ?? introContext()
-  const context: BuildContext = { ...given, activity, experiments: { ...given.experiments, nextRound: "key" } }
+  const context: BuildContext = { ...given, activity }
   const layout = buildLayout(options.terminal ?? MINIMUM, context.terrain)
   const play = options.mission ?? STARTER_LEVEL.play
   const build = new BuildSession({
@@ -130,15 +128,16 @@ function dialogBox(side: BuildSide): PlacedPopup {
 const rowText = (frame: ReadonlyCellFrame, row: number, from: number, length: number): string =>
   Array.from({ length }, (_, index) => cellAt(frame, from + index, row).glyph).join("")
 
-/** A Nexus power picked and the round's Pulse started, nothing built; then played to its result. */
+/** A Nexus power picked and the round's Pulse started, nothing built; then played until its fight stops and the next
+ *  Build Phase opens. */
 function playRound(side: BuildSide): void {
   side.build.dispatch({ kind: "pick-nexus", index: 0 })
   side.build.run([{ kind: "open-battle-round" }, { kind: "start-pulse" }])
   const pulse = side.build.pulse
   assert.ok(pulse !== null, "the round's Pulse did not start")
   side.build.advance(0)
-  side.build.advance(pulse.prelude.lengthMs + pulse.times.homeMs + 100)
-  assert.equal(pulse.phase(), "home")
+  side.build.advance(pulse.prelude.lengthMs + pulse.times.stopMs + 100)
+  assert.equal(side.build.pulse, null, "the next Build Phase did not open as the fight stopped")
 }
 
 /** The Skirmish she falls in, at its round 2 (`commanderFallsLevel`): Vasse falls, and is back as round 3 opens. */
@@ -508,7 +507,6 @@ test("the live loop breathes the light from the frame that first showed each lin
 test("the round after she falls opens on her return, one line in the game's own voice", () => {
   const side = fixtureSide()
   playRound(side)
-  keys(side, ENTER)
   const { state } = side.build
   assert.equal(side.build.round.round?.number, 3)
   assert.equal(state.popup, "dialog")
@@ -538,7 +536,6 @@ test("the round after she falls opens on her return, one line in the game's own 
   // Without scenes, the same round opens straight on the menu.
   const plain = fixtureSide(false)
   playRound(plain)
-  keys(plain, ENTER)
   assert.equal(plain.build.state.popup, null)
   assert.deepEqual(side.build.state, plain.build.state)
 })
@@ -547,7 +544,6 @@ test("the round after one with a scene opens without it; Restart is the battle f
   const side = sceneSide()
   keys(side, ESC)
   playRound(side)
-  keys(side, ENTER)
   assert.equal(side.build.state.roundNumber, 2)
   assert.equal(side.build.state.popup, null)
   assert.equal(side.build.round.scene, undefined, "round 1's scene was carried into round 2")

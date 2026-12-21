@@ -1,24 +1,19 @@
 // Straight on (the owner, 2026-11-25: "When the battle ends, it will be nice that it goes directly to build mode ...
-// which means you immediately see the units retreating"): with the Next round Experiment on its default, `straight`,
-// a round whose battle goes on opens the next Build Phase the moment its fight stops, with no result to close; a
-// battle won or lost still stops on its result.
+// which means you immediately see the units retreating"; the Next round Experiment that also offered waiting for Enter
+// or a few seconds settled on it, 2026-12-20): a round whose battle goes on opens the next Build Phase the moment its
+// fight stops, with no result to close; a battle won or lost still stops on its result, and so does a replay.
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { parseKeyScript } from "../src/playtest/keys.ts"
 import { playtestOpening, runBuildPlaytest } from "../src/playtest/build.ts"
 import { frameToText } from "../src/view/frame.ts"
-import { defaultExperiments } from "../src/build/experiments.ts"
 import { withoutScene } from "../src/build/state.ts"
 import { buildLayout } from "../src/build/layout.ts"
 import { createBuildState, nexusTile } from "../src/build/state.ts"
 import { newSkirmishLevel } from "../src/cli/skirmish-play.ts"
 import { PulsePresenter } from "../src/view/pulse-live.ts"
 import type { ResolvedPulse } from "../src/view/pulse-live.ts"
-
-test("Next round goes straight on by default", () => {
-  assert.equal(defaultExperiments().nextRound, "straight")
-})
 
 test("a round whose battle goes on opens the next Build Phase as its fight stops: no result to close", { timeout: 60_000 }, () => {
   // Forty seconds: the fight, and before it the prelude revealing the enemy's new buildings.
@@ -48,7 +43,7 @@ function movesOn(presenter: PulsePresenter): readonly number[] {
   const at: number[] = []
   for (let now = 0; now <= presenter.prelude.lengthMs + presenter.times.homeMs + 10_000; now += 100) {
     presenter.advance(now)
-    if (presenter.due().some((command) => command.kind === "next-round")) at.push(presenter.timeMs)
+    if (presenter.due({ width: 40, height: 12 }).some((command) => command.kind === "next-round")) at.push(presenter.timeMs)
   }
   return at
 }
@@ -63,8 +58,9 @@ test("straight on moves on once, as the fight stops; a battle won or lost waits 
   assert.deepEqual(movesOn(over), [], "a battle that is over moved on without its result")
   assert.equal(over.canMoveOn(), true, "the result, once up, could not be closed")
 
-  const manual = new PulsePresenter(resolvedWith("continue"), undefined, { straight: false })
-  assert.deepEqual(movesOn(manual), [], "manual moved on by itself")
+  // A presenter not going straight on — a replay — waits on its result whatever the verdict.
+  const waits = new PulsePresenter(resolvedWith("continue"), undefined, { straight: false })
+  assert.deepEqual(movesOn(waits), [], "a presenter not going straight on moved on by itself")
 })
 
 // --- Watch last battle (the owner: "when you're in build mode, you should be able to replay the previous battle if

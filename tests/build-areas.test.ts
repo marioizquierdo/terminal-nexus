@@ -8,22 +8,17 @@
 import { testBase } from "./starter-fixture.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { setting } from "../src/build/all-settings.ts"
 import { cellForTile } from "../src/build/layout.ts"
-import { armedPreview, buildRange, buildingsOn } from "../src/build/state.ts"
-import { openRound } from "../src/cli/levels.ts"
-import { DEFAULT_LEVEL } from "../src/cli/starter.ts"
-import { foresee, nextRound, startPulse } from "../src/cli/starter.ts"
-import { starterContext } from "../src/cli/starter.ts"
-import { footprintDistance, footprintSteps, footprintWithin } from "../src/engine/geometry/coords.ts"
+import { armedPreview } from "../src/build/state.ts"
+import { buildRange } from "../src/build/territory.ts"
+import { footprintWithin } from "../src/engine/geometry/coords.ts"
 import type { Coord } from "../src/engine/geometry/types.ts"
 import { rangeOf, rangeOutline, unitRangeOf } from "../src/view/build-areas.ts"
-import { trailMarks, trailTiles } from "../src/view/build-map.ts"
 import { FIXTURE_REGISTRY } from "../src/content/index.ts"
-import { cellAt, frameToAnsi, frameToText, offendingGlyph } from "../src/view/frame.ts"
+import { cellAt, frameToAnsi, frameToText } from "../src/view/frame.ts"
 import type { Cell, ReadonlyCellFrame } from "../src/view/frame.ts"
 import { STARTER_START_CURSOR } from "../src/build/build-menu.ts"
-import { ENTER, ESC, MINIMUM, WIDE, buildSide, compose, keys, ARM } from "./build-helpers.ts"
+import { ESC, buildSide, compose, keys, ARM } from "./build-helpers.ts"
 import type { Side } from "./build-helpers.ts"
 import { isColourCode, sgrCodes } from "./helpers.ts"
 
@@ -124,12 +119,12 @@ test("the armed Turret's ghost shows where it will reach: a dim outline on open 
     drawn += 1
   }
   assert.ok(drawn >= 16, `only ${drawn} strokes were drawn`)
-  // Where Enter would refuse, the outline is the refused ghost's grey: seven columns past the Barracks, outside the
+  // Where Enter would refuse, the outline is the refused ghost's grey: nine columns past the Barracks, outside the
   // build range.
-  moveTo(side, { x: 34, y: 10 })
+  moveTo(side, { x: 36, y: 10 })
   assert.equal(armedPreview(side.context, side.build.state)?.refusal?.reason, "outside your build range")
   const refused = compose(side)
-  const east = at(side, refused, { x: 40, y: 10 })
+  const east = at(side, refused, { x: 42, y: 10 })
   assert.equal(east.glyph, "|")
   assert.equal(east.style.fgRole, "chrome.muted")
 })
@@ -171,7 +166,7 @@ test("while a building is armed, the build range is the dotted ground, lit where
   // Off the ground's own lattice (every fourth column of every second row), inside the range and outside it.
   const inside = { x: 15, y: 11 }
   const outside = { x: 23, y: 15 }
-  const territory = buildRange(side.context, side.build.state)
+  const territory = buildRange(side.context)
   assert.ok(territory.has(inside) && !territory.has(outside))
   const before = compose(side)
   assert.equal(at(side, before, inside).glyph, " ", "the ground was dotted before anything was armed")

@@ -46,7 +46,7 @@ prototype behind the Battle banner Experiment:
 - [x] **The rally point, quieter** (the owner's second playtest,
       [his words](../history/feedback/2026-11-25-rally-point.md)): the bottom line says it all, nothing on the map but
       the line; the line goes through buildings, round rock only; the arrows once, five seconds in, for both sides, the
-      flag as they arrive; it starts in front of the base (Rally point start).
+      flag as they arrive; it starts in front of the base, 30% of the way to the enemy Nexus.
 - [x] **The rally point replaces the stance** (the owner's third round,
       [his words](../history/feedback/2026-11-25-rally-point.md)): a plan's `rally` is a tile or `HOME_NEXUS` /
       `ENEMY_NEXUS`, the scripts place theirs, the troops hold it; one area, one route, one default in the battle rules.

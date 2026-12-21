@@ -536,6 +536,18 @@ function recentLines(pulse: PulseFrame): Array<NonNullable<ReturnType<typeof fee
  * Phase's menu has nothing to offer once the build actions are committed. Laid out down a running row, so the
  * phases that say more (the result, and who is left to regroup) push what follows them down together.
  */
+/** The panel's first row the controls take: the playback rows, and once the result stands its ways on — the next
+ *  round, a new seed, the setup screen. Nothing the panel says may reach it. */
+function controlsTop(layout: BuildLayout, pulse: PulseFrame): number {
+  const rows = pulseControlRows(layout).map((control) => control.row)
+  if (pulse.phase === "home" && pulse.result.goOn !== undefined) {
+    rows.push(nextRoundRow(layout))
+    if (pulse.result.alternative !== undefined) rows.push(alternativeRow(layout))
+    if (pulse.result.setup !== undefined) rows.push(setupRow(layout))
+  }
+  return Math.min(...rows)
+}
+
 export function drawPulsePanel(cells: BandCell[], layout: BuildLayout, pulse: PulseFrame, roundNumber: number): void {
   const band = BANDS.chrome
   const column = layout.panelColumn
@@ -601,7 +613,9 @@ export function drawPulsePanel(cells: BandCell[], layout: BuildLayout, pulse: Pu
     line("REGROUP", "chrome.label")
     line(cameHome(pulse.home), "chrome.value")
     if (pulse.home > 0) for (const words of wrapWords("They form up as the Build Phase opens.", limit - 1)) line(words, "chrome.muted")
-    for (const words of wrapWords(pulse.result.commander ?? "", limit - 1)) line(words, "chrome.value")
+    // Who fell, when there is room above the controls: the result says the rest.
+    const fell = wrapWords(pulse.result.commander ?? "", limit - 1)
+    if (fell.length <= controlsTop(layout, pulse) - layout.panelRow - at) for (const words of fell) line(words, "chrome.value")
     // A Pulse with no mission goes nowhere: the game menu's Restart is the way back.
     if (pulse.result.goOn === undefined) {
       gap()
@@ -619,7 +633,7 @@ export function drawPulsePanel(cells: BandCell[], layout: BuildLayout, pulse: Pu
   const voice = pulse.voice
   if (voice !== undefined && voice.where === "panel") {
     const rows = barkPanelRows(voice.text, limit - 1)
-    const room = Math.min(...pulseControlRows(layout).map((control) => control.row)) - layout.panelRow - at
+    const room = controlsTop(layout, pulse) - layout.panelRow - at
     if (rows.length <= room) {
       const role = playerRole(voice.player)
       const look: DrawExtra = voice.fading ? { dim: true } : {}
